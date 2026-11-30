@@ -15,6 +15,7 @@ public sealed class ApplicationService {
  internal readonly WorkspacePreferences Preferences;
  readonly EnvironmentSetup environment;
  internal Action<string>? ThemeChanged;
+ internal Func<string,string,CancellationToken,bool>? ConfirmStart;
  readonly SemaphoreSlim gate=new(1,1);
  Process? session;
  FreeInput.Shared.OutputLease? outputLease;
@@ -94,6 +95,7 @@ public sealed class ApplicationService {
  "service.preview" or "service.monitor"=>new[]{"deviceKey"},
  "service.status"=>new[]{"logs"},
  "service.environment.prepare-base" or "service.environment.prepare-usb" or "service.environment.probe"=>Array.Empty<string>(),
+ "service.environment.browser" or "service.environment.browser-download"=>Array.Empty<string>(),
  "service.environment.check" or "service.environment.select-hidhide" or "service.environment.reset-hidhide" or "service.environment.download" or "service.environment.install" or "service.environment.download-page" or "service.environment.help" or "service.environment.recovery-folder" or "service.environment.verify-recovery"=>Array.Empty<string>(),
  "service.session.recalibrate" or "service.diagnostics.export" or "service.calibration.status" or "service.calibration.open" or "service.calibration.import"=>Array.Empty<string>(),
  "service.capabilities" or "service.devices" or "service.profiles" or "service.stop"=>Array.Empty<string>(),
@@ -104,6 +106,8 @@ public sealed class ApplicationService {
  if(method=="service.environment.download")return await HidHideInstaller.Download(token);
  await gate.WaitAsync(token);try{
  switch(method){
+ case "service.environment.browser":return new{browser=BrowserPrerequisite.InstalledVersion(),bundled=Directory.Exists(Path.Combine(root,"runtime","WebView2")),dotnet=Environment.Version.ToString()};
+ case "service.environment.browser-download":BrowserPrerequisite.OpenDownload();return new{opened=true};
  case "service.environment.prepare-base":case "service.environment.prepare-usb":case "service.environment.probe":{
  if(session!=null&&!session.HasExited)throw new InvalidOperationException("请先停止映射和输入监看，再准备或自检虚拟输出。");
  if(!EnvironmentSetup.IsAdministrator())throw new InvalidOperationException("请使用管理员入口启动 FreeInput 后再操作。");
@@ -220,7 +224,7 @@ public sealed class ApplicationService {
  var passthrough=GyroCalibrationMode.IsPassthrough(draft);
  var gyroReminder=!passthrough && draft["gyroEnabled"]?.GetValue<bool>()==true
    ? "\n\n此配置已启用陀螺仪：\n可直接使用手柄；需要改善漂移时，请将手柄放稳并保持静止，或在陀螺仪页面点击重新静止校准。" : "";
- if(!authorizedSessionTest&&MessageBox.Show("启动真实映射会话？\n实体来源将按现有流程临时隐藏，停止后恢复。\n虚拟输出使用官方SDK，可能涉及驱动维护。\n若Profile含键鼠映射，将产生真实键鼠输出。"+gyroReminder, "FreeInput 会话确认",MessageBoxButton.YesNo,MessageBoxImage.Warning)!=MessageBoxResult.Yes)throw new OperationCanceledException("USER_CANCELLED");
+ if(!authorizedSessionTest && (ConfirmStart?.Invoke("启动映射？",$"配置：{draft["name"]}\n\n启动后，手柄会按这份配置产生虚拟手柄或键鼠输入。实体手柄将按当前设置临时隐藏，停止会话后恢复。\n\n虚拟输出组件可能准备或维护所需驱动；若 Windows 请求管理员授权，请确认系统提示。"+gyroReminder,token)!=true))throw new OperationCanceledException("USER_CANCELLED");
  using var identity=System.Security.Principal.WindowsIdentity.GetCurrent();
  if(!new System.Security.Principal.WindowsPrincipal(identity).IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator))throw new InvalidOperationException("ELEVATION_REQUIRED: close and use the administrator integration entry");
  token.ThrowIfCancellationRequested();

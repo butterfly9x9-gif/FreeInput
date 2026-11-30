@@ -12,6 +12,7 @@ export async function runEnvironmentReview(){
   for(let i=0;i<250&&!area.querySelector('.environment-grid')&&!area.querySelector('[role="alert"]');i++)await wait();
   check('environment service returns actual read-only result',!!area.querySelector('.environment-grid'));
   check('environment includes driver permissions and recovery',area.textContent!.includes('启动权限')&&area.textContent!.includes('虚拟输出')&&area.textContent!.includes('异常退出恢复'));
+  check('environment reports shared browser and bundled managed runtime',area.textContent!.includes('界面运行组件')&&area.textContent!.includes('系统 WebView2')&&area.textContent!.includes('.NET'));
   check('installer requires explicit download before launch',!Array.from(area.querySelectorAll('button')).some(b=>b.textContent==='打开安装器'));
   for(const theme of ['dark','light','mono'] as Theme[]){
    applyTheme(theme);await wait();area.scrollTop=0;

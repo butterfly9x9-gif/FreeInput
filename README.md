@@ -28,7 +28,7 @@ HidHide 是系统安装的独立驱动/工具，不是便携包内自带驱动�
 唯一完整构建入口：`tools/build.ps1`。需要 Windows、PowerShell 7、Visual Studio C++/Windows SDK、CMake ≥3.24、.NET 10、Node/npm、Python 3、Git；前端和 Host 按 lock 文件恢复依赖。HIDMaestro SDK 源码/正式程序集及许可证固定在 `third_party/hidmaestro203`。
 
 ```powershell
-./tools/build.ps1 -BuildDirectory build/v03 -CMake <cmake.exe> -Dotnet <dotnet.exe> -Node <node.exe> -WebViewRuntime dependencies/WebView2
+./tools/build.ps1 -BuildDirectory build/v03 -CMake <cmake.exe> -Dotnet <dotnet.exe> -Node <node.exe>
 ```
 
 构建目录必须不存在，不能覆盖旧包。脚本从当前源码构建 Portable/Windows 的 Debug/Release，运行测试，编译 NativeAOT Bridge 与自包含 Host，再生成生产前端、完整性登记及唯一入口。`-SkipTests` 仅供开发，不能用于基线验收。原生构建中断且尚未进入运行包生成阶段时，可对同一目录使用 `-ResumeNativeBuild`；它会重新构建并重跑所有测试，拒绝覆盖已有发布目录。
@@ -38,6 +38,8 @@ HidHide 是系统安装的独立驱动/工具，不是便携包内自带驱动�
 安装包由 `tools/build-installer.ps1` 从已经通过完整性校验的运行包生成；使用固定版本 Inno Setup 编译器和中文翻译，具体参数、来源及验收步骤见 [安装构建](docs/INSTALLATION.md)。安装工具不会自动部署驱动。
 
 只构建 Portable 库时可以关闭 `MAPPER_BUILD_WINDOWS_PLATFORM`。本轮 Portable 构建在 Windows 上完成，不代表其他操作系统实机验证。
+
+标准包使用电脑上共用的 WebView2 Evergreen Runtime；首次缺少时提供微软下载及重新检测引导。.NET 随包，无需全局安装。若需要独立固定浏览器版本，可额外传入 `-WebViewRuntime dependencies/WebView2`，生成体积更大的独立环境包。WebView2 的离线安装和组件处理策略见 [安装及版本恢复](docs/INSTALLATION.md)。
 
 ## 开发与验证
 

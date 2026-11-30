@@ -41,6 +41,7 @@ public sealed class Shell : Window
         var chrome = new ProductChrome(this, view, test);
         chrome.SetTheme(test?"dark":service.Preferences.Read()["freeinput.settings.theme.v1"]?.ToString()??"dark");
         service.ThemeChanged=theme=>chrome.SetTheme(theme);
+        service.ConfirmStart=(title,detail,token)=>ProductDialog.Confirm(this,title,detail,service.Preferences.Read()["freeinput.settings.theme.v1"]?.ToString()??"dark",token);
         userData=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"MapperProductUX21",test || Environment.GetCommandLineArgs().Contains("--startup-diagnostic") ? Guid.NewGuid().ToString("N") : "WebView2");
         Loaded += async (_,_)=>{try{await Initialize();}catch(Exception e){MessageBox.Show(startup.Failure(e),"FreeInput 启动失败");Close();}};
         Closing += async (_,e)=>{if(!closeAfterCleanup){e.Cancel=true;try{if(!test&&view.CoreWebView2!=null){var checkpoint=await view.ExecuteScriptAsync("window.__freeinputPreferences?.() ?? {}");using var document=JsonDocument.Parse(checkpoint);service.Preferences.Write(document.RootElement);}}catch(Exception ex){Record("workspace-checkpoint-error",ex.Message);}CancelPage();service.PrepareClose();try{await service.Stop();closeAfterCleanup=true;_ = Dispatcher.BeginInvoke(new Action(Close));}catch(Exception ex){MessageBox.Show(ex.Message,"停止尚未完成");}return;}closing=true; CancelPage(); timer.Stop(); view.Dispose(); Save();};
@@ -67,10 +68,12 @@ public sealed class Shell : Window
         startup.Mark("浏览器数据目录已选择",userData);
         startup.Mark("准备内置浏览器权限");
         var browserFolder=BrowserRuntime.Resolve(root);
+        if(browserFolder==null && !BrowserPrerequisite.Ensure(this,service.Preferences.Read()["freeinput.settings.theme.v1"]?.ToString()??"dark")){Close();return;}
         var version=CoreWebView2Environment.GetAvailableBrowserVersionString(browserFolder);
         Record("runtime",version);
         startup.Mark("创建浏览器环境",$"version={version}; folder={browserFolder ?? "Evergreen"}");
         var options = new CoreWebView2EnvironmentOptions();
+        options.ReleaseChannels = CoreWebView2ReleaseChannels.Stable;
         if (Environment.GetCommandLineArgs().Contains("--startup-diagnostic"))
         {
             Directory.CreateDirectory(userData);

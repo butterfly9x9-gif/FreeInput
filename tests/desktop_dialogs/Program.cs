@@ -1,0 +1,63 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using Mapper.Frontend;
+
+static class Program
+{
+    static void Check(bool ok, string message) { if (!ok) throw new Exception(message); Console.WriteLine("PASS: " + message); }
+    static void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+    static DispatcherTimer Act(Window owner, Action<ProductDialog> action)
+    {
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
+        timer.Tick += (_, _) => { var dialog = owner.OwnedWindows.OfType<ProductDialog>().FirstOrDefault(w => w.IsVisible); if (dialog == null) return; timer.Stop(); action(dialog); };
+        timer.Start(); return timer;
+    }
+    static void Capture(ProductDialog dialog, string folder, string name)
+    {
+        dialog.UpdateLayout();
+        var image = new RenderTargetBitmap((int)Math.Ceiling(dialog.ActualWidth), (int)Math.Ceiling(dialog.ActualHeight), 96, 96, PixelFormats.Pbgra32);
+        image.Render(dialog); var encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(image));
+        using var file = File.Create(Path.Combine(folder, name + ".png")); encoder.Save(file);
+    }
+    [STAThread] static void Main(string[] args)
+    {
+        var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        var owner = new Window { Width = 640, Height = 520, ShowInTaskbar = false, ShowActivated = false, WindowStartupLocation = WindowStartupLocation.Manual, Left = -10000, Top = -10000 };
+        owner.Show();
+        var folder = args.FirstOrDefault() ?? Path.Combine(Path.GetTempPath(), "FreeInput-dialog-tests-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(folder);
+        Check(BrowserPrerequisite.IsReleaseVersion("158.0.4370.45") && !BrowserPrerequisite.IsReleaseVersion("158.0.1.0 beta") && !BrowserPrerequisite.IsReleaseVersion("0.0.0.0") && !BrowserPrerequisite.IsReleaseVersion(null), "Only installed release runtime versions satisfy the prerequisite");
+        foreach (var theme in new[] { "dark", "light", "mono" })
+        {
+            Act(owner, dialog => { Capture(dialog, folder, "confirm-" + theme); Click(dialog.Secondary); });
+            Check(!ProductDialog.Confirm(owner, "启动映射？", "配置：手柄到鼠标\n\n启动后，手柄会按这份配置产生虚拟手柄或键鼠输入。实体手柄将按当前设置临时隐藏，停止会话后恢复。\n\n此配置已启用陀螺仪：可直接使用手柄；如需改善漂移，请将手柄放稳或点击重新静止校准。", theme, CancellationToken.None), "Cancel does not authorize mapping: " + theme);
+        }
+        Act(owner, d => Click(d.Primary));
+        Check(ProductDialog.Confirm(owner, "启动映射？", "授权检查", "dark", CancellationToken.None), "Explicit primary action authorizes the prepared session");
+        using (var cancel = new CancellationTokenSource())
+        {
+            Act(owner, _ => cancel.Cancel());
+            try { ProductDialog.Confirm(owner, "取消请求", "不得启动", "dark", cancel.Token); throw new Exception("Canceled request authorized"); }
+            catch (OperationCanceledException) { Check(true, "Canceled request dismisses consent without authorization"); }
+        }
+        var opened = 0;
+        Check(BrowserPrerequisite.Ensure(owner, "dark", () => "158.0.0.0", () => opened++), "Installed runtime bypasses setup");
+        Act(owner, d => { Capture(d, folder, "missing-runtime"); Click(d.Secondary); });
+        Check(!BrowserPrerequisite.Ensure(owner, "dark", () => null, () => opened++), "Missing runtime can exit without installing anything");
+        string? installed = null;
+        Act(owner, d =>
+        {
+            Click(d.Primary); Check(d.IsVisible, "Retry cannot continue while runtime is absent");
+            var body = (StackPanel)d.Actions.Parent;
+            Click(body.Children.OfType<Button>().Single());
+            installed = "158.0.0.0"; Click(d.Primary);
+        });
+        Check(BrowserPrerequisite.Ensure(owner, "light", () => installed, () => opened++), "Retry continues after explicit external installation");
+        Check(opened == 1, "Download page opens only on explicit click");
+        Console.WriteLine("SYSTEM_WEBVIEW2_READONLY: " + (BrowserPrerequisite.InstalledVersion() ?? "absent"));
+        owner.Close(); app.Shutdown(); Console.WriteLine("DESKTOP_DIALOGS_PASS");
+    }
+}

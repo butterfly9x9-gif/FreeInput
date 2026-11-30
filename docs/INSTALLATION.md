@@ -9,6 +9,16 @@
 - 若普通账户在 UAC 中输入另一个管理员账户的凭据，Windows 将使用该管理员账户的个人数据。当前没有跨账户代读配置或迁移机制，不能宣称这类账户切换无感。
 - 安装结束不自动启动程序或映射。首次使用自行打开“诊断 → 运行环境”，驱动操作仍独立确认。
 
+## 共享组件与精简包
+
+标准构建不携带 Fixed WebView2，优先使用系统安装的 Evergreen Runtime。Microsoft Edge 浏览器不等同于 WebView2 Runtime，也不把 Beta/Dev/Canary 当作发布前提。主界面创建前用官方 API 检查；缺少时显示不依赖浏览器的引导窗口，可打开微软官方下载页、退出，或在安装完成后重新检测。不会自动下载或执行安装器。
+
+离线电脑可提前下载微软 Evergreen x64 独立安装器，安装一次后供多个软件共用。该运行环境由微软更新，卸载 FreeInput 不会卸载它。依据：[微软 WebView2 分发文档](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution)。
+
+.NET 与输出辅助程序当前继续自包含，避免为了减小包引入新的系统前提；输出辅助进程保留隔离目录。HidHide、虚拟输出驱动和 USB/IP 继续在“诊断 → 运行环境”检测，由玩家确认安装／维护。运行环境页同时显示共享 WebView2 和随包 .NET。可通过构建参数 `-WebViewRuntime <锁定的固定版本目录>` 保留完整独立浏览器包。
+
+启动映射只显示一次跟随深色／浅色／单色主题的确认窗，位于后端校验配置及准备不可变会话快照之后。取消或请求失效均不启动输出；Windows UAC 仍由系统显示，不替换、不绕过。
+
 ## 文件与升级
 
 安装器使用稳定的应用 ID，默认安装在 Program Files/FreeInput。布局如下：
@@ -37,7 +47,7 @@ unins000.exe                     # 安装器管理的卸载入口
 先通过 `tools/build.ps1` 生成并验证完整运行包，再执行：
 
 ```powershell
-./tools/build-installer.ps1 -Package <runtime> -Destination <新的输出目录> -Compiler <ISCC.exe> -ChineseMessages <ChineseSimplified.isl> -Version 0.3.1
+./tools/build-installer.ps1 -Package <runtime> -Destination <新的输出目录> -Compiler <ISCC.exe> -ChineseMessages <ChineseSimplified.isl> -Version 0.3.2
 ```
 
 构建输出安装 EXE、SHA256SUMS.txt、INSTALLER.json、编译输入及 Inno Setup 原始许可。交付只需 EXE 和摘要／许可，编译输入留作本机证据。安装引擎保留上游版权，FreeInput 自有启动器和安装脚本仍适用项目 MIT 许可。

@@ -5,10 +5,12 @@ import {Button} from '@/components/ui/button';
 import './environment-setup.css';
 type Item={state:string;detail:string;path?:string;version?:string;usbip?:string;restartPending?:boolean};
 type Report={canStartMapping:boolean;administrator:boolean;hidHide:Item;virtualOutput:Item;recovery:Item;restartPending:boolean;checkedAt:string};
+type BrowserReport={browser:string|null;bundled:boolean;dotnet:string};
 const labels:Record<string,string>={ready:'可用',missing:'未找到',error:'需要检查',inverse:'配置不兼容',busy:'会话使用中',registered:'已发现驱动包',unverified:'待验证',pending:'待核对',clear:'正常',active:'会话使用中',partial:'安装不完整',older:'需要更新',newer:'较新版本',restart:'需要重启',unsupported:'架构不支持'};
 export function EnvironmentSetupPanel({notify}:{notify:(message:string)=>void}) {
  const [state,setState]=useState<Report|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[downloaded,setDownloaded]=useState(false),[resultText,setResultText]=useState('');
- async function refresh(){setBusy(true);setError('');try{setState(await request<Report>('service.environment.check',{},55000))}catch(e){setError(String(e))}finally{setBusy(false)}}
+ const [browser,setBrowser]=useState<BrowserReport|null>(null);
+ async function refresh(){setBusy(true);setError('');try{const [environment,runtime]=await Promise.all([request<Report>('service.environment.check',{},55000),request<BrowserReport>('service.environment.browser',{},55000)]);setState(environment);setBrowser(runtime)}catch(e){setError(String(e))}finally{setBusy(false)}}
  useEffect(()=>{void refresh()},[]);
  async function action(method:string,message:string){setBusy(true);setError('');setResultText('');try{const result=await request<{cancelled?:boolean;archived?:boolean;message?:string}>('service.environment.'+method,{},210000);if(!result.cancelled){notify(result.message??message);if(result.message)setResultText(result.message);if(method==='download')setDownloaded(true)}setState(await request<Report>('service.environment.check',{},55000))}catch(e){setError(String(e))}finally{setBusy(false)}}
  const locked=busy||state?.hidHide.state==='busy';
@@ -18,6 +20,7 @@ export function EnvironmentSetupPanel({notify}:{notify:(message:string)=>void}) 
   {resultText&&<p role="status">{resultText}</p>}
   {state&&<>
    <div className="environment-grid">
+    {browser&&<article><h3>界面运行组件 <small>{browser.bundled?'内置 WebView2':'共享 WebView2'}</small></h3><p>{browser.bundled?'此包携带独立浏览器运行环境。':'此包复用电脑上的 Evergreen Runtime，无需为 FreeInput 重复安装。共享组件的更新由微软管理。'}</p>{browser.browser&&<p className="hint">系统 WebView2：{browser.browser}</p>}<p className="hint">.NET {browser.dotnet} 随程序提供，无需另外安装。.NET 和输出辅助程序保留独立运行文件，不修改其他软件的环境。</p><div className="toolbar"><Button variant="outline" disabled={busy} onClick={()=>void action('browser-download','已打开微软官方下载页；请选择 Evergreen Runtime。')}>微软官方下载页</Button></div></article>}
     <article><h3>HidHide <small>{labels[state.hidHide.state]}</small></h3><p>{state.hidHide.detail}</p>{state.hidHide.version&&<p className="hint">版本 {state.hidHide.version}</p>}{state.hidHide.path&&<p className="environment-path">{state.hidHide.path}</p>}
      <div className="toolbar"><Button variant="outline" disabled={busy} onClick={()=>void action('download','官方安装器已下载，文件校验和发布者签名均通过。')}>下载官方安装器</Button>{downloaded&&<Button disabled={locked} onClick={()=>void action('install','已打开安装器。完成后按提示重启 Windows，再重新检测。')}>打开安装器</Button>}<Button variant="outline" disabled={locked} onClick={()=>void action('select-hidhide','HidHide 已验证并绑定；后续启动会使用这个位置。')}>选择已安装的位置</Button><Button variant="outline" disabled={locked} onClick={()=>void action('reset-hidhide','已恢复自动查找；若系统设置了指定位置，仍会使用该位置。')}>自动查找</Button></div>
      <p className="hint">内置下载为已核验的 Windows x64 版本 1.5.230.0。<button className="environment-help" disabled={busy} onClick={()=>void action('download-page','已打开官方发布页。')}>其他版本与官方发布说明</button></p>

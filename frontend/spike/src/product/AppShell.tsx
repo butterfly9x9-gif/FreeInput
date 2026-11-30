@@ -172,9 +172,9 @@ function WorkspaceShell() {
             </Button>}
             <Button
               disabled={
-                !ws.available || !ws.selectedDevice || !!ws.errors.length
+                !ws.available || !ws.selectedDevice || !!ws.errors.length || ('busy' in ws && ws.busy)
               }
-              onClick={() => setApply(true)}
+              onClick={() => realBackend ? void ws.apply() : setApply(true)}
             >
               <Play data-icon="inline-start" />
               {realBackend?"应用并启动":"模拟应用"}
@@ -191,7 +191,7 @@ function WorkspaceShell() {
           </button>
         </div>
       )}
-      <Dialog open={apply} onOpenChange={setApply}>
+      <Dialog open={!realBackend && apply} onOpenChange={setApply}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{realBackend?"启动真实映射会话？":"模拟应用当前草稿？"}</DialogTitle>

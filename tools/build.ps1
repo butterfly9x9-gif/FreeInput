@@ -105,6 +105,7 @@ if(!$SkipTests){
  Invoke-Checked $Dotnet @('run','--project',"$root/tests/frontend_diagnostics/test.csproj",'-c','Release')
  Invoke-Checked $Dotnet @('run','--project',"$root/tests/frontend_environment/test.csproj",'-c','Release')
  Invoke-Checked $Dotnet @('run','--project',"$root/tests/desktop_deployment/test.csproj",'-c','Release')
+ Invoke-Checked $Dotnet @('run','--project',"$root/tests/desktop_dialogs/test.csproj",'-c','Release','--',"$work/dialog-evidence")
  Invoke-Checked 'powershell.exe' @('-NoProfile','-ExecutionPolicy','Bypass','-File',"$root/tests/frontend_posture.ps1",'-App',"$work/windows/Release/mapper_pc_app.exe")
  Invoke-Checked $Node @("$root/tests/frontend-game-calibration.mjs")
  Invoke-Checked 'powershell.exe' @('-NoProfile','-ExecutionPolicy','Bypass','-File',"$root/tests/frontend_game_calibration.ps1",'-App',"$work/windows/Release/mapper_pc_app.exe")
@@ -168,5 +169,5 @@ $head=git -C $root rev-parse HEAD
 $files=@(Get-ChildItem $stage -File -Recurse | ForEach-Object {@{path=[IO.Path]::GetRelativePath($stage,$_.FullName);sha256=(Get-FileHash $_.FullName).Hash}})
 @{version='0.3-test';source_head=$head;source_dirty=[bool](git -C $root status --porcelain);app=$appHash;bridge=$bridgeHash;files=$files}|ConvertTo-Json -Depth 8|Set-Content "$stage/RELEASE.json" -Encoding utf8
 & "$root/tools/verify-release.ps1" -Package $stage
-Write-Output "BUILT: $stage/Start-freeinput.cmd"
+Write-Output "BUILT: $stage/FreeInput.exe"
 }finally{Pop-Location}
