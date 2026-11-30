@@ -4,6 +4,7 @@ import {Brand} from './Brand';
 import {useTheme,ThemeSettings} from './Theme';
 import {realBackend} from './runtimeMode';
 import {AutoSaveSettings} from './settings';
+import {EnvironmentSetupPanel} from './EnvironmentSetup';
 import {CalibrationLauncher} from './GameCalibration';
 import {VisualModeProvider} from "./VisualMode";
 import { useEffect, useState } from "react";
@@ -102,7 +103,7 @@ function WorkspaceShell() {
             <Diagnostics ws={ws} />
           ) : page === "design" ? (
             <DesignSystem />
-          ) : realBackend ? (<><ThemeSettings {...appearance}/><AutoSaveSettings ws={ws}/><Section eyebrow="PLUGINS" title="可选插件"><CalibrationLauncher/></Section></>) : (
+          ) : realBackend ? (<><EnvironmentSetupPanel notify={ws.setNotice}/><ThemeSettings {...appearance}/><AutoSaveSettings ws={ws}/><Section eyebrow="PLUGINS" title="可选插件"><CalibrationLauncher/></Section></>) : (
             <Section
               eyebrow="原型设置"
               title="设备状态与帮助"

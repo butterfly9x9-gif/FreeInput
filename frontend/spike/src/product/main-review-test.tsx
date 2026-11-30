@@ -1,4 +1,5 @@
 import {runTouchWindowReview} from './touch-window-review-test';
+import {runEnvironmentReview} from './environment-review-test';
 import {runConversionReview} from './conversion-review-test';
 import {runBrandReview} from './brand-review-test';
 import {runInputImuReview} from './input-imu-review-test';
@@ -84,6 +85,7 @@ async function run(){try{
  checks.push(...await runAxisReview());
  checks.push(...await runInputImuReview());
  checks.push(...await runConversionReview());
+ checks.push(...await runEnvironmentReview());
  }catch(e){checks.push({name:String(e),pass:false})}
  await request('test.complete',{suite:'main-polish',checks});await request('test.close');
 }

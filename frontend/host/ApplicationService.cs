@@ -13,6 +13,7 @@ public sealed class ApplicationService {
  readonly bool authorizedSessionTest;
  readonly string store;
  internal readonly WorkspacePreferences Preferences;
+ readonly EnvironmentSetup environment;
  internal Action<string>? ThemeChanged;
  readonly SemaphoreSlim gate=new(1,1);
  Process? session;
@@ -30,7 +31,7 @@ public sealed class ApplicationService {
  long logBytes;
  readonly Queue<string> log=new();
  readonly Dictionary<string,JsonNode> observedInputFields=new();
- public ApplicationService(bool authorizedTest=false,bool verificationStore=false){authorizedSessionTest=authorizedTest;store=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"MapperFrontendV02",verificationStore?"Verification":"Profiles");HostStorage.VerifyProfiles(store);Preferences=new(Path.Combine(Path.GetDirectoryName(store)!,verificationStore?"verification-workspace.json":"workspace-preferences.json"));}
+ public ApplicationService(bool authorizedTest=false,bool verificationStore=false){authorizedSessionTest=authorizedTest;store=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"MapperFrontendV02",verificationStore?"Verification":"Profiles");HostStorage.VerifyProfiles(store);Preferences=new(Path.Combine(Path.GetDirectoryName(store)!,verificationStore?"verification-workspace.json":"workspace-preferences.json"));environment=new(Path.Combine(Path.GetDirectoryName(store)!,verificationStore?"verification-environment.json":"environment-settings.json"));}
  string Backend=>Path.Combine(root,"backend");
  string App=>Path.Combine(Backend,"build","v1-win","Release","mapper_pc_app.exe");
  static string Hash(byte[] bytes)=>Convert.ToHexString(SHA256.HashData(bytes));
@@ -91,13 +92,40 @@ public sealed class ApplicationService {
  "service.start"=>new[]{"id","revision","feedback"},
  "service.preview" or "service.monitor"=>new[]{"deviceKey"},
  "service.status"=>new[]{"logs"},
+ "service.environment.check" or "service.environment.select-hidhide" or "service.environment.reset-hidhide" or "service.environment.download" or "service.environment.install" or "service.environment.download-page" or "service.environment.help" or "service.environment.recovery-folder" or "service.environment.verify-recovery"=>Array.Empty<string>(),
  "service.session.recalibrate" or "service.diagnostics.export" or "service.calibration.status" or "service.calibration.open" or "service.calibration.import"=>Array.Empty<string>(),
  "service.capabilities" or "service.devices" or "service.profiles" or "service.stop"=>Array.Empty<string>(),
  _=>throw new InvalidDataException("METHOD_NOT_ALLOWED")};
  if(p.EnumerateObject().Any(x=>!allowed.Contains(x.Name)))throw new InvalidDataException("UNKNOWN_SERVICE_PARAMETER");
  if(method=="service.status")return Status(p.TryGetProperty("logs",out var includeLogs)&&includeLogs.GetBoolean());
+ // Network download must never hold the session gate and delay Stop.
+ if(method=="service.environment.download")return await HidHideInstaller.Download(token);
  await gate.WaitAsync(token);try{
  switch(method){
+ case "service.environment.check":return await environment.Check(token);
+ case "service.environment.download-page":Process.Start(new ProcessStartInfo(EnvironmentSetup.DownloadUrl){UseShellExecute=true});return new{opened=true};
+ case "service.environment.install":{
+ if(session!=null&&!session.HasExited)throw new InvalidOperationException("请先停止映射和输入监看，再安装驱动。");
+ await Task.Run(()=>HidHideInstaller.Verify(HidHideInstaller.InstallerPath,token),token);
+ if(MessageBox.Show("将打开官方 HidHide "+HidHideInstaller.Version+" 安装器。\n这会安装或更新系统驱动，可能需要重启 Windows。请按安装器提示操作。\n现有 FreeInput 配置不会删除。是否继续？","安装 HidHide",MessageBoxButton.YesNo,MessageBoxImage.Warning)!=MessageBoxResult.Yes)return new{cancelled=true};
+ Process.Start(new ProcessStartInfo(HidHideInstaller.InstallerPath){UseShellExecute=true,Verb="runas"});return new{opened=true};
+ }
+ case "service.environment.help":Process.Start(new ProcessStartInfo(EnvironmentSetup.HelpUrl){UseShellExecute=true});return new{opened=true};
+ case "service.environment.recovery-folder":{
+ var directory=Path.GetDirectoryName(EnvironmentSetup.JournalPath)!;
+ if(!Directory.Exists(directory))throw new IOException("尚无恢复记录目录。");
+ Process.Start(new ProcessStartInfo("explorer.exe"){UseShellExecute=true,ArgumentList={directory}});return new{opened=true};
+ }
+ case "service.environment.verify-recovery":return await environment.ArchiveRestored(token);
+ case "service.environment.select-hidhide":{
+ if(session!=null&&!session.HasExited&&!preview)throw new InvalidOperationException("请先停止映射，再修改 HidHide 位置。");
+ var picker=new Microsoft.Win32.OpenFileDialog{Title="选择已安装的 HidHideCLI.exe",Filter="HidHide 命令工具 (HidHideCLI.exe)|HidHideCLI.exe",CheckFileExists=true};
+ if(picker.ShowDialog()!=true)return new{cancelled=true};
+ await environment.SetCli(picker.FileName,token);return new{saved=true};
+ }
+ case "service.environment.reset-hidhide":
+ if(session!=null&&!session.HasExited&&!preview)throw new InvalidOperationException("请先停止映射，再修改 HidHide 位置。");
+ environment.ResetCli();return new{saved=true};
  case "service.workspace.checkpoint":Preferences.Write(p.GetProperty("values"));if(p.GetProperty("values").TryGetProperty("freeinput.settings.theme.v1",out var theme))ThemeChanged?.Invoke(theme.GetString()??"dark");return new {saved=true};
  case "service.diagnostics.export":return DiagnosticsExport.Write(Status(true));
  case "service.session.recalibrate":
@@ -161,6 +189,11 @@ public sealed class ApplicationService {
  }
  case "service.start":{
  if(session!=null&&!session.HasExited){if(!preview)throw new InvalidOperationException("SESSION_ALREADY_RUNNING");await Stop();}
+ var preparation=await environment.Check(token);
+ if(!preparation.canStartMapping){
+ var reason=!preparation.administrator?"请关闭程序后使用管理员入口重新启动。":preparation.recovery.state!="clear"?preparation.recovery.detail:preparation.restartPending?"HidHide 有待重启的文件变更，请重启 Windows 后重新检测。":preparation.hidHide.detail;
+ throw new InvalidOperationException("启动准备未完成："+reason+" 请打开设置 → 运行环境。");
+ }
  await Verify(token);var path=Profile(Str(p,"id"));var bytes=await File.ReadAllBytesAsync(path,token);
  if(Hash(bytes)!=Str(p,"revision"))throw new InvalidDataException("PROFILE_CONFLICT");
  var doc=JsonNode.Parse(bytes)!;deviceKey=doc["deviceKey"]!.ToString();var source=doc["profilePath"]!.ToString();if(Hash(File.ReadAllBytes(source))!=doc["profileSha256"]!.ToString())throw new InvalidDataException("COMPILED_PROFILE_CHANGED");
@@ -189,6 +222,7 @@ public sealed class ApplicationService {
  if(!isPreview)outputLease=new FreeInput.Shared.OutputLease();
  session?.Dispose();ready=false;preview=isPreview;activeRawPassthrough=false;outputName=null;lock(log){log.Clear();input=null;logBytes=0;calibration.Reset();lastError=null;}
  var info=new ProcessStartInfo(App){UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true,WorkingDirectory=Backend};
+ if(!isPreview)environment.Configure(info);
  foreach(var arg in args)info.ArgumentList.Add(arg);
  session=new Process{StartInfo=info,EnableRaisingEvents=true};session.OutputDataReceived+=(_,e)=>Log(e.Data);session.ErrorDataReceived+=(_,e)=>Log(e.Data);
  var lease=outputLease;session.Exited+=(_,_)=>lease?.Dispose();

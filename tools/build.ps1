@@ -98,6 +98,7 @@ if(!$SkipTests){
  Invoke-Checked $Node @("$root/tests/frontend-autosave.mjs")
  Invoke-Checked $Node @("$root/tests/frontend-autosave-workspace.mjs")
  Invoke-Checked $Dotnet @('run','--project',"$root/tests/frontend_diagnostics/test.csproj",'-c','Release')
+ Invoke-Checked $Dotnet @('run','--project',"$root/tests/frontend_environment/test.csproj",'-c','Release')
  Invoke-Checked 'powershell.exe' @('-NoProfile','-ExecutionPolicy','Bypass','-File',"$root/tests/frontend_posture.ps1",'-App',"$work/windows/Release/mapper_pc_app.exe")
  Invoke-Checked $Node @("$root/tests/frontend-game-calibration.mjs")
  Invoke-Checked 'powershell.exe' @('-NoProfile','-ExecutionPolicy','Bypass','-File',"$root/tests/frontend_game_calibration.ps1",'-App',"$work/windows/Release/mapper_pc_app.exe")
@@ -133,6 +134,7 @@ Copy-Item "$root/frontend/spike/src/assets/gamepads/LICENSE.txt" "$stage/license
 Copy-Item "$root/frontend/spike/src/assets/mouse/LICENSE.txt" "$stage/licenses/mouse-MIT.txt"
 Copy-Item "$root/LICENSE" "$stage/licenses/FreeInput-MIT.txt"
 Copy-Item "$root/third_party/controller_protocols" "$stage/licenses/controller-protocols" -Recurse
+ Copy-Item "$root/third_party/hidhide" "$stage/licenses/hidhide" -Recurse
 Invoke-Checked $Node @("$root/tools/collect-web-notices.mjs","$stage/licenses/frontend")
 & "$root/tools/collect-managed-notices.ps1" -Assets "$root/frontend/host/obj/project.assets.json" -Stage $stage
 if($WebViewRuntime){
