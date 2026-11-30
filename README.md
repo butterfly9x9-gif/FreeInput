@@ -11,7 +11,7 @@ Free to use · 免费使用。Free to modify · 开源、自由修改。Free to 
 
 ## 使用
 
-测试包从包内的 Start-freeinput.cmd 启动。正式 EXE 安装流程仍在发布收口中。输出支持 Xbox 360、Xbox One、Switch Pro、DualSense Edge、DualShock 4、Switch 2 Pro、无；各目标以实际接收软件能力为准。
+运行包可直接双击 **FreeInput.exe**，也可使用中文安装包建立桌面／开始菜单入口，不经过命令窗口。默认入口会请求映射所需的管理员权限；只编辑配置可使用开始菜单“普通权限编辑”。当前仍为未签名测试版，安装与升级范围见 [安装及版本恢复](docs/INSTALLATION.md)。输出支持 Xbox 360、Xbox One、Switch Pro、DualSense Edge、DualShock 4、Switch 2 Pro、无；各目标以实际接收软件能力为准。
 
 角度校准插件为实验·未完成，继续暂停，不随首版运行包或公开源码导出分发。
 
@@ -34,6 +34,8 @@ HidHide 是系统安装的独立驱动/工具，不是便携包内自带驱动�
 构建目录必须不存在，不能覆盖旧包。脚本从当前源码构建 Portable/Windows 的 Debug/Release，运行测试，编译 NativeAOT Bridge 与自包含 Host，再生成生产前端、完整性登记及唯一入口。`-SkipTests` 仅供开发，不能用于基线验收。原生构建中断且尚未进入运行包生成阶段时，可对同一目录使用 `-ResumeNativeBuild`；它会重新构建并重跑所有测试，拒绝覆盖已有发布目录。
 
 生产 bundle 不包含模拟工作区入口；UI 自动化专用资源使用 `vite build --mode verification` 生成到独立验证目录，不能混入正式产物。所有发货 PowerShell 脚本经 `frontend/prepare-stage-scripts.ps1` 处理 UTF-8 BOM 并用 Windows PowerShell 5.1 完整解析/健康检查，然后登记哈希。
+
+安装包由 `tools/build-installer.ps1` 从已经通过完整性校验的运行包生成；使用固定版本 Inno Setup 编译器和中文翻译，具体参数、来源及验收步骤见 [安装构建](docs/INSTALLATION.md)。安装工具不会自动部署驱动。
 
 只构建 Portable 库时可以关闭 `MAPPER_BUILD_WINDOWS_PLATFORM`。本轮 Portable 构建在 Windows 上完成，不代表其他操作系统实机验证。
 

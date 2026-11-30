@@ -3,7 +3,7 @@ $ErrorActionPreference='Stop'
 $repo=Split-Path $PSScriptRoot
 $package=Join-Path ([IO.Path]::GetTempPath()) ('freeinput-release-check-'+[guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $package|Out-Null
-$required=@('Start-freeinput.cmd','Mapper.Frontend.exe','output-setup/FreeInput.OutputSetup.exe','output-setup/HIDMaestro.Core.dll','service/profileCompiler.ps1','service/controlLayoutCompiler.ps1','service/stickRingCompiler.ps1','service/postureCompiler.ps1','backend/build/v1-win/Release/mapper_pc_app.exe','backend/build/v1-bridge/OfficialBridge.dll','web/index.html','web/assets/main.js','licenses/FreeInput-MIT.txt','licenses/controller-protocols/SDL-zlib.txt','licenses/frontend/inventory.json')
+$required=@('FreeInput.exe','Start-freeinput.cmd','Mapper.Frontend.exe','output-setup/FreeInput.OutputSetup.exe','output-setup/HIDMaestro.Core.dll','service/profileCompiler.ps1','service/controlLayoutCompiler.ps1','service/stickRingCompiler.ps1','service/postureCompiler.ps1','backend/build/v1-win/Release/mapper_pc_app.exe','backend/build/v1-bridge/OfficialBridge.dll','web/index.html','web/assets/main.js','licenses/FreeInput-MIT.txt','licenses/controller-protocols/SDL-zlib.txt','licenses/frontend/inventory.json')
 foreach($name in $required){$path=Join-Path $package $name;New-Item -ItemType Directory -Force -Path (Split-Path $path)|Out-Null;Set-Content -LiteralPath $path -Value 'synthetic packaging fixture'}
 function Manifest {
  @{source_head='synthetic';trusted=@()}|ConvertTo-Json|Set-Content "$package/INTEGRATION.json"

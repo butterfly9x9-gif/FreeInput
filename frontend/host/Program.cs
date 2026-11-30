@@ -188,6 +188,7 @@ public sealed class Shell : Window
     {
         var diagnostic=new StartupDiagnostics();
         try {
+            using var installationGuard=new InstallationGuard();
             diagnostic.Begin(AppContext.BaseDirectory,"尚未创建窗口");
             diagnostic.Mark("检查配置目录与创建宿主");
             if(args.Any(a=>a.EndsWith("test",StringComparison.Ordinal))) Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory,"evidence"));

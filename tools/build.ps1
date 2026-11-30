@@ -74,7 +74,11 @@ if(!$SkipTests){
  Invoke-Checked 'powershell.exe' @('-NoProfile','-ExecutionPolicy','Bypass','-File',"$root/tests/frontend_output_conversion.ps1",'-App',"$work/windows/Release/mapper_pc_app.exe",'-Bridge',"$work/bridge/OfficialBridge.dll",'-Cases',"$work/switch2-tests/cases.json")
 }
 $stage="$work/runtime"
+Invoke-Checked $CMake @('-S',"$root/frontend/launcher",'-B',"$work/launcher",'-A','x64')
+Invoke-Checked $CMake @('--build',"$work/launcher",'--config','Release','--parallel','4')
+if(!$SkipTests){Invoke-Checked $ctest @('--test-dir',"$work/launcher",'-C','Release','--output-on-failure')}
 Invoke-Checked $Dotnet @('publish',"$root/frontend/host/Mapper.Frontend.csproj",'-c','Release','--self-contained','true','-p:RestoreLockedMode=true','-o',$stage)
+Copy-Item -LiteralPath "$work/launcher/Release/FreeInput.exe" -Destination $stage
 Invoke-Checked $Dotnet @('publish',"$root/frontend/output-setup/OutputSetup.csproj",'-c','Release','-r','win-x64','--self-contained','true',"-p:HIDMAESTRO_OFFICIAL_DLL=$sdk",'-o',"$stage/output-setup")
 Push-Location "$root/frontend/spike"
 try {
@@ -100,6 +104,7 @@ if(!$SkipTests){
  Invoke-Checked $Node @("$root/tests/frontend-autosave-workspace.mjs")
  Invoke-Checked $Dotnet @('run','--project',"$root/tests/frontend_diagnostics/test.csproj",'-c','Release')
  Invoke-Checked $Dotnet @('run','--project',"$root/tests/frontend_environment/test.csproj",'-c','Release')
+ Invoke-Checked $Dotnet @('run','--project',"$root/tests/desktop_deployment/test.csproj",'-c','Release')
  Invoke-Checked 'powershell.exe' @('-NoProfile','-ExecutionPolicy','Bypass','-File',"$root/tests/frontend_posture.ps1",'-App',"$work/windows/Release/mapper_pc_app.exe")
  Invoke-Checked $Node @("$root/tests/frontend-game-calibration.mjs")
  Invoke-Checked 'powershell.exe' @('-NoProfile','-ExecutionPolicy','Bypass','-File',"$root/tests/frontend_game_calibration.ps1",'-App',"$work/windows/Release/mapper_pc_app.exe")
