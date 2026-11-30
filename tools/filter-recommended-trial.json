@@ -1,0 +1,41 @@
+{
+  "parameter_version": 4,
+  "status": "synthetic_active_preserving_trial_not_player_certified",
+  "default_recommendation": "WDP; start disabled and explicitly enable; Stop is opt-in, no robust player default certified",
+  "main": {
+    "observation_window": 0.013,
+    "reference_speed": 0.58,
+    "event_window": 0.196,
+    "reverse_time": 0.0026,
+    "minimum_angle": 3e-05,
+    "base_tau": 0.028,
+    "mix_low": 0.61,
+    "mix_high": 0.915,
+    "rise_tau": 0.09,
+    "strength_limit": 0.305,
+    "correction_limit": 0.3,
+    "max_gap": 0.1
+  },
+  "peak_stop": {
+    "peak_tau": 0.04,
+    "brake_history": 0.008,
+    "confirm": 0.003,
+    "peak_min": 1.0471975511965976,
+    "peak_limit": 0.1
+  },
+  "modes": {
+    "WDP": {
+      "wdp": true,
+      "stop": false
+    },
+    "Peak Stop": {
+      "wdp": false,
+      "stop": true
+    },
+    "WDP + Peak Stop": {
+      "wdp": true,
+      "stop": true
+    }
+  },
+  "notes": "Shared groups; not three independent parameter sets. Existing saved values/defaults are not changed. PeakW absent. Safety retained."
+}

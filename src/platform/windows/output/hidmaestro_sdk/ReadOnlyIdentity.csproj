@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <AssemblyName>Mapper.HidMaestro.ReadOnlyIdentity</AssemblyName>
+    <GeneratedDirectory Condition="'$(GeneratedDirectory)'==''">$(MSBuildThisFileDirectory)..\..\..\..\..\build\hidmaestro-readonly</GeneratedDirectory>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(GeneratedDirectory)\ReadOnlyPackageIdentity.cs" />
+    <Compile Include="$(GeneratedDirectory)\PnputilEnumeration.cs" />
+    <Compile Include="$(GeneratedDirectory)\TimeoutScale.cs" />
+  </ItemGroup>
+</Project>

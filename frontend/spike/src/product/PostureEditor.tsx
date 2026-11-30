@@ -1,0 +1,20 @@
+import {useState} from 'react';
+import {Popover} from 'radix-ui';
+import {Button} from '@/components/ui/button';
+import {NumberField} from './controls';
+import {labelTarget} from './capabilities';
+import {defaultPosture,postureDirections,postureTargets,type PostureBinding,type PostureDirection} from './postureModel';
+import type {Workspace} from './state';
+function PostureTarget({output,value,onChange}:{output:string;value:string;onChange:(v:string)=>void}){
+ const [open,setOpen]=useState(false),choices=postureTargets(output);
+ const group=(id:string,kind:string)=>id.startsWith('key:')?'键盘':id.startsWith('mouse:')?'鼠标':kind==='stick'||kind==='trigger'?'虚拟手柄 · 轴':'虚拟手柄 · 按键';
+ const groups=[...new Set(choices.map(c=>group(c.id,c.kind)))];
+ return <Popover.Root open={open} onOpenChange={setOpen}><Popover.Trigger asChild><Button variant="outline" aria-label="姿态输出目标">{value?labelTarget(value,output):'无'} ▾</Button></Popover.Trigger><Popover.Portal><Popover.Content className="mapping-choice-popover" sideOffset={8} collisionPadding={16}><header>选择输出目标<Popover.Close aria-label="关闭选择">×</Popover.Close></header><nav aria-label="控件分类">{groups.map(g=><button key={g} onClick={e=>e.currentTarget.closest('.mapping-choice-popover')?.querySelector(`[data-choice-group="${g}"]`)?.scrollIntoView({block:'start'})}>{g}</button>)}</nav><div className="mapping-choice-scroll"><section><button onClick={()=>{onChange('');setOpen(false)}}>无</button></section>{groups.map(g=><section key={g} data-choice-group={g}><h4>{g}</h4>{choices.filter(c=>group(c.id,c.kind)===g).map(c=><button key={c.id} onClick={()=>{onChange(c.id);setOpen(false)}}><span>{c.label}</span><small>{c.kind==='digital'?'键':'轴'}</small></button>)}</section>)}</div></Popover.Content></Popover.Portal></Popover.Root>;
+}
+export function PostureEditor({ws}:{ws:Workspace}){
+ const p=ws.draft.posture??defaultPosture(),targets=postureTargets(ws.draft.output);
+ const edit=(id:PostureDirection,patch:Partial<PostureBinding>)=>ws.edit(d=>{d.posture??=defaultPosture();Object.assign(d.posture.bindings[id],patch)});
+ return <section className="posture-editor"><h3>姿态映射</h3><p className="hint">在检测时间内，绕手柄自身轴向所选方向转过触发角度即生效，无需设置起始姿态。反向转动会抵消尚未完成的手势。</p><div className="aim-fields"><NumberField label="姿态触发角度" value={p.threshold} min={5} max={85} unit="°" onChange={v=>ws.edit(d=>{d.posture??=defaultPosture();d.posture.threshold=v})}/><NumberField label="姿态检测时间" value={p.windowSeconds??2} min={1} max={5} unit="s" onChange={v=>ws.edit(d=>{d.posture??=defaultPosture();d.posture.windowSeconds=v})}/>{Object.values(p.bindings).some(b=>b.enabled&&b.hold)&&<NumberField label="反向回位角度" value={p.hysteresis} min={1} max={90} unit="°" onChange={v=>ws.edit(d=>{d.posture??=defaultPosture();d.posture.hysteresis=v})}/>}</div>
+ {Object.entries(postureDirections).map(([key,label])=>{const id=key as PostureDirection,b=p.bindings[id],target=targets.find(t=>t.id===b.target),axis=target?.kind==='stick'||target?.kind==='trigger';return <div className="posture-row" key={id}><strong>{label}</strong><fieldset><PostureTarget output={ws.draft.output} value={b.enabled?b.target:''} onChange={target=>edit(id,{target,enabled:!!target})}/><label><input disabled={!b.enabled} type="checkbox" aria-label={`${label}保持`} checked={b.hold} onChange={e=>edit(id,{hold:e.target.checked})}/>保持</label>{b.enabled&&axis&&<div className="posture-axis">{target?.kind==='stick'&&<label>轴方向<select aria-label={`${label}输出轴方向`} value={b.axis+String(b.direction)} onChange={e=>edit(id,{axis:e.target.value[0] as 'x'|'y',direction:e.target.value.endsWith('-1')?-1:1})}><option value="x1">X 正向 · 右</option><option value="x-1">X 负向 · 左</option><option value="y1">Y 正向 · 上</option><option value="y-1">Y 负向 · 下</option></select></label>}<NumberField label={`${label}输出幅度`} value={b.amount} min={1} max={100} unit="%" onChange={amount=>edit(id,{amount})}/></div>}</fieldset></div>})}
+ <p className="hint">保持：触发后持续输出，反向转过回位角度才释放。未勾选：每次手势触发一次短输出，可继续同方向转动再次触发，无需回位。多个方向可以同时触发；启停条件关闭时释放全部姿态输出。</p></section>;
+}

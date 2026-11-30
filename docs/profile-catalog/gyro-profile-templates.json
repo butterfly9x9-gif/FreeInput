@@ -1,0 +1,522 @@
+{
+  "catalog_version": 1,
+  "parser_source": "src/config/profile_document.cpp",
+  "runtime_source": [
+    "src/core/core.cpp",
+    "src/core/gyro/quaternion_motion/pipeline.cpp"
+  ],
+  "templates": [
+    {
+      "mode": "gravity_ray_mouse",
+      "source_profile": "gyro-test-quaternion-gravity-ray-dse-usb",
+      "quaternion_motion_fragment": {
+        "id": 1,
+        "gyro_field": {
+          "usage_page": 32,
+          "usage": 1111,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 32,
+              "usage": 118,
+              "instance": 0
+            }
+          ]
+        },
+        "accel_field": {
+          "usage_page": 32,
+          "usage": 1107,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 32,
+              "usage": 115,
+              "instance": 0
+            }
+          ]
+        },
+        "rotation_gain": 1,
+        "laser_pointer": {
+          "target": "mouse",
+          "horizontal_sign": 1,
+          "vertical_sign": -1,
+          "gravity_ray_mouse": true
+        },
+        "mouse_mapping": {
+          "game_counts_per_360": 6555,
+          "natural_sensitivity_multiplier": 1
+        }
+      },
+      "full_profile_example": {
+        "schema_version": 1,
+        "id": "profile-catalog-gravity_ray_mouse",
+        "name": "Catalog gravity_ray_mouse",
+        "virtual_outputs": [
+          {
+            "slot": 0,
+            "profile_id": "xbox-one-original"
+          }
+        ],
+        "basic_controls": {
+          "layers": [],
+          "bindings": [],
+          "quaternion_motions": [
+            {
+              "id": 1,
+              "gyro_field": {
+                "usage_page": 32,
+                "usage": 1111,
+                "report_id": 1,
+                "occurrence": 0,
+                "collection_path": [
+                  {
+                    "usage_page": 32,
+                    "usage": 118,
+                    "instance": 0
+                  }
+                ]
+              },
+              "accel_field": {
+                "usage_page": 32,
+                "usage": 1107,
+                "report_id": 1,
+                "occurrence": 0,
+                "collection_path": [
+                  {
+                    "usage_page": 32,
+                    "usage": 115,
+                    "instance": 0
+                  }
+                ]
+              },
+              "rotation_gain": 1,
+              "laser_pointer": {
+                "target": "mouse",
+                "horizontal_sign": 1,
+                "vertical_sign": -1,
+                "gravity_ray_mouse": true
+              },
+              "mouse_mapping": {
+                "game_counts_per_360": 6555,
+                "natural_sensitivity_multiplier": 1
+              }
+            }
+          ]
+        }
+      },
+      "normal_control_bindings": "Merge existing basic_controls.bindings; [] here only demonstrates the Gyro mode",
+      "bluetooth_adaptation": "Set gyro_field.report_id and accel_field.report_id to 49 for DSE Bluetooth. Normal bindings must also use report_id 49; outputs retain Persona report IDs",
+      "output_effects": {
+        "mouse": true,
+        "virtual_stick": false,
+        "virtual_imu": false
+      },
+      "constraints": [
+        "Counts/360 must be supplied for actual game; example 6555 is user-specific",
+        "No joystick_mapping and no virtual_imu"
+      ]
+    },
+    {
+      "mode": "gravity_ray_virtual_joystick",
+      "source_profile": "gyro-test-gravity-ray-joystick-dse-usb",
+      "quaternion_motion_fragment": {
+        "id": 1,
+        "gyro_field": {
+          "usage_page": 32,
+          "usage": 1111,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 32,
+              "usage": 118,
+              "instance": 0
+            }
+          ]
+        },
+        "accel_field": {
+          "usage_page": 32,
+          "usage": 1107,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 32,
+              "usage": 115,
+              "instance": 0
+            }
+          ]
+        },
+        "rotation_gain": 1,
+        "laser_pointer": {
+          "target": "joystick",
+          "horizontal_sign": 1,
+          "vertical_sign": -1,
+          "gravity_ray_mouse": true
+        },
+        "joystick_mapping": {
+          "gyro_min_speed_deg_s": 2,
+          "gyro_max_speed_deg_s": 300,
+          "inner_radius": 0,
+          "outer_radius": 1
+        },
+        "joystick_x_target": {
+          "kind": "hid_axis",
+          "slot": 0,
+          "hid": {
+            "usage_page": 1,
+            "usage": 51,
+            "report_id": 0,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 1,
+                "usage": 5,
+                "instance": 0
+              },
+              {
+                "usage_page": 1,
+                "usage": 0,
+                "instance": 1
+              }
+            ]
+          }
+        },
+        "joystick_y_target": {
+          "kind": "hid_axis",
+          "slot": 0,
+          "hid": {
+            "usage_page": 1,
+            "usage": 52,
+            "report_id": 0,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 1,
+                "usage": 5,
+                "instance": 0
+              },
+              {
+                "usage_page": 1,
+                "usage": 0,
+                "instance": 1
+              }
+            ]
+          }
+        }
+      },
+      "full_profile_example": {
+        "schema_version": 1,
+        "id": "profile-catalog-gravity_ray_virtual_joystick",
+        "name": "Catalog gravity_ray_virtual_joystick",
+        "virtual_outputs": [
+          {
+            "slot": 0,
+            "profile_id": "xbox-one-original"
+          }
+        ],
+        "basic_controls": {
+          "layers": [],
+          "bindings": [],
+          "quaternion_motions": [
+            {
+              "id": 1,
+              "gyro_field": {
+                "usage_page": 32,
+                "usage": 1111,
+                "report_id": 1,
+                "occurrence": 0,
+                "collection_path": [
+                  {
+                    "usage_page": 32,
+                    "usage": 118,
+                    "instance": 0
+                  }
+                ]
+              },
+              "accel_field": {
+                "usage_page": 32,
+                "usage": 1107,
+                "report_id": 1,
+                "occurrence": 0,
+                "collection_path": [
+                  {
+                    "usage_page": 32,
+                    "usage": 115,
+                    "instance": 0
+                  }
+                ]
+              },
+              "rotation_gain": 1,
+              "laser_pointer": {
+                "target": "joystick",
+                "horizontal_sign": 1,
+                "vertical_sign": -1,
+                "gravity_ray_mouse": true
+              },
+              "joystick_mapping": {
+                "gyro_min_speed_deg_s": 2,
+                "gyro_max_speed_deg_s": 300,
+                "inner_radius": 0,
+                "outer_radius": 1
+              },
+              "joystick_x_target": {
+                "kind": "hid_axis",
+                "slot": 0,
+                "hid": {
+                  "usage_page": 1,
+                  "usage": 51,
+                  "report_id": 0,
+                  "occurrence": 0,
+                  "collection_path": [
+                    {
+                      "usage_page": 1,
+                      "usage": 5,
+                      "instance": 0
+                    },
+                    {
+                      "usage_page": 1,
+                      "usage": 0,
+                      "instance": 1
+                    }
+                  ]
+                }
+              },
+              "joystick_y_target": {
+                "kind": "hid_axis",
+                "slot": 0,
+                "hid": {
+                  "usage_page": 1,
+                  "usage": 52,
+                  "report_id": 0,
+                  "occurrence": 0,
+                  "collection_path": [
+                    {
+                      "usage_page": 1,
+                      "usage": 5,
+                      "instance": 0
+                    },
+                    {
+                      "usage_page": 1,
+                      "usage": 0,
+                      "instance": 1
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      },
+      "normal_control_bindings": "Merge existing basic_controls.bindings; [] here only demonstrates the Gyro mode",
+      "bluetooth_adaptation": "Set gyro_field.report_id and accel_field.report_id to 49 for DSE Bluetooth. Normal bindings must also use report_id 49; outputs retain Persona report IDs",
+      "output_effects": {
+        "mouse": false,
+        "virtual_stick": true,
+        "virtual_imu": false
+      },
+      "constraints": [
+        "Choose exact right-stick target fields for selected Persona",
+        "Physical and Gyro right-stick contributors require axis_compositions vector_sum_radial_clamp when both enabled",
+        "Sony/Switch stick neutral conversion concern in output catalog"
+      ]
+    },
+    {
+      "mode": "quaternion_virtual_imu",
+      "source_profile": "gyro-test-quaternion-virtual-imu-dse-usb-neutral",
+      "quaternion_motion_fragment": {
+        "id": 1,
+        "gyro_field": {
+          "usage_page": 32,
+          "usage": 1111,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 32,
+              "usage": 118,
+              "instance": 0
+            }
+          ]
+        },
+        "accel_field": {
+          "usage_page": 32,
+          "usage": 1107,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 32,
+              "usage": 115,
+              "instance": 0
+            }
+          ]
+        },
+        "rotation_gain": 1,
+        "virtual_imu": {
+          "accel_x_target": {
+            "kind": "sensor_field",
+            "slot": 0,
+            "hid": {
+              "usage_page": 32,
+              "usage": 1107,
+              "report_id": 0,
+              "occurrence": 0,
+              "collection_path": [
+                {
+                  "usage_page": 32,
+                  "usage": 115,
+                  "instance": 0
+                }
+              ]
+            }
+          },
+          "gyro_x_target": {
+            "kind": "sensor_field",
+            "slot": 0,
+            "hid": {
+              "usage_page": 32,
+              "usage": 1111,
+              "report_id": 0,
+              "occurrence": 0,
+              "collection_path": [
+                {
+                  "usage_page": 32,
+                  "usage": 118,
+                  "instance": 0
+                }
+              ]
+            }
+          }
+        }
+      },
+      "full_profile_example": {
+        "schema_version": 1,
+        "id": "profile-catalog-quaternion_virtual_imu",
+        "name": "Catalog quaternion_virtual_imu",
+        "virtual_outputs": [
+          {
+            "slot": 0,
+            "profile_id": "dualsense-edge"
+          }
+        ],
+        "basic_controls": {
+          "layers": [],
+          "bindings": [],
+          "quaternion_motions": [
+            {
+              "id": 1,
+              "gyro_field": {
+                "usage_page": 32,
+                "usage": 1111,
+                "report_id": 1,
+                "occurrence": 0,
+                "collection_path": [
+                  {
+                    "usage_page": 32,
+                    "usage": 118,
+                    "instance": 0
+                  }
+                ]
+              },
+              "accel_field": {
+                "usage_page": 32,
+                "usage": 1107,
+                "report_id": 1,
+                "occurrence": 0,
+                "collection_path": [
+                  {
+                    "usage_page": 32,
+                    "usage": 115,
+                    "instance": 0
+                  }
+                ]
+              },
+              "rotation_gain": 1,
+              "virtual_imu": {
+                "accel_x_target": {
+                  "kind": "sensor_field",
+                  "slot": 0,
+                  "hid": {
+                    "usage_page": 32,
+                    "usage": 1107,
+                    "report_id": 0,
+                    "occurrence": 0,
+                    "collection_path": [
+                      {
+                        "usage_page": 32,
+                        "usage": 115,
+                        "instance": 0
+                      }
+                    ]
+                  }
+                },
+                "gyro_x_target": {
+                  "kind": "sensor_field",
+                  "slot": 0,
+                  "hid": {
+                    "usage_page": 32,
+                    "usage": 1111,
+                    "report_id": 0,
+                    "occurrence": 0,
+                    "collection_path": [
+                      {
+                        "usage_page": 32,
+                        "usage": 118,
+                        "instance": 0
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "normal_control_bindings": "Merge existing basic_controls.bindings; [] here only demonstrates the Gyro mode",
+      "bluetooth_adaptation": "Set gyro_field.report_id and accel_field.report_id to 49 for DSE Bluetooth. Normal bindings must also use report_id 49; outputs retain Persona report IDs",
+      "output_effects": {
+        "mouse": false,
+        "virtual_stick": false,
+        "virtual_imu": true
+      },
+      "constraints": [
+        "Only target Personas with Bridge verified six-axis output capability",
+        "Gyro/Accel target report_id is 0 and collection path is Sensors collection",
+        "Gravity-Ray Mouse/Joystick omitted"
+      ]
+    }
+  ],
+  "composition_rules": [
+    "Keep BasicProfile layers/bindings unchanged when adding a quaternion_motions entry",
+    "Mode B requires exact target HID field identity and optional axis composition for physical right-stick summing",
+    "Mode C virtual_imu output may coexist with Mode A/B in one stream as in profiles/mapper-v1-dse-gravity-combined.json",
+    "DSE Bluetooth changes input report IDs only, not output Persona identities"
+  ],
+  "ranges": {
+    "rotation_gain": [
+      0,
+      16
+    ],
+    "native_imu_rotation_multiplier": [
+      0,
+      16
+    ],
+    "mouse_counts_per_360": [
+      0,
+      10000000
+    ],
+    "natural_sensitivity_multiplier": [
+      0,
+      16
+    ],
+    "joystick_max_speed_deg_s_max": 2000,
+    "joystick_radii": "0 <= inner < outer <=1"
+  },
+  "known_limitations": [
+    "Mode B configured for non-Xbox-One sticks is affected by adapter neutral conversion concern until production verified",
+    "Current full_example_profile has no ordinary bindings; copy from compatible target Profile for normal controls"
+  ]
+}

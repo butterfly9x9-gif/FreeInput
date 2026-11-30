@@ -1,0 +1,52 @@
+.touch-editor.two-column { align-items:start; gap:24px; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); }
+.touch-editor .panel { min-width:0; padding:24px; gap:12px; }
+.touch-editor .panel-head { margin-bottom:8px; }
+.touch-editor .row { justify-content:space-between; min-height:40px; }
+.touch-editor .hint { color:var(--muted-foreground); font-size:13px; line-height:1.65; margin:0 0 4px; }
+.touch-tools { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+.touch-editor select,.touch-editor input { background:var(--muted); color:var(--foreground); border:1px solid var(--input); border-radius:8px; min-height:40px; padding:8px 12px; font-size:14px; }
+.touch-editor select { display:block; width:100%; margin:8px 0 20px; }
+.touch-editor input:focus-visible,.touch-editor select:focus-visible { outline:2px solid var(--ring); outline-offset:2px; }
+.touch-editor .touch-number { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:12px 0; font-size:14px; }
+.touch-editor .touch-number input { width:112px; flex-shrink:0; text-align:right; font-variant-numeric:tabular-nums; }
+.touch-editor .touch-region-chip,.touch-editor .touch-action-chip { margin:0 8px 8px 0; max-width:100%; height:auto; min-height:40px; white-space:normal; text-align:left; }
+.touch-editor [aria-pressed=true] { background:var(--accent); border-color:var(--primary); color:var(--accent-foreground); }
+.touch-region-settings,.touch-action-settings { border-top:1px solid var(--border); margin-top:16px; padding-top:20px; }
+.touch-region-settings { display:grid; grid-template-columns:1fr 1fr; column-gap:20px; }
+.touch-region-settings .touch-name { grid-column:1 / -1; }
+.touch-region-settings>button { justify-self:start; }
+.touch-name { display:flex; align-items:center; gap:16px; font-size:14px; }
+.touch-name input { flex:1; min-width:0; }
+.touch-editor svg { display:block; aspect-ratio:2; }
+.touch-editor svg rect { cursor:grab; }
+.touch-editor svg g rect:last-child { cursor:nwse-resize; }
+.touch-action-settings>label,.touch-target { font-size:14px; }
+@media(max-width:1080px) { .touch-editor.two-column { grid-template-columns:1fr; } }
+
+.touch-notice { color:var(--primary); font-size:13px; line-height:1.6; }
+.touch-range { display:grid; grid-template-columns:1fr auto; gap:8px; margin:16px 0; font-size:14px; }
+.touch-editor .touch-range input { grid-column:1/-1; padding:0; width:100%; min-height:24px; accent-color:var(--primary); }
+.touch-range output { font-variant-numeric:tabular-nums; color:var(--primary); }
+.touch-motion-preview { background:var(--canvas); border:1px solid var(--border); border-radius:12px; padding:14px; margin:16px 0; }
+.touch-motion-preview .row { gap:12px; flex-wrap:wrap; font-size:13px; }
+.touch-motion-preview svg { width:100%; margin:10px 0; touch-action:none; overflow:hidden; border-radius:12px; }
+.touch-preview-bound { fill:var(--muted); stroke:var(--input); }
+.touch-preview-center { fill:var(--primary); fill-opacity:.2; stroke:var(--primary); }
+.touch-preview-radius { fill:none; stroke:var(--primary); stroke-dasharray:7 5; }
+.touch-preview-finger { fill:var(--canvas); stroke:var(--primary); stroke-width:3; }
+
+.touch-editor .touch-motion-preview svg { max-height:220px; }
+
+.touch-editor svg.touch-range-overlay { aspect-ratio:auto; overflow:hidden; }
+.touch-editor .touch-range-overlay rect { cursor:default; }
+.touch-editor .touch-range-overlay .touch-preview-hit { cursor:crosshair; }
+.touch-preview-legend { display:flex; gap:16px; align-items:center; flex-wrap:wrap; font-size:13px; color:var(--muted-foreground); margin-bottom:12px; }
+.touch-preview-legend span { display:flex; gap:6px; align-items:center; }
+.touch-preview-legend i { display:inline-block; width:18px; height:18px; border-radius:50%; border:1px solid var(--primary); }
+.touch-preview-legend .neutral { background:color-mix(in srgb,var(--primary) 20%,transparent); }
+.touch-preview-legend .full { border-style:dashed; }
+.touch-preview-legend button { margin-left:auto; }
+.touch-preview-center,.touch-preview-radius,.touch-preview-finger { pointer-events:none; }
+
+.touch-preview-origin-zone { fill:var(--muted-foreground); fill-opacity:.12; stroke:var(--muted-foreground); stroke-dasharray:3 3; pointer-events:none; }
+.touch-preview-legend .origin { border-color:var(--muted-foreground); background:color-mix(in srgb,var(--muted-foreground) 12.55%,transparent); }

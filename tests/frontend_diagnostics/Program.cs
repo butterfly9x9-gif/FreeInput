@@ -1,0 +1,30 @@
+using Mapper.Frontend;
+using System.Text.Json;
+static void Check(bool value,string message){if(!value)throw new Exception(message);}
+var draft=System.Text.Json.Nodes.JsonNode.Parse("""{"gyroEnabled":true,"gyro":{"module":"quaternion","postureMode":false},"routes":{"quaternion":"imu:virtual"},"aim":{"quaternion":{"imuMode":"直接穿透"}}}""")!;
+Check(GyroCalibrationMode.IsPassthrough(draft),"Raw IMU skips inapplicable bias calibration");
+draft["gyro"]!["postureMode"]=true;Check(!GyroCalibrationMode.IsPassthrough(draft),"Posture still uses calibration");draft["gyro"]!["postureMode"]=false;
+draft["aim"]!["quaternion"]!["imuMode"]="匹配游戏空间";Check(!GyroCalibrationMode.IsPassthrough(draft),"Matched IMU still uses calibration");
+Check(JsonSerializer.Serialize(GyroCalibrationMode.PassthroughStatus()).Contains("NOT_REQUIRED"),"Passthrough reports not required, never false Ready");
+var calibration=new SessionCalibration();Check(calibration.Snapshot()==null,"No fabricated status");
+calibration.Observe("GYRO_CALIBRATION status=READY source_instance=7 samples=120 old_bias_retained=0");
+var state=JsonSerializer.SerializeToElement(calibration.Snapshot());Check(state.GetProperty("status").GetString()=="READY","Native ready");
+calibration.Observe("unrelated error status=FAILED");Check(JsonSerializer.Serialize(calibration.Snapshot()).Contains("READY"),"Ignore unrelated logs");
+calibration.Observe("GYRO_CALIBRATION status=RECALIBRATING source_instance=7 samples=4 old_bias_retained=1");state=JsonSerializer.SerializeToElement(calibration.Snapshot());Check(state.GetProperty("oldBiasRetained").GetBoolean(),"Retained bias");
+var folder=Path.Combine(Path.GetTempPath(),"freeinput-diagnostics-test-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(folder);
+try {
+ var checkpointPath=Path.Combine(folder,"workspace.json");var prefs=new WorkspacePreferences(checkpointPath);
+ Check(prefs.Read().Count==0,"Fresh workspace has no checkpoint");
+ var preferences=JsonSerializer.SerializeToElement(new Dictionary<string,string>{{"freeinput.workspace.recovery.v1","{\"id\":\"last-profile\",\"draft\":{\"name\":\"未完成草稿\"}}"},{"freeinput.settings.theme.v1","light"},{"freeinput.settings.auto-save.v1","false"}});
+ prefs.Write(preferences);var reopened=new WorkspacePreferences(checkpointPath);Check(reopened.Read()["freeinput.workspace.recovery.v1"]!.ToString().Contains("last-profile"),"Last profile and draft restored across host restart");
+ Check(reopened.Read()["freeinput.settings.theme.v1"]!.ToString()=="light","Theme restored");
+ bool rejected=false;try{prefs.Write(JsonSerializer.SerializeToElement(new{unknown="bad"}));}catch(InvalidDataException){rejected=true;}Check(rejected&&prefs.Read().Count==3,"Unknown preference cannot overwrite checkpoint");
+ File.WriteAllText(checkpointPath,"broken");Check(prefs.Read().Count==0&&File.ReadAllText(checkpointPath+".unreadable")=="broken","Corrupt checkpoint retained for recovery");
+ Console.WriteLine("PASS durable last-profile/draft/theme restoration, atomic replacement, invalid-key rejection, corrupt-file preservation");
+
+ var blocked=Path.Combine(folder,"file");File.WriteAllText(blocked,"test");
+ var result=JsonSerializer.SerializeToElement(DiagnosticsExport.Write(new{state="running",deviceKey="test-device",outputName="Xbox One",calibration=calibration.Snapshot(),lastError="Test compile failure",log=new[]{"bounded session event"}},new[]{blocked,folder}));
+ var path=result.GetProperty("path").GetString()!;Check(File.Exists(path),"Actual file export");var text=File.ReadAllText(path);Check(text.Contains("映射运行中")&&text.Contains("test-device")&&text.Contains("Xbox One")&&text.Contains("Test compile failure")&&text.Contains("bounded session event"),"Readable report and evidence");
+ calibration.Reset();Check(calibration.Snapshot()==null,"New session clears old calibration");
+ Console.WriteLine("PASS native calibration parsing/reset, real diagnostic file contents and unwritable-directory fallback");
+}finally{Directory.Delete(folder,true);}

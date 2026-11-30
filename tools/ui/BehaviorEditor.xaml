@@ -1,0 +1,31 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="编辑输入行为" Width="700" Height="720" MinWidth="580" MinHeight="520" WindowStartupLocation="CenterScreen" Background="#F3F5F9" FontFamily="Microsoft YaHei UI" FontSize="14">
+ <Window.Resources>
+  <Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="Foreground" Value="#263449"/><Setter Property="Margin" Value="0,8,0,6"/></Style>
+  <Style TargetType="ComboBox"><Setter Property="MinHeight" Value="34"/><Setter Property="Margin" Value="0,0,0,8"/></Style>
+  <Style TargetType="TextBox"><Setter Property="Padding" Value="8"/></Style>
+  <Style TargetType="Button"><Setter Property="Padding" Value="14,8"/><Setter Property="Margin" Value="4"/><Setter Property="MinHeight" Value="36"/></Style>
+ </Window.Resources>
+ <DockPanel Margin="20">
+  <StackPanel DockPanel.Dock="Bottom"><TextBlock x:Name="Error" Foreground="#B3261E"/><WrapPanel HorizontalAlignment="Right"><Button x:Name="Back" Content="上一步"/><Button x:Name="Next" Content="下一步"/><Button x:Name="Apply" Content="确认并应用"/><Button x:Name="Cancel" Content="取消" IsCancel="True"/></WrapPanel></StackPanel>
+  <StackPanel DockPanel.Dock="Top"><TextBlock x:Name="Heading" FontSize="22" FontWeight="SemiBold"/><TextBlock x:Name="Progress"/></StackPanel>
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+   <StackPanel>
+    <StackPanel x:Name="Step0"><TextBlock Text="1 · 选择行为" FontSize="18"/><ComboBox x:Name="Action" DisplayMemberPath="label"/><TextBlock Text="普通按压：关闭 Interruptible 时按下立即输出，松开释放；开启后让长按、双击优先，未满足它们时再执行普通动作。长按达到阈值立即触发，保持到松开；双击在第二次按下确认，保持到第二次松开。"/></StackPanel>
+    <StackPanel x:Name="Step1"><TextBlock Text="2 · 选择输出类型" FontSize="18"/><ComboBox x:Name="Type" DisplayMemberPath="label"/><TextBlock Text="虚拟输出沿用普通映射页唯一目标。选择“无”时仍可使用键鼠。"/></StackPanel>
+    <StackPanel x:Name="Step2"><TextBlock Text="3 · 选择具体输出" FontSize="18"/><ComboBox x:Name="Target" DisplayMemberPath="label"/></StackPanel>
+    <StackPanel x:Name="Step3"><TextBlock Text="4 · 当前输入的行为设置" FontSize="18"/>
+     <StackPanel x:Name="ButtonSettings"><TextBlock Text="普通按下 Interruptible：仅控制当前普通行为是否等待其他手势。"/><ComboBox x:Name="Policy"><ComboBoxItem Content="关闭：普通按下立即执行，长按等行为可叠加"/><ComboBoxItem Content="开启：普通行为等待识别，可被长按、双击或组合中断"/></ComboBox>
+      <StackPanel x:Name="HoldRow"><TextBlock Text="长按时间（ms）：从按下开始，达到后立即触发并保持到松开。"/><TextBox x:Name="Hold"/></StackPanel>
+      <StackPanel x:Name="DoubleRow"><TextBlock Text="双击间隔（ms）：第一次释放 → 第二次按下，包含边界。"/><TextBox x:Name="Double"/></StackPanel>
+      <StackPanel x:Name="ChordRow"><TextBlock Text="组合窗口（ms）：成员按下时间的最大差；任一成员松开即释放。"/><TextBox x:Name="ChordTime"/><TextBlock Text="选择其他成员（同一实体来源）；图与下方列表同步。"/><Viewbox Stretch="Uniform" MaxHeight="180"><Canvas x:Name="MemberMap" Width="420" Height="210" Background="#EAF0F8"/></Viewbox><WrapPanel x:Name="Members"/></StackPanel>
+      <TextBlock x:Name="Wait"/>
+     </StackPanel>
+     <StackPanel x:Name="SpeedRow"><TextBlock Text="轴→鼠标速度（counts/s）"/><TextBox x:Name="Speed"/></StackPanel>
+     <StackPanel x:Name="ThresholdRow"><TextBlock Text="数字触发阈值（0,1]"/><TextBox x:Name="Threshold"/></StackPanel>
+     <Button x:Name="AxisAdvanced" Content="编辑死区、曲线、Flick／扳机区间…"/>
+    </StackPanel>
+    <StackPanel x:Name="Step4"><TextBlock Text="5 · 确认" FontSize="18"/><TextBlock x:Name="Summary" FontSize="18"/><TextBlock Text="仅修改当前行为及同一控件共享的手势判定时间；其他输入、陀螺仪和触摸板设置保持不变。关闭窗口或取消不会写入草稿。"/></StackPanel>
+   </StackPanel>
+  </ScrollViewer>
+ </DockPanel>
+</Window>

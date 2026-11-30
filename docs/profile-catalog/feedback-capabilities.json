@@ -1,0 +1,167 @@
+{
+  "catalog_version": 1,
+  "source_commit": "662964ed56e5ec5c8b862063fcb9dae978a3ed13",
+  "source_files": [
+    "src/platform/windows/output/hidmaestro_official/Bridge.cs",
+    "src/platform/windows/output/hidmaestro_official/feedback_router.h",
+    "src/app/windows_main.cpp",
+    "src/app/validation.cpp",
+    "src/input/protocols/ps4.cpp",
+    "src/input/protocols/ps5_dse.cpp",
+    "docs/pc-output-final-closeout-20261030.md"
+  ],
+  "status_legend": [
+    "实机通过",
+    "代码实现且有协议/回放测试",
+    "已实现但未实机验证",
+    "尚未实现",
+    "SDK 不支持"
+  ],
+  "routing_contract": {
+    "single_source": "--feedback-selected requires a selected physical source with declared low/high motor executor and a supported virtual profile; App binds selected virtual slot to selected input instance",
+    "multi_source": "input_sources exact physical_id/driver/instance + feedback_routes slot/source_instance; App verifies the selected source has a low/high motor executor",
+    "on_disconnect": "router detaches slot, clears old state; reconnect needs new authorized session",
+    "unsupported_physical": "configuration/startup rejects sources without a declared and authorized low/high motor executor; XInput slots and third-party DS4-compatible pads do not acquire DS4 output permission"
+  },
+  "physical_executor_additions": [
+    {
+      "source": "official Sony DS4 USB (ps4-hid)",
+      "packet": "32-byte output report 0x05; rumble mask 0x01; high/low motor bytes 4/5",
+      "evidence": "SDL 3.4.16 protocol layout and controlled Mapper App/transport regression",
+      "status": "已实现但未实机验证"
+    },
+    {
+      "source": "official Sony DS4 Bluetooth (ps4-hid)",
+      "packet": "78-byte output report 0x11; 0xC0 HID/CRC with no nonzero interval request; rumble mask 0x01; high/low bytes 6/7; HIDP 0xA2 CRC32",
+      "evidence": "SDL 3.4.16 protocol layout and controlled Mapper App/transport regression",
+      "status": "已实现但未实机验证"
+    }
+  ],
+  "matrix": [
+    {
+      "virtual_profile_id": "dualsense-edge",
+      "physical": "dse_usb",
+      "official_feedback_path": "OutputDecoded leftMotor/rightMotor",
+      "mapper_route": "implemented",
+      "physical_executor": "Ps5DseDevice::control(command=2), USB 0x02 output; selected transport",
+      "status": "实机通过",
+      "hardware_evidence": "实机通过：虚拟 DSE→物理 DSE USB",
+      "config_rule": "Single selected DSE USB or Bluetooth: --feedback-selected with explicit selected physical device and official virtual profile; multi-source requires input_sources and feedback_routes; no broadcast"
+    },
+    {
+      "virtual_profile_id": "dualsense-edge",
+      "physical": "dse_bluetooth",
+      "official_feedback_path": "OutputDecoded leftMotor/rightMotor",
+      "mapper_route": "implemented",
+      "physical_executor": "PS5 DSE command=2 Bluetooth 0x31/78-byte CRC32 output, selected transport; no physical motor evidence",
+      "status": "已实现但未实机验证",
+      "hardware_evidence": "none",
+      "config_rule": "Single selected DSE USB or Bluetooth: --feedback-selected with explicit selected physical device and official virtual profile; multi-source requires input_sources and feedback_routes; no broadcast"
+    },
+    {
+      "virtual_profile_id": "dualshock-4-v2",
+      "physical": "dse_usb",
+      "official_feedback_path": "OutputReceived HidOutput report 0x05, 32 bytes total; DS4 validFlag0 motor bit; leftMotor/rightMotor decoded by the pinned official Profile",
+      "mapper_route": "implemented and exercised through the production App/Bridge/router",
+      "physical_executor": "Ps5DseDevice::control(command=2), USB 0x02 output; selected transport",
+      "status": "实机通过",
+      "hardware_evidence": "2026-11-19: independent standard DS4 consumer exercised left/right/both and stop; Steam recognized PS4 Controller and emitted four 127/127 rumble pulses; selected physical DSE USB was felt vibrating and stopped; 0 failed physical writes",
+      "config_rule": "Single selected DSE USB or Bluetooth: --feedback-selected with explicit selected physical device and official virtual profile; multi-source requires input_sources and feedback_routes; no broadcast"
+    },
+    {
+      "virtual_profile_id": "dualshock-4-v2",
+      "physical": "dse_bluetooth",
+      "official_feedback_path": "OutputReceived HidOutput report 0x05, 32 bytes total; DS4 validFlag0 motor bit; leftMotor/rightMotor decoded by the pinned official Profile",
+      "mapper_route": "implemented and exercised through the production App/Bridge/router",
+      "physical_executor": "PS5 DSE command=2 Bluetooth 0x31/78-byte CRC32 output, selected transport",
+      "status": "生产链通过；实体体感待本场确认",
+      "hardware_evidence": "2026-11-19: independent standard DS4 consumer exercised left/right/both and stop through selected DSE Bluetooth instance; 8 converted feedback updates, 9 physical writes, 0 failed writes; HidHide restored. Physical feel is recorded separately in the workstream report.",
+      "config_rule": "Single selected DSE USB or Bluetooth: --feedback-selected with explicit selected physical device and official virtual profile; multi-source requires input_sources and feedback_routes; no broadcast"
+    },
+    {
+      "virtual_profile_id": "xbox-360-wired",
+      "physical": "dse_usb",
+      "official_feedback_path": "Official 2.0.3 Profile declares xinput via xusbCompanion; OutputReceived XInput 5-byte decoder; consumer delivery unverified",
+      "mapper_route": "implemented, offline decoder test only",
+      "physical_executor": "Ps5DseDevice::control(command=2), USB 0x02 output; selected transport",
+      "status": "已实现但未实机验证",
+      "hardware_evidence": "none for Xbox 360 virtual feedback",
+      "config_rule": "Single selected DSE USB or Bluetooth: --feedback-selected with explicit selected physical device and official virtual profile; multi-source requires input_sources and feedback_routes; no broadcast"
+    },
+    {
+      "virtual_profile_id": "xbox-360-wired",
+      "physical": "dse_bluetooth",
+      "official_feedback_path": "Official 2.0.3 Profile declares xinput via xusbCompanion; consumer delivery unverified",
+      "mapper_route": "implemented, offline only",
+      "physical_executor": "PS5 DSE command=2 Bluetooth 0x31/78-byte CRC32 output, selected transport; no physical motor evidence",
+      "status": "已实现但未实机验证",
+      "hardware_evidence": "none",
+      "config_rule": "Single selected DSE USB or Bluetooth: --feedback-selected with explicit selected physical device and official virtual profile; multi-source requires input_sources and feedback_routes; no broadcast"
+    },
+    {
+      "virtual_profile_id": "xbox-one-original",
+      "physical": "dse_usb",
+      "official_feedback_path": "HidOutput 0x0F / XInput path; exact decoder implemented",
+      "mapper_route": "implemented",
+      "physical_executor": "Ps5DseDevice::control(command=2), USB 0x02 output; selected transport",
+      "status": "实机通过",
+      "hardware_evidence": "实机通过：非零反馈送至物理 DSE USB",
+      "config_rule": "Single selected DSE USB or Bluetooth: --feedback-selected with explicit selected physical device and official virtual profile; multi-source requires input_sources and feedback_routes; no broadcast"
+    },
+    {
+      "virtual_profile_id": "xbox-one-original",
+      "physical": "dse_bluetooth",
+      "official_feedback_path": "HidOutput 0x0F / XInput path; exact decoder implemented",
+      "mapper_route": "implemented",
+      "physical_executor": "PS5 DSE command=2 Bluetooth 0x31/78-byte CRC32 output, selected transport; no physical motor evidence",
+      "status": "已实现但未实机验证",
+      "hardware_evidence": "none",
+      "config_rule": "Single selected DSE USB or Bluetooth: --feedback-selected with explicit selected physical device and official virtual profile; multi-source requires input_sources and feedback_routes; no broadcast"
+    },
+    {
+      "virtual_profile_id": "switch-pro",
+      "physical": "dse_usb",
+      "official_feedback_path": "OutputDecoded Nintendo leftMotor/rightMotor",
+      "mapper_route": "implemented",
+      "physical_executor": "Ps5DseDevice::control(command=2), USB 0x02 output; selected transport",
+      "status": "特定 SDL3/SEND 实机通过；普通消费者未通过",
+      "hardware_evidence": "实机通过：SEND 与 SDL3 3.4.16；Steam/普通游戏未通过",
+      "config_rule": "Single selected DSE USB or Bluetooth: --feedback-selected with explicit selected physical device and official virtual profile; multi-source requires input_sources and feedback_routes; no broadcast"
+    },
+    {
+      "virtual_profile_id": "switch-pro",
+      "physical": "dse_bluetooth",
+      "official_feedback_path": "OutputDecoded Nintendo leftMotor/rightMotor",
+      "mapper_route": "implemented",
+      "physical_executor": "PS5 DSE command=2 Bluetooth 0x31/78-byte CRC32 output, selected transport; no physical motor evidence",
+      "status": "已实现但未实机验证",
+      "hardware_evidence": "none",
+      "config_rule": "Single selected DSE USB or Bluetooth: --feedback-selected with explicit selected physical device and official virtual profile; multi-source requires input_sources and feedback_routes; no broadcast"
+    },
+    {
+      "virtual_profile_id": "switch2-pro-controller-composite",
+      "physical": "dse_usb",
+      "official_feedback_path": "OutputDecoded Switch 2 protocol rumble decoder leftMotor/rightMotor",
+      "mapper_route": "implemented",
+      "physical_executor": "Ps5DseDevice::control(command=2), USB 0x02 output; selected transport",
+      "status": "已实现但未实机验证",
+      "hardware_evidence": "none",
+      "config_rule": "Single selected DSE USB or Bluetooth: --feedback-selected with explicit selected physical device and official virtual profile; multi-source requires input_sources and feedback_routes; no broadcast"
+    },
+    {
+      "virtual_profile_id": "switch2-pro-controller-composite",
+      "physical": "dse_bluetooth",
+      "official_feedback_path": "OutputDecoded Switch 2 protocol rumble decoder leftMotor/rightMotor",
+      "mapper_route": "implemented",
+      "physical_executor": "PS5 DSE command=2 Bluetooth 0x31/78-byte CRC32 output, selected transport; no physical motor evidence",
+      "status": "已实现但未实机验证",
+      "hardware_evidence": "none",
+      "config_rule": "Single selected DSE USB or Bluetooth: --feedback-selected with explicit selected physical device and official virtual profile; multi-source requires input_sources and feedback_routes; no broadcast"
+    }
+  ],
+  "known_limitations": [
+    "Xbox 360 consumer callback and physical motor confirmation remain separate from the DS4 evidence recorded here",
+    "DSE Bluetooth DS4 production writes are verified; physical feel remains pending until the operator confirms the three controlled pulses",
+    "Switch Pro Steam/game compatibility unresolved; SDL3/SEND success does not prove general consumer support"
+  ]
+}

@@ -1,0 +1,5398 @@
+{
+  "catalog_version": 1,
+  "source_commit": "662964ed56e5ec5c8b862063fcb9dae978a3ed13",
+  "sdk_version": "2.0.3",
+  "field_source": "official descriptor parsed plus mapper_pc_app --inspect-hidmaestro203-profile writable filter",
+  "sony_button_semantic_evidence": "Pinned HIDMaestro.Core.dll SHA-256 3DF800C35DE6724508F02A56BC4243A0B4DA6D13355BDE20881DCCB56C932218: DSE/DS4 ButtonMap bits 8,9,10,11 map to descriptor usages 11,12,13,14; Bridge.BuildDseData/BuildDs4Data pack these as L3,R3,PS,touchpad click in distinct Sony report bits.",
+  "personas": [
+    {
+      "profile_id": "dualsense-edge",
+      "name": "DualSense Edge (PS5)",
+      "connection": "usb",
+      "driver_mode": null,
+      "deployable": "read_only_inspection_success",
+      "layout_reference": {
+        "kind": "gamepad",
+        "source": "https://www.playstation.com/en-us/accessories/dualsense-edge-wireless-controller/",
+        "sticks": [
+          {
+            "side": "left",
+            "xAxis": "X",
+            "yAxis": "Y",
+            "clickButton": 8
+          },
+          {
+            "side": "right",
+            "xAxis": "Z",
+            "yAxis": "Rz",
+            "clickButton": 9
+          }
+        ],
+        "triggers": [
+          {
+            "axis": "Rx",
+            "side": "left",
+            "kind": "analog"
+          },
+          {
+            "axis": "Ry",
+            "side": "right",
+            "kind": "analog"
+          }
+        ],
+        "dpad": {
+          "encoding": "hat",
+          "hatAxis": "Hat",
+          "hatPositions": 8
+        },
+        "faceButtons": [
+          {
+            "role": "face_x",
+            "buttonIndex": 0
+          },
+          {
+            "role": "face_a",
+            "buttonIndex": 1
+          },
+          {
+            "role": "face_b",
+            "buttonIndex": 2
+          },
+          {
+            "role": "face_y",
+            "buttonIndex": 3
+          }
+        ],
+        "shoulderButtons": [
+          {
+            "role": "left_bumper",
+            "buttonIndex": 4
+          },
+          {
+            "role": "right_bumper",
+            "buttonIndex": 5
+          },
+          {
+            "role": "left_trigger_click",
+            "buttonIndex": 6
+          },
+          {
+            "role": "right_trigger_click",
+            "buttonIndex": 7
+          }
+        ],
+        "systemButtons": [
+          {
+            "role": "share",
+            "buttonIndex": 8
+          },
+          {
+            "role": "options",
+            "buttonIndex": 9
+          },
+          {
+            "role": "ps",
+            "buttonIndex": 10
+          },
+          {
+            "role": "touchpad_click",
+            "buttonIndex": 11
+          }
+        ],
+        "extraButtons": [
+          {
+            "role": "mute",
+            "buttonIndex": 14
+          }
+        ],
+        "haptics": {
+          "rumble": "voice_coil_haptic",
+          "triggerHaptics": true
+        },
+        "imu": {
+          "accelerometer": true,
+          "gyroscope": true,
+          "magnetometer": false
+        }
+      },
+      "slot_rule": "target.slot equals virtual_outputs[].slot",
+      "writable_descriptor_fields": [
+        {
+          "usage_page": 1,
+          "usage": 48,
+          "report_id": 1,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "left_stick_x",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_axis",
+          "logical_range": [
+            0,
+            255
+          ],
+          "bit_size": 8,
+          "data_type": "integer_axis",
+          "core_range": [
+            -32768,
+            32767
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 128,
+          "sdk_normalized_at_core_zero": 0,
+          "notes": "Core zero currently converts to SDK 0; descriptor stick center is midpoint. Potential production conversion defect; do not mask in Profile",
+          "direction": "Core positive -> right; verify consumer orientation on hardware",
+          "neutral_conversion_status": "confirmed_static_mismatch_for_explicit_zero",
+          "neutral_conversion_evidence": "official_session.cpp maps Core zero to SDK 0; Bridge BuildDseData/BuildDs4Data scales explicit SDK 0 to raw 0, whereas centered raw stick is 128"
+        },
+        {
+          "usage_page": 1,
+          "usage": 49,
+          "report_id": 1,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "left_stick_y",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_axis",
+          "logical_range": [
+            0,
+            255
+          ],
+          "bit_size": 8,
+          "data_type": "integer_axis",
+          "core_range": [
+            -32768,
+            32767
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 128,
+          "sdk_normalized_at_core_zero": 0,
+          "notes": "Core zero currently converts to SDK 0; descriptor stick center is midpoint. Potential production conversion defect; do not mask in Profile",
+          "direction": "Core positive -> down in conventional HID representation; Switch raw encoder inverts intermediate stick code",
+          "neutral_conversion_status": "confirmed_static_mismatch_for_explicit_zero",
+          "neutral_conversion_evidence": "official_session.cpp maps Core zero to SDK 0; Bridge BuildDseData/BuildDs4Data scales explicit SDK 0 to raw 0, whereas centered raw stick is 128"
+        },
+        {
+          "usage_page": 1,
+          "usage": 50,
+          "report_id": 1,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "right_stick_x",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_axis",
+          "logical_range": [
+            0,
+            255
+          ],
+          "bit_size": 8,
+          "data_type": "integer_axis",
+          "core_range": [
+            -32768,
+            32767
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 128,
+          "sdk_normalized_at_core_zero": 0,
+          "notes": "Core zero currently converts to SDK 0; descriptor stick center is midpoint. Potential production conversion defect; do not mask in Profile",
+          "direction": "Core positive -> right; verify consumer orientation on hardware",
+          "neutral_conversion_status": "confirmed_static_mismatch_for_explicit_zero",
+          "neutral_conversion_evidence": "official_session.cpp maps Core zero to SDK 0; Bridge BuildDseData/BuildDs4Data scales explicit SDK 0 to raw 0, whereas centered raw stick is 128"
+        },
+        {
+          "usage_page": 1,
+          "usage": 53,
+          "report_id": 1,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "right_stick_y",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_axis",
+          "logical_range": [
+            0,
+            255
+          ],
+          "bit_size": 8,
+          "data_type": "integer_axis",
+          "core_range": [
+            -32768,
+            32767
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 128,
+          "sdk_normalized_at_core_zero": 0,
+          "notes": "Core zero currently converts to SDK 0; descriptor stick center is midpoint. Potential production conversion defect; do not mask in Profile",
+          "direction": "Core positive -> down in conventional HID representation; Switch raw encoder inverts intermediate stick code",
+          "neutral_conversion_status": "confirmed_static_mismatch_for_explicit_zero",
+          "neutral_conversion_evidence": "official_session.cpp maps Core zero to SDK 0; Bridge BuildDseData/BuildDs4Data scales explicit SDK 0 to raw 0, whereas centered raw stick is 128"
+        },
+        {
+          "usage_page": 1,
+          "usage": 51,
+          "report_id": 1,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "left_trigger",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_axis",
+          "logical_range": [
+            0,
+            255
+          ],
+          "bit_size": 8,
+          "data_type": "integer_axis",
+          "core_range": [
+            0,
+            32767
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": 0,
+          "notes": null,
+          "direction": "increasing value -> increasing press"
+        },
+        {
+          "usage_page": 1,
+          "usage": 52,
+          "report_id": 1,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "right_trigger",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_axis",
+          "logical_range": [
+            0,
+            255
+          ],
+          "bit_size": 8,
+          "data_type": "integer_axis",
+          "core_range": [
+            0,
+            32767
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": 0,
+          "notes": null,
+          "direction": "increasing value -> increasing press"
+        },
+        {
+          "usage_page": 1,
+          "usage": 57,
+          "report_id": 1,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "dpad_hat",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_hat",
+          "logical_range": [
+            0,
+            7
+          ],
+          "bit_size": 4,
+          "data_type": "hat_octant",
+          "core_range": [
+            0,
+            15
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 8,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": "Core mask 1=N,2=E,4=S,8=W; diagonals are bitwise OR"
+        },
+        {
+          "usage_page": 9,
+          "usage": 1,
+          "report_id": 1,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "face_x",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 2,
+          "report_id": 1,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "face_a",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 3,
+          "report_id": 1,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "face_b",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 4,
+          "report_id": 1,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "face_y",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 5,
+          "report_id": 1,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "left_bumper",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 6,
+          "report_id": 1,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "right_bumper",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 9,
+          "report_id": 1,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "share",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 10,
+          "report_id": 1,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "options",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 11,
+          "report_id": 1,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "left_stick_click",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 12,
+          "report_id": 1,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "right_stick_click",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 13,
+          "report_id": 1,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "ps",
+          "semantic_aliases": [
+            "guide"
+          ],
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 14,
+          "report_id": 1,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "touchpad_click",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 15,
+          "report_id": 1,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "mute",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 65280,
+          "usage": 33,
+          "report_id": 1,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 1,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "vendor_button_occurrence_1",
+          "semantic_evidence": "identity_only_role_unconfirmed",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 65280,
+          "usage": 33,
+          "report_id": 1,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 2,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "vendor_button_occurrence_2",
+          "semantic_evidence": "identity_only_role_unconfirmed",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 65280,
+          "usage": 33,
+          "report_id": 1,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 3,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "vendor_button_occurrence_3",
+          "semantic_evidence": "identity_only_role_unconfirmed",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 65280,
+          "usage": 33,
+          "report_id": 1,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 4,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "vendor_button_occurrence_4",
+          "semantic_evidence": "identity_only_role_unconfirmed",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        }
+      ],
+      "raw_compatibility_fields": [
+        {
+          "semantic": "gyro_x",
+          "target_kind": "sensor_field",
+          "usage_page": 32,
+          "usage": 1111,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 32,
+              "usage": 118,
+              "instance": 0
+            }
+          ],
+          "unit": "rad/s",
+          "core_unit": "micro_SI_integer",
+          "declared_in_hid_descriptor": false,
+          "sdk_raw_compatibility": true
+        },
+        {
+          "semantic": "gyro_y",
+          "target_kind": "sensor_field",
+          "usage_page": 32,
+          "usage": 1112,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 32,
+              "usage": 118,
+              "instance": 0
+            }
+          ],
+          "unit": "rad/s",
+          "core_unit": "micro_SI_integer",
+          "declared_in_hid_descriptor": false,
+          "sdk_raw_compatibility": true
+        },
+        {
+          "semantic": "gyro_z",
+          "target_kind": "sensor_field",
+          "usage_page": 32,
+          "usage": 1113,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 32,
+              "usage": 118,
+              "instance": 0
+            }
+          ],
+          "unit": "rad/s",
+          "core_unit": "micro_SI_integer",
+          "declared_in_hid_descriptor": false,
+          "sdk_raw_compatibility": true
+        },
+        {
+          "semantic": "accel_x",
+          "target_kind": "sensor_field",
+          "usage_page": 32,
+          "usage": 1107,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 32,
+              "usage": 115,
+              "instance": 0
+            }
+          ],
+          "unit": "m/s^2",
+          "core_unit": "micro_SI_integer",
+          "declared_in_hid_descriptor": false,
+          "sdk_raw_compatibility": true
+        },
+        {
+          "semantic": "accel_y",
+          "target_kind": "sensor_field",
+          "usage_page": 32,
+          "usage": 1108,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 32,
+              "usage": 115,
+              "instance": 0
+            }
+          ],
+          "unit": "m/s^2",
+          "core_unit": "micro_SI_integer",
+          "declared_in_hid_descriptor": false,
+          "sdk_raw_compatibility": true
+        },
+        {
+          "semantic": "accel_z",
+          "target_kind": "sensor_field",
+          "usage_page": 32,
+          "usage": 1109,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 32,
+              "usage": 115,
+              "instance": 0
+            }
+          ],
+          "unit": "m/s^2",
+          "core_unit": "micro_SI_integer",
+          "declared_in_hid_descriptor": false,
+          "sdk_raw_compatibility": true
+        },
+        {
+          "semantic": "finger_0_contact",
+          "target_kind": "hid_button",
+          "usage_page": 13,
+          "usage": 66,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 13,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 13,
+              "usage": 34,
+              "instance": 0
+            }
+          ],
+          "declared_in_hid_descriptor": false,
+          "sdk_raw_compatibility": true
+        },
+        {
+          "semantic": "finger_0_tracking_id",
+          "target_kind": "hid_axis",
+          "usage_page": 13,
+          "usage": 81,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 13,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 13,
+              "usage": 34,
+              "instance": 0
+            }
+          ],
+          "declared_in_hid_descriptor": false,
+          "sdk_raw_compatibility": true
+        },
+        {
+          "semantic": "finger_0_x",
+          "target_kind": "hid_axis",
+          "usage_page": 1,
+          "usage": 48,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 13,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 13,
+              "usage": 34,
+              "instance": 0
+            }
+          ],
+          "declared_in_hid_descriptor": false,
+          "sdk_raw_compatibility": true
+        },
+        {
+          "semantic": "finger_0_y",
+          "target_kind": "hid_axis",
+          "usage_page": 1,
+          "usage": 49,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 13,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 13,
+              "usage": 34,
+              "instance": 0
+            }
+          ],
+          "declared_in_hid_descriptor": false,
+          "sdk_raw_compatibility": true
+        },
+        {
+          "semantic": "finger_1_contact",
+          "target_kind": "hid_button",
+          "usage_page": 13,
+          "usage": 66,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 13,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 13,
+              "usage": 34,
+              "instance": 1
+            }
+          ],
+          "declared_in_hid_descriptor": false,
+          "sdk_raw_compatibility": true
+        },
+        {
+          "semantic": "finger_1_tracking_id",
+          "target_kind": "hid_axis",
+          "usage_page": 13,
+          "usage": 81,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 13,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 13,
+              "usage": 34,
+              "instance": 1
+            }
+          ],
+          "declared_in_hid_descriptor": false,
+          "sdk_raw_compatibility": true
+        },
+        {
+          "semantic": "finger_1_x",
+          "target_kind": "hid_axis",
+          "usage_page": 1,
+          "usage": 48,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 13,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 13,
+              "usage": 34,
+              "instance": 1
+            }
+          ],
+          "declared_in_hid_descriptor": false,
+          "sdk_raw_compatibility": true
+        },
+        {
+          "semantic": "finger_1_y",
+          "target_kind": "hid_axis",
+          "usage_page": 1,
+          "usage": 49,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 13,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 13,
+              "usage": 34,
+              "instance": 1
+            }
+          ],
+          "declared_in_hid_descriptor": false,
+          "sdk_raw_compatibility": true
+        }
+      ],
+      "unwritable_declared_semantics": [
+        "left_trigger_click",
+        "right_trigger_click"
+      ]
+    },
+    {
+      "profile_id": "dualshock-4-v2",
+      "name": "DualShock 4 v2 (CUH-ZCT2)",
+      "connection": "usb",
+      "driver_mode": null,
+      "deployable": "read_only_inspection_success",
+      "layout_reference": {
+        "kind": "gamepad",
+        "source": "https://en.wikipedia.org/wiki/DualShock#DualShock_4",
+        "sticks": [
+          {
+            "side": "left",
+            "xAxis": "X",
+            "yAxis": "Y",
+            "clickButton": 8
+          },
+          {
+            "side": "right",
+            "xAxis": "Z",
+            "yAxis": "Rz",
+            "clickButton": 9
+          }
+        ],
+        "triggers": [
+          {
+            "axis": "Rx",
+            "side": "left",
+            "kind": "analog"
+          },
+          {
+            "axis": "Ry",
+            "side": "right",
+            "kind": "analog"
+          }
+        ],
+        "dpad": {
+          "encoding": "hat",
+          "hatAxis": "Hat",
+          "hatPositions": 8
+        },
+        "faceButtons": [
+          {
+            "role": "face_x",
+            "buttonIndex": 0
+          },
+          {
+            "role": "face_a",
+            "buttonIndex": 1
+          },
+          {
+            "role": "face_b",
+            "buttonIndex": 2
+          },
+          {
+            "role": "face_y",
+            "buttonIndex": 3
+          }
+        ],
+        "shoulderButtons": [
+          {
+            "role": "left_bumper",
+            "buttonIndex": 4
+          },
+          {
+            "role": "right_bumper",
+            "buttonIndex": 5
+          },
+          {
+            "role": "left_trigger_click",
+            "buttonIndex": 6
+          },
+          {
+            "role": "right_trigger_click",
+            "buttonIndex": 7
+          }
+        ],
+        "systemButtons": [
+          {
+            "role": "share",
+            "buttonIndex": 8
+          },
+          {
+            "role": "options",
+            "buttonIndex": 9
+          },
+          {
+            "role": "ps",
+            "buttonIndex": 10
+          },
+          {
+            "role": "touchpad_click",
+            "buttonIndex": 11
+          }
+        ],
+        "extraButtons": [],
+        "haptics": {
+          "rumble": "dual_erm",
+          "triggerHaptics": false
+        },
+        "imu": {
+          "accelerometer": true,
+          "gyroscope": true,
+          "magnetometer": false
+        }
+      },
+      "slot_rule": "target.slot equals virtual_outputs[].slot",
+      "writable_descriptor_fields": [
+        {
+          "usage_page": 1,
+          "usage": 48,
+          "report_id": 1,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "left_stick_x",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_axis",
+          "logical_range": [
+            0,
+            255
+          ],
+          "bit_size": 8,
+          "data_type": "integer_axis",
+          "core_range": [
+            -32768,
+            32767
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 128,
+          "sdk_normalized_at_core_zero": 0,
+          "notes": "Core zero currently converts to SDK 0; descriptor stick center is midpoint. Potential production conversion defect; do not mask in Profile",
+          "direction": "Core positive -> right; verify consumer orientation on hardware",
+          "neutral_conversion_status": "confirmed_static_mismatch_for_explicit_zero",
+          "neutral_conversion_evidence": "official_session.cpp maps Core zero to SDK 0; Bridge BuildDseData/BuildDs4Data scales explicit SDK 0 to raw 0, whereas centered raw stick is 128"
+        },
+        {
+          "usage_page": 1,
+          "usage": 49,
+          "report_id": 1,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "left_stick_y",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_axis",
+          "logical_range": [
+            0,
+            255
+          ],
+          "bit_size": 8,
+          "data_type": "integer_axis",
+          "core_range": [
+            -32768,
+            32767
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 128,
+          "sdk_normalized_at_core_zero": 0,
+          "notes": "Core zero currently converts to SDK 0; descriptor stick center is midpoint. Potential production conversion defect; do not mask in Profile",
+          "direction": "Core positive -> down in conventional HID representation; Switch raw encoder inverts intermediate stick code",
+          "neutral_conversion_status": "confirmed_static_mismatch_for_explicit_zero",
+          "neutral_conversion_evidence": "official_session.cpp maps Core zero to SDK 0; Bridge BuildDseData/BuildDs4Data scales explicit SDK 0 to raw 0, whereas centered raw stick is 128"
+        },
+        {
+          "usage_page": 1,
+          "usage": 50,
+          "report_id": 1,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "right_stick_x",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_axis",
+          "logical_range": [
+            0,
+            255
+          ],
+          "bit_size": 8,
+          "data_type": "integer_axis",
+          "core_range": [
+            -32768,
+            32767
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 128,
+          "sdk_normalized_at_core_zero": 0,
+          "notes": "Core zero currently converts to SDK 0; descriptor stick center is midpoint. Potential production conversion defect; do not mask in Profile",
+          "direction": "Core positive -> right; verify consumer orientation on hardware",
+          "neutral_conversion_status": "confirmed_static_mismatch_for_explicit_zero",
+          "neutral_conversion_evidence": "official_session.cpp maps Core zero to SDK 0; Bridge BuildDseData/BuildDs4Data scales explicit SDK 0 to raw 0, whereas centered raw stick is 128"
+        },
+        {
+          "usage_page": 1,
+          "usage": 53,
+          "report_id": 1,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "right_stick_y",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_axis",
+          "logical_range": [
+            0,
+            255
+          ],
+          "bit_size": 8,
+          "data_type": "integer_axis",
+          "core_range": [
+            -32768,
+            32767
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 128,
+          "sdk_normalized_at_core_zero": 0,
+          "notes": "Core zero currently converts to SDK 0; descriptor stick center is midpoint. Potential production conversion defect; do not mask in Profile",
+          "direction": "Core positive -> down in conventional HID representation; Switch raw encoder inverts intermediate stick code",
+          "neutral_conversion_status": "confirmed_static_mismatch_for_explicit_zero",
+          "neutral_conversion_evidence": "official_session.cpp maps Core zero to SDK 0; Bridge BuildDseData/BuildDs4Data scales explicit SDK 0 to raw 0, whereas centered raw stick is 128"
+        },
+        {
+          "usage_page": 1,
+          "usage": 57,
+          "report_id": 1,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "dpad_hat",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_hat",
+          "logical_range": [
+            0,
+            7
+          ],
+          "bit_size": 4,
+          "data_type": "hat_octant",
+          "core_range": [
+            0,
+            15
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 8,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": "Core mask 1=N,2=E,4=S,8=W; diagonals are bitwise OR"
+        },
+        {
+          "usage_page": 9,
+          "usage": 1,
+          "report_id": 1,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "face_x",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 2,
+          "report_id": 1,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "face_a",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 3,
+          "report_id": 1,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "face_b",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 4,
+          "report_id": 1,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "face_y",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 5,
+          "report_id": 1,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "left_bumper",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 6,
+          "report_id": 1,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "right_bumper",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 9,
+          "report_id": 1,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "share",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 10,
+          "report_id": 1,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "options",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 11,
+          "report_id": 1,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "left_stick_click",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 12,
+          "report_id": 1,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "right_stick_click",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 13,
+          "report_id": 1,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "ps",
+          "semantic_aliases": [
+            "guide"
+          ],
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 14,
+          "report_id": 1,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "touchpad_click",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 1,
+          "usage": 51,
+          "report_id": 1,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "left_trigger",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_axis",
+          "logical_range": [
+            0,
+            255
+          ],
+          "bit_size": 8,
+          "data_type": "integer_axis",
+          "core_range": [
+            0,
+            32767
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": 0,
+          "notes": null,
+          "direction": "increasing value -> increasing press"
+        },
+        {
+          "usage_page": 1,
+          "usage": 52,
+          "report_id": 1,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "right_trigger",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_axis",
+          "logical_range": [
+            0,
+            255
+          ],
+          "bit_size": 8,
+          "data_type": "integer_axis",
+          "core_range": [
+            0,
+            32767
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": 0,
+          "notes": null,
+          "direction": "increasing value -> increasing press"
+        }
+      ],
+      "raw_compatibility_fields": [
+        {
+          "semantic": "gyro_x",
+          "target_kind": "sensor_field",
+          "usage_page": 32,
+          "usage": 1111,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 32,
+              "usage": 118,
+              "instance": 0
+            }
+          ],
+          "unit": "rad/s",
+          "core_unit": "micro_SI_integer",
+          "declared_in_hid_descriptor": false,
+          "sdk_raw_compatibility": true
+        },
+        {
+          "semantic": "gyro_y",
+          "target_kind": "sensor_field",
+          "usage_page": 32,
+          "usage": 1112,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 32,
+              "usage": 118,
+              "instance": 0
+            }
+          ],
+          "unit": "rad/s",
+          "core_unit": "micro_SI_integer",
+          "declared_in_hid_descriptor": false,
+          "sdk_raw_compatibility": true
+        },
+        {
+          "semantic": "gyro_z",
+          "target_kind": "sensor_field",
+          "usage_page": 32,
+          "usage": 1113,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 32,
+              "usage": 118,
+              "instance": 0
+            }
+          ],
+          "unit": "rad/s",
+          "core_unit": "micro_SI_integer",
+          "declared_in_hid_descriptor": false,
+          "sdk_raw_compatibility": true
+        },
+        {
+          "semantic": "accel_x",
+          "target_kind": "sensor_field",
+          "usage_page": 32,
+          "usage": 1107,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 32,
+              "usage": 115,
+              "instance": 0
+            }
+          ],
+          "unit": "m/s^2",
+          "core_unit": "micro_SI_integer",
+          "declared_in_hid_descriptor": false,
+          "sdk_raw_compatibility": true
+        },
+        {
+          "semantic": "accel_y",
+          "target_kind": "sensor_field",
+          "usage_page": 32,
+          "usage": 1108,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 32,
+              "usage": 115,
+              "instance": 0
+            }
+          ],
+          "unit": "m/s^2",
+          "core_unit": "micro_SI_integer",
+          "declared_in_hid_descriptor": false,
+          "sdk_raw_compatibility": true
+        },
+        {
+          "semantic": "accel_z",
+          "target_kind": "sensor_field",
+          "usage_page": 32,
+          "usage": 1109,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 32,
+              "usage": 115,
+              "instance": 0
+            }
+          ],
+          "unit": "m/s^2",
+          "core_unit": "micro_SI_integer",
+          "declared_in_hid_descriptor": false,
+          "sdk_raw_compatibility": true
+        },
+        {
+          "semantic": "finger_0_contact",
+          "target_kind": "hid_button",
+          "usage_page": 13,
+          "usage": 66,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 13,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 13,
+              "usage": 34,
+              "instance": 0
+            }
+          ],
+          "declared_in_hid_descriptor": false,
+          "sdk_raw_compatibility": true
+        },
+        {
+          "semantic": "finger_0_tracking_id",
+          "target_kind": "hid_axis",
+          "usage_page": 13,
+          "usage": 81,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 13,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 13,
+              "usage": 34,
+              "instance": 0
+            }
+          ],
+          "declared_in_hid_descriptor": false,
+          "sdk_raw_compatibility": true
+        },
+        {
+          "semantic": "finger_0_x",
+          "target_kind": "hid_axis",
+          "usage_page": 1,
+          "usage": 48,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 13,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 13,
+              "usage": 34,
+              "instance": 0
+            }
+          ],
+          "declared_in_hid_descriptor": false,
+          "sdk_raw_compatibility": true
+        },
+        {
+          "semantic": "finger_0_y",
+          "target_kind": "hid_axis",
+          "usage_page": 1,
+          "usage": 49,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 13,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 13,
+              "usage": 34,
+              "instance": 0
+            }
+          ],
+          "declared_in_hid_descriptor": false,
+          "sdk_raw_compatibility": true
+        },
+        {
+          "semantic": "finger_1_contact",
+          "target_kind": "hid_button",
+          "usage_page": 13,
+          "usage": 66,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 13,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 13,
+              "usage": 34,
+              "instance": 1
+            }
+          ],
+          "declared_in_hid_descriptor": false,
+          "sdk_raw_compatibility": true
+        },
+        {
+          "semantic": "finger_1_tracking_id",
+          "target_kind": "hid_axis",
+          "usage_page": 13,
+          "usage": 81,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 13,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 13,
+              "usage": 34,
+              "instance": 1
+            }
+          ],
+          "declared_in_hid_descriptor": false,
+          "sdk_raw_compatibility": true
+        },
+        {
+          "semantic": "finger_1_x",
+          "target_kind": "hid_axis",
+          "usage_page": 1,
+          "usage": 48,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 13,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 13,
+              "usage": 34,
+              "instance": 1
+            }
+          ],
+          "declared_in_hid_descriptor": false,
+          "sdk_raw_compatibility": true
+        },
+        {
+          "semantic": "finger_1_y",
+          "target_kind": "hid_axis",
+          "usage_page": 1,
+          "usage": 49,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 13,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 13,
+              "usage": 34,
+              "instance": 1
+            }
+          ],
+          "declared_in_hid_descriptor": false,
+          "sdk_raw_compatibility": true
+        }
+      ],
+      "unwritable_declared_semantics": [
+        "left_trigger_click",
+        "right_trigger_click"
+      ]
+    },
+    {
+      "profile_id": "xbox-360-wired",
+      "name": "Xbox 360 Controller (Wired)",
+      "connection": "usb",
+      "driver_mode": null,
+      "deployable": "read_only_inspection_success",
+      "layout_reference": {
+        "kind": "gamepad",
+        "source": "https://en.wikipedia.org/wiki/Xbox_360_controller",
+        "sticks": [
+          {
+            "side": "left",
+            "xAxis": "X",
+            "yAxis": "Y",
+            "clickButton": 8
+          },
+          {
+            "side": "right",
+            "xAxis": "Rx",
+            "yAxis": "Ry",
+            "clickButton": 9
+          }
+        ],
+        "triggers": [
+          {
+            "axis": "Vx",
+            "side": "left",
+            "kind": "analog"
+          },
+          {
+            "axis": "Vy",
+            "side": "right",
+            "kind": "analog"
+          }
+        ],
+        "dpad": {
+          "encoding": "hat",
+          "hatAxis": "Hat",
+          "hatPositions": 8
+        },
+        "faceButtons": [
+          {
+            "role": "face_a",
+            "buttonIndex": 0
+          },
+          {
+            "role": "face_b",
+            "buttonIndex": 1
+          },
+          {
+            "role": "face_x",
+            "buttonIndex": 2
+          },
+          {
+            "role": "face_y",
+            "buttonIndex": 3
+          }
+        ],
+        "shoulderButtons": [
+          {
+            "role": "left_bumper",
+            "buttonIndex": 4
+          },
+          {
+            "role": "right_bumper",
+            "buttonIndex": 5
+          }
+        ],
+        "systemButtons": [
+          {
+            "role": "back",
+            "buttonIndex": 6
+          },
+          {
+            "role": "start",
+            "buttonIndex": 7
+          }
+        ],
+        "haptics": {
+          "rumble": "dual_erm",
+          "triggerHaptics": false
+        }
+      },
+      "slot_rule": "target.slot equals virtual_outputs[].slot",
+      "writable_descriptor_fields": [
+        {
+          "usage_page": 1,
+          "usage": 48,
+          "report_id": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 1,
+              "usage": 0,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "left_stick_x",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_axis",
+          "logical_range": [
+            0,
+            65535
+          ],
+          "bit_size": 16,
+          "data_type": "integer_axis",
+          "core_range": [
+            -32768,
+            32767
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 32768,
+          "sdk_normalized_at_core_zero": 0,
+          "notes": "Core zero currently converts to SDK 0; descriptor stick center is midpoint. Potential production conversion defect; do not mask in Profile",
+          "direction": "Core positive -> right; verify consumer orientation on hardware",
+          "neutral_conversion_status": "high_level_sdk_consumer_encoding_unverified",
+          "neutral_conversion_evidence": "official_session.cpp maps Core zero to SDK 0, descriptor range 0..65535; pinned SDK SubmitState final consumer encoding requires targeted verification"
+        },
+        {
+          "usage_page": 1,
+          "usage": 49,
+          "report_id": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 1,
+              "usage": 0,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "left_stick_y",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_axis",
+          "logical_range": [
+            0,
+            65535
+          ],
+          "bit_size": 16,
+          "data_type": "integer_axis",
+          "core_range": [
+            -32768,
+            32767
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 32768,
+          "sdk_normalized_at_core_zero": 0,
+          "notes": "Core zero currently converts to SDK 0; descriptor stick center is midpoint. Potential production conversion defect; do not mask in Profile",
+          "direction": "Core positive -> down in conventional HID representation; Switch raw encoder inverts intermediate stick code",
+          "neutral_conversion_status": "high_level_sdk_consumer_encoding_unverified",
+          "neutral_conversion_evidence": "official_session.cpp maps Core zero to SDK 0, descriptor range 0..65535; pinned SDK SubmitState final consumer encoding requires targeted verification"
+        },
+        {
+          "usage_page": 1,
+          "usage": 51,
+          "report_id": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 1,
+              "usage": 0,
+              "instance": 1
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "right_stick_x",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_axis",
+          "logical_range": [
+            0,
+            65535
+          ],
+          "bit_size": 16,
+          "data_type": "integer_axis",
+          "core_range": [
+            -32768,
+            32767
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 32768,
+          "sdk_normalized_at_core_zero": 0,
+          "notes": "Core zero currently converts to SDK 0; descriptor stick center is midpoint. Potential production conversion defect; do not mask in Profile",
+          "direction": "Core positive -> right; verify consumer orientation on hardware",
+          "neutral_conversion_status": "high_level_sdk_consumer_encoding_unverified",
+          "neutral_conversion_evidence": "official_session.cpp maps Core zero to SDK 0, descriptor range 0..65535; pinned SDK SubmitState final consumer encoding requires targeted verification"
+        },
+        {
+          "usage_page": 1,
+          "usage": 52,
+          "report_id": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 1,
+              "usage": 0,
+              "instance": 1
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "right_stick_y",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_axis",
+          "logical_range": [
+            0,
+            65535
+          ],
+          "bit_size": 16,
+          "data_type": "integer_axis",
+          "core_range": [
+            -32768,
+            32767
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 32768,
+          "sdk_normalized_at_core_zero": 0,
+          "notes": "Core zero currently converts to SDK 0; descriptor stick center is midpoint. Potential production conversion defect; do not mask in Profile",
+          "direction": "Core positive -> down in conventional HID representation; Switch raw encoder inverts intermediate stick code",
+          "neutral_conversion_status": "high_level_sdk_consumer_encoding_unverified",
+          "neutral_conversion_evidence": "official_session.cpp maps Core zero to SDK 0, descriptor range 0..65535; pinned SDK SubmitState final consumer encoding requires targeted verification"
+        },
+        {
+          "usage_page": 1,
+          "usage": 50,
+          "report_id": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 1,
+              "usage": 0,
+              "instance": 2
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "combined_trigger_descriptor_axis",
+          "semantic_evidence": "descriptor_and_triggerMode_combined; independent Vx/Vy targets are the declared left/right trigger roles",
+          "target_kind": "hid_axis",
+          "logical_range": [
+            0,
+            65535
+          ],
+          "bit_size": 16,
+          "data_type": "integer_axis",
+          "core_range": [
+            -32768,
+            32767
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": null,
+          "sdk_normalized_at_core_zero": 0,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 1,
+          "usage": 64,
+          "report_id": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 1,
+              "usage": 0,
+              "instance": 3
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "left_trigger",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_axis",
+          "logical_range": [
+            0,
+            65535
+          ],
+          "bit_size": 16,
+          "data_type": "integer_axis",
+          "core_range": [
+            0,
+            32767
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": 0,
+          "notes": null,
+          "direction": "increasing value -> increasing press"
+        },
+        {
+          "usage_page": 1,
+          "usage": 65,
+          "report_id": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 1,
+              "usage": 0,
+              "instance": 3
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "right_trigger",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_axis",
+          "logical_range": [
+            0,
+            65535
+          ],
+          "bit_size": 16,
+          "data_type": "integer_axis",
+          "core_range": [
+            0,
+            32767
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": 0,
+          "notes": null,
+          "direction": "increasing value -> increasing press"
+        },
+        {
+          "usage_page": 9,
+          "usage": 1,
+          "report_id": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "face_a",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            65535
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 2,
+          "report_id": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "face_b",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            65535
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 3,
+          "report_id": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "face_x",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            65535
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 4,
+          "report_id": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "face_y",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            65535
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 5,
+          "report_id": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "left_bumper",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            65535
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 6,
+          "report_id": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "right_bumper",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            65535
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 7,
+          "report_id": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "back",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            65535
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 8,
+          "report_id": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "start",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            65535
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 9,
+          "report_id": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "left_stick_click",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            65535
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 10,
+          "report_id": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "right_stick_click",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            65535
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 1,
+          "usage": 57,
+          "report_id": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "dpad_hat",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_hat",
+          "logical_range": [
+            1,
+            8
+          ],
+          "bit_size": 4,
+          "data_type": "hat_octant",
+          "core_range": [
+            0,
+            15
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 9,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": "Core mask 1=N,2=E,4=S,8=W; diagonals are bitwise OR"
+        }
+      ],
+      "raw_compatibility_fields": [],
+      "unwritable_declared_semantics": []
+    },
+    {
+      "profile_id": "xbox-one-original",
+      "name": "Xbox One Controller (Original, Model 1537)",
+      "connection": "usb",
+      "driver_mode": "xinputhid",
+      "deployable": "read_only_inspection_success",
+      "layout_reference": {
+        "kind": "gamepad",
+        "source": "https://en.wikipedia.org/wiki/Xbox_Wireless_Controller",
+        "sticks": [
+          {
+            "side": "left",
+            "xAxis": "X",
+            "yAxis": "Y",
+            "clickButton": 8
+          },
+          {
+            "side": "right",
+            "xAxis": "Rx",
+            "yAxis": "Ry",
+            "clickButton": 9
+          }
+        ],
+        "triggers": [
+          {
+            "axis": "Z",
+            "side": "left",
+            "kind": "analog"
+          },
+          {
+            "axis": "Rz",
+            "side": "right",
+            "kind": "analog"
+          }
+        ],
+        "dpad": {
+          "encoding": "hat",
+          "hatAxis": "Hat",
+          "hatPositions": 8
+        },
+        "faceButtons": [
+          {
+            "role": "face_a",
+            "buttonIndex": 0
+          },
+          {
+            "role": "face_b",
+            "buttonIndex": 1
+          },
+          {
+            "role": "face_x",
+            "buttonIndex": 2
+          },
+          {
+            "role": "face_y",
+            "buttonIndex": 3
+          }
+        ],
+        "shoulderButtons": [
+          {
+            "role": "left_bumper",
+            "buttonIndex": 4
+          },
+          {
+            "role": "right_bumper",
+            "buttonIndex": 5
+          }
+        ],
+        "systemButtons": [
+          {
+            "role": "view",
+            "buttonIndex": 6
+          },
+          {
+            "role": "menu",
+            "buttonIndex": 7
+          }
+        ],
+        "haptics": {
+          "rumble": "impulse_triggers",
+          "triggerHaptics": true
+        }
+      },
+      "slot_rule": "target.slot equals virtual_outputs[].slot",
+      "writable_descriptor_fields": [
+        {
+          "usage_page": 1,
+          "usage": 48,
+          "report_id": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 1,
+              "usage": 0,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "left_stick_x",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_axis",
+          "logical_range": [
+            0,
+            65535
+          ],
+          "bit_size": 16,
+          "data_type": "integer_axis",
+          "core_range": [
+            -32768,
+            32767
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 32768,
+          "sdk_normalized_at_core_zero": 0.5000076295109483,
+          "notes": null,
+          "direction": "Core positive -> right; verify consumer orientation on hardware",
+          "neutral_conversion_status": "static_verified_center_shift",
+          "neutral_conversion_evidence": "official_session.cpp: (Core value+32768)/65535; Core zero -> SDK normalized 0.5000076"
+        },
+        {
+          "usage_page": 1,
+          "usage": 49,
+          "report_id": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 1,
+              "usage": 0,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "left_stick_y",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_axis",
+          "logical_range": [
+            0,
+            65535
+          ],
+          "bit_size": 16,
+          "data_type": "integer_axis",
+          "core_range": [
+            -32768,
+            32767
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 32768,
+          "sdk_normalized_at_core_zero": 0.5000076295109483,
+          "notes": null,
+          "direction": "Core positive -> down in conventional HID representation; Switch raw encoder inverts intermediate stick code",
+          "neutral_conversion_status": "static_verified_center_shift",
+          "neutral_conversion_evidence": "official_session.cpp: (Core value+32768)/65535; Core zero -> SDK normalized 0.5000076"
+        },
+        {
+          "usage_page": 1,
+          "usage": 51,
+          "report_id": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 1,
+              "usage": 0,
+              "instance": 1
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "right_stick_x",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_axis",
+          "logical_range": [
+            0,
+            65535
+          ],
+          "bit_size": 16,
+          "data_type": "integer_axis",
+          "core_range": [
+            -32768,
+            32767
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 32768,
+          "sdk_normalized_at_core_zero": 0.5000076295109483,
+          "notes": null,
+          "direction": "Core positive -> right; verify consumer orientation on hardware",
+          "neutral_conversion_status": "static_verified_center_shift",
+          "neutral_conversion_evidence": "official_session.cpp: (Core value+32768)/65535; Core zero -> SDK normalized 0.5000076"
+        },
+        {
+          "usage_page": 1,
+          "usage": 52,
+          "report_id": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 1,
+              "usage": 0,
+              "instance": 1
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "right_stick_y",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_axis",
+          "logical_range": [
+            0,
+            65535
+          ],
+          "bit_size": 16,
+          "data_type": "integer_axis",
+          "core_range": [
+            -32768,
+            32767
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 32768,
+          "sdk_normalized_at_core_zero": 0.5000076295109483,
+          "notes": null,
+          "direction": "Core positive -> down in conventional HID representation; Switch raw encoder inverts intermediate stick code",
+          "neutral_conversion_status": "static_verified_center_shift",
+          "neutral_conversion_evidence": "official_session.cpp: (Core value+32768)/65535; Core zero -> SDK normalized 0.5000076"
+        },
+        {
+          "usage_page": 1,
+          "usage": 50,
+          "report_id": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "left_trigger",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_axis",
+          "logical_range": [
+            0,
+            1023
+          ],
+          "bit_size": 10,
+          "data_type": "integer_axis",
+          "core_range": [
+            0,
+            32767
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": 0,
+          "notes": null,
+          "direction": "increasing value -> increasing press"
+        },
+        {
+          "usage_page": 1,
+          "usage": 53,
+          "report_id": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "right_trigger",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_axis",
+          "logical_range": [
+            0,
+            1023
+          ],
+          "bit_size": 10,
+          "data_type": "integer_axis",
+          "core_range": [
+            0,
+            32767
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": 0,
+          "notes": null,
+          "direction": "increasing value -> increasing press"
+        },
+        {
+          "usage_page": 9,
+          "usage": 1,
+          "report_id": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "face_a",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            0
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 2,
+          "report_id": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "face_b",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            0
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 3,
+          "report_id": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "face_x",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            0
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 4,
+          "report_id": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "face_y",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            0
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 5,
+          "report_id": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "left_bumper",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            0
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 6,
+          "report_id": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "right_bumper",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            0
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 7,
+          "report_id": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "view",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            0
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 8,
+          "report_id": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "menu",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            0
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 9,
+          "report_id": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "left_stick_click",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            0
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 10,
+          "report_id": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "right_stick_click",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            0
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 1,
+          "usage": 57,
+          "report_id": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "dpad_hat",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_hat",
+          "logical_range": [
+            1,
+            8
+          ],
+          "bit_size": 4,
+          "data_type": "hat_octant",
+          "core_range": [
+            0,
+            15
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 9,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": "Core mask 1=N,2=E,4=S,8=W; diagonals are bitwise OR"
+        }
+      ],
+      "raw_compatibility_fields": [],
+      "unwritable_declared_semantics": []
+    },
+    {
+      "profile_id": "switch-pro",
+      "name": "Nintendo Switch Pro Controller",
+      "connection": "bluetooth",
+      "driver_mode": null,
+      "deployable": "read_only_inspection_success",
+      "layout_reference": {
+        "kind": "gamepad",
+        "source": "https://en.wikipedia.org/wiki/Nintendo_Switch_Pro_Controller",
+        "sticks": [
+          {
+            "side": "left",
+            "xAxis": "X",
+            "yAxis": "Y",
+            "clickButton": 10
+          },
+          {
+            "side": "right",
+            "xAxis": "Rx",
+            "yAxis": "Ry",
+            "clickButton": 11
+          }
+        ],
+        "triggers": [],
+        "dpad": {
+          "encoding": "hat",
+          "hatAxis": "Hat",
+          "hatPositions": 8
+        },
+        "faceButtons": [
+          {
+            "role": "face_b",
+            "buttonIndex": 0
+          },
+          {
+            "role": "face_a",
+            "buttonIndex": 1
+          },
+          {
+            "role": "face_y",
+            "buttonIndex": 2
+          },
+          {
+            "role": "face_x",
+            "buttonIndex": 3
+          }
+        ],
+        "shoulderButtons": [
+          {
+            "role": "left_bumper",
+            "buttonIndex": 4
+          },
+          {
+            "role": "right_bumper",
+            "buttonIndex": 5
+          },
+          {
+            "role": "left_trigger_click",
+            "buttonIndex": 6
+          },
+          {
+            "role": "right_trigger_click",
+            "buttonIndex": 7
+          }
+        ],
+        "systemButtons": [
+          {
+            "role": "back",
+            "buttonIndex": 8
+          },
+          {
+            "role": "start",
+            "buttonIndex": 9
+          },
+          {
+            "role": "guide",
+            "buttonIndex": 12
+          },
+          {
+            "role": "capture",
+            "buttonIndex": 13
+          }
+        ],
+        "haptics": {
+          "rumble": "voice_coil_haptic",
+          "triggerHaptics": false
+        },
+        "imu": {
+          "accelerometer": true,
+          "gyroscope": true,
+          "magnetometer": false
+        }
+      },
+      "slot_rule": "target.slot equals virtual_outputs[].slot",
+      "writable_descriptor_fields": [
+        {
+          "usage_page": 9,
+          "usage": 1,
+          "report_id": 63,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "face_b",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 2,
+          "report_id": 63,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "face_a",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 3,
+          "report_id": 63,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "face_y",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 4,
+          "report_id": 63,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "face_x",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 5,
+          "report_id": 63,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "left_bumper",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 6,
+          "report_id": 63,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "right_bumper",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 7,
+          "report_id": 63,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "left_trigger_click",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 8,
+          "report_id": 63,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "right_trigger_click",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 9,
+          "report_id": 63,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "back",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 10,
+          "report_id": 63,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "start",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 11,
+          "report_id": 63,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "left_stick_click",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 12,
+          "report_id": 63,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "right_stick_click",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 13,
+          "report_id": 63,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "guide",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 14,
+          "report_id": 63,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "capture",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 15,
+          "report_id": 63,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "unassigned_descriptor_button_15",
+          "semantic_evidence": "descriptor writable, but official layout gives no physical-control role; do not use for semantic mapping",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 9,
+          "usage": 16,
+          "report_id": 63,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "unassigned_descriptor_button_16",
+          "semantic_evidence": "descriptor writable, but official layout gives no physical-control role; do not use for semantic mapping",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": null
+        },
+        {
+          "usage_page": 1,
+          "usage": 57,
+          "report_id": 63,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "dpad_hat",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_hat",
+          "logical_range": [
+            0,
+            7
+          ],
+          "bit_size": 4,
+          "data_type": "hat_octant",
+          "core_range": [
+            0,
+            15
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 8,
+          "sdk_normalized_at_core_zero": null,
+          "notes": null,
+          "direction": "Core mask 1=N,2=E,4=S,8=W; diagonals are bitwise OR"
+        },
+        {
+          "usage_page": 1,
+          "usage": 48,
+          "report_id": 63,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "left_stick_x",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_axis",
+          "logical_range": [
+            0,
+            65535
+          ],
+          "bit_size": 16,
+          "data_type": "integer_axis",
+          "core_range": [
+            -32768,
+            32767
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 32768,
+          "sdk_normalized_at_core_zero": 0,
+          "notes": "Core zero currently converts to SDK 0; descriptor stick center is midpoint. Potential production conversion defect; do not mask in Profile",
+          "direction": "Core positive -> right; verify consumer orientation on hardware",
+          "neutral_conversion_status": "confirmed_static_mismatch_for_explicit_zero",
+          "neutral_conversion_evidence": "official_session.cpp maps Core zero to SDK 0; Bridge BuildSwitchData maps explicit 0 to raw 512 for X and 3584 for inverted Y, versus center 2048"
+        },
+        {
+          "usage_page": 1,
+          "usage": 49,
+          "report_id": 63,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "left_stick_y",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_axis",
+          "logical_range": [
+            0,
+            65535
+          ],
+          "bit_size": 16,
+          "data_type": "integer_axis",
+          "core_range": [
+            -32768,
+            32767
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 32768,
+          "sdk_normalized_at_core_zero": 0,
+          "notes": "Core zero currently converts to SDK 0; descriptor stick center is midpoint. Potential production conversion defect; do not mask in Profile",
+          "direction": "Core positive -> down in conventional HID representation; Switch raw encoder inverts intermediate stick code",
+          "neutral_conversion_status": "confirmed_static_mismatch_for_explicit_zero",
+          "neutral_conversion_evidence": "official_session.cpp maps Core zero to SDK 0; Bridge BuildSwitchData maps explicit 0 to raw 512 for X and 3584 for inverted Y, versus center 2048"
+        },
+        {
+          "usage_page": 1,
+          "usage": 51,
+          "report_id": 63,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "right_stick_x",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_axis",
+          "logical_range": [
+            0,
+            65535
+          ],
+          "bit_size": 16,
+          "data_type": "integer_axis",
+          "core_range": [
+            -32768,
+            32767
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 32768,
+          "sdk_normalized_at_core_zero": 0,
+          "notes": "Core zero currently converts to SDK 0; descriptor stick center is midpoint. Potential production conversion defect; do not mask in Profile",
+          "direction": "Core positive -> right; verify consumer orientation on hardware",
+          "neutral_conversion_status": "confirmed_static_mismatch_for_explicit_zero",
+          "neutral_conversion_evidence": "official_session.cpp maps Core zero to SDK 0; Bridge BuildSwitchData maps explicit 0 to raw 512 for X and 3584 for inverted Y, versus center 2048"
+        },
+        {
+          "usage_page": 1,
+          "usage": 52,
+          "report_id": 63,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "right_stick_y",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_axis",
+          "logical_range": [
+            0,
+            65535
+          ],
+          "bit_size": 16,
+          "data_type": "integer_axis",
+          "core_range": [
+            -32768,
+            32767
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 32768,
+          "sdk_normalized_at_core_zero": 0,
+          "notes": "Core zero currently converts to SDK 0; descriptor stick center is midpoint. Potential production conversion defect; do not mask in Profile",
+          "direction": "Core positive -> down in conventional HID representation; Switch raw encoder inverts intermediate stick code",
+          "neutral_conversion_status": "confirmed_static_mismatch_for_explicit_zero",
+          "neutral_conversion_evidence": "official_session.cpp maps Core zero to SDK 0; Bridge BuildSwitchData maps explicit 0 to raw 512 for X and 3584 for inverted Y, versus center 2048"
+        }
+      ],
+      "raw_compatibility_fields": [],
+      "unwritable_declared_semantics": []
+    },
+    {
+      "profile_id": "switch2-pro-controller-composite",
+      "name": "Nintendo Switch 2 Pro Controller: Full",
+      "connection": "usb",
+      "driver_mode": "usbip",
+      "deployable": "read_only_inspection_success",
+      "layout_reference": {
+        "kind": "gamepad",
+        "source": "https://github.com/Alia5/VIIPER/tree/main/device/ns2pro",
+        "sticks": [
+          {
+            "side": "left",
+            "xAxis": "X",
+            "yAxis": "Y",
+            "clickButton": 15
+          },
+          {
+            "side": "right",
+            "xAxis": "Rx",
+            "yAxis": "Rz",
+            "clickButton": 7
+          }
+        ],
+        "triggers": [
+          {
+            "axis": null,
+            "side": "left",
+            "kind": "digital"
+          },
+          {
+            "axis": null,
+            "side": "right",
+            "kind": "digital"
+          }
+        ],
+        "dpad": {
+          "encoding": "buttons",
+          "upButton": 11,
+          "downButton": 8,
+          "leftButton": 10,
+          "rightButton": 9
+        },
+        "faceButtons": [
+          {
+            "role": "face_b",
+            "buttonIndex": 0
+          },
+          {
+            "role": "face_a",
+            "buttonIndex": 1
+          },
+          {
+            "role": "face_y",
+            "buttonIndex": 2
+          },
+          {
+            "role": "face_x",
+            "buttonIndex": 3
+          }
+        ],
+        "shoulderButtons": [
+          {
+            "role": "right_bumper",
+            "buttonIndex": 4
+          },
+          {
+            "role": "right_trigger_click",
+            "buttonIndex": 5
+          },
+          {
+            "role": "left_bumper",
+            "buttonIndex": 12
+          },
+          {
+            "role": "left_trigger_click",
+            "buttonIndex": 13
+          }
+        ],
+        "systemButtons": [
+          {
+            "role": "start",
+            "buttonIndex": 6
+          },
+          {
+            "role": "back",
+            "buttonIndex": 14
+          },
+          {
+            "role": "home",
+            "buttonIndex": 16
+          },
+          {
+            "role": "capture",
+            "buttonIndex": 17
+          }
+        ],
+        "extraButtons": [
+          {
+            "role": "paddle_p1",
+            "buttonIndex": 18
+          },
+          {
+            "role": "paddle_p2",
+            "buttonIndex": 19
+          },
+          {
+            "role": "misc1",
+            "buttonIndex": 20
+          }
+        ],
+        "haptics": {
+          "rumble": "voice_coil_haptic",
+          "triggerHaptics": false
+        },
+        "imu": {
+          "accelerometer": true,
+          "gyroscope": true,
+          "magnetometer": false
+        }
+      },
+      "slot_rule": "explicit_slot",
+      "writable_descriptor_fields": [
+        {
+          "usage_page": 9,
+          "usage": 1,
+          "report_id": 9,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "face_b",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": 0
+        },
+        {
+          "usage_page": 9,
+          "usage": 2,
+          "report_id": 9,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "face_a",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": 0
+        },
+        {
+          "usage_page": 9,
+          "usage": 3,
+          "report_id": 9,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "face_y",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": 0
+        },
+        {
+          "usage_page": 9,
+          "usage": 4,
+          "report_id": 9,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "face_x",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": 0
+        },
+        {
+          "usage_page": 9,
+          "usage": 5,
+          "report_id": 9,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "right_bumper",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": 0
+        },
+        {
+          "usage_page": 9,
+          "usage": 6,
+          "report_id": 9,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "right_trigger_click",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": 0
+        },
+        {
+          "usage_page": 9,
+          "usage": 7,
+          "report_id": 9,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "start",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": 0
+        },
+        {
+          "usage_page": 9,
+          "usage": 8,
+          "report_id": 9,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "right_stick_click",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": 0
+        },
+        {
+          "usage_page": 9,
+          "usage": 9,
+          "report_id": 9,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "dpad_down",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": 0
+        },
+        {
+          "usage_page": 9,
+          "usage": 10,
+          "report_id": 9,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "dpad_right",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": 0
+        },
+        {
+          "usage_page": 9,
+          "usage": 11,
+          "report_id": 9,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "dpad_left",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": 0
+        },
+        {
+          "usage_page": 9,
+          "usage": 12,
+          "report_id": 9,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "dpad_up",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": 0
+        },
+        {
+          "usage_page": 9,
+          "usage": 13,
+          "report_id": 9,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "left_bumper",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": 0
+        },
+        {
+          "usage_page": 9,
+          "usage": 14,
+          "report_id": 9,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "left_trigger_click",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": 0
+        },
+        {
+          "usage_page": 9,
+          "usage": 15,
+          "report_id": 9,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "back",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": 0
+        },
+        {
+          "usage_page": 9,
+          "usage": 16,
+          "report_id": 9,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "left_stick_click",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": 0
+        },
+        {
+          "usage_page": 9,
+          "usage": 17,
+          "report_id": 9,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "home",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": 0
+        },
+        {
+          "usage_page": 9,
+          "usage": 18,
+          "report_id": 9,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "capture",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": 0
+        },
+        {
+          "usage_page": 9,
+          "usage": 19,
+          "report_id": 9,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "paddle_p1",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": 0
+        },
+        {
+          "usage_page": 9,
+          "usage": 20,
+          "report_id": 9,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "paddle_p2",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": 0
+        },
+        {
+          "usage_page": 9,
+          "usage": 21,
+          "report_id": 9,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "misc1",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_button",
+          "logical_range": [
+            0,
+            1
+          ],
+          "bit_size": 1,
+          "data_type": "boolean",
+          "core_range": [
+            0,
+            1
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 0,
+          "sdk_normalized_at_core_zero": 0
+        },
+        {
+          "usage_page": 1,
+          "usage": 48,
+          "report_id": 9,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 1,
+              "usage": 1,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "left_stick_x",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_axis",
+          "logical_range": [
+            0,
+            4095
+          ],
+          "bit_size": 12,
+          "data_type": "integer_axis",
+          "core_range": [
+            -32768,
+            32767
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 2048,
+          "sdk_normalized_at_core_zero": 0.5,
+          "notes": "Full composite adapter uses normalized unsigned sticks and a source-timestamped state block."
+        },
+        {
+          "usage_page": 1,
+          "usage": 49,
+          "report_id": 9,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 1,
+              "usage": 1,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "left_stick_y",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_axis",
+          "logical_range": [
+            0,
+            4095
+          ],
+          "bit_size": 12,
+          "data_type": "integer_axis",
+          "core_range": [
+            -32768,
+            32767
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 2048,
+          "sdk_normalized_at_core_zero": 0.5,
+          "notes": "Full composite adapter uses normalized unsigned sticks and a source-timestamped state block."
+        },
+        {
+          "usage_page": 1,
+          "usage": 51,
+          "report_id": 9,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 1,
+              "usage": 1,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "right_stick_x",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_axis",
+          "logical_range": [
+            0,
+            4095
+          ],
+          "bit_size": 12,
+          "data_type": "integer_axis",
+          "core_range": [
+            -32768,
+            32767
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 2048,
+          "sdk_normalized_at_core_zero": 0.5,
+          "notes": "Full composite adapter uses normalized unsigned sticks and a source-timestamped state block."
+        },
+        {
+          "usage_page": 1,
+          "usage": 53,
+          "report_id": 9,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 1,
+              "usage": 1,
+              "instance": 0
+            }
+          ],
+          "occurrence": 0,
+          "relative": false,
+          "sdk_writable": true,
+          "semantic": "right_stick_y",
+          "semantic_evidence": "official_layout",
+          "target_kind": "hid_axis",
+          "logical_range": [
+            0,
+            4095
+          ],
+          "bit_size": 12,
+          "data_type": "integer_axis",
+          "core_range": [
+            -32768,
+            32767
+          ],
+          "core_neutral": 0,
+          "descriptor_neutral": 2048,
+          "sdk_normalized_at_core_zero": 0.5,
+          "notes": "Full composite adapter uses normalized unsigned sticks and a source-timestamped state block."
+        }
+      ],
+      "raw_compatibility_fields": [],
+      "unwritable_declared_semantics": []
+    }
+  ],
+  "known_conversion_defects": [
+    "Explicitly addressed neutral Core stick zero is not centered for DSE, DS4 and first Switch Pro raw output encoders. This is a Windows Output Compatibility production conversion issue; JSON must not fake a bias.",
+    "Xbox One has a separate center shift. User reported left/down bias on a DSE BT -> Xbox One session; no correlated Core/SDK/consumer capture is available to localize that observation."
+  ]
+}

@@ -1,0 +1,198 @@
+using System.Diagnostics;
+using System.IO;
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using System.Windows;
+namespace Mapper.Frontend;
+// Non-realtime application facade: the existing App owns Input/Core/Output and teardown.
+public sealed class ApplicationService {
+ readonly string root=AppContext.BaseDirectory;
+ readonly bool authorizedSessionTest;
+ readonly string store;
+ internal readonly WorkspacePreferences Preferences;
+ internal Action<string>? ThemeChanged;
+ readonly SemaphoreSlim gate=new(1,1);
+ Process? session;
+ FreeInput.Shared.OutputLease? outputLease;
+ string? appliedRevision,sessionId,deviceKey;
+ bool ready,preview,closing,activeRawPassthrough;
+ public void PrepareClose()=>closing=true;
+ string? outputName;
+ JsonNode? input;
+ readonly SessionCalibration calibration=new();
+ string? lastError;
+ public void RecordError(string method,string error){lock(log)lastError=method+": "+error;}
+ readonly HashSet<string> accelRejected=new();
+ bool activeNeedsAccel,healthStopRequested;
+ long logBytes;
+ readonly Queue<string> log=new();
+ readonly Dictionary<string,JsonNode> observedInputFields=new();
+ public ApplicationService(bool authorizedTest=false,bool verificationStore=false){authorizedSessionTest=authorizedTest;store=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"MapperFrontendV02",verificationStore?"Verification":"Profiles");HostStorage.VerifyProfiles(store);Preferences=new(Path.Combine(Path.GetDirectoryName(store)!,verificationStore?"verification-workspace.json":"workspace-preferences.json"));}
+ string Backend=>Path.Combine(root,"backend");
+ string App=>Path.Combine(Backend,"build","v1-win","Release","mapper_pc_app.exe");
+ static string Hash(byte[] bytes)=>Convert.ToHexString(SHA256.HashData(bytes));
+ string Profile(string id){if(!Regex.IsMatch(id,"^[a-zA-Z0-9-]{1,80}$"))throw new InvalidDataException("INVALID_PROFILE_ID");return Path.Combine(store,id+".json");}
+ static string Str(JsonElement p,string key)=>p.GetProperty(key).GetString()??throw new InvalidDataException(key);
+ public object Status(bool includeLogs=false)=>new {protocol=1,state=session==null?"idle":session.HasExited?"exited":ready?(preview?"preview":"running"):"starting",pid=session?.Id,exitCode=session?.HasExited==true?session.ExitCode:(int?)null,appliedRevision,sessionId,deviceKey,outputName,accelRejected=IsAccelRejected(deviceKey),calibration=CalibrationSnapshot(),lastError,input=InputSnapshot(),log=includeLogs?LogSnapshot():Array.Empty<string>()};
+ object? CalibrationSnapshot(){lock(log)return activeRawPassthrough?GyroCalibrationMode.PassthroughStatus():calibration.Snapshot();}
+ bool IsAccelRejected(string? key){lock(log)return key!=null&&accelRejected.Contains(key);}
+ string[] LogSnapshot(){lock(log)return log.ToArray();}
+ JsonNode? InputSnapshot(){lock(log)return session?.HasExited==false?input?.DeepClone():null;}
+ void Log(string? line){if(line==null)return;lock(log){
+   if(line.StartsWith("UI_DESCRIPTOR ",StringComparison.Ordinal)){
+     try{if(deviceKey!=null)observedInputFields[deviceKey]=InputDescriptorTelemetry.Read(line);}
+     catch(Exception e) when(e is JsonException or InvalidDataException){lastError="输入控件声明读取失败："+e.Message;}
+     return;
+   }
+   if(line.StartsWith("UI_STATE ",StringComparison.Ordinal)){try{input=JsonNode.Parse(line[9..]);
+     if(input?["accelRejected"]?.GetValue<bool>()==true && deviceKey!=null){
+       accelRejected.Add(deviceKey);
+       if(activeNeedsAccel && !healthStopRequested && session?.HasExited==false){healthStopRequested=true;try{session.StandardInput.WriteLine("Q");session.StandardInput.Flush();}catch(IOException){}catch(InvalidOperationException){}}
+     }}catch(JsonException){}return;}
+   calibration.Observe(line);
+   if(line.StartsWith("HIDMAESTRO203_SESSION_DETAIL ",StringComparison.Ordinal))lastError="虚拟手柄输出失败："+line;
+   if(line.Contains("ACCEL_UNUSABLE")&&deviceKey!=null)accelRejected.Add(deviceKey);
+   if(line.Contains("session_controls=")||line.Contains("M1_CAPTURE_READY"))ready=true;
+   log.Enqueue(line);while(log.Count>120)log.Dequeue();
+   if(sessionId!=null&&logBytes<4*1024*1024)try{File.AppendAllText(Path.Combine(store,sessionId+".log"),line+Environment.NewLine);logBytes+=line.Length*2;}catch(IOException){}
+ }}
+ async Task<(int,string,string)> Run(string exe,IEnumerable<string> args,CancellationToken token){
+ using var p=new Process{StartInfo=new(exe){UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true,StandardOutputEncoding=new UTF8Encoding(false,true),StandardErrorEncoding=new UTF8Encoding(false,true),WorkingDirectory=Backend}};
+ foreach(var a in args)p.StartInfo.ArgumentList.Add(a);p.Start();
+ using var reg=token.Register(()=>{try{if(!p.HasExited)p.Kill(true);}catch(InvalidOperationException){}});
+ var output=p.StandardOutput.ReadToEndAsync();var error=p.StandardError.ReadToEndAsync();await p.WaitForExitAsync(token);return(p.ExitCode,await output,await error);
+ }
+ async Task<JsonNode> Adapter(object request,CancellationToken token){
+ var path=Path.Combine(store,"request-"+Guid.NewGuid().ToString("N")+".tmp");
+ try{var data=JsonSerializer.SerializeToNode(request)!;
+ lock(log){var descriptions=new JsonObject();foreach(var entry in observedInputFields)descriptions[entry.Key]=entry.Value.DeepClone();data["observedInputFields"]=descriptions;}
+ await File.WriteAllTextAsync(path,data.ToJsonString(),token);
+ var result=await Run("powershell.exe",new[]{"-NoProfile","-NonInteractive","-ExecutionPolicy","Bypass","-File",Path.Combine(root,"service","adapter.ps1"),"-RequestPath",path,"-BackendRoot",Backend},token);
+ return AdapterResponse.Read(result.Item1,result.Item2,result.Item3,
+   Path.Combine(store,"adapter-invalid-"+Guid.NewGuid().ToString("N")+".txt"));
+ }finally{File.Delete(path);}
+ }
+ async Task Verify(CancellationToken token){
+ var m=JsonNode.Parse(await File.ReadAllTextAsync(Path.Combine(root,"INTEGRATION.json"),token))!;
+ foreach(var item in m["trusted"]!.AsArray()){
+ var p=Path.GetFullPath(Path.Combine(root,item!["path"]!.ToString()));
+ if(!p.StartsWith(Path.GetFullPath(root),StringComparison.OrdinalIgnoreCase)||Hash(await File.ReadAllBytesAsync(p,token))!=item["sha256"]!.ToString())throw new InvalidDataException("ARTIFACT_HASH_MISMATCH");
+ }
+ }
+ public async Task<object> Handle(string method,JsonElement p,CancellationToken token){
+ if(closing)throw new InvalidOperationException("UI_CLOSING");
+ var allowed=method switch {
+ "service.workspace.checkpoint"=>new[]{"values"},
+ "service.delete"=>new[]{"id","revision"},
+ "service.save"=>new[]{"id","revision","draft","deviceKey"},
+ "service.start"=>new[]{"id","revision","feedback"},
+ "service.preview" or "service.monitor"=>new[]{"deviceKey"},
+ "service.status"=>new[]{"logs"},
+ "service.session.recalibrate" or "service.diagnostics.export" or "service.calibration.status" or "service.calibration.open" or "service.calibration.import"=>Array.Empty<string>(),
+ "service.capabilities" or "service.devices" or "service.profiles" or "service.stop"=>Array.Empty<string>(),
+ _=>throw new InvalidDataException("METHOD_NOT_ALLOWED")};
+ if(p.EnumerateObject().Any(x=>!allowed.Contains(x.Name)))throw new InvalidDataException("UNKNOWN_SERVICE_PARAMETER");
+ if(method=="service.status")return Status(p.TryGetProperty("logs",out var includeLogs)&&includeLogs.GetBoolean());
+ await gate.WaitAsync(token);try{
+ switch(method){
+ case "service.workspace.checkpoint":Preferences.Write(p.GetProperty("values"));if(p.GetProperty("values").TryGetProperty("freeinput.settings.theme.v1",out var theme))ThemeChanged?.Invoke(theme.GetString()??"dark");return new {saved=true};
+ case "service.diagnostics.export":return DiagnosticsExport.Write(Status(true));
+ case "service.session.recalibrate":
+ if(session==null||session.HasExited||preview||!ready)throw new InvalidOperationException("请先启动映射会话，再重新静止校准。");
+ if(activeRawPassthrough)throw new InvalidOperationException("穿透模式保留设备运动数据，不使用 FreeInput 静止校准；如需额外校准，请在接收软件中操作。");
+ if(input?["gyroSupported"]?.GetValue<bool>()!=true)throw new InvalidOperationException("当前来源尚未报告可用的陀螺仪。");
+ await session.StandardInput.WriteLineAsync("C");await session.StandardInput.FlushAsync();return Status();
+ case "service.calibration.status":return CalibrationPlugin.Status();
+ case "service.calibration.import":return CalibrationPlugin.Import();
+ case "service.calibration.open":
+ if(session!=null&&!session.HasExited&&!preview)throw new InvalidOperationException("请先停止映射会话，再开始游戏校准。");
+ return CalibrationPlugin.Open();
+ case "service.capabilities": await Verify(token);return new{protocol=1,backend="Mapper App (verified integration package)",profileSchema=1,real=true,outputs=new[]{"Xbox 360","Xbox One","Switch Pro","DualSense Edge","DualShock 4","Switch 2","仅键鼠"},touch=new{regions=true,passthroughOutputs=new[]{"DualShock 4","DualSense Edge"}},unsupported=new[]{"automatic-profile-conversion"}};
+ case "service.devices":{
+ var rows=await Adapter(new{method="devices"},token);
+ var keys=rows.AsArray().Select(d=>d!["Key"]!.ToString()).ToHashSet();
+ lock(log)accelRejected.RemoveWhere(key=>!keys.Contains(key));
+ lock(log)foreach(var key in observedInputFields.Keys.Where(key=>!keys.Contains(key)).ToArray())observedInputFields.Remove(key);
+ return rows;
+ }
+ case "service.status":return Status();
+ case "service.profiles":return Directory.GetFiles(store,"*.json").Where(f=>!Path.GetFileName(f).StartsWith("session-")&&!Path.GetFileName(f).StartsWith("runtime-")).Select(f=>{var bytes=File.ReadAllBytes(f);return new{id=Path.GetFileNameWithoutExtension(f),revision=Hash(bytes),document=JsonNode.Parse(bytes)};}).ToArray();
+ case "service.delete": {
+ var id=Str(p,"id");var path=Profile(id);
+ ProfileDeletion.Delete(store,path,Str(p,"revision"));
+ return new{deleted=id};
+ }
+ case "service.save": {
+ await Verify(token);
+ var id=Str(p,"id");var path=Profile(id);var revision=p.TryGetProperty("revision",out var rv)?rv.GetString():null;
+ if(File.Exists(path)?Hash(File.ReadAllBytes(path))!=revision:revision!=null)throw new InvalidDataException("PROFILE_CONFLICT: reload external changes before saving");
+ var draft=p.GetProperty("draft");var deviceKey=Str(p,"deviceKey");
+ var compiled=await Adapter(new{method="compile",draft,deviceKey},token);
+ var runtime=Path.Combine(store,"runtime-"+Guid.NewGuid().ToString("N")+".json");
+ await File.WriteAllTextAsync(runtime,compiled["profile"]!.ToJsonString(),token);
+ var check=await Run(App,new[]{"--check-profile",runtime},token);if(check.Item1!=0){File.Delete(runtime);throw new InvalidDataException("PROFILE_COMPILE_FAILED: "+check.Item2+check.Item3);}
+ // Existing App atomic Profile save and formal Parser, never browser-only success.
+ var official=Path.Combine(store,id+"-"+Guid.NewGuid().ToString("N")+".profile");var save=await Run(App,new[]{"--check-profile",runtime,"--save-profile",official},token);
+ if(save.Item1!=0)throw new IOException("PROFILE_SAVE_FAILED: "+save.Item3);
+ var document=new {version=1,draft,logical=compiled["logical"],deviceKey,profilePath=official,profileSha256=Hash(File.ReadAllBytes(official)),compiledAt=DateTimeOffset.UtcNow};
+ if(File.Exists(path)&&Hash(File.ReadAllBytes(path))!=revision)throw new InvalidDataException("PROFILE_CONFLICT");
+ var bytes=JsonSerializer.SerializeToUtf8Bytes(document);var tmp=path+".tmp";await File.WriteAllBytesAsync(tmp,bytes,token);File.Move(tmp,path,true);File.Delete(runtime);
+ return new{id,revision=Hash(bytes),profilePath=official,compiler=check.Item2,document};
+ }
+ case "service.monitor":
+ case "service.preview":{
+ var requestedKey=Str(p,"deviceKey");
+ if(session!=null&&!session.HasExited){
+   if(!preview||deviceKey==requestedKey)return Status();
+   await Stop();
+ }
+ await Verify(token);deviceKey=Str(p,"deviceKey");
+ var plan=await Adapter(new{method="preview",deviceKey},token);
+ if(plan["offline"]?.GetValue<bool>()==true){deviceKey=null;return Status();}
+ activeNeedsAccel=false;healthStopRequested=false;
+ sessionId="session-"+Guid.NewGuid().ToString("N");
+ var profile=Path.Combine(store,sessionId+".profile");await File.WriteAllTextAsync(profile,"{\"schema_version\":1,\"id\":\"input-preview\",\"name\":\"Input preview\",\"basic_controls\":{\"layers\":[],\"bindings\":[]}}",token);
+ token.ThrowIfCancellationRequested();
+ var inputArguments=InputPreviewArguments.Read(plan);
+ Launch(new[]{"--m1-capture","--seconds","1800","--authorize-input-read","--authorize-input-initialization","--profile",profile}.Concat(inputArguments).Append("--ui-telemetry"),true);appliedRevision=null;return Status();
+ }
+ case "service.start":{
+ if(session!=null&&!session.HasExited){if(!preview)throw new InvalidOperationException("SESSION_ALREADY_RUNNING");await Stop();}
+ await Verify(token);var path=Profile(Str(p,"id"));var bytes=await File.ReadAllBytesAsync(path,token);
+ if(Hash(bytes)!=Str(p,"revision"))throw new InvalidDataException("PROFILE_CONFLICT");
+ var doc=JsonNode.Parse(bytes)!;deviceKey=doc["deviceKey"]!.ToString();var source=doc["profilePath"]!.ToString();if(Hash(File.ReadAllBytes(source))!=doc["profileSha256"]!.ToString())throw new InvalidDataException("COMPILED_PROFILE_CHANGED");
+ healthStopRequested=false;var draft=doc["draft"]!;
+ activeNeedsAccel=draft["gyroEnabled"]?.GetValue<bool>()==true && draft["gyro"]?["postureMode"]?.GetValue<bool>()!=true &&
+   (draft["gyro"]?["module"]?.ToString()!="simple" || (draft["routes"]?["simple"]?.ToString()=="imu:virtual" && draft["aim"]?["simple"]?["imuMode"]?.ToString()=="直接穿透"));
+ if(activeNeedsAccel&&IsAccelRejected(deviceKey))throw new InvalidDataException("加速度计异常：当前设备仅可使用简单陀螺仪模式。");
+ sessionId="session-"+Guid.NewGuid().ToString("N");var snapshot=Path.Combine(store,sessionId+".profile");File.Copy(source,snapshot);
+ var plan=await Adapter(new{method="plan",deviceKey=doc["deviceKey"]!.ToString(),profilePath=snapshot,feedback=p.TryGetProperty("feedback",out var fb)&&fb.GetBoolean()},token);
+ var passthrough=GyroCalibrationMode.IsPassthrough(draft);
+ var gyroReminder=!passthrough && draft["gyroEnabled"]?.GetValue<bool>()==true
+   ? "\n\n此配置已启用陀螺仪：\n可直接使用手柄；需要改善漂移时，请将手柄放稳并保持静止，或在陀螺仪页面点击重新静止校准。" : "";
+ if(!authorizedSessionTest&&MessageBox.Show("启动真实映射会话？\n实体来源将按现有流程临时隐藏，停止后恢复。\n虚拟输出使用官方SDK，可能涉及驱动维护。\n若Profile含键鼠映射，将产生真实键鼠输出。"+gyroReminder, "FreeInput 会话确认",MessageBoxButton.YesNo,MessageBoxImage.Warning)!=MessageBoxResult.Yes)throw new OperationCanceledException("USER_CANCELLED");
+ using var identity=System.Security.Principal.WindowsIdentity.GetCurrent();
+ if(!new System.Security.Principal.WindowsPrincipal(identity).IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator))throw new InvalidOperationException("ELEVATION_REQUIRED: close and use the administrator integration entry");
+ token.ThrowIfCancellationRequested();
+ Launch(plan["Arguments"]!.AsArray().Select(x=>x!.ToString()).Append("--ui-telemetry"),false);activeRawPassthrough=passthrough;outputName=draft["output"]?.ToString();appliedRevision=Str(p,"revision");return Status();
+ }
+ case "service.stop":await Stop();return Status(true);
+ default:throw new InvalidDataException("METHOD_NOT_ALLOWED");
+ }
+ }finally{gate.Release();}
+ }
+ void Launch(IEnumerable<string> args,bool isPreview){
+ outputLease?.Dispose();outputLease=null;
+ if(!isPreview)outputLease=new FreeInput.Shared.OutputLease();
+ session?.Dispose();ready=false;preview=isPreview;activeRawPassthrough=false;outputName=null;lock(log){log.Clear();input=null;logBytes=0;calibration.Reset();lastError=null;}
+ var info=new ProcessStartInfo(App){UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true,WorkingDirectory=Backend};
+ foreach(var arg in args)info.ArgumentList.Add(arg);
+ session=new Process{StartInfo=info,EnableRaisingEvents=true};session.OutputDataReceived+=(_,e)=>Log(e.Data);session.ErrorDataReceived+=(_,e)=>Log(e.Data);
+ var lease=outputLease;session.Exited+=(_,_)=>lease?.Dispose();
+ try{session.Start();session.BeginOutputReadLine();session.BeginErrorReadLine();}catch{lease?.Dispose();outputLease=null;throw;}
+ }
+ public async Task Stop(){if(session==null||session.HasExited)return;await session.StandardInput.WriteLineAsync(preview?"QUIT":"Q");await session.StandardInput.FlushAsync();using var timeout=new CancellationTokenSource(TimeSpan.FromSeconds(15));try{await session.WaitForExitAsync(timeout.Token);}catch(OperationCanceledException){throw new InvalidOperationException("STOP_TIMEOUT: App cleanup pending; UI will remain open. Do not force terminate.");}}
+}

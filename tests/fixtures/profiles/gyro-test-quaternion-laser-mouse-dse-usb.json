@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "id": "gyro-test-quaternion-laser-mouse-dse-usb",
+  "name": "DSE USB Quaternion Laser Pointer mouse",
+  "basic_controls": {
+    "layers": [], "bindings": [],
+    "quaternion_motions": [{
+      "id": 1,
+      "gyro_field": {"usage_page":32,"usage":1111,"report_id":1,"occurrence":0,"collection_path":[{"usage_page":32,"usage":118,"instance":0}]},
+      "accel_field": {"usage_page":32,"usage":1107,"report_id":1,"occurrence":0,"collection_path":[{"usage_page":32,"usage":115,"instance":0}]},
+      "rotation_gain": 1,
+      "laser_pointer": {"target":"mouse","horizontal_sign":1,"vertical_sign":-1},
+      "mouse_mapping": {"game_counts_per_360":6555,"natural_sensitivity_multiplier":1}
+    }]
+  }
+}

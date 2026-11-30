@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "id": "gyro-test-quaternion-dse-usb-template",
+  "name": "DSE USB Quaternion test template - verify sensor frame first",
+  "basic_controls": {
+    "layers": [],
+    "bindings": [],
+    "quaternion_motions": [{
+      "id": 1,
+      "gyro_field": {
+        "usage_page": 32, "usage": 1111, "report_id": 1, "occurrence": 0,
+        "collection_path": [{"usage_page": 32, "usage": 118, "instance": 0}]
+      },
+      "accel_field": {
+        "usage_page": 32, "usage": 1107, "report_id": 1, "occurrence": 0,
+        "collection_path": [{"usage_page": 32, "usage": 115, "instance": 0}]
+      },
+      "sensor_frame_verified": false,
+      "sensor_to_body": {"w": 1, "x": 0, "y": 0, "z": 0},
+      "rotation_gain": 1,
+      "gravity_correction_per_second": 2,
+      "max_gap_ns": 100000000,
+      "shaping": {
+        "gyro_deadzone_deg_s": 0,
+        "reduction_end_speed_deg_s": 0,
+        "acceleration_min_speed_deg_s": 20,
+        "acceleration_max_speed_deg_s": 200,
+        "acceleration_max_multiplier": 1,
+        "acceleration_curve_type": "linear",
+        "acceleration_curve_strength": 2
+      },
+      "mouse_mapping": {
+        "game_counts_per_360": 0,
+        "natural_sensitivity_multiplier": 1
+      },
+      "joystick_mapping": {
+        "gyro_min_speed_deg_s": 2,
+        "gyro_max_speed_deg_s": 300,
+        "inner_radius": 0.1,
+        "outer_radius": 1
+      },
+      "joystick_x_target": {"kind": "hid_axis", "slot": 0, "hid": {
+        "usage_page": 1, "usage": 51, "report_id": 0, "occurrence": 0,
+        "collection_path": [{"usage_page": 1, "usage": 5, "instance": 0}]
+      }},
+      "joystick_y_target": {"kind": "hid_axis", "slot": 0, "hid": {
+        "usage_page": 1, "usage": 52, "report_id": 0, "occurrence": 0,
+        "collection_path": [{"usage_page": 1, "usage": 5, "instance": 0}]
+      }},
+      "native_imu_rotation_multiplier": 1
+    }]
+  }
+}

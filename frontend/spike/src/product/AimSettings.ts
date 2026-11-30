@@ -1,0 +1,5 @@
+import type {GameCalibration} from './gameCalibrationModel';
+export type AimSettings={gameCalibration?:GameCalibration;useGameCalibration?:boolean;accelBoundarySmooth?:boolean;accelSmooth?:boolean; accelBends?:[number,number];accelPoint?:[number,number];minSpeed:number;maxSpeed:number;inner:number;outer:number;imuMode:string;gameSpace:string;responseH:number;responseV:number;shape:string;deadH:number;deadV:number;endH:number;endV:number;gainV:number;accelMin:number;accelMax:number;accelGain:number;curve:string;curveStrength:number};
+export const defaultAim=():AimSettings=>({minSpeed:0,maxSpeed:180,inner:0,outer:100,imuMode:'匹配游戏空间',gameSpace:'Local Yaw',responseH:1,responseV:1,shape:'Circular',deadH:0,deadV:0,endH:0,endV:0,gainV:1,accelMin:20,accelMax:200,accelGain:1,curve:'Off',curveStrength:2});
+export const supportsImu=(output:string)=>['DualShock 4','DualSense Edge','Switch Pro','Switch 2'].includes(output);
+export const supportsTouch=(output:string)=>['DualShock 4','DualSense Edge'].includes(output);

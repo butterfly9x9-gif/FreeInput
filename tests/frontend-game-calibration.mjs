@@ -1,0 +1,15 @@
+import {createRequire} from 'node:module';
+import assert from 'node:assert/strict';
+const require=createRequire(new URL('../frontend/spike/package.json',import.meta.url));
+const {build}=require('esbuild');
+const result=await build({stdin:{contents:"export * from './frontend/spike/src/product/gameCalibrationModel';",resolveDir:process.cwd(),loader:'ts'},bundle:true,write:false,format:'esm',platform:'node'});
+const {validGameCalibration}=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].text).toString('base64'));
+const model={schema:1,id:'test',name:'测试',output:'xbox-one-original',method:'perspective-rotation-lut-v1',closureErrorDegrees:1,validationErrorPercent:3,response:{version:1,horizontal_sign:1,vertical_sign:-1,curves:Array.from({length:4},()=>[[.1,0],[.5,60],[1,180]])}};
+assert.ok(validGameCalibration(model));
+assert.ok(!validGameCalibration({...model,response:{...model.response,version:2}}));
+assert.ok(!validGameCalibration({...model,validationErrorPercent:20}));
+assert.ok(!validGameCalibration({...model,closureErrorDegrees:NaN}));
+assert.ok(!validGameCalibration({...model,output:'unknown'}));
+for(const v of [null,{},[],{response:{}},{schema:1},undefined])assert.equal(validGameCalibration(v),false);
+const bad=structuredClone(model);bad.response.curves[0][1][1]=0;assert.ok(!validGameCalibration(bad));
+console.log('PASS calibration import: schema, confidence, persona, finite/monotone curves, malformed input');

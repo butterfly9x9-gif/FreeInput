@@ -1,0 +1,9 @@
+.flick-settings { display:grid; gap:12px; margin-top:16px; }
+.flick-settings h3 { margin:8px 0 0; font-size:16px; }
+.flick-setting { display:grid; gap:12px; background:var(--muted); border:1px solid var(--border); border-radius:12px; padding:16px; }
+.flick-setting>span { display:flex; justify-content:space-between; gap:12px; font-size:14px; }
+.flick-setting output { color:var(--primary); font-variant-numeric:tabular-nums; }
+.flick-setting small { color:var(--muted-foreground); font-size:12px; line-height:1.6; }
+.flick-settings .flick-setting input { width:100%; min-height:24px; padding:0; accent-color:var(--primary); }
+
+.flick-settings details>summary{font-size:16px;font-weight:600;padding:12px 0;cursor:pointer}.flick-settings details>.flick-setting{margin-top:10px}

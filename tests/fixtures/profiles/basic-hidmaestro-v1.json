@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "id": "basic-hidmaestro-v1",
+  "name": "HIDMaestro Basic Gamepad Example",
+  "basic_controls": {
+    "layers": [],
+    "bindings": [
+      {"id": 1, "enabled": true, "priority": 0, "source": {"kind": "button", "channel": 0}, "target": {"kind": "gamepad_button", "code": 0}, "condition": {"mode": "direct", "threshold_ns": 250000000, "layer": null, "chord_buttons": []}, "processing": null, "axis_digital": null, "axis_motion": null},
+      {"id": 2, "enabled": true, "priority": 0, "source": {"kind": "button", "channel": 1}, "target": {"kind": "gamepad_button", "code": 1}, "condition": {"mode": "direct", "threshold_ns": 250000000, "layer": null, "chord_buttons": []}, "processing": null, "axis_digital": null, "axis_motion": null},
+      {"id": 3, "enabled": true, "priority": 0, "source": {"kind": "hat", "channel": 0, "hat_mask": 0}, "target": {"kind": "gamepad_hat", "code": 0}, "condition": {"mode": "direct", "threshold_ns": 250000000, "layer": null, "chord_buttons": []}, "processing": null, "axis_digital": null, "axis_motion": null},
+      {"id": 4, "enabled": true, "priority": 0, "source": {"kind": "axis", "channel": 0}, "target": {"kind": "gamepad_axis", "code": 0}, "condition": {"mode": "direct", "threshold_ns": 250000000, "layer": null, "chord_buttons": []}, "processing": null, "axis_digital": null, "axis_motion": null},
+      {"id": 5, "enabled": true, "priority": 0, "source": {"kind": "axis", "channel": 1}, "target": {"kind": "gamepad_axis", "code": 1}, "condition": {"mode": "direct", "threshold_ns": 250000000, "layer": null, "chord_buttons": []}, "processing": null, "axis_digital": null, "axis_motion": null},
+      {"id": 6, "enabled": true, "priority": 0, "source": {"kind": "axis", "channel": 2}, "target": {"kind": "gamepad_axis", "code": 2}, "condition": {"mode": "direct", "threshold_ns": 250000000, "layer": null, "chord_buttons": []}, "processing": null, "axis_digital": null, "axis_motion": null},
+      {"id": 7, "enabled": true, "priority": 0, "source": {"kind": "axis", "channel": 3}, "target": {"kind": "gamepad_axis", "code": 3}, "condition": {"mode": "direct", "threshold_ns": 250000000, "layer": null, "chord_buttons": []}, "processing": null, "axis_digital": null, "axis_motion": null},
+      {"id": 8, "enabled": true, "priority": 0, "source": {"kind": "axis", "channel": 4}, "target": {"kind": "gamepad_axis", "code": 4}, "condition": {"mode": "direct", "threshold_ns": 250000000, "layer": null, "chord_buttons": []}, "processing": {"domain": "unipolar", "operations": []}, "axis_digital": null, "axis_motion": null},
+      {"id": 9, "enabled": true, "priority": 0, "source": {"kind": "axis", "channel": 5}, "target": {"kind": "gamepad_axis", "code": 5}, "condition": {"mode": "direct", "threshold_ns": 250000000, "layer": null, "chord_buttons": []}, "processing": {"domain": "unipolar", "operations": []}, "axis_digital": null, "axis_motion": null}
+    ]
+  },
+  "extensions": {}
+}

@@ -1,0 +1,116 @@
+--- a/HMContext.cs
++++ b/HMContext.cs
+@@ -630,7 +630,8 @@
+     /// <summary>The machine-wide half of a create: the lease on a
+     /// transport index and an identity, taken before any PnP work, then the
+     /// backend's create on them.</summary>
+-    private HMController CreateAtSlot(int slot, HMProfile profile, string? identityKey)
++    private HMController CreateAtSlot(int slot, HMProfile profile, string? identityKey,
++        Action<HMController, HMOutputPacket>? raw = null, EventHandler<HMOutputDecodedEventArgs>? decoded = null)
+     {
+         // A profile whose device model does not compile, and a payload this
+         // build lacks, refuse the create before the lease, so the refusal
+@@ -672,7 +673,7 @@
+         // under LockRecursionPolicy.SupportsRecursion, a writer waiting or
+         // not (ReaderWriterLockSlim.TryEnterReadLockCore).
+         Internal.OwnerSweep.CreateGate.EnterReadLock();
+-        try { return CreateUnderLease(slot, profile, identityKey); }
++        try { return CreateUnderLease(slot, profile, identityKey, raw, decoded); }
+         finally { Internal.OwnerSweep.CreateGate.ExitReadLock(); }
+     }
+ 
+@@ -686,7 +687,8 @@
+     internal static Action<int, string?> TeardownDevices = Internal.DeviceOrchestrator.TeardownController;
+     internal static Action<HMController>? AfterControllerBuilt;
+ 
+-    private HMController CreateUnderLease(int slot, HMProfile profile, string? identityKey)
++    private HMController CreateUnderLease(int slot, HMProfile profile, string? identityKey,
++        Action<HMController, HMOutputPacket>? raw, EventHandler<HMOutputDecodedEventArgs>? decoded)
+     {
+         // A composite create opens the USB/IP host controller for its
+         // lease's census and again for its attach: one open serves both
+@@ -704,7 +706,7 @@
+             // bundled and deploys itself on first use, so this path needs no
+             // precondition from the consumer.
+             if (profile.RequiresUsbipBackend)
+-                return CreateUsbipController(slot, lease, profile);
++                return CreateUsbipController(slot, lease, profile, raw, decoded);
+ 
+             string? instanceId = null;
+             long refused = Internal.DeviceManager.LockTakesRefusedHere;
+@@ -721,7 +723,7 @@
+                 if (instanceId != null)
+                     Internal.MachineClaims.SetControllerValue(lease.Identity.Token, "InstanceId", instanceId);
+ 
+-                var controller = new HMController(this, slot, lease, profile, instanceId, identityKey: lease.Identity.Key);
++                var controller = new HMController(this, slot, lease, profile, instanceId, identityKey: lease.Identity.Key, raw: raw, decoded: decoded);
+                 try
+                 {
+                     AfterControllerBuilt?.Invoke(controller);
+@@ -775,7 +777,8 @@
+     // pre-creates the per-index shared sections and events, attaches
+     // through usbip-win2's vhci, and the HMController then binds to the
+     // same sections it always does. No PnP, no INF, no driver install.
+-    private HMController CreateUsbipController(int slot, Internal.ControllerLease lease, HMProfile profile)
++    private HMController CreateUsbipController(int slot, Internal.ControllerLease lease, HMProfile profile,
++        Action<HMController, HMOutputPacket>? raw, EventHandler<HMOutputDecodedEventArgs>? decoded)
+     {
+         int index = lease.TransportIndex;
+         Internal.Usbip.UsbipBackendHandle? handle = null;
+@@ -784,7 +787,7 @@
+             // The device emulator maps the index's sections before its
+             // attach, so a failed attach leaves them for the catch below.
+             handle = Internal.Usbip.UsbipBackend.CreateDevice(profile.Inner, index, lease.Identity);
+-            var controller = new HMController(this, slot, lease, profile, instanceId: null, handle, lease.Identity.Key);
++            var controller = new HMController(this, slot, lease, profile, instanceId: null, handle, lease.Identity.Key, raw, decoded);
+             lock (_lock) _controllers[slot] = controller;
+             return controller;
+         }
+@@ -845,6 +848,10 @@
+     /// its own key: the create takes that device back. A controller of a context this process dropped
+     /// without disposing holds its key until the process exits.</exception>
+     public HMController CreateControllerAt(int index, HMProfile profile, string? identityKey)
++        => CreateControllerAt(index, profile, identityKey, null, null);
++
++    public HMController CreateControllerAt(int index, HMProfile profile, string? identityKey,
++        Action<HMController, HMOutputPacket>? raw, EventHandler<HMOutputDecodedEventArgs>? decoded)
+     {
+         if (profile == null) throw new ArgumentNullException(nameof(profile));
+         if (!profile.IsDeployable)
+@@ -860,7 +867,7 @@
+                     $"Controller index {index} is already in use. Dispose the existing controller first.");
+             _pendingSlots.Add(index);
+         }
+-        try { return CreateAtSlot(index, profile, identityKey); }
++        try { return CreateAtSlot(index, profile, identityKey, raw, decoded); }
+         finally { lock (_lock) _pendingSlots.Remove(index); }
+     }
+ 
+--- a/HMController.cs
++++ b/HMController.cs
+@@ -566,8 +566,9 @@
+ 
+     internal HMController(HMContext context, int slot, Internal.ControllerLease lease, HMProfile profile, string? instanceId,
+                           Internal.Usbip.UsbipBackendHandle? usbipHandle = null,
+-                          string? identityKey = null)
+-        : this(context, lease.TransportIndex, profile, instanceId, usbipHandle, identityKey)
++                          string? identityKey = null, Action<HMController, HMOutputPacket>? raw = null,
++                          EventHandler<HMOutputDecodedEventArgs>? decoded = null)
++        : this(context, lease.TransportIndex, profile, instanceId, usbipHandle, identityKey, raw, decoded)
+     {
+         Slot = slot;
+         Lease = lease;
+@@ -575,8 +576,11 @@
+ 
+     private HMController(HMContext context, int index, HMProfile profile, string? instanceId,
+                          Internal.Usbip.UsbipBackendHandle? usbipHandle,
+-                         string? identityKey)
+-    {
++                         string? identityKey, Action<HMController, HMOutputPacket>? raw = null,
++                         EventHandler<HMOutputDecodedEventArgs>? decoded = null)
++    {
++        OutputReceived += raw;
++        OutputDecoded += decoded;
+         _context = context;
+         Index = index;
+         InstanceId = instanceId;

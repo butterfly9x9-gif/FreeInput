@@ -1,0 +1,2478 @@
+{
+  "catalog_version": 1,
+  "source_commit": "662964ed56e5ec5c8b862063fcb9dae978a3ed13",
+  "scope": "protocol-logical HID; not raw Sony wire descriptor",
+  "evidence": [
+    "src/input/protocols/ps5_dse.cpp",
+    "tests/app/ps5_bluetooth_fixture.h",
+    "docs/ps5-bluetooth-input.md"
+  ],
+  "inputs": [
+    {
+      "connection": "USB",
+      "driver": "ps5-wired-dualsense-edge",
+      "report_id": 1,
+      "physical_vid": 1356,
+      "physical_pid": 3570,
+      "validation": "USB physical input evidence and protocol tests",
+      "timing": {
+        "device_tick_bits": 32,
+        "tick_period_ns": "1000/3",
+        "one_gyro_accel_pair_per_full_report": true,
+        "sample_measurement_time": "DeviceClockAnchored",
+        "arrival_timestamp_separate": true
+      },
+      "fields": [
+        {
+          "semantic": "cross",
+          "source_kind": "button",
+          "usage_page": 9,
+          "usage": 1,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "data_type": "boolean",
+          "logical_range": [
+            0,
+            1
+          ],
+          "neutral": 0,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "semantic_confidence": "decoder_and_existing_profile",
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "circle",
+          "source_kind": "button",
+          "usage_page": 9,
+          "usage": 2,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "data_type": "boolean",
+          "logical_range": [
+            0,
+            1
+          ],
+          "neutral": 0,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "semantic_confidence": "decoder_and_existing_profile",
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "square",
+          "source_kind": "button",
+          "usage_page": 9,
+          "usage": 3,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "data_type": "boolean",
+          "logical_range": [
+            0,
+            1
+          ],
+          "neutral": 0,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "semantic_confidence": "decoder_and_existing_profile",
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "triangle",
+          "source_kind": "button",
+          "usage_page": 9,
+          "usage": 4,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "data_type": "boolean",
+          "logical_range": [
+            0,
+            1
+          ],
+          "neutral": 0,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "semantic_confidence": "decoder_and_existing_profile",
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "create",
+          "source_kind": "button",
+          "usage_page": 9,
+          "usage": 5,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "data_type": "boolean",
+          "logical_range": [
+            0,
+            1
+          ],
+          "neutral": 0,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "semantic_confidence": "decoder_and_existing_profile",
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "ps",
+          "source_kind": "button",
+          "usage_page": 9,
+          "usage": 6,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "data_type": "boolean",
+          "logical_range": [
+            0,
+            1
+          ],
+          "neutral": 0,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "semantic_confidence": "decoder_and_existing_profile",
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "options",
+          "source_kind": "button",
+          "usage_page": 9,
+          "usage": 7,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "data_type": "boolean",
+          "logical_range": [
+            0,
+            1
+          ],
+          "neutral": 0,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "semantic_confidence": "decoder_and_existing_profile",
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "left_stick_click",
+          "source_kind": "button",
+          "usage_page": 9,
+          "usage": 8,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "data_type": "boolean",
+          "logical_range": [
+            0,
+            1
+          ],
+          "neutral": 0,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "semantic_confidence": "decoder_and_existing_profile",
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "right_stick_click",
+          "source_kind": "button",
+          "usage_page": 9,
+          "usage": 9,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "data_type": "boolean",
+          "logical_range": [
+            0,
+            1
+          ],
+          "neutral": 0,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "semantic_confidence": "decoder_and_existing_profile",
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "L1",
+          "source_kind": "button",
+          "usage_page": 9,
+          "usage": 10,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "data_type": "boolean",
+          "logical_range": [
+            0,
+            1
+          ],
+          "neutral": 0,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "semantic_confidence": "decoder_and_existing_profile",
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "R1",
+          "source_kind": "button",
+          "usage_page": 9,
+          "usage": 11,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "data_type": "boolean",
+          "logical_range": [
+            0,
+            1
+          ],
+          "neutral": 0,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "semantic_confidence": "decoder_and_existing_profile",
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "mute",
+          "source_kind": "button",
+          "usage_page": 9,
+          "usage": 12,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "data_type": "boolean",
+          "logical_range": [
+            0,
+            1
+          ],
+          "neutral": 0,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "semantic_confidence": "decoder_and_existing_profile",
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "touchpad_click",
+          "source_kind": "button",
+          "usage_page": 9,
+          "usage": 13,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "data_type": "boolean",
+          "logical_range": [
+            0,
+            1
+          ],
+          "neutral": 0,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "semantic_confidence": "decoder_and_existing_profile",
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "edge_extra_0",
+          "source_kind": "button",
+          "usage_page": 9,
+          "usage": 14,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "data_type": "boolean",
+          "logical_range": [
+            0,
+            1
+          ],
+          "neutral": 0,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "semantic_confidence": "needs_physical_button_label_confirmation",
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "edge_extra_1",
+          "source_kind": "button",
+          "usage_page": 9,
+          "usage": 15,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "data_type": "boolean",
+          "logical_range": [
+            0,
+            1
+          ],
+          "neutral": 0,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "semantic_confidence": "needs_physical_button_label_confirmation",
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "edge_extra_2",
+          "source_kind": "button",
+          "usage_page": 9,
+          "usage": 16,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "data_type": "boolean",
+          "logical_range": [
+            0,
+            1
+          ],
+          "neutral": 0,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "semantic_confidence": "needs_physical_button_label_confirmation",
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "edge_extra_3",
+          "source_kind": "button",
+          "usage_page": 9,
+          "usage": 17,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "data_type": "boolean",
+          "logical_range": [
+            0,
+            1
+          ],
+          "neutral": 0,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "semantic_confidence": "needs_physical_button_label_confirmation",
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "left_stick_x",
+          "source_kind": "axis",
+          "usage_page": 1,
+          "usage": 48,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "data_type": "integer",
+          "logical_range": [
+            0,
+            255
+          ],
+          "neutral": "127_or_128_quantized_center",
+          "direction": "physical_right_increases",
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "normalized_domain": [
+            -32768,
+            32767
+          ],
+          "normalized_formula": "logical*257-32768",
+          "raw_wire_offset_shared_usb_payload": 1,
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "left_stick_y",
+          "source_kind": "axis",
+          "usage_page": 1,
+          "usage": 49,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "data_type": "integer",
+          "logical_range": [
+            0,
+            255
+          ],
+          "neutral": "127_or_128_quantized_center",
+          "direction": "physical_down_increases",
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "normalized_domain": [
+            -32768,
+            32767
+          ],
+          "normalized_formula": "logical*257-32768",
+          "raw_wire_offset_shared_usb_payload": 2,
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "right_stick_x",
+          "source_kind": "axis",
+          "usage_page": 1,
+          "usage": 51,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "data_type": "integer",
+          "logical_range": [
+            0,
+            255
+          ],
+          "neutral": "127_or_128_quantized_center",
+          "direction": "physical_right_increases",
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "normalized_domain": [
+            -32768,
+            32767
+          ],
+          "normalized_formula": "logical*257-32768",
+          "raw_wire_offset_shared_usb_payload": 3,
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "right_stick_y",
+          "source_kind": "axis",
+          "usage_page": 1,
+          "usage": 52,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "data_type": "integer",
+          "logical_range": [
+            0,
+            255
+          ],
+          "neutral": "127_or_128_quantized_center",
+          "direction": "physical_down_increases",
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "normalized_domain": [
+            -32768,
+            32767
+          ],
+          "normalized_formula": "logical*257-32768",
+          "raw_wire_offset_shared_usb_payload": 4,
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "L2_analog",
+          "source_kind": "axis",
+          "usage_page": 1,
+          "usage": 50,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "data_type": "integer",
+          "logical_range": [
+            0,
+            255
+          ],
+          "neutral": 0,
+          "direction": "press_increases",
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "normalized_domain": [
+            -32768,
+            32767
+          ],
+          "normalized_formula": "logical*257-32768",
+          "raw_wire_offset_shared_usb_payload": 5,
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "R2_analog",
+          "source_kind": "axis",
+          "usage_page": 1,
+          "usage": 53,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "data_type": "integer",
+          "logical_range": [
+            0,
+            255
+          ],
+          "neutral": 0,
+          "direction": "press_increases",
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "normalized_domain": [
+            -32768,
+            32767
+          ],
+          "normalized_formula": "logical*257-32768",
+          "raw_wire_offset_shared_usb_payload": 6,
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "dpad_hat",
+          "source_kind": "hat",
+          "usage_page": 1,
+          "usage": 57,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "data_type": "integer",
+          "logical_range": [
+            0,
+            8
+          ],
+          "neutral": 8,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "hat_octants": "0 up,1 up-right,2 right,3 down-right,4 down,5 down-left,6 left,7 up-left,8 neutral",
+          "core_mask_neutral": 0,
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "gyro_x",
+          "source_kind": "sensor",
+          "usage_page": 32,
+          "usage": 1111,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 32,
+              "usage": 118,
+              "instance": 0
+            }
+          ],
+          "data_type": "integer",
+          "logical_range": [
+            -2147483647,
+            2147483647
+          ],
+          "neutral": 0,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "unit": "rad/s",
+          "logical_scale": 1e-06,
+          "raw_vendor_usage": 256,
+          "raw_vendor_range": [
+            -32768,
+            32767
+          ],
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "accel_x",
+          "source_kind": "sensor",
+          "usage_page": 32,
+          "usage": 1107,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 32,
+              "usage": 115,
+              "instance": 0
+            }
+          ],
+          "data_type": "integer",
+          "logical_range": [
+            -2147483647,
+            2147483647
+          ],
+          "neutral": null,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "unit": "m/s^2",
+          "logical_scale": 1e-06,
+          "raw_vendor_usage": 259,
+          "raw_vendor_range": [
+            -32768,
+            32767
+          ],
+          "neutral_note": "orientation-dependent gravity; no universal per-axis neutral",
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "gyro_y",
+          "source_kind": "sensor",
+          "usage_page": 32,
+          "usage": 1112,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 32,
+              "usage": 118,
+              "instance": 0
+            }
+          ],
+          "data_type": "integer",
+          "logical_range": [
+            -2147483647,
+            2147483647
+          ],
+          "neutral": 0,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "unit": "rad/s",
+          "logical_scale": 1e-06,
+          "raw_vendor_usage": 257,
+          "raw_vendor_range": [
+            -32768,
+            32767
+          ],
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "accel_y",
+          "source_kind": "sensor",
+          "usage_page": 32,
+          "usage": 1108,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 32,
+              "usage": 115,
+              "instance": 0
+            }
+          ],
+          "data_type": "integer",
+          "logical_range": [
+            -2147483647,
+            2147483647
+          ],
+          "neutral": null,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "unit": "m/s^2",
+          "logical_scale": 1e-06,
+          "raw_vendor_usage": 260,
+          "raw_vendor_range": [
+            -32768,
+            32767
+          ],
+          "neutral_note": "orientation-dependent gravity; no universal per-axis neutral",
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "gyro_z",
+          "source_kind": "sensor",
+          "usage_page": 32,
+          "usage": 1113,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 32,
+              "usage": 118,
+              "instance": 0
+            }
+          ],
+          "data_type": "integer",
+          "logical_range": [
+            -2147483647,
+            2147483647
+          ],
+          "neutral": 0,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "unit": "rad/s",
+          "logical_scale": 1e-06,
+          "raw_vendor_usage": 258,
+          "raw_vendor_range": [
+            -32768,
+            32767
+          ],
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "accel_z",
+          "source_kind": "sensor",
+          "usage_page": 32,
+          "usage": 1109,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 32,
+              "usage": 115,
+              "instance": 0
+            }
+          ],
+          "data_type": "integer",
+          "logical_range": [
+            -2147483647,
+            2147483647
+          ],
+          "neutral": null,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "unit": "m/s^2",
+          "logical_scale": 1e-06,
+          "raw_vendor_usage": 261,
+          "raw_vendor_range": [
+            -32768,
+            32767
+          ],
+          "neutral_note": "orientation-dependent gravity; no universal per-axis neutral",
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "finger_0_contact",
+          "source_kind": "button",
+          "usage_page": 13,
+          "usage": 66,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 13,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 13,
+              "usage": 34,
+              "instance": 0
+            }
+          ],
+          "data_type": "boolean",
+          "logical_range": [
+            0,
+            1
+          ],
+          "neutral": 0,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "finger_0_contact_id",
+          "source_kind": "not_supported_as_basic_mapping_source",
+          "usage_page": 13,
+          "usage": 81,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 13,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 13,
+              "usage": 34,
+              "instance": 0
+            }
+          ],
+          "data_type": "integer",
+          "logical_range": [
+            0,
+            127
+          ],
+          "neutral": null,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "note": "identifier, not a motion axis",
+          "profile_bindable_as_basic_mapping_source": false,
+          "notes": "Field exists in logical HID report for diagnostics, but Core BasicMapping does not accept this field as a generic sensor source."
+        },
+        {
+          "semantic": "finger_0_x",
+          "source_kind": "axis",
+          "usage_page": 1,
+          "usage": 48,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 13,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 13,
+              "usage": 34,
+              "instance": 0
+            }
+          ],
+          "data_type": "integer",
+          "logical_range": [
+            0,
+            1919
+          ],
+          "neutral": null,
+          "direction": "right_increases",
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "note": "valid coordinates while contact active; null possible on malformed wire",
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "finger_0_y",
+          "source_kind": "axis",
+          "usage_page": 1,
+          "usage": 49,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 13,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 13,
+              "usage": 34,
+              "instance": 0
+            }
+          ],
+          "data_type": "integer",
+          "logical_range": [
+            0,
+            1079
+          ],
+          "neutral": null,
+          "direction": "down_increases",
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "note": "valid coordinates while contact active; null possible on malformed wire",
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "finger_1_contact",
+          "source_kind": "button",
+          "usage_page": 13,
+          "usage": 66,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 13,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 13,
+              "usage": 34,
+              "instance": 1
+            }
+          ],
+          "data_type": "boolean",
+          "logical_range": [
+            0,
+            1
+          ],
+          "neutral": 0,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "finger_1_contact_id",
+          "source_kind": "not_supported_as_basic_mapping_source",
+          "usage_page": 13,
+          "usage": 81,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 13,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 13,
+              "usage": 34,
+              "instance": 1
+            }
+          ],
+          "data_type": "integer",
+          "logical_range": [
+            0,
+            127
+          ],
+          "neutral": null,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "note": "identifier, not a motion axis",
+          "profile_bindable_as_basic_mapping_source": false,
+          "notes": "Field exists in logical HID report for diagnostics, but Core BasicMapping does not accept this field as a generic sensor source."
+        },
+        {
+          "semantic": "finger_1_x",
+          "source_kind": "axis",
+          "usage_page": 1,
+          "usage": 48,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 13,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 13,
+              "usage": 34,
+              "instance": 1
+            }
+          ],
+          "data_type": "integer",
+          "logical_range": [
+            0,
+            1919
+          ],
+          "neutral": null,
+          "direction": "right_increases",
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "note": "valid coordinates while contact active; null possible on malformed wire",
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "finger_1_y",
+          "source_kind": "axis",
+          "usage_page": 1,
+          "usage": 49,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 13,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 13,
+              "usage": 34,
+              "instance": 1
+            }
+          ],
+          "data_type": "integer",
+          "logical_range": [
+            0,
+            1079
+          ],
+          "neutral": null,
+          "direction": "down_increases",
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "note": "valid coordinates while contact active; null possible on malformed wire",
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "gyro_x_raw_counts",
+          "source_kind": "not_supported_as_basic_mapping_source",
+          "usage_page": 65280,
+          "usage": 256,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 32,
+              "usage": 118,
+              "instance": 0
+            }
+          ],
+          "data_type": "integer",
+          "logical_range": [
+            -32768,
+            32767
+          ],
+          "neutral": 0,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "note": "vendor lossless counts; use standard sensor field for Gyro",
+          "profile_bindable_as_basic_mapping_source": false,
+          "notes": "Field exists in logical HID report for diagnostics, but Core BasicMapping does not accept this field as a generic sensor source."
+        },
+        {
+          "semantic": "accel_x_raw_counts",
+          "source_kind": "not_supported_as_basic_mapping_source",
+          "usage_page": 65280,
+          "usage": 259,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 32,
+              "usage": 115,
+              "instance": 0
+            }
+          ],
+          "data_type": "integer",
+          "logical_range": [
+            -32768,
+            32767
+          ],
+          "neutral": null,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "note": "vendor lossless counts",
+          "profile_bindable_as_basic_mapping_source": false,
+          "notes": "Field exists in logical HID report for diagnostics, but Core BasicMapping does not accept this field as a generic sensor source."
+        },
+        {
+          "semantic": "gyro_y_raw_counts",
+          "source_kind": "not_supported_as_basic_mapping_source",
+          "usage_page": 65280,
+          "usage": 257,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 32,
+              "usage": 118,
+              "instance": 0
+            }
+          ],
+          "data_type": "integer",
+          "logical_range": [
+            -32768,
+            32767
+          ],
+          "neutral": 0,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "note": "vendor lossless counts; use standard sensor field for Gyro",
+          "profile_bindable_as_basic_mapping_source": false,
+          "notes": "Field exists in logical HID report for diagnostics, but Core BasicMapping does not accept this field as a generic sensor source."
+        },
+        {
+          "semantic": "accel_y_raw_counts",
+          "source_kind": "not_supported_as_basic_mapping_source",
+          "usage_page": 65280,
+          "usage": 260,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 32,
+              "usage": 115,
+              "instance": 0
+            }
+          ],
+          "data_type": "integer",
+          "logical_range": [
+            -32768,
+            32767
+          ],
+          "neutral": null,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "note": "vendor lossless counts",
+          "profile_bindable_as_basic_mapping_source": false,
+          "notes": "Field exists in logical HID report for diagnostics, but Core BasicMapping does not accept this field as a generic sensor source."
+        },
+        {
+          "semantic": "gyro_z_raw_counts",
+          "source_kind": "not_supported_as_basic_mapping_source",
+          "usage_page": 65280,
+          "usage": 258,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 32,
+              "usage": 118,
+              "instance": 0
+            }
+          ],
+          "data_type": "integer",
+          "logical_range": [
+            -32768,
+            32767
+          ],
+          "neutral": 0,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "note": "vendor lossless counts; use standard sensor field for Gyro",
+          "profile_bindable_as_basic_mapping_source": false,
+          "notes": "Field exists in logical HID report for diagnostics, but Core BasicMapping does not accept this field as a generic sensor source."
+        },
+        {
+          "semantic": "accel_z_raw_counts",
+          "source_kind": "not_supported_as_basic_mapping_source",
+          "usage_page": 65280,
+          "usage": 261,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 32,
+              "usage": 115,
+              "instance": 0
+            }
+          ],
+          "data_type": "integer",
+          "logical_range": [
+            -32768,
+            32767
+          ],
+          "neutral": null,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "note": "vendor lossless counts",
+          "profile_bindable_as_basic_mapping_source": false,
+          "notes": "Field exists in logical HID report for diagnostics, but Core BasicMapping does not accept this field as a generic sensor source."
+        }
+      ]
+    },
+    {
+      "connection": "Bluetooth",
+      "driver": "ps5-bluetooth-dualsense-edge",
+      "report_id": 49,
+      "physical_vid": 1356,
+      "physical_pid": 3570,
+      "validation": "BT full-input physical Fake Output acceptance 2026-10-14; runtime profile configuration still unverified",
+      "timing": {
+        "device_tick_bits": 32,
+        "tick_period_ns": "1000/3",
+        "one_gyro_accel_pair_per_full_report": true,
+        "sample_measurement_time": "DeviceClockAnchored",
+        "arrival_timestamp_separate": true
+      },
+      "fields": [
+        {
+          "semantic": "cross",
+          "source_kind": "button",
+          "usage_page": 9,
+          "usage": 1,
+          "report_id": 49,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "data_type": "boolean",
+          "logical_range": [
+            0,
+            1
+          ],
+          "neutral": 0,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "semantic_confidence": "decoder_and_existing_profile",
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "circle",
+          "source_kind": "button",
+          "usage_page": 9,
+          "usage": 2,
+          "report_id": 49,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "data_type": "boolean",
+          "logical_range": [
+            0,
+            1
+          ],
+          "neutral": 0,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "semantic_confidence": "decoder_and_existing_profile",
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "square",
+          "source_kind": "button",
+          "usage_page": 9,
+          "usage": 3,
+          "report_id": 49,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "data_type": "boolean",
+          "logical_range": [
+            0,
+            1
+          ],
+          "neutral": 0,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "semantic_confidence": "decoder_and_existing_profile",
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "triangle",
+          "source_kind": "button",
+          "usage_page": 9,
+          "usage": 4,
+          "report_id": 49,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "data_type": "boolean",
+          "logical_range": [
+            0,
+            1
+          ],
+          "neutral": 0,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "semantic_confidence": "decoder_and_existing_profile",
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "create",
+          "source_kind": "button",
+          "usage_page": 9,
+          "usage": 5,
+          "report_id": 49,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "data_type": "boolean",
+          "logical_range": [
+            0,
+            1
+          ],
+          "neutral": 0,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "semantic_confidence": "decoder_and_existing_profile",
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "ps",
+          "source_kind": "button",
+          "usage_page": 9,
+          "usage": 6,
+          "report_id": 49,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "data_type": "boolean",
+          "logical_range": [
+            0,
+            1
+          ],
+          "neutral": 0,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "semantic_confidence": "decoder_and_existing_profile",
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "options",
+          "source_kind": "button",
+          "usage_page": 9,
+          "usage": 7,
+          "report_id": 49,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "data_type": "boolean",
+          "logical_range": [
+            0,
+            1
+          ],
+          "neutral": 0,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "semantic_confidence": "decoder_and_existing_profile",
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "left_stick_click",
+          "source_kind": "button",
+          "usage_page": 9,
+          "usage": 8,
+          "report_id": 49,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "data_type": "boolean",
+          "logical_range": [
+            0,
+            1
+          ],
+          "neutral": 0,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "semantic_confidence": "decoder_and_existing_profile",
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "right_stick_click",
+          "source_kind": "button",
+          "usage_page": 9,
+          "usage": 9,
+          "report_id": 49,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "data_type": "boolean",
+          "logical_range": [
+            0,
+            1
+          ],
+          "neutral": 0,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "semantic_confidence": "decoder_and_existing_profile",
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "L1",
+          "source_kind": "button",
+          "usage_page": 9,
+          "usage": 10,
+          "report_id": 49,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "data_type": "boolean",
+          "logical_range": [
+            0,
+            1
+          ],
+          "neutral": 0,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "semantic_confidence": "decoder_and_existing_profile",
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "R1",
+          "source_kind": "button",
+          "usage_page": 9,
+          "usage": 11,
+          "report_id": 49,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "data_type": "boolean",
+          "logical_range": [
+            0,
+            1
+          ],
+          "neutral": 0,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "semantic_confidence": "decoder_and_existing_profile",
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "mute",
+          "source_kind": "button",
+          "usage_page": 9,
+          "usage": 12,
+          "report_id": 49,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "data_type": "boolean",
+          "logical_range": [
+            0,
+            1
+          ],
+          "neutral": 0,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "semantic_confidence": "decoder_and_existing_profile",
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "touchpad_click",
+          "source_kind": "button",
+          "usage_page": 9,
+          "usage": 13,
+          "report_id": 49,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "data_type": "boolean",
+          "logical_range": [
+            0,
+            1
+          ],
+          "neutral": 0,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "semantic_confidence": "decoder_and_existing_profile",
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "edge_extra_0",
+          "source_kind": "button",
+          "usage_page": 9,
+          "usage": 14,
+          "report_id": 49,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "data_type": "boolean",
+          "logical_range": [
+            0,
+            1
+          ],
+          "neutral": 0,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "semantic_confidence": "needs_physical_button_label_confirmation",
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "edge_extra_1",
+          "source_kind": "button",
+          "usage_page": 9,
+          "usage": 15,
+          "report_id": 49,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "data_type": "boolean",
+          "logical_range": [
+            0,
+            1
+          ],
+          "neutral": 0,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "semantic_confidence": "needs_physical_button_label_confirmation",
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "edge_extra_2",
+          "source_kind": "button",
+          "usage_page": 9,
+          "usage": 16,
+          "report_id": 49,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "data_type": "boolean",
+          "logical_range": [
+            0,
+            1
+          ],
+          "neutral": 0,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "semantic_confidence": "needs_physical_button_label_confirmation",
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "edge_extra_3",
+          "source_kind": "button",
+          "usage_page": 9,
+          "usage": 17,
+          "report_id": 49,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "data_type": "boolean",
+          "logical_range": [
+            0,
+            1
+          ],
+          "neutral": 0,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "semantic_confidence": "needs_physical_button_label_confirmation",
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "left_stick_x",
+          "source_kind": "axis",
+          "usage_page": 1,
+          "usage": 48,
+          "report_id": 49,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "data_type": "integer",
+          "logical_range": [
+            0,
+            255
+          ],
+          "neutral": "127_or_128_quantized_center",
+          "direction": "physical_right_increases",
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "normalized_domain": [
+            -32768,
+            32767
+          ],
+          "normalized_formula": "logical*257-32768",
+          "raw_wire_offset_shared_usb_payload": 1,
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "left_stick_y",
+          "source_kind": "axis",
+          "usage_page": 1,
+          "usage": 49,
+          "report_id": 49,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "data_type": "integer",
+          "logical_range": [
+            0,
+            255
+          ],
+          "neutral": "127_or_128_quantized_center",
+          "direction": "physical_down_increases",
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "normalized_domain": [
+            -32768,
+            32767
+          ],
+          "normalized_formula": "logical*257-32768",
+          "raw_wire_offset_shared_usb_payload": 2,
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "right_stick_x",
+          "source_kind": "axis",
+          "usage_page": 1,
+          "usage": 51,
+          "report_id": 49,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "data_type": "integer",
+          "logical_range": [
+            0,
+            255
+          ],
+          "neutral": "127_or_128_quantized_center",
+          "direction": "physical_right_increases",
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "normalized_domain": [
+            -32768,
+            32767
+          ],
+          "normalized_formula": "logical*257-32768",
+          "raw_wire_offset_shared_usb_payload": 3,
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "right_stick_y",
+          "source_kind": "axis",
+          "usage_page": 1,
+          "usage": 52,
+          "report_id": 49,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "data_type": "integer",
+          "logical_range": [
+            0,
+            255
+          ],
+          "neutral": "127_or_128_quantized_center",
+          "direction": "physical_down_increases",
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "normalized_domain": [
+            -32768,
+            32767
+          ],
+          "normalized_formula": "logical*257-32768",
+          "raw_wire_offset_shared_usb_payload": 4,
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "L2_analog",
+          "source_kind": "axis",
+          "usage_page": 1,
+          "usage": 50,
+          "report_id": 49,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "data_type": "integer",
+          "logical_range": [
+            0,
+            255
+          ],
+          "neutral": 0,
+          "direction": "press_increases",
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "normalized_domain": [
+            -32768,
+            32767
+          ],
+          "normalized_formula": "logical*257-32768",
+          "raw_wire_offset_shared_usb_payload": 5,
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "R2_analog",
+          "source_kind": "axis",
+          "usage_page": 1,
+          "usage": 53,
+          "report_id": 49,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "data_type": "integer",
+          "logical_range": [
+            0,
+            255
+          ],
+          "neutral": 0,
+          "direction": "press_increases",
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "normalized_domain": [
+            -32768,
+            32767
+          ],
+          "normalized_formula": "logical*257-32768",
+          "raw_wire_offset_shared_usb_payload": 6,
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "dpad_hat",
+          "source_kind": "hat",
+          "usage_page": 1,
+          "usage": 57,
+          "report_id": 49,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "data_type": "integer",
+          "logical_range": [
+            0,
+            8
+          ],
+          "neutral": 8,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "hat_octants": "0 up,1 up-right,2 right,3 down-right,4 down,5 down-left,6 left,7 up-left,8 neutral",
+          "core_mask_neutral": 0,
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "gyro_x",
+          "source_kind": "sensor",
+          "usage_page": 32,
+          "usage": 1111,
+          "report_id": 49,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 32,
+              "usage": 118,
+              "instance": 0
+            }
+          ],
+          "data_type": "integer",
+          "logical_range": [
+            -2147483647,
+            2147483647
+          ],
+          "neutral": 0,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "unit": "rad/s",
+          "logical_scale": 1e-06,
+          "raw_vendor_usage": 256,
+          "raw_vendor_range": [
+            -32768,
+            32767
+          ],
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "accel_x",
+          "source_kind": "sensor",
+          "usage_page": 32,
+          "usage": 1107,
+          "report_id": 49,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 32,
+              "usage": 115,
+              "instance": 0
+            }
+          ],
+          "data_type": "integer",
+          "logical_range": [
+            -2147483647,
+            2147483647
+          ],
+          "neutral": null,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "unit": "m/s^2",
+          "logical_scale": 1e-06,
+          "raw_vendor_usage": 259,
+          "raw_vendor_range": [
+            -32768,
+            32767
+          ],
+          "neutral_note": "orientation-dependent gravity; no universal per-axis neutral",
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "gyro_y",
+          "source_kind": "sensor",
+          "usage_page": 32,
+          "usage": 1112,
+          "report_id": 49,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 32,
+              "usage": 118,
+              "instance": 0
+            }
+          ],
+          "data_type": "integer",
+          "logical_range": [
+            -2147483647,
+            2147483647
+          ],
+          "neutral": 0,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "unit": "rad/s",
+          "logical_scale": 1e-06,
+          "raw_vendor_usage": 257,
+          "raw_vendor_range": [
+            -32768,
+            32767
+          ],
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "accel_y",
+          "source_kind": "sensor",
+          "usage_page": 32,
+          "usage": 1108,
+          "report_id": 49,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 32,
+              "usage": 115,
+              "instance": 0
+            }
+          ],
+          "data_type": "integer",
+          "logical_range": [
+            -2147483647,
+            2147483647
+          ],
+          "neutral": null,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "unit": "m/s^2",
+          "logical_scale": 1e-06,
+          "raw_vendor_usage": 260,
+          "raw_vendor_range": [
+            -32768,
+            32767
+          ],
+          "neutral_note": "orientation-dependent gravity; no universal per-axis neutral",
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "gyro_z",
+          "source_kind": "sensor",
+          "usage_page": 32,
+          "usage": 1113,
+          "report_id": 49,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 32,
+              "usage": 118,
+              "instance": 0
+            }
+          ],
+          "data_type": "integer",
+          "logical_range": [
+            -2147483647,
+            2147483647
+          ],
+          "neutral": 0,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "unit": "rad/s",
+          "logical_scale": 1e-06,
+          "raw_vendor_usage": 258,
+          "raw_vendor_range": [
+            -32768,
+            32767
+          ],
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "accel_z",
+          "source_kind": "sensor",
+          "usage_page": 32,
+          "usage": 1109,
+          "report_id": 49,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 32,
+              "usage": 115,
+              "instance": 0
+            }
+          ],
+          "data_type": "integer",
+          "logical_range": [
+            -2147483647,
+            2147483647
+          ],
+          "neutral": null,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "unit": "m/s^2",
+          "logical_scale": 1e-06,
+          "raw_vendor_usage": 261,
+          "raw_vendor_range": [
+            -32768,
+            32767
+          ],
+          "neutral_note": "orientation-dependent gravity; no universal per-axis neutral",
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "finger_0_contact",
+          "source_kind": "button",
+          "usage_page": 13,
+          "usage": 66,
+          "report_id": 49,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 13,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 13,
+              "usage": 34,
+              "instance": 0
+            }
+          ],
+          "data_type": "boolean",
+          "logical_range": [
+            0,
+            1
+          ],
+          "neutral": 0,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "finger_0_contact_id",
+          "source_kind": "not_supported_as_basic_mapping_source",
+          "usage_page": 13,
+          "usage": 81,
+          "report_id": 49,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 13,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 13,
+              "usage": 34,
+              "instance": 0
+            }
+          ],
+          "data_type": "integer",
+          "logical_range": [
+            0,
+            127
+          ],
+          "neutral": null,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "note": "identifier, not a motion axis",
+          "profile_bindable_as_basic_mapping_source": false,
+          "notes": "Field exists in logical HID report for diagnostics, but Core BasicMapping does not accept this field as a generic sensor source."
+        },
+        {
+          "semantic": "finger_0_x",
+          "source_kind": "axis",
+          "usage_page": 1,
+          "usage": 48,
+          "report_id": 49,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 13,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 13,
+              "usage": 34,
+              "instance": 0
+            }
+          ],
+          "data_type": "integer",
+          "logical_range": [
+            0,
+            1919
+          ],
+          "neutral": null,
+          "direction": "right_increases",
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "note": "valid coordinates while contact active; null possible on malformed wire",
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "finger_0_y",
+          "source_kind": "axis",
+          "usage_page": 1,
+          "usage": 49,
+          "report_id": 49,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 13,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 13,
+              "usage": 34,
+              "instance": 0
+            }
+          ],
+          "data_type": "integer",
+          "logical_range": [
+            0,
+            1079
+          ],
+          "neutral": null,
+          "direction": "down_increases",
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "note": "valid coordinates while contact active; null possible on malformed wire",
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "finger_1_contact",
+          "source_kind": "button",
+          "usage_page": 13,
+          "usage": 66,
+          "report_id": 49,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 13,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 13,
+              "usage": 34,
+              "instance": 1
+            }
+          ],
+          "data_type": "boolean",
+          "logical_range": [
+            0,
+            1
+          ],
+          "neutral": 0,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "finger_1_contact_id",
+          "source_kind": "not_supported_as_basic_mapping_source",
+          "usage_page": 13,
+          "usage": 81,
+          "report_id": 49,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 13,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 13,
+              "usage": 34,
+              "instance": 1
+            }
+          ],
+          "data_type": "integer",
+          "logical_range": [
+            0,
+            127
+          ],
+          "neutral": null,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "note": "identifier, not a motion axis",
+          "profile_bindable_as_basic_mapping_source": false,
+          "notes": "Field exists in logical HID report for diagnostics, but Core BasicMapping does not accept this field as a generic sensor source."
+        },
+        {
+          "semantic": "finger_1_x",
+          "source_kind": "axis",
+          "usage_page": 1,
+          "usage": 48,
+          "report_id": 49,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 13,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 13,
+              "usage": 34,
+              "instance": 1
+            }
+          ],
+          "data_type": "integer",
+          "logical_range": [
+            0,
+            1919
+          ],
+          "neutral": null,
+          "direction": "right_increases",
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "note": "valid coordinates while contact active; null possible on malformed wire",
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "finger_1_y",
+          "source_kind": "axis",
+          "usage_page": 1,
+          "usage": 49,
+          "report_id": 49,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 13,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 13,
+              "usage": 34,
+              "instance": 1
+            }
+          ],
+          "data_type": "integer",
+          "logical_range": [
+            0,
+            1079
+          ],
+          "neutral": null,
+          "direction": "down_increases",
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "note": "valid coordinates while contact active; null possible on malformed wire",
+          "profile_bindable_as_basic_mapping_source": true
+        },
+        {
+          "semantic": "gyro_x_raw_counts",
+          "source_kind": "not_supported_as_basic_mapping_source",
+          "usage_page": 65280,
+          "usage": 256,
+          "report_id": 49,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 32,
+              "usage": 118,
+              "instance": 0
+            }
+          ],
+          "data_type": "integer",
+          "logical_range": [
+            -32768,
+            32767
+          ],
+          "neutral": 0,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "note": "vendor lossless counts; use standard sensor field for Gyro",
+          "profile_bindable_as_basic_mapping_source": false,
+          "notes": "Field exists in logical HID report for diagnostics, but Core BasicMapping does not accept this field as a generic sensor source."
+        },
+        {
+          "semantic": "accel_x_raw_counts",
+          "source_kind": "not_supported_as_basic_mapping_source",
+          "usage_page": 65280,
+          "usage": 259,
+          "report_id": 49,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 32,
+              "usage": 115,
+              "instance": 0
+            }
+          ],
+          "data_type": "integer",
+          "logical_range": [
+            -32768,
+            32767
+          ],
+          "neutral": null,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "note": "vendor lossless counts",
+          "profile_bindable_as_basic_mapping_source": false,
+          "notes": "Field exists in logical HID report for diagnostics, but Core BasicMapping does not accept this field as a generic sensor source."
+        },
+        {
+          "semantic": "gyro_y_raw_counts",
+          "source_kind": "not_supported_as_basic_mapping_source",
+          "usage_page": 65280,
+          "usage": 257,
+          "report_id": 49,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 32,
+              "usage": 118,
+              "instance": 0
+            }
+          ],
+          "data_type": "integer",
+          "logical_range": [
+            -32768,
+            32767
+          ],
+          "neutral": 0,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "note": "vendor lossless counts; use standard sensor field for Gyro",
+          "profile_bindable_as_basic_mapping_source": false,
+          "notes": "Field exists in logical HID report for diagnostics, but Core BasicMapping does not accept this field as a generic sensor source."
+        },
+        {
+          "semantic": "accel_y_raw_counts",
+          "source_kind": "not_supported_as_basic_mapping_source",
+          "usage_page": 65280,
+          "usage": 260,
+          "report_id": 49,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 32,
+              "usage": 115,
+              "instance": 0
+            }
+          ],
+          "data_type": "integer",
+          "logical_range": [
+            -32768,
+            32767
+          ],
+          "neutral": null,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "note": "vendor lossless counts",
+          "profile_bindable_as_basic_mapping_source": false,
+          "notes": "Field exists in logical HID report for diagnostics, but Core BasicMapping does not accept this field as a generic sensor source."
+        },
+        {
+          "semantic": "gyro_z_raw_counts",
+          "source_kind": "not_supported_as_basic_mapping_source",
+          "usage_page": 65280,
+          "usage": 258,
+          "report_id": 49,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 32,
+              "usage": 118,
+              "instance": 0
+            }
+          ],
+          "data_type": "integer",
+          "logical_range": [
+            -32768,
+            32767
+          ],
+          "neutral": 0,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "note": "vendor lossless counts; use standard sensor field for Gyro",
+          "profile_bindable_as_basic_mapping_source": false,
+          "notes": "Field exists in logical HID report for diagnostics, but Core BasicMapping does not accept this field as a generic sensor source."
+        },
+        {
+          "semantic": "accel_z_raw_counts",
+          "source_kind": "not_supported_as_basic_mapping_source",
+          "usage_page": 65280,
+          "usage": 261,
+          "report_id": 49,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 32,
+              "usage": 115,
+              "instance": 0
+            }
+          ],
+          "data_type": "integer",
+          "logical_range": [
+            -32768,
+            32767
+          ],
+          "neutral": null,
+          "direction": null,
+          "evidence": "src/input/protocols/ps5_dse.cpp:dse_description+consume",
+          "note": "vendor lossless counts",
+          "profile_bindable_as_basic_mapping_source": false,
+          "notes": "Field exists in logical HID report for diagnostics, but Core BasicMapping does not accept this field as a generic sensor source."
+        }
+      ]
+    }
+  ]
+}

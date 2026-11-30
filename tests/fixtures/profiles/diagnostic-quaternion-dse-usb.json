@@ -1,0 +1,8 @@
+{
+  "id": "candidate-dse-usb",
+  "sensor_frame_verified": false,
+  "sensor_to_body": {"w": 1, "x": 0, "y": 0, "z": 0},
+  "max_angle_deg": 60,
+  "horizontal_sign": 1,
+  "vertical_sign": 1
+}

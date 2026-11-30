@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.20)
+project(DseControlsLive LANGUAGES CXX)
+add_executable(dse_controls_live live_probe.cpp)
+target_compile_features(dse_controls_live PRIVATE cxx_std_17)
+target_link_libraries(dse_controls_live PRIVATE hid setupapi)

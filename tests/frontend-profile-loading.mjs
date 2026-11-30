@@ -1,0 +1,20 @@
+import {createRequire} from 'node:module';
+import {readFile} from 'node:fs/promises';
+import assert from 'node:assert/strict';
+const require=createRequire(new URL('../frontend/spike/package.json',import.meta.url));
+const {build}=require('esbuild');
+const entry=`export {initial,parseDraft,devices} from './frontend/spike/src/product/model';export {ensureProfileDevice} from './frontend/spike/src/product/profileDevice';export {relationLabel} from './frontend/spike/src/product/relationLabel';`;
+const result=await build({stdin:{contents:entry,resolveDir:process.cwd(),loader:'ts'},define:{'import.meta.env.MODE':'"production"'},bundle:true,write:false,format:'esm',platform:'node'});
+process.on('uncaughtException',e=>{console.error(e.message);process.exit(1)});
+const m=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].text).toString('base64'));
+const d=structuredClone(m.initial);d.device='offline-device|ps4-hid';d.buttons={NativeExtra:[{id:'test',type:'press',ms:200,target:'pad:south'}]};
+const encode=d=>JSON.stringify({schema:'mapper-ux-demo/2.1',draft:d});
+assert.equal(m.parseDraft(encode(d)).buttons.NativeExtra[0].target,'pad:south');
+m.ensureProfileDevice(d);assert(m.devices.find(x=>x.id===d.device).controls.some(x=>x.id==='NativeExtra'));
+m.ensureProfileDevice({...d,device:'unknown-offline-device'});
+assert.throws(()=>m.parseDraft(encode({...d,device:''})));
+assert.throws(()=>m.parseDraft(encode({...d,buttons:{constructor:[]}})));
+assert.equal(m.relationLabel('xbox','LS',{type:'press',target:'pad:left-stick'},'Xbox One'),'到轴');
+assert.equal(m.relationLabel('xbox','L2',{type:'press',target:'pad:south'},'Xbox One'),'到按键');
+for(const file of process.argv.slice(2)){const data=JSON.parse((await readFile(file,'utf8')).replace(/^\uFEFF/,''));const draft=data.document?.draft??data.draft;if(draft){m.parseDraft(encode(draft));console.log('PASS existing profile',draft.name)}}
+console.log('PASS offline/unknown-control profile roundtrip, malformed identifiers rejected, analog relation labels');

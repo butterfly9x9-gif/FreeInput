@@ -1,0 +1,116 @@
+# freeinput / Mapper v0.3 Test 架构规范
+
+权威源码为本仓库。运行链为 React → WPF Host → 配置/会话服务 → Windows App；实时链为 **Input → Core → Output**。UI 的刷新频率不是采样频率，Host 不运行映射算法。
+
+## 模块树与状态所有权
+
+```text
+src/contracts           跨层值类型：来源、测量时间、HID 字段、输出与运动结果
+src/input
+  device_runtime        设备打开/关闭、来源代次、有序报告、读取失败
+  report_router         报告分发；logical_devices / joycon_pair 负责逻辑聚合
+  generic_hid           描述符解释；standard_hid_output 为协议无关 HID 转换
+  native_state          原生更新/轮询快照的明确来源语义
+  protocols             PS4、DSE、Switch、Switch2、Xbox 各协议及测量时钟
+src/core
+  state/input_state     原始帧到可选字段、边沿及来源状态，不做平台读取
+  state/temporal        deadline、层、旧 Tap/Hold；委托高级行为/模拟触发
+  mapping
+    basic_mapping       绑定验证与贡献生成
+    button_behavior     单次按压、长按/双击/释放等手势
+    advanced_buttons    按来源和绑定管理手势，生成动作身份
+    analog_conditions   阈值与迟滞状态
+    stick_processing    双轴/死区/响应曲线
+    trigger_processing  单极性行程与区间
+    response_segment    摇杆与陀螺仪共用的纯曲线函数
+    flick_stick         快速转向、扫动、释放抑制、重新布防
+    basic_motion        持有速度积分、Flick 实例与小数残差
+  gyro
+    calibration         公共来源级零偏校准
+    posture             相对姿态原点、六向角度迟滞、保持/单次触发；不依赖 Windows
+    simple_pipeline     Simple 的时间、滤波与目标状态
+    quaternion_motion
+      math / attitude   纯数学、姿态估计
+      trajectory        虚拟轨迹
+      gravity_ray_aim / space_aim / laser_pointer / spherical_direction
+                        各自定义的空间投影
+      aim_matched_imu / imu_synthesis
+                        目标空间反求、虚拟姿态、相容 Gyro/Accel
+      pipeline          编排上述组件，按来源/运动 ID 隔离历史
+    filter
+      statistics        时间窗、二维统计、安全约束的纯运算
+      config            版本化参数和合法范围
+      reversals         反向事件、有限历史
+      analysis          W/D/P 与进入强度状态
+      peak_stop         独立速度历史、减速与停止确认状态
+      engine            WDP/Peak Stop 组合、生命周期、诊断
+    motion_shaping      二维整形、缩减、加速
+    target_mapping      counts/360、摇杆单位转换
+    clutch              陀螺仪启停输入与模式状态
+  touch
+    motion              区域几何、落点、静止区、鼠标/摇杆/Flick 数学
+    actions             每触点/区域的接触、点击、滑动和输出生命周期
+  profile               类型、验证、编译索引与目标声明
+  composition           数字拥有关系、模拟竞争、向量合成、相对增量
+  core                  上述业务编排、原子换配置、断连清理
+src/output
+  output                适配器契约和能力
+  runtime               有界队列、交付、故障、排空与结束
+  synthetic_hold        从真实交付开始计时的短动作可见性
+  digital_delivery      物理保持与合成序列的目标所有权
+src/config              JSON / Profile 解析和序列化；消费 Core 配置 API
+src/app                 生命周期编排、预检、观测、控制命令
+src/platform/windows
+  input                 HID、USB、GameInput、XInput 的 Windows 边界
+  hidhide               安装发现、进程允许、会话拥有的隐藏/恢复
+  output                SendInput、虚拟设备适配、反馈路由和报告编码
+frontend/host           WebView2、存储、通信、会话管理、错误诊断
+frontend/service        设备发现/命令分发；profileCompiler 只翻译配置
+frontend/spike/src
+  product               编辑器、独立模型、可视化、真实服务状态
+  testing               独立模拟工作区，仅 verification 构建可启用
+```
+
+## 依赖规则
+
+Contracts 不导入 Input/Core/Output 实现。Input、Core、Output 各只依赖本层与 Contracts；Configuration 可依赖 Core；Portable App 组合它们。`windows_main`、`windows_sources` 是明确的 Windows 组合根。Core 子模块不反向导入 `core.h` 编排门面。
+
+`tools/check-architecture.py` 检查直接及传递 include 图、循环和平台越界；CMake 再检查构建目标链接及源码防火墙。命名空间保留旧 API 名称不意味着归属仍在旧模块。前端的预览数学只服务画面，正式运动结果由 Core 计算。
+
+## 时间与交付
+
+设备测量时钟、报告到达时间、原生观察时间与提交时间分开记录。相同数值的有效 IMU 样本不会仅因数值相同被丢弃；UI 快照不能作为新测量。AxisMotion 可推进持有速度，Gyro 只消费新的有效测量。来源以身份、实例/连接代次以及对应传感器字段区分。
+
+报告队列/事件队列有容量与失败计数；溢出不能伪装成成功。Output 区分状态、数字边沿、相对增量和传感器样本；短动作从成功提交开始计时，并在独立动作之间保留释放。设备反馈返回平台适配器/原始设备执行器，不能绕回 Core 的输入来源。
+
+## 生命周期
+
+App 拥有设备、Core 和 Output 会话。关闭先停止生产，再提交释放、排空和恢复会话拥有的隐藏状态。Host 请求已有 App 停止路径；不会以杀进程替代正常设备恢复。无关 Profile 修改保留仍有效的来源校准；不兼容的运动配置重新建立其专属历史。
+
+Profile 原子编译/替换不允许半份生效。保存版本、运行版本和编辑草稿分开。个人数据路径继续使用 `%APPDATA%/MapperFrontendV02/Profiles`，产品改名/版本升级不迁移或覆盖它。
+
+## 局部扩展
+
+### 视角动作与输出监看
+
+`core/mapping/camera_actions` 独立持有固定转角、回中序列的边沿与截止时间状态，消费已求值的数字贡献；Core统一推进时间并在断连、替换配置及关闭时清理。配置编译层只翻译共用360° count、角度和触发参数，Windows输出仍通过既有鼠标事件适配器，不在UI或Host重写计时序列。
+
+输出监看由App在输出接口成功提交后生成，沿既有UI状态通道传输；Host附带运行快照的输出型号，前端 `OutputMonitor` 按输出描述符呈现。它和实体输入的可视化作用域分离，不能拿编辑中的草稿或原始输入替代已运行输出。监看不参与实时映射，也不代表游戏已经采用输出。
+
+### 可选游戏校准插件
+
+`plugins/game-calibration` 是独立 PC 测量进程。Domain 持有测量步骤、首次回归判定与纯结果；Vision 负责手动截图选点的对齐、移动景物身份与原位识别；Windows 实现捕获时间戳、输出、逐帧记录/结果存储，WPF 仅负责交互。Host 只发现固定插件目录、校验清单、启动及读取结果，不引用 OpenCV。历史四方向模型以 schema=1 JSON 导入草稿，正式编译器再次校验并将 `game_response` 写入目标映射；当前0.3.7整圈表与逐帧记录是独立结果类型，不能冒充旧四方向模型导入。Core 的 `gyro/game_response.h` 只做纯查表反求；不依赖插件存在，可复用到 USBMapper。旧图像到转角流程只保留历史格式回归，不在当前整圈测量中调用。
+
+桌面会话和校准进程共享输出占用锁，避免同时驱动游戏。校准输出具有独立超时和失焦归零，退出关闭其自己创建的虚拟设备，不修改实体隐藏状态。未来鼠标/虚拟 IMU 测量通过独立输出适配与结果类型扩展；不把 PC 视觉依赖放进 Core。
+
+完整构建默认不包含插件；`-IncludeGameCalibration` 才附带插件目录。`tools/build-game-calibration.ps1` 可独立发布插件，随附运行库、依赖许可证及独立清单。无插件也可读取已校准 Profile；缺少模型时继续使用原有手动摇杆参数。
+
+- 新手柄：协议/平台适配 → 统一字段与身份；不能在 Core 按设备名猜布局。
+- 新映射：独立 Core 行为与状态 → 贡献/目标契约 → 编译验证 → UI 配置。
+- 新空间算法：单独投影函数与测试，复用校准/二维处理，不能替换其他策略的公式。
+- 新输出：平台适配器声明能力、编码与释放；理想运动与报告量化分开。
+- 新 UI 编辑器：消费配置模型与服务；不新增实时线程或私有映射状态机。
+
+Windows CLI 较大，但承担组合与诊断入口，不是第二套映射算法；Native Bridge 的设备 SDK 编码仍在平台层。后续拆分应以真实职责变化为依据，不按文件行数机械拆文件。
+
+手动选点模式：SelectedLandmarks仅在输出前对齐截图；LocalOriginMeter在每个初始点附近比较局部图案；LocalOriginGate只处理离开与全部重合。中途消失不作为异常，不引用自动模式的路径门控。

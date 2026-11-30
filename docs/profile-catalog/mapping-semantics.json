@@ -1,0 +1,1770 @@
+{
+  "catalog_version": 1,
+  "source_to_target": "DualSense Edge logical input -> Persona logical output",
+  "same_semantic_mapping": {
+    "dualsense-edge": [
+      {
+        "source_semantic": "cross",
+        "target_semantic": "face_a",
+        "target": {
+          "usage_page": 9,
+          "usage": 2,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_button"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "circle",
+        "target_semantic": "face_b",
+        "target": {
+          "usage_page": 9,
+          "usage": 3,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_button"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "square",
+        "target_semantic": "face_x",
+        "target": {
+          "usage_page": 9,
+          "usage": 1,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_button"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "triangle",
+        "target_semantic": "face_y",
+        "target": {
+          "usage_page": 9,
+          "usage": 4,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_button"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "L1",
+        "target_semantic": "left_bumper",
+        "target": {
+          "usage_page": 9,
+          "usage": 5,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_button"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "R1",
+        "target_semantic": "right_bumper",
+        "target": {
+          "usage_page": 9,
+          "usage": 6,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_button"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "left_stick_click",
+        "target_semantic": "left_stick_click",
+        "target": {
+          "usage_page": 9,
+          "usage": 11,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_button"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "right_stick_click",
+        "target_semantic": "right_stick_click",
+        "target": {
+          "usage_page": 9,
+          "usage": 12,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_button"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "left_stick_x",
+        "target_semantic": "left_stick_x",
+        "target": {
+          "usage_page": 1,
+          "usage": 48,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_axis"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "left_stick_y",
+        "target_semantic": "left_stick_y",
+        "target": {
+          "usage_page": 1,
+          "usage": 49,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_axis"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "right_stick_x",
+        "target_semantic": "right_stick_x",
+        "target": {
+          "usage_page": 1,
+          "usage": 50,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_axis"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "right_stick_y",
+        "target_semantic": "right_stick_y",
+        "target": {
+          "usage_page": 1,
+          "usage": 53,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_axis"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "L2_analog",
+        "target_semantic": "left_trigger",
+        "target": {
+          "usage_page": 1,
+          "usage": 51,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_axis"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "R2_analog",
+        "target_semantic": "right_trigger",
+        "target": {
+          "usage_page": 1,
+          "usage": 52,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_axis"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "dpad_hat",
+        "target_semantic": "dpad_hat",
+        "target": {
+          "usage_page": 1,
+          "usage": 57,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_hat"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "create",
+        "target_semantic": "share",
+        "target": {
+          "usage_page": 9,
+          "usage": 9,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_button"
+        }
+      },
+      {
+        "source_semantic": "options",
+        "target_semantic": "options",
+        "target": {
+          "usage_page": 9,
+          "usage": 10,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_button"
+        }
+      },
+      {
+        "source_semantic": "ps",
+        "target_semantic": "ps",
+        "target": {
+          "usage_page": 9,
+          "usage": 13,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_button"
+        }
+      },
+      {
+        "source_semantic": "touchpad_click",
+        "target_semantic": "touchpad_click",
+        "target": {
+          "usage_page": 9,
+          "usage": 14,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [{"usage_page": 1, "usage": 5, "instance": 0}],
+          "target_kind": "hid_button"
+        },
+        "status": "identity_available"
+      }
+    ],
+    "dualshock-4-v2": [
+      {
+        "source_semantic": "cross",
+        "target_semantic": "face_a",
+        "target": {
+          "usage_page": 9,
+          "usage": 2,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_button"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "circle",
+        "target_semantic": "face_b",
+        "target": {
+          "usage_page": 9,
+          "usage": 3,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_button"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "square",
+        "target_semantic": "face_x",
+        "target": {
+          "usage_page": 9,
+          "usage": 1,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_button"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "triangle",
+        "target_semantic": "face_y",
+        "target": {
+          "usage_page": 9,
+          "usage": 4,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_button"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "L1",
+        "target_semantic": "left_bumper",
+        "target": {
+          "usage_page": 9,
+          "usage": 5,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_button"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "R1",
+        "target_semantic": "right_bumper",
+        "target": {
+          "usage_page": 9,
+          "usage": 6,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_button"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "left_stick_click",
+        "target_semantic": "left_stick_click",
+        "target": {
+          "usage_page": 9,
+          "usage": 11,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_button"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "right_stick_click",
+        "target_semantic": "right_stick_click",
+        "target": {
+          "usage_page": 9,
+          "usage": 12,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_button"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "left_stick_x",
+        "target_semantic": "left_stick_x",
+        "target": {
+          "usage_page": 1,
+          "usage": 48,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_axis"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "left_stick_y",
+        "target_semantic": "left_stick_y",
+        "target": {
+          "usage_page": 1,
+          "usage": 49,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_axis"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "right_stick_x",
+        "target_semantic": "right_stick_x",
+        "target": {
+          "usage_page": 1,
+          "usage": 50,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_axis"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "right_stick_y",
+        "target_semantic": "right_stick_y",
+        "target": {
+          "usage_page": 1,
+          "usage": 53,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_axis"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "L2_analog",
+        "target_semantic": "left_trigger",
+        "target": {
+          "usage_page": 1,
+          "usage": 51,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_axis"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "R2_analog",
+        "target_semantic": "right_trigger",
+        "target": {
+          "usage_page": 1,
+          "usage": 52,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_axis"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "dpad_hat",
+        "target_semantic": "dpad_hat",
+        "target": {
+          "usage_page": 1,
+          "usage": 57,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_hat"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "create",
+        "target_semantic": "share",
+        "target": {
+          "usage_page": 9,
+          "usage": 9,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_button"
+        }
+      },
+      {
+        "source_semantic": "options",
+        "target_semantic": "options",
+        "target": {
+          "usage_page": 9,
+          "usage": 10,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_button"
+        }
+      },
+      {
+        "source_semantic": "ps",
+        "target_semantic": "ps",
+        "target": {
+          "usage_page": 9,
+          "usage": 13,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_button"
+        }
+      },
+      {
+        "source_semantic": "touchpad_click",
+        "target_semantic": "touchpad_click",
+        "target": {
+          "usage_page": 9,
+          "usage": 14,
+          "report_id": 1,
+          "occurrence": 0,
+          "collection_path": [{"usage_page": 1, "usage": 5, "instance": 0}],
+          "target_kind": "hid_button"
+        },
+        "status": "identity_available"
+      }
+    ],
+    "xbox-360-wired": [
+      {
+        "source_semantic": "cross",
+        "target_semantic": "face_a",
+        "target": {
+          "usage_page": 9,
+          "usage": 1,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_button"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "circle",
+        "target_semantic": "face_b",
+        "target": {
+          "usage_page": 9,
+          "usage": 2,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_button"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "square",
+        "target_semantic": "face_x",
+        "target": {
+          "usage_page": 9,
+          "usage": 3,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_button"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "triangle",
+        "target_semantic": "face_y",
+        "target": {
+          "usage_page": 9,
+          "usage": 4,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_button"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "L1",
+        "target_semantic": "left_bumper",
+        "target": {
+          "usage_page": 9,
+          "usage": 5,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_button"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "R1",
+        "target_semantic": "right_bumper",
+        "target": {
+          "usage_page": 9,
+          "usage": 6,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_button"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "left_stick_click",
+        "target_semantic": "left_stick_click",
+        "target": {
+          "usage_page": 9,
+          "usage": 9,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_button"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "right_stick_click",
+        "target_semantic": "right_stick_click",
+        "target": {
+          "usage_page": 9,
+          "usage": 10,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_button"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "left_stick_x",
+        "target_semantic": "left_stick_x",
+        "target": {
+          "usage_page": 1,
+          "usage": 48,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 1,
+              "usage": 0,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_axis"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "left_stick_y",
+        "target_semantic": "left_stick_y",
+        "target": {
+          "usage_page": 1,
+          "usage": 49,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 1,
+              "usage": 0,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_axis"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "right_stick_x",
+        "target_semantic": "right_stick_x",
+        "target": {
+          "usage_page": 1,
+          "usage": 51,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 1,
+              "usage": 0,
+              "instance": 1
+            }
+          ],
+          "target_kind": "hid_axis"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "right_stick_y",
+        "target_semantic": "right_stick_y",
+        "target": {
+          "usage_page": 1,
+          "usage": 52,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 1,
+              "usage": 0,
+              "instance": 1
+            }
+          ],
+          "target_kind": "hid_axis"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "L2_analog",
+        "target_semantic": "left_trigger",
+        "target": {
+          "usage_page": 1,
+          "usage": 64,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 1,
+              "usage": 0,
+              "instance": 3
+            }
+          ],
+          "target_kind": "hid_axis"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "R2_analog",
+        "target_semantic": "right_trigger",
+        "target": {
+          "usage_page": 1,
+          "usage": 65,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 1,
+              "usage": 0,
+              "instance": 3
+            }
+          ],
+          "target_kind": "hid_axis"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "dpad_hat",
+        "target_semantic": "dpad_hat",
+        "target": {
+          "usage_page": 1,
+          "usage": 57,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_hat"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "create",
+        "target_semantic": "back",
+        "target": {
+          "usage_page": 9,
+          "usage": 7,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_button"
+        }
+      },
+      {
+        "source_semantic": "options",
+        "target_semantic": "menu",
+        "target": null
+      },
+      {
+        "source_semantic": "ps",
+        "target_semantic": "guide",
+        "target": null
+      },
+      {
+        "source_semantic": "touchpad_click",
+        "target_semantic": "touchpad_click",
+        "target": null,
+        "status": "no_one_to_one_target"
+      }
+    ],
+    "xbox-one-original": [
+      {
+        "source_semantic": "cross",
+        "target_semantic": "face_a",
+        "target": {
+          "usage_page": 9,
+          "usage": 1,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_button"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "circle",
+        "target_semantic": "face_b",
+        "target": {
+          "usage_page": 9,
+          "usage": 2,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_button"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "square",
+        "target_semantic": "face_x",
+        "target": {
+          "usage_page": 9,
+          "usage": 3,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_button"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "triangle",
+        "target_semantic": "face_y",
+        "target": {
+          "usage_page": 9,
+          "usage": 4,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_button"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "L1",
+        "target_semantic": "left_bumper",
+        "target": {
+          "usage_page": 9,
+          "usage": 5,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_button"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "R1",
+        "target_semantic": "right_bumper",
+        "target": {
+          "usage_page": 9,
+          "usage": 6,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_button"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "left_stick_click",
+        "target_semantic": "left_stick_click",
+        "target": {
+          "usage_page": 9,
+          "usage": 9,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_button"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "right_stick_click",
+        "target_semantic": "right_stick_click",
+        "target": {
+          "usage_page": 9,
+          "usage": 10,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_button"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "left_stick_x",
+        "target_semantic": "left_stick_x",
+        "target": {
+          "usage_page": 1,
+          "usage": 48,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 1,
+              "usage": 0,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_axis"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "left_stick_y",
+        "target_semantic": "left_stick_y",
+        "target": {
+          "usage_page": 1,
+          "usage": 49,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 1,
+              "usage": 0,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_axis"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "right_stick_x",
+        "target_semantic": "right_stick_x",
+        "target": {
+          "usage_page": 1,
+          "usage": 51,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 1,
+              "usage": 0,
+              "instance": 1
+            }
+          ],
+          "target_kind": "hid_axis"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "right_stick_y",
+        "target_semantic": "right_stick_y",
+        "target": {
+          "usage_page": 1,
+          "usage": 52,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            },
+            {
+              "usage_page": 1,
+              "usage": 0,
+              "instance": 1
+            }
+          ],
+          "target_kind": "hid_axis"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "L2_analog",
+        "target_semantic": "left_trigger",
+        "target": {
+          "usage_page": 1,
+          "usage": 50,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_axis"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "R2_analog",
+        "target_semantic": "right_trigger",
+        "target": {
+          "usage_page": 1,
+          "usage": 53,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_axis"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "dpad_hat",
+        "target_semantic": "dpad_hat",
+        "target": {
+          "usage_page": 1,
+          "usage": 57,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_hat"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "create",
+        "target_semantic": "view",
+        "target": {
+          "usage_page": 9,
+          "usage": 7,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_button"
+        }
+      },
+      {
+        "source_semantic": "options",
+        "target_semantic": "menu",
+        "target": {
+          "usage_page": 9,
+          "usage": 8,
+          "report_id": 0,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_button"
+        }
+      },
+      {
+        "source_semantic": "ps",
+        "target_semantic": "guide",
+        "target": null
+      },
+      {
+        "source_semantic": "touchpad_click",
+        "target_semantic": "touchpad_click",
+        "target": null,
+        "status": "no_one_to_one_target"
+      }
+    ],
+    "switch-pro": [
+      {
+        "source_semantic": "cross",
+        "target_semantic": "face_b",
+        "target": {
+          "usage_page": 9,
+          "usage": 1,
+          "report_id": 63,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_button"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "circle",
+        "target_semantic": "face_a",
+        "target": {
+          "usage_page": 9,
+          "usage": 2,
+          "report_id": 63,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_button"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "square",
+        "target_semantic": "face_y",
+        "target": {
+          "usage_page": 9,
+          "usage": 3,
+          "report_id": 63,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_button"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "triangle",
+        "target_semantic": "face_x",
+        "target": {
+          "usage_page": 9,
+          "usage": 4,
+          "report_id": 63,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_button"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "L1",
+        "target_semantic": "left_bumper",
+        "target": {
+          "usage_page": 9,
+          "usage": 5,
+          "report_id": 63,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_button"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "R1",
+        "target_semantic": "right_bumper",
+        "target": {
+          "usage_page": 9,
+          "usage": 6,
+          "report_id": 63,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_button"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "left_stick_click",
+        "target_semantic": "left_stick_click",
+        "target": {
+          "usage_page": 9,
+          "usage": 11,
+          "report_id": 63,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_button"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "right_stick_click",
+        "target_semantic": "right_stick_click",
+        "target": {
+          "usage_page": 9,
+          "usage": 12,
+          "report_id": 63,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_button"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "left_stick_x",
+        "target_semantic": "left_stick_x",
+        "target": {
+          "usage_page": 1,
+          "usage": 48,
+          "report_id": 63,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_axis"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "left_stick_y",
+        "target_semantic": "left_stick_y",
+        "target": {
+          "usage_page": 1,
+          "usage": 49,
+          "report_id": 63,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_axis"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "right_stick_x",
+        "target_semantic": "right_stick_x",
+        "target": {
+          "usage_page": 1,
+          "usage": 51,
+          "report_id": 63,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_axis"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "right_stick_y",
+        "target_semantic": "right_stick_y",
+        "target": {
+          "usage_page": 1,
+          "usage": 52,
+          "report_id": 63,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_axis"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "L2_analog",
+        "target_semantic": "left_trigger",
+        "target": null,
+        "status": "unavailable_or_not_writable"
+      },
+      {
+        "source_semantic": "R2_analog",
+        "target_semantic": "right_trigger",
+        "target": null,
+        "status": "unavailable_or_not_writable"
+      },
+      {
+        "source_semantic": "dpad_hat",
+        "target_semantic": "dpad_hat",
+        "target": {
+          "usage_page": 1,
+          "usage": 57,
+          "report_id": 63,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_hat"
+        },
+        "status": "identity_available"
+      },
+      {
+        "source_semantic": "create",
+        "target_semantic": "back",
+        "target": {
+          "usage_page": 9,
+          "usage": 9,
+          "report_id": 63,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_button"
+        }
+      },
+      {
+        "source_semantic": "options",
+        "target_semantic": "start",
+        "target": {
+          "usage_page": 9,
+          "usage": 10,
+          "report_id": 63,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_button"
+        }
+      },
+      {
+        "source_semantic": "ps",
+        "target_semantic": "guide",
+        "target": {
+          "usage_page": 9,
+          "usage": 13,
+          "report_id": 63,
+          "occurrence": 0,
+          "collection_path": [
+            {
+              "usage_page": 1,
+              "usage": 5,
+              "instance": 0
+            }
+          ],
+          "target_kind": "hid_button"
+        }
+      },
+      {
+        "source_semantic": "touchpad_click",
+        "target_semantic": "touchpad_click",
+        "target": null,
+        "status": "no_one_to_one_target"
+      }
+    ]
+  },
+  "face_position_note": "Face mapping follows physical button position: DSE cross/circle/square/triangle -> Xbox A/B/X/Y; first Switch Pro B/A/Y/X; Sony labels retain their physical positions.",
+  "non_one_to_one": [
+    "DSE edge extra 0..3 require independently verified meaning and target writable field",
+    "DSE two finger tracking IDs/coordinates need Sony raw compatibility; Xbox and first Switch Pro cannot represent touch as touch",
+    "DSE mute has no universal equivalent"
+  ],
+  "multi_source_one_button": {
+    "rule": "TargetComposition ORs nonzero HID button contributions. A release from finger 0 does not clear a concurrently held face X or finger 1 contribution. Each active source must publish/clear its own state.",
+    "evidence": "src/core/target_composition.cpp:hid_targets; src/core/core.cpp BasicMapping",
+    "example": "DSE square + either finger tip -> Xbox X remains down until all release"
+  },
+  "same_axis_conflict": {
+    "default": "Higher priority or binding identity wins; physical right stick and Gyro right stick do not automatically sum",
+    "explicit_composition": "basic_controls.axis_compositions with strategy vector_sum_radial_clamp and exact same X/Y target identities",
+    "source": "src/core/target_composition.cpp"
+  },
+  "hat_contract": {
+    "core_neutral": 0,
+    "core_masks": {
+      "up": 1,
+      "up_right": 3,
+      "right": 2,
+      "down_right": 6,
+      "down": 4,
+      "down_left": 12,
+      "left": 8,
+      "up_left": 9
+    },
+    "output_conversion": "official_session.cpp maps mask to descriptor octant and neutral to logical_max+1"
+  }
+}

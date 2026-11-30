@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "id": "gyro-test-quaternion-laser-joystick-dse-usb",
+  "name": "DSE USB Quaternion Laser Pointer to Xbox One right stick",
+  "basic_controls": {
+    "layers": [], "bindings": [],
+    "quaternion_motions": [{
+      "id": 1,
+      "gyro_field": {"usage_page":32,"usage":1111,"report_id":1,"occurrence":0,"collection_path":[{"usage_page":32,"usage":118,"instance":0}]},
+      "accel_field": {"usage_page":32,"usage":1107,"report_id":1,"occurrence":0,"collection_path":[{"usage_page":32,"usage":115,"instance":0}]},
+      "rotation_gain": 1,
+      "laser_pointer": {"target":"joystick","horizontal_sign":1,"vertical_sign":-1},
+      "joystick_mapping": {"gyro_min_speed_deg_s":2,"gyro_max_speed_deg_s":300,"inner_radius":0,"outer_radius":1},
+      "joystick_x_target": {"kind":"hid_axis","slot":0,"hid":{"usage_page":1,"usage":51,"report_id":0,"occurrence":0,"collection_path":[{"usage_page":1,"usage":5,"instance":0},{"usage_page":1,"usage":0,"instance":1}]}},
+      "joystick_y_target": {"kind":"hid_axis","slot":0,"hid":{"usage_page":1,"usage":52,"report_id":0,"occurrence":0,"collection_path":[{"usage_page":1,"usage":5,"instance":0},{"usage_page":1,"usage":0,"instance":1}]}}
+    }]
+  }
+}

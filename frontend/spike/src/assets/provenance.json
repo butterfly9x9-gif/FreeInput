@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "acquired": "2026-11-20",
+  "gamepads": {
+    "author": "gidedin",
+    "license": "CC0-1.0",
+    "archive": "gamepad-line-art-pack.zip",
+    "variant": "Regular",
+    "source": "https://gidedin.itch.io/gamepad-line-art-pack",
+    "modifications": "None; external CSS tint only",
+    "archive_sha256": "BD54D8DBC0545B9F4B2E8C810997546ACBC4C29F8C7566895DD9CCA9426FD5B6"
+  },
+  "mouse": {
+    "author": "Hugeicons / Halal Labs",
+    "license": "MIT",
+    "license_source": "https://raw.githubusercontent.com/hugeicons/hugeicons-react/main/LICENSE.md",
+    "source": "https://api.iconify.design/hugeicons/mouse-02.svg",
+    "modifications": "stroke-width 1.5 to 0.35 for large illustration. All paths unchanged. Original saved as mouse-02.upstream.svg",
+    "upstream": "https://github.com/hugeicons/hugeicons-react"
+  },
+  "files": [
+    {
+      "sha256": "0F1FCB28C15D65F84672B69D0729A5A0FA3B4C49D4A679843718ABE332076E8A",
+      "file": "gamepads\\dualsense-edge.svg"
+    },
+    {
+      "sha256": "19D08912A9F5C38C51AE091E901681844D2539DB5CE4561403F4F222A15706E4",
+      "file": "gamepads\\dualsense.svg"
+    },
+    {
+      "sha256": "174580530FB7201A824F369D2A55461FB3350888F8BC53C5C970B2244B8B41A9",
+      "file": "gamepads\\dualshock-4.svg"
+    },
+    {
+      "sha256": "6ECF8F6209E10E4C793DD2BFA0019102590435FE8899EDDD66F463BA154ECE24",
+      "file": "gamepads\\joy-con-2.svg"
+    },
+    {
+      "sha256": "85986C81E4A2AD293F4E7DDEA51CCD0771F1BA867146EAC7D9F163E594CDECFD",
+      "file": "gamepads\\joy-con.svg"
+    },
+    {
+      "sha256": "735C103959ACFDD636D6B1F7F0B927F3B55F6E2C6A36B626DD69AF02B6CB2ECB",
+      "file": "gamepads\\switch-pro.svg"
+    },
+    {
+      "sha256": "03CD6831AE6FD01656CC004CAB8F578E6C60D5F0D7A438AC3A60EE11B4387B7C",
+      "file": "gamepads\\xbox-elite-2.svg"
+    },
+    {
+      "sha256": "4D402D188610E3E20AD581D99A8FB52706446F23F631A53EA59744FFAC758033",
+      "file": "gamepads\\xbox-one.svg"
+    },
+    {
+      "sha256": "3E600CCC3A06DF5DD2D1529487D5566B249D640014C7DE70BB17691A488AA7A4",
+      "file": "gamepads\\xbox-series.svg"
+    },
+    {
+      "sha256": "0C6CEF9323315FFDB57CA2D3F71A33F174DAE09481920BA71E76DBEC30B2F627",
+      "file": "mouse\\mouse-02.svg"
+    },
+    {
+      "sha256": "2D5E2FCF9981C892106807CDD58AA7B60D7E36BCC6B9D3D00017D1BE8DD2DF98",
+      "file": "mouse\\mouse-02.upstream.svg"
+    }
+  ]
+}

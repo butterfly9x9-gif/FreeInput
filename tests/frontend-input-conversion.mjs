@@ -1,0 +1,28 @@
+import {createRequire} from 'node:module';
+import assert from 'node:assert/strict';
+process.on('uncaughtException',e=>{console.error(e.message);process.exit(1)});
+const require=createRequire(new URL('../frontend/spike/package.json',import.meta.url));
+const {build}=require('esbuild');
+const result=await build({stdin:{contents:`export * from './frontend/spike/src/product/inputConversion';export {initial,devices} from './frontend/spike/src/product/model';`,resolveDir:process.cwd(),loader:'ts'},define:{'import.meta.env.MODE':'"production"'},bundle:true,write:false,format:'esm',platform:'node'});
+const {convertInput,inputConversionRows,removeInput,initial,devices}=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].text).toString('base64'));
+const d={...structuredClone(initial),device:'dse',buttons:{BackL:[{id:'back',type:'press',ms:200,target:'key:Q'}],Cross:[{id:'face',type:'press',ms:200,target:'pad:a'},{id:'combo',type:'chord',ms:200,target:'key:E',chord:'BackR'}]},exclusive:{BackL:true},gyroEnabled:false,touch:false,touchPassthrough:false};
+const before=JSON.stringify(d),xbox=devices.find(d=>d.id==='xbox');
+const rows=inputConversionRows(d,xbox);
+assert.deepEqual(rows.map(r=>r.id),['control:BackL','control:BackR']);
+assert(rows[0].choices.some(c=>c.id==='L1'));assert(!rows[0].choices.some(c=>c.id==='LS'));
+assert.throws(()=>convertInput(d,xbox,{}),/选择/);
+const converted=convertInput(d,xbox,{'control:BackL':'L1','control:BackR':removeInput});
+assert.equal(JSON.stringify(d),before);assert.equal(converted.device,'xbox');assert.equal(converted.buttons.L1[0].target,'key:Q');assert.equal(converted.exclusive.L1,true);assert.equal(converted.buttons.Cross.length,1);assert(!converted.buttons.BackL);
+assert.deepEqual(inputConversionRows(converted,xbox),[]);
+// Also repair a previously switched profile whose stored device is already Xbox.
+assert(inputConversionRows({...d,device:'xbox'},xbox).some(r=>r.id==='control:BackL'));
+const motion={...d,gyroEnabled:true,touch:true,touchPassthrough:true,gyroClutch:{mode:'hold_on',input:'edge_extra_2',unipolar:false,direction:1,press:.5,release:.4}};
+const motionRows=inputConversionRows(motion,xbox);assert(motionRows.some(r=>r.id==='gyro'));assert(motionRows.some(r=>r.id==='touch'));assert(motionRows.some(r=>r.id==='clutch'));
+const removed=convertInput(motion,xbox,Object.fromEntries(motionRows.map(r=>[r.id,removeInput])));
+assert(!removed.gyroEnabled);assert(!removed.touch);assert(!removed.touchPassthrough);assert.equal(removed.gyroClutch.mode,'none');
+const generic={id:'receiver',name:'Flydigi',layout:'generic',sub:'',gyro:false,touch:false,back:false,controls:[{id:'button_1',label:'按键 1',kind:'digital'},{id:'axis_1',label:'轴 1',kind:'axis'}]};
+const genericRows=inputConversionRows(d,generic);assert(genericRows[0].choices.some(c=>c.id==='button_1'));assert(!genericRows[0].choices.some(c=>c.id==='axis_1'));
+assert.throws(()=>convertInput(d,xbox,{'control:BackL':'LS','control:BackR':removeInput}),/选择/);
+const clash={...d,buttons:{Cross:[{id:'c',type:'chord',ms:200,target:'key:Q',chord:'BackL'}]}};
+assert.throws(()=>convertInput(clash,xbox,{'control:BackL':'Cross'}),/组合键/);
+console.log('PASS input conversion: DSE extra buttons -> Xbox replacement/removal, old broken profile repair, preserved original, chord dependencies, motion/touch/clutch removal, generic numbered HID choices and type safety');

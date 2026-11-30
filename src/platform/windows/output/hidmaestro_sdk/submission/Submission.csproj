@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <AssemblyName>Mapper.HidMaestro.SdkSubmission</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="InputFrameWriter.cs" />
+    <Compile Include="$(GeneratedDirectory)/SdkWriter.cs" />
+  </ItemGroup>
+</Project>

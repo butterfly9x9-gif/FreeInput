@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "id": "mapper-v1-multi-device-template",
+  "name": "Two physical sources to two official virtual targets",
+  "input_sources": [
+    {"instance": 101, "physical_id": "REPLACE_WITH_FIRST_PHYSICAL_DEVICE_ID", "driver": "ps5-wired-dualsense-edge"},
+    {"instance": 202, "physical_id": "REPLACE_WITH_SECOND_PHYSICAL_DEVICE_ID", "driver": "ps5-wired-dualsense-edge"}
+  ],
+  "virtual_outputs": [
+    {"slot": 0, "profile_id": "xbox-one-original"},
+    {"slot": 1, "profile_id": "dualsense-edge"}
+  ],
+  "feedback_routes": [
+    {"slot": 0, "source_instance": 101},
+    {"slot": 1, "source_instance": 202}
+  ],
+  "basic_controls": {
+    "layers": [],
+    "bindings": [
+      {
+        "id": 1, "enabled": true, "priority": 0,
+        "source": {"kind": "button", "instance": 101, "hid": {"usage_page": 9, "usage": 1, "report_id": 1, "occurrence": 0, "collection_path": [{"usage_page": 1, "usage": 5, "instance": 0}]}},
+        "target": {"kind": "hid_button", "slot": 0, "hid": {"usage_page": 9, "usage": 1, "report_id": 0, "occurrence": 0, "collection_path": [{"usage_page": 1, "usage": 5, "instance": 0}]}},
+        "condition": {"mode": "direct", "threshold_ns": 250000000, "layer": null, "chord_buttons": []},
+        "processing": null, "axis_digital": null, "axis_motion": null
+      },
+      {
+        "id": 2, "enabled": true, "priority": 0,
+        "source": {"kind": "button", "instance": 202, "hid": {"usage_page": 9, "usage": 1, "report_id": 1, "occurrence": 0, "collection_path": [{"usage_page": 1, "usage": 5, "instance": 0}]}},
+        "target": {"kind": "hid_button", "slot": 1, "hid": {"usage_page": 9, "usage": 2, "report_id": 1, "occurrence": 0, "collection_path": [{"usage_page": 1, "usage": 5, "instance": 0}]}},
+        "condition": {"mode": "direct", "threshold_ns": 250000000, "layer": null, "chord_buttons": []},
+        "processing": null, "axis_digital": null, "axis_motion": null
+      }
+    ]
+  }
+}

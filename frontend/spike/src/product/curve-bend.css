@@ -1,0 +1,20 @@
+.curve-bend{padding:14px;border:1px solid var(--border);border-radius:12px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px;margin:14px 0}.curve-bend>label{display:grid;gap:6px;min-width:0}.curve-bend>input,.curve-bend>.hint{grid-column:1/-1}.curve-bend input[type=range]{width:100%;accent-color:var(--primary)}.bend-scale{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted-foreground)}.bend-scale button{padding:4px 12px;border:1px solid var(--border);border-radius:6px;color:var(--foreground)}.curve-bend .hint{margin:0}.curve-bend select{width:100%}
+
+.curve-bend>.bend-scale{grid-column:2}.shared-mapping-composer .mapping-composer:has(.stick-output-editor) .composer-scroll{max-height:min(470px,48vh)}
+.stick-output-editor{container-type:inline-size}
+@container(min-width:650px){
+ .stick-output-editor>.panel:has(>.curve-bend){display:grid;grid-template-columns:minmax(260px,1fr) minmax(280px,1fr);gap:16px 22px;align-items:start}
+ .stick-output-editor>.panel:has(>.curve-bend)>.panel-head{grid-column:1/-1}
+ .stick-output-editor>.panel:has(>.curve-bend)>.curve-wrap{grid-column:1;grid-row:2/4;position:sticky;top:0;margin:0;align-self:start}
+ .stick-output-editor>.panel:has(>.curve-bend)>.curve-bend{grid-column:2;grid-row:2;grid-template-columns:1fr;margin:0}
+ .stick-output-editor>.panel:has(>.curve-bend)>.curve-bend>.bend-scale{grid-column:1}
+ .stick-output-editor>.panel:has(>.curve-bend)>.point-table,.stick-output-editor>.panel:has(>.curve-bend)>.aim-fields{grid-column:2;grid-row:3;margin:0}
+ .stick-output-editor>.panel:has(>.curve-bend)>.aim-fields{display:grid;grid-template-columns:1fr}
+}
+
+.bend-endpoints{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;grid-column:1/-1}
+.bend-endpoints label{display:grid;gap:6px;min-width:0;font-size:12px;color:var(--muted-foreground)}
+.bend-endpoints select{min-width:0;color:var(--foreground)}
+.curve-bend>[data-slot="field"],.curve-bend>.bend-scale{grid-column:1/-1}
+.stick-output-editor .point-table .point-row{grid-template-columns:minmax(70px,1fr) minmax(0,1fr) minmax(0,1fr) auto}
+@media(max-width:420px){.curve-bend{grid-template-columns:minmax(0,1fr)}.bend-endpoints{grid-template-columns:minmax(0,1fr)}.bend-scale{gap:6px;flex-wrap:wrap}}

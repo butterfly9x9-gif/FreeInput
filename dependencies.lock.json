@@ -1,0 +1,30 @@
+{
+  "webview2": "158.0.4370.33",
+  "dotnetSdk": "10.0.404",
+  "windowsSdk": "10.0.26100",
+  "msvc": "19.51",
+  "files": [
+    {
+      "path": "third_party/hidmaestro203/HIDMaestro-v2.0.3-source.zip",
+      "sha256": "92dac735c2ea06b99146142f7ee0d9ec6b0ae64dc18863a41b6082660075021b"
+    },
+    {
+      "path": "third_party/hidmaestro203/HIDMaestro.Core.dll",
+      "sha256": "3df800c35de6724508f02a56bc4243a0b4da6d13355bde20881dccb56c932218"
+    },
+    {
+      "path": "dependencies/WebView2/msedgewebview2.exe",
+      "sha256": "b9845539affbb9c8346bf56fcc28f57fcc5a9e8f7ddc67b20fad6ebcc663418e"
+    },
+    {
+      "path": "frontend/host/packages.lock.json",
+      "sha256": "548c93317f49a1fa45d75d203bb53912f6714a6eee60c09a4a4fe847faedef1a"
+    },
+    {
+      "path": "frontend/spike/package-lock.json",
+      "sha256": "e08c3912eac90be635b71a5d4e0314c207d763a418f6c62cbfc1d4b664ede710"
+    }
+  ],
+  "npm": "11.6.2",
+  "msvcRedistributable": "14.51.36231"
+}

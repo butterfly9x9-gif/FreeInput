@@ -1,0 +1,5 @@
+# Preserve upstream bytes and provenance SHA-256 across Windows checkouts.
+*.svg -text
+gamepads/LICENSE.txt -text
+gamepads/README.upstream.md -text
+mouse/LICENSE.txt -text

@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "id": "hidmaestro203-ds4-example-v1",
+  "name": "Official DS4 Profile: cross-type mapping example",
+  "basic_controls": {
+    "layers": [],
+    "bindings": [
+      {
+        "id": 1, "enabled": true, "priority": 0,
+        "source": {"kind": "button", "channel": 0},
+        "target": {"kind": "hid_axis", "slot": 0, "hid": {"usage_page": 1, "usage": 48, "report_id": 1, "occurrence": 0,
+          "collection_path": [{"usage_page": 1, "usage": 5, "instance": 0}] }},
+        "condition": {"mode": "direct", "threshold_ns": 250000000, "layer": null, "chord_buttons": []},
+        "processing": null, "axis_digital": null, "axis_motion": null
+      },
+      {
+        "id": 2, "enabled": true, "priority": 0,
+        "source": {"kind": "axis", "channel": 0},
+        "target": {"kind": "hid_button", "slot": 0, "hid": {"usage_page": 9, "usage": 1, "report_id": 1, "occurrence": 0,
+          "collection_path": [{"usage_page": 1, "usage": 5, "instance": 0}] }},
+        "condition": {"mode": "direct", "threshold_ns": 250000000, "layer": null, "chord_buttons": []},
+        "processing": null, "axis_digital": {"domain": "signed", "direction": 1, "threshold": 0.5}, "axis_motion": null
+      }
+    ]
+  }
+}

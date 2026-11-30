@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "id": "gyro-test-dse-usb-joystick",
+  "name": "DSE USB basic Gyro test (Simple Joystick active)",
+  "basic_controls": {
+    "layers": [],
+    "bindings": [
+      {
+        "id": 1,
+        "enabled": false,
+        "priority": 0,
+        "source": {"kind": "gyro", "channel": 0},
+        "target": {"kind": "mouse_motion", "code": 0},
+        "condition": {"mode": "direct", "threshold_ns": 250000000, "layer": null, "chord_buttons": []},
+        "processing": null,
+        "axis_digital": null,
+        "axis_motion": null,
+        "gyro": {
+          "horizontal_axis": 1,
+          "vertical_axis": 0,
+          "horizontal_sign": -1,
+          "vertical_sign": -1,
+          "max_gap_ns": 100000000,
+          "shaping": {
+            "gyro_deadzone_deg_s": 0,
+            "reduction_end_speed_deg_s": 0,
+            "acceleration_min_speed_deg_s": 20,
+            "acceleration_max_speed_deg_s": 200,
+            "acceleration_max_multiplier": 1,
+            "acceleration_curve_type": "linear",
+            "acceleration_curve_strength": 2
+          },
+          "mouse_mapping": {
+            "game_counts_per_360": 0,
+            "natural_sensitivity_multiplier": 1
+          }
+        }
+      },
+      {
+        "id": 2,
+        "enabled": true,
+        "priority": 0,
+        "source": {"kind": "gyro", "channel": 0},
+        "target": {"kind": "hid_axis", "slot": 0, "hid": {
+          "usage_page": 1, "usage": 51, "report_id": 0, "occurrence": 0,
+          "collection_path": [{"usage_page": 1, "usage": 5, "instance": 0}, {"usage_page": 1, "usage": 0, "instance": 1}]
+        }},
+        "condition": {"mode": "direct", "threshold_ns": 250000000, "layer": null, "chord_buttons": []},
+        "processing": null,
+        "axis_digital": null,
+        "axis_motion": null,
+        "gyro": {
+          "horizontal_axis": 1,
+          "vertical_axis": 0,
+          "horizontal_sign": -1,
+          "vertical_sign": -1,
+          "max_gap_ns": 100000000,
+          "shaping": {
+            "gyro_deadzone_deg_s": 0,
+            "reduction_end_speed_deg_s": 0,
+            "acceleration_min_speed_deg_s": 20,
+            "acceleration_max_speed_deg_s": 200,
+            "acceleration_max_multiplier": 1,
+            "acceleration_curve_type": "linear",
+            "acceleration_curve_strength": 2
+          },
+          "joystick_mapping": {
+            "gyro_min_speed_deg_s": 2,
+            "gyro_max_speed_deg_s": 300,
+            "inner_radius": 0.1,
+            "outer_radius": 1
+          },
+          "joystick_y_target": {"kind": "hid_axis", "slot": 0, "hid": {
+            "usage_page": 1, "usage": 52, "report_id": 0, "occurrence": 0,
+            "collection_path": [{"usage_page": 1, "usage": 5, "instance": 0}, {"usage_page": 1, "usage": 0, "instance": 1}]
+          }}
+        }
+      }
+    ]
+  }
+}

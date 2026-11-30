@@ -1,0 +1,1895 @@
+{
+  "schema_version": 1,
+  "id": "hidmaestro203-acceptance-dualsense-edge",
+  "name": "DSE USB semantic mapping to dualsense-edge",
+  "basic_controls": {
+    "layers": [],
+    "bindings": [
+      {
+        "id": 1,
+        "enabled": true,
+        "priority": 0,
+        "source": {
+          "kind": "button",
+          "hid": {
+            "usage_page": 9,
+            "usage": 1,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 1,
+                "usage": 5,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "target": {
+          "kind": "hid_button",
+          "slot": 0,
+          "hid": {
+            "usage_page": 9,
+            "usage": 2,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 1,
+                "usage": 5,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "condition": {
+          "mode": "direct",
+          "threshold_ns": 250000000,
+          "layer": null,
+          "chord_buttons": []
+        },
+        "processing": null,
+        "axis_digital": null,
+        "axis_motion": null
+      },
+      {
+        "id": 2,
+        "enabled": true,
+        "priority": 0,
+        "source": {
+          "kind": "button",
+          "hid": {
+            "usage_page": 9,
+            "usage": 2,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 1,
+                "usage": 5,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "target": {
+          "kind": "hid_button",
+          "slot": 0,
+          "hid": {
+            "usage_page": 9,
+            "usage": 3,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 1,
+                "usage": 5,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "condition": {
+          "mode": "direct",
+          "threshold_ns": 250000000,
+          "layer": null,
+          "chord_buttons": []
+        },
+        "processing": null,
+        "axis_digital": null,
+        "axis_motion": null
+      },
+      {
+        "id": 3,
+        "enabled": true,
+        "priority": 0,
+        "source": {
+          "kind": "button",
+          "hid": {
+            "usage_page": 9,
+            "usage": 3,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 1,
+                "usage": 5,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "target": {
+          "kind": "hid_button",
+          "slot": 0,
+          "hid": {
+            "usage_page": 9,
+            "usage": 1,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 1,
+                "usage": 5,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "condition": {
+          "mode": "direct",
+          "threshold_ns": 250000000,
+          "layer": null,
+          "chord_buttons": []
+        },
+        "processing": null,
+        "axis_digital": null,
+        "axis_motion": null
+      },
+      {
+        "id": 4,
+        "enabled": true,
+        "priority": 0,
+        "source": {
+          "kind": "button",
+          "hid": {
+            "usage_page": 9,
+            "usage": 4,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 1,
+                "usage": 5,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "target": {
+          "kind": "hid_button",
+          "slot": 0,
+          "hid": {
+            "usage_page": 9,
+            "usage": 4,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 1,
+                "usage": 5,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "condition": {
+          "mode": "direct",
+          "threshold_ns": 250000000,
+          "layer": null,
+          "chord_buttons": []
+        },
+        "processing": null,
+        "axis_digital": null,
+        "axis_motion": null
+      },
+      {
+        "id": 5,
+        "enabled": true,
+        "priority": 0,
+        "source": {
+          "kind": "button",
+          "hid": {
+            "usage_page": 9,
+            "usage": 10,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 1,
+                "usage": 5,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "target": {
+          "kind": "hid_button",
+          "slot": 0,
+          "hid": {
+            "usage_page": 9,
+            "usage": 5,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 1,
+                "usage": 5,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "condition": {
+          "mode": "direct",
+          "threshold_ns": 250000000,
+          "layer": null,
+          "chord_buttons": []
+        },
+        "processing": null,
+        "axis_digital": null,
+        "axis_motion": null
+      },
+      {
+        "id": 6,
+        "enabled": true,
+        "priority": 0,
+        "source": {
+          "kind": "button",
+          "hid": {
+            "usage_page": 9,
+            "usage": 11,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 1,
+                "usage": 5,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "target": {
+          "kind": "hid_button",
+          "slot": 0,
+          "hid": {
+            "usage_page": 9,
+            "usage": 6,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 1,
+                "usage": 5,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "condition": {
+          "mode": "direct",
+          "threshold_ns": 250000000,
+          "layer": null,
+          "chord_buttons": []
+        },
+        "processing": null,
+        "axis_digital": null,
+        "axis_motion": null
+      },
+      {
+        "id": 7,
+        "enabled": true,
+        "priority": 0,
+        "source": {
+          "kind": "button",
+          "hid": {
+            "usage_page": 9,
+            "usage": 5,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 1,
+                "usage": 5,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "target": {
+          "kind": "hid_button",
+          "slot": 0,
+          "hid": {
+            "usage_page": 9,
+            "usage": 9,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 1,
+                "usage": 5,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "condition": {
+          "mode": "direct",
+          "threshold_ns": 250000000,
+          "layer": null,
+          "chord_buttons": []
+        },
+        "processing": null,
+        "axis_digital": null,
+        "axis_motion": null
+      },
+      {
+        "id": 8,
+        "enabled": true,
+        "priority": 0,
+        "source": {
+          "kind": "button",
+          "hid": {
+            "usage_page": 9,
+            "usage": 7,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 1,
+                "usage": 5,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "target": {
+          "kind": "hid_button",
+          "slot": 0,
+          "hid": {
+            "usage_page": 9,
+            "usage": 10,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 1,
+                "usage": 5,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "condition": {
+          "mode": "direct",
+          "threshold_ns": 250000000,
+          "layer": null,
+          "chord_buttons": []
+        },
+        "processing": null,
+        "axis_digital": null,
+        "axis_motion": null
+      },
+      {
+        "id": 9,
+        "enabled": true,
+        "priority": 0,
+        "source": {
+          "kind": "button",
+          "hid": {
+            "usage_page": 9,
+            "usage": 6,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 1,
+                "usage": 5,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "target": {
+          "kind": "hid_button",
+          "slot": 0,
+          "hid": {
+            "usage_page": 9,
+            "usage": 13,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 1,
+                "usage": 5,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "condition": {
+          "mode": "direct",
+          "threshold_ns": 250000000,
+          "layer": null,
+          "chord_buttons": []
+        },
+        "processing": null,
+        "axis_digital": null,
+        "axis_motion": null
+      },
+      {
+        "id": 10,
+        "enabled": true,
+        "priority": 0,
+        "source": {
+          "kind": "axis",
+          "hid": {
+            "usage_page": 1,
+            "usage": 48,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 1,
+                "usage": 5,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "target": {
+          "kind": "hid_axis",
+          "slot": 0,
+          "hid": {
+            "usage_page": 1,
+            "usage": 48,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 1,
+                "usage": 5,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "condition": {
+          "mode": "direct",
+          "threshold_ns": 250000000,
+          "layer": null,
+          "chord_buttons": []
+        },
+        "processing": {
+          "domain": "unipolar",
+          "operations": []
+        },
+        "axis_digital": null,
+        "axis_motion": null
+      },
+      {
+        "id": 11,
+        "enabled": true,
+        "priority": 0,
+        "source": {
+          "kind": "axis",
+          "hid": {
+            "usage_page": 1,
+            "usage": 49,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 1,
+                "usage": 5,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "target": {
+          "kind": "hid_axis",
+          "slot": 0,
+          "hid": {
+            "usage_page": 1,
+            "usage": 49,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 1,
+                "usage": 5,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "condition": {
+          "mode": "direct",
+          "threshold_ns": 250000000,
+          "layer": null,
+          "chord_buttons": []
+        },
+        "processing": {
+          "domain": "unipolar",
+          "operations": []
+        },
+        "axis_digital": null,
+        "axis_motion": null
+      },
+      {
+        "id": 12,
+        "enabled": true,
+        "priority": 0,
+        "source": {
+          "kind": "axis",
+          "hid": {
+            "usage_page": 1,
+            "usage": 51,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 1,
+                "usage": 5,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "target": {
+          "kind": "hid_axis",
+          "slot": 0,
+          "hid": {
+            "usage_page": 1,
+            "usage": 50,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 1,
+                "usage": 5,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "condition": {
+          "mode": "direct",
+          "threshold_ns": 250000000,
+          "layer": null,
+          "chord_buttons": []
+        },
+        "processing": {
+          "domain": "unipolar",
+          "operations": []
+        },
+        "axis_digital": null,
+        "axis_motion": null
+      },
+      {
+        "id": 13,
+        "enabled": true,
+        "priority": 0,
+        "source": {
+          "kind": "axis",
+          "hid": {
+            "usage_page": 1,
+            "usage": 52,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 1,
+                "usage": 5,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "target": {
+          "kind": "hid_axis",
+          "slot": 0,
+          "hid": {
+            "usage_page": 1,
+            "usage": 53,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 1,
+                "usage": 5,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "condition": {
+          "mode": "direct",
+          "threshold_ns": 250000000,
+          "layer": null,
+          "chord_buttons": []
+        },
+        "processing": {
+          "domain": "unipolar",
+          "operations": []
+        },
+        "axis_digital": null,
+        "axis_motion": null
+      },
+      {
+        "id": 14,
+        "enabled": true,
+        "priority": 0,
+        "source": {
+          "kind": "axis",
+          "hid": {
+            "usage_page": 1,
+            "usage": 50,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 1,
+                "usage": 5,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "target": {
+          "kind": "hid_axis",
+          "slot": 0,
+          "hid": {
+            "usage_page": 1,
+            "usage": 51,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 1,
+                "usage": 5,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "condition": {
+          "mode": "direct",
+          "threshold_ns": 250000000,
+          "layer": null,
+          "chord_buttons": []
+        },
+        "processing": {
+          "domain": "unipolar",
+          "operations": []
+        },
+        "axis_digital": null,
+        "axis_motion": null
+      },
+      {
+        "id": 15,
+        "enabled": true,
+        "priority": 0,
+        "source": {
+          "kind": "axis",
+          "hid": {
+            "usage_page": 1,
+            "usage": 53,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 1,
+                "usage": 5,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "target": {
+          "kind": "hid_axis",
+          "slot": 0,
+          "hid": {
+            "usage_page": 1,
+            "usage": 52,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 1,
+                "usage": 5,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "condition": {
+          "mode": "direct",
+          "threshold_ns": 250000000,
+          "layer": null,
+          "chord_buttons": []
+        },
+        "processing": {
+          "domain": "unipolar",
+          "operations": []
+        },
+        "axis_digital": null,
+        "axis_motion": null
+      },
+      {
+        "id": 16,
+        "enabled": true,
+        "priority": 0,
+        "source": {
+          "kind": "hat",
+          "hid": {
+            "usage_page": 1,
+            "usage": 57,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 1,
+                "usage": 5,
+                "instance": 0
+              }
+            ]
+          },
+          "hat_mask": 0
+        },
+        "target": {
+          "kind": "hid_hat",
+          "slot": 0,
+          "hid": {
+            "usage_page": 1,
+            "usage": 57,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 1,
+                "usage": 5,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "condition": {
+          "mode": "direct",
+          "threshold_ns": 250000000,
+          "layer": null,
+          "chord_buttons": []
+        },
+        "processing": null,
+        "axis_digital": null,
+        "axis_motion": null
+      },
+      {
+        "id": 17,
+        "enabled": true,
+        "priority": 0,
+        "source": {
+          "kind": "button",
+          "hid": {
+            "usage_page": 9,
+            "usage": 8,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 1,
+                "usage": 5,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "target": {
+          "kind": "hid_button",
+          "slot": 0,
+          "hid": {
+            "usage_page": 9,
+            "usage": 11,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 1,
+                "usage": 5,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "condition": {
+          "mode": "direct",
+          "threshold_ns": 250000000,
+          "layer": null,
+          "chord_buttons": []
+        },
+        "processing": null,
+        "axis_digital": null,
+        "axis_motion": null
+      },
+      {
+        "id": 18,
+        "enabled": true,
+        "priority": 0,
+        "source": {
+          "kind": "button",
+          "hid": {
+            "usage_page": 9,
+            "usage": 9,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 1,
+                "usage": 5,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "target": {
+          "kind": "hid_button",
+          "slot": 0,
+          "hid": {
+            "usage_page": 9,
+            "usage": 12,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 1,
+                "usage": 5,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "condition": {
+          "mode": "direct",
+          "threshold_ns": 250000000,
+          "layer": null,
+          "chord_buttons": []
+        },
+        "processing": null,
+        "axis_digital": null,
+        "axis_motion": null
+      },
+      {
+        "id": 19,
+        "enabled": true,
+        "priority": 0,
+        "source": {
+          "kind": "button",
+          "hid": {
+            "usage_page": 9,
+            "usage": 12,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 1,
+                "usage": 5,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "target": {
+          "kind": "hid_button",
+          "slot": 0,
+          "hid": {
+            "usage_page": 9,
+            "usage": 14,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 1,
+                "usage": 5,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "condition": {
+          "mode": "direct",
+          "threshold_ns": 250000000,
+          "layer": null,
+          "chord_buttons": []
+        },
+        "processing": null,
+        "axis_digital": null,
+        "axis_motion": null
+      },
+      {
+        "id": 20,
+        "enabled": true,
+        "priority": 0,
+        "source": {
+          "kind": "button",
+          "hid": {
+            "usage_page": 9,
+            "usage": 13,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 1,
+                "usage": 5,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "target": {
+          "kind": "hid_button",
+          "slot": 0,
+          "hid": {
+            "usage_page": 9,
+            "usage": 15,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 1,
+                "usage": 5,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "condition": {
+          "mode": "direct",
+          "threshold_ns": 250000000,
+          "layer": null,
+          "chord_buttons": []
+        },
+        "processing": null,
+        "axis_digital": null,
+        "axis_motion": null
+      },
+      {
+        "id": 21,
+        "enabled": true,
+        "priority": 0,
+        "source": {
+          "kind": "button",
+          "hid": {
+            "collection_path": [
+              {
+                "usage": 5,
+                "usage_page": 1,
+                "instance": 0
+              }
+            ],
+            "usage": 14,
+            "usage_page": 9,
+            "occurrence": 0,
+            "report_id": 1
+          }
+        },
+        "target": {
+          "kind": "hid_button",
+          "hid": {
+            "collection_path": [
+              {
+                "usage": 5,
+                "usage_page": 1,
+                "instance": 0
+              }
+            ],
+            "usage": 33,
+            "usage_page": 65280,
+            "occurrence": 1,
+            "report_id": 1
+          },
+          "slot": 0
+        },
+        "condition": {
+          "mode": "direct",
+          "layer": null,
+          "threshold_ns": 250000000,
+          "chord_buttons": []
+        },
+        "processing": null,
+        "axis_digital": null,
+        "axis_motion": null
+      },
+      {
+        "id": 22,
+        "enabled": true,
+        "priority": 0,
+        "source": {
+          "kind": "button",
+          "hid": {
+            "collection_path": [
+              {
+                "usage": 5,
+                "usage_page": 1,
+                "instance": 0
+              }
+            ],
+            "usage": 15,
+            "usage_page": 9,
+            "occurrence": 0,
+            "report_id": 1
+          }
+        },
+        "target": {
+          "kind": "hid_button",
+          "hid": {
+            "collection_path": [
+              {
+                "usage": 5,
+                "usage_page": 1,
+                "instance": 0
+              }
+            ],
+            "usage": 33,
+            "usage_page": 65280,
+            "occurrence": 2,
+            "report_id": 1
+          },
+          "slot": 0
+        },
+        "condition": {
+          "mode": "direct",
+          "layer": null,
+          "threshold_ns": 250000000,
+          "chord_buttons": []
+        },
+        "processing": null,
+        "axis_digital": null,
+        "axis_motion": null
+      },
+      {
+        "id": 23,
+        "enabled": true,
+        "priority": 0,
+        "source": {
+          "kind": "button",
+          "hid": {
+            "collection_path": [
+              {
+                "usage": 5,
+                "usage_page": 1,
+                "instance": 0
+              }
+            ],
+            "usage": 16,
+            "usage_page": 9,
+            "occurrence": 0,
+            "report_id": 1
+          }
+        },
+        "target": {
+          "kind": "hid_button",
+          "hid": {
+            "collection_path": [
+              {
+                "usage": 5,
+                "usage_page": 1,
+                "instance": 0
+              }
+            ],
+            "usage": 33,
+            "usage_page": 65280,
+            "occurrence": 3,
+            "report_id": 1
+          },
+          "slot": 0
+        },
+        "condition": {
+          "mode": "direct",
+          "layer": null,
+          "threshold_ns": 250000000,
+          "chord_buttons": []
+        },
+        "processing": null,
+        "axis_digital": null,
+        "axis_motion": null
+      },
+      {
+        "id": 24,
+        "enabled": true,
+        "priority": 0,
+        "source": {
+          "kind": "button",
+          "hid": {
+            "collection_path": [
+              {
+                "usage": 5,
+                "usage_page": 1,
+                "instance": 0
+              }
+            ],
+            "usage": 17,
+            "usage_page": 9,
+            "occurrence": 0,
+            "report_id": 1
+          }
+        },
+        "target": {
+          "kind": "hid_button",
+          "hid": {
+            "collection_path": [
+              {
+                "usage": 5,
+                "usage_page": 1,
+                "instance": 0
+              }
+            ],
+            "usage": 33,
+            "usage_page": 65280,
+            "occurrence": 4,
+            "report_id": 1
+          },
+          "slot": 0
+        },
+        "condition": {
+          "mode": "direct",
+          "layer": null,
+          "threshold_ns": 250000000,
+          "chord_buttons": []
+        },
+        "processing": null,
+        "axis_digital": null,
+        "axis_motion": null
+      },
+      {
+        "id": 25,
+        "enabled": true,
+        "priority": 0,
+        "source": {
+          "kind": "button",
+          "hid": {
+            "usage_page": 13,
+            "usage": 66,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 13,
+                "usage": 5,
+                "instance": 0
+              },
+              {
+                "usage_page": 13,
+                "usage": 34,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "target": {
+          "kind": "hid_button",
+          "slot": 0,
+          "hid": {
+            "usage_page": 13,
+            "usage": 66,
+            "report_id": 0,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 13,
+                "usage": 5,
+                "instance": 0
+              },
+              {
+                "usage_page": 13,
+                "usage": 34,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "condition": {
+          "mode": "direct",
+          "threshold_ns": 250000000,
+          "layer": null,
+          "chord_buttons": []
+        },
+        "processing": null,
+        "axis_digital": null,
+        "axis_motion": null
+      },
+      {
+        "id": 26,
+        "enabled": true,
+        "priority": 0,
+        "source": {
+          "kind": "axis",
+          "hid": {
+            "usage_page": 13,
+            "usage": 81,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 13,
+                "usage": 5,
+                "instance": 0
+              },
+              {
+                "usage_page": 13,
+                "usage": 34,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "target": {
+          "kind": "hid_axis",
+          "slot": 0,
+          "hid": {
+            "usage_page": 13,
+            "usage": 81,
+            "report_id": 0,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 13,
+                "usage": 5,
+                "instance": 0
+              },
+              {
+                "usage_page": 13,
+                "usage": 34,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "condition": {
+          "mode": "direct",
+          "threshold_ns": 250000000,
+          "layer": null,
+          "chord_buttons": []
+        },
+        "processing": null,
+        "axis_digital": null,
+        "axis_motion": null
+      },
+      {
+        "id": 27,
+        "enabled": true,
+        "priority": 0,
+        "source": {
+          "kind": "axis",
+          "hid": {
+            "usage_page": 1,
+            "usage": 48,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 13,
+                "usage": 5,
+                "instance": 0
+              },
+              {
+                "usage_page": 13,
+                "usage": 34,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "target": {
+          "kind": "hid_axis",
+          "slot": 0,
+          "hid": {
+            "usage_page": 1,
+            "usage": 48,
+            "report_id": 0,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 13,
+                "usage": 5,
+                "instance": 0
+              },
+              {
+                "usage_page": 13,
+                "usage": 34,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "condition": {
+          "mode": "direct",
+          "threshold_ns": 250000000,
+          "layer": null,
+          "chord_buttons": []
+        },
+        "processing": null,
+        "axis_digital": null,
+        "axis_motion": null
+      },
+      {
+        "id": 28,
+        "enabled": true,
+        "priority": 0,
+        "source": {
+          "kind": "axis",
+          "hid": {
+            "usage_page": 1,
+            "usage": 49,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 13,
+                "usage": 5,
+                "instance": 0
+              },
+              {
+                "usage_page": 13,
+                "usage": 34,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "target": {
+          "kind": "hid_axis",
+          "slot": 0,
+          "hid": {
+            "usage_page": 1,
+            "usage": 49,
+            "report_id": 0,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 13,
+                "usage": 5,
+                "instance": 0
+              },
+              {
+                "usage_page": 13,
+                "usage": 34,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "condition": {
+          "mode": "direct",
+          "threshold_ns": 250000000,
+          "layer": null,
+          "chord_buttons": []
+        },
+        "processing": null,
+        "axis_digital": null,
+        "axis_motion": null
+      },
+      {
+        "id": 29,
+        "enabled": true,
+        "priority": 0,
+        "source": {
+          "kind": "button",
+          "hid": {
+            "usage_page": 13,
+            "usage": 66,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 13,
+                "usage": 5,
+                "instance": 0
+              },
+              {
+                "usage_page": 13,
+                "usage": 34,
+                "instance": 1
+              }
+            ]
+          }
+        },
+        "target": {
+          "kind": "hid_button",
+          "slot": 0,
+          "hid": {
+            "usage_page": 13,
+            "usage": 66,
+            "report_id": 0,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 13,
+                "usage": 5,
+                "instance": 0
+              },
+              {
+                "usage_page": 13,
+                "usage": 34,
+                "instance": 1
+              }
+            ]
+          }
+        },
+        "condition": {
+          "mode": "direct",
+          "threshold_ns": 250000000,
+          "layer": null,
+          "chord_buttons": []
+        },
+        "processing": null,
+        "axis_digital": null,
+        "axis_motion": null
+      },
+      {
+        "id": 30,
+        "enabled": true,
+        "priority": 0,
+        "source": {
+          "kind": "axis",
+          "hid": {
+            "usage_page": 13,
+            "usage": 81,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 13,
+                "usage": 5,
+                "instance": 0
+              },
+              {
+                "usage_page": 13,
+                "usage": 34,
+                "instance": 1
+              }
+            ]
+          }
+        },
+        "target": {
+          "kind": "hid_axis",
+          "slot": 0,
+          "hid": {
+            "usage_page": 13,
+            "usage": 81,
+            "report_id": 0,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 13,
+                "usage": 5,
+                "instance": 0
+              },
+              {
+                "usage_page": 13,
+                "usage": 34,
+                "instance": 1
+              }
+            ]
+          }
+        },
+        "condition": {
+          "mode": "direct",
+          "threshold_ns": 250000000,
+          "layer": null,
+          "chord_buttons": []
+        },
+        "processing": null,
+        "axis_digital": null,
+        "axis_motion": null
+      },
+      {
+        "id": 31,
+        "enabled": true,
+        "priority": 0,
+        "source": {
+          "kind": "axis",
+          "hid": {
+            "usage_page": 1,
+            "usage": 48,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 13,
+                "usage": 5,
+                "instance": 0
+              },
+              {
+                "usage_page": 13,
+                "usage": 34,
+                "instance": 1
+              }
+            ]
+          }
+        },
+        "target": {
+          "kind": "hid_axis",
+          "slot": 0,
+          "hid": {
+            "usage_page": 1,
+            "usage": 48,
+            "report_id": 0,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 13,
+                "usage": 5,
+                "instance": 0
+              },
+              {
+                "usage_page": 13,
+                "usage": 34,
+                "instance": 1
+              }
+            ]
+          }
+        },
+        "condition": {
+          "mode": "direct",
+          "threshold_ns": 250000000,
+          "layer": null,
+          "chord_buttons": []
+        },
+        "processing": null,
+        "axis_digital": null,
+        "axis_motion": null
+      },
+      {
+        "id": 32,
+        "enabled": true,
+        "priority": 0,
+        "source": {
+          "kind": "axis",
+          "hid": {
+            "usage_page": 1,
+            "usage": 49,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 13,
+                "usage": 5,
+                "instance": 0
+              },
+              {
+                "usage_page": 13,
+                "usage": 34,
+                "instance": 1
+              }
+            ]
+          }
+        },
+        "target": {
+          "kind": "hid_axis",
+          "slot": 0,
+          "hid": {
+            "usage_page": 1,
+            "usage": 49,
+            "report_id": 0,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 13,
+                "usage": 5,
+                "instance": 0
+              },
+              {
+                "usage_page": 13,
+                "usage": 34,
+                "instance": 1
+              }
+            ]
+          }
+        },
+        "condition": {
+          "mode": "direct",
+          "threshold_ns": 250000000,
+          "layer": null,
+          "chord_buttons": []
+        },
+        "processing": null,
+        "axis_digital": null,
+        "axis_motion": null
+      },
+      {
+        "id": 33,
+        "enabled": true,
+        "priority": 0,
+        "source": {
+          "kind": "sensor",
+          "hid": {
+            "usage_page": 32,
+            "usage": 1107,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 32,
+                "usage": 115,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "target": {
+          "kind": "sensor_field",
+          "slot": 0,
+          "hid": {
+            "usage_page": 32,
+            "usage": 1107,
+            "report_id": 0,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 32,
+                "usage": 115,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "condition": {
+          "mode": "direct",
+          "threshold_ns": 250000000,
+          "layer": null,
+          "chord_buttons": []
+        },
+        "processing": null,
+        "axis_digital": null,
+        "axis_motion": null
+      },
+      {
+        "id": 34,
+        "enabled": true,
+        "priority": 0,
+        "source": {
+          "kind": "sensor",
+          "hid": {
+            "usage_page": 32,
+            "usage": 1108,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 32,
+                "usage": 115,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "target": {
+          "kind": "sensor_field",
+          "slot": 0,
+          "hid": {
+            "usage_page": 32,
+            "usage": 1108,
+            "report_id": 0,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 32,
+                "usage": 115,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "condition": {
+          "mode": "direct",
+          "threshold_ns": 250000000,
+          "layer": null,
+          "chord_buttons": []
+        },
+        "processing": null,
+        "axis_digital": null,
+        "axis_motion": null
+      },
+      {
+        "id": 35,
+        "enabled": true,
+        "priority": 0,
+        "source": {
+          "kind": "sensor",
+          "hid": {
+            "usage_page": 32,
+            "usage": 1109,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 32,
+                "usage": 115,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "target": {
+          "kind": "sensor_field",
+          "slot": 0,
+          "hid": {
+            "usage_page": 32,
+            "usage": 1109,
+            "report_id": 0,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 32,
+                "usage": 115,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "condition": {
+          "mode": "direct",
+          "threshold_ns": 250000000,
+          "layer": null,
+          "chord_buttons": []
+        },
+        "processing": null,
+        "axis_digital": null,
+        "axis_motion": null
+      },
+      {
+        "id": 36,
+        "enabled": true,
+        "priority": 0,
+        "source": {
+          "kind": "sensor",
+          "hid": {
+            "usage_page": 32,
+            "usage": 1111,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 32,
+                "usage": 118,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "target": {
+          "kind": "sensor_field",
+          "slot": 0,
+          "hid": {
+            "usage_page": 32,
+            "usage": 1111,
+            "report_id": 0,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 32,
+                "usage": 118,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "condition": {
+          "mode": "direct",
+          "threshold_ns": 250000000,
+          "layer": null,
+          "chord_buttons": []
+        },
+        "processing": null,
+        "axis_digital": null,
+        "axis_motion": null
+      },
+      {
+        "id": 37,
+        "enabled": true,
+        "priority": 0,
+        "source": {
+          "kind": "sensor",
+          "hid": {
+            "usage_page": 32,
+            "usage": 1112,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 32,
+                "usage": 118,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "target": {
+          "kind": "sensor_field",
+          "slot": 0,
+          "hid": {
+            "usage_page": 32,
+            "usage": 1112,
+            "report_id": 0,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 32,
+                "usage": 118,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "condition": {
+          "mode": "direct",
+          "threshold_ns": 250000000,
+          "layer": null,
+          "chord_buttons": []
+        },
+        "processing": null,
+        "axis_digital": null,
+        "axis_motion": null
+      },
+      {
+        "id": 38,
+        "enabled": true,
+        "priority": 0,
+        "source": {
+          "kind": "sensor",
+          "hid": {
+            "usage_page": 32,
+            "usage": 1113,
+            "report_id": 1,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 32,
+                "usage": 118,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "target": {
+          "kind": "sensor_field",
+          "slot": 0,
+          "hid": {
+            "usage_page": 32,
+            "usage": 1113,
+            "report_id": 0,
+            "occurrence": 0,
+            "collection_path": [
+              {
+                "usage_page": 32,
+                "usage": 118,
+                "instance": 0
+              }
+            ]
+          }
+        },
+        "condition": {
+          "mode": "direct",
+          "threshold_ns": 250000000,
+          "layer": null,
+          "chord_buttons": []
+        },
+        "processing": null,
+        "axis_digital": null,
+        "axis_motion": null
+      }
+    ]
+  }
+}

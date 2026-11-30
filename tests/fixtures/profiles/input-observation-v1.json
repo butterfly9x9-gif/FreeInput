@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "id": "input-observation-v1",
+  "name": "Input Observation - No Output Bindings",
+  "basic_controls": {
+    "layers": [],
+    "bindings": []
+  }
+}

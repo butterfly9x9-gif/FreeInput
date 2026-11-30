@@ -1,0 +1,36 @@
+import {request} from '../bridge';
+import {publishInputSnapshot} from './InputMonitor';
+import {parseDraft} from './model';
+export async function runRingReview(check:(n:string,p:boolean)=>void){
+ const wait=()=>new Promise(r=>setTimeout(r,260));
+ const composer=document.querySelector('.shared-mapping-composer')!;
+ const pane=document.querySelector('.focus-workspace')!;
+ check('selection summary leaves no blank reserved height',composer.getBoundingClientRect().top-pane.getBoundingClientRect().bottom<35&&pane.getBoundingClientRect().height<220);
+ const details=document.querySelector<HTMLDetailsElement>('.stick-ring-section')!;details.querySelector<HTMLElement>('summary')!.click();await wait();
+ const root=()=>document.querySelector('.stick-ring-editor')!;
+ root().querySelector<HTMLInputElement>('input[type=checkbox]')!.click();await wait();
+ const select=async(value:string)=>{const e=root().querySelector<HTMLSelectElement>('[aria-label="外环输出"]')!;e.value=value;e.dispatchEvent(new Event('change',{bubbles:true}));await wait()};
+ await select('key:Shift');
+ const button=(text:string)=>[...root().querySelectorAll<HTMLButtonElement>('button')].find(b=>b.textContent?.trim()===text)!;
+ button('＋ 分区').click();await wait();await select('key:E');
+ check('outer ring exposes axis and Flick choices',[...root().querySelectorAll('option')].some(o=>o.value==='pad:left-stick')&&[...root().querySelectorAll('option')].some(o=>o.value==='mouse:snap'));
+ const svg=root().querySelector<SVGSVGElement>('svg')!;svg.setPointerCapture=()=>{};
+ const pointer=(element:Element,type:string,x:number,y:number)=>{const b=svg.getBoundingClientRect();element.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerId:31,clientX:b.left+x/280*b.width,clientY:b.top+y/280*b.height}))};
+ pointer(svg.querySelector('[aria-label="外环内边界"]')!,'pointerdown',220,140);pointer(svg,'pointermove',215,140);await wait();pointer(svg,'pointerup',215,140);
+ check('outer ring radius can be dragged',root().querySelector<HTMLInputElement>('[aria-label="外环起点"]')!.value==='75');
+ pointer(svg,'pointerdown',238,140);await wait();check('split sectors trigger only one target',root().querySelector('output')!.textContent==='E');
+ pointer(svg,'pointermove',170,140);await wait();check('outside radius releases preview',root().querySelector('output')!.textContent==='外环未触发');pointer(svg,'pointerup',170,140);
+ [...document.querySelectorAll<HTMLButtonElement>('button')].find(b=>b.textContent?.trim()==='保存示例')!.click();await wait();
+ const draft=JSON.parse(localStorage.getItem('mapper.product-ux.2.1')!).draft;
+ const decoded=parseDraft(JSON.stringify({schema:'mapper-ux-demo/2.1',draft}));
+ check('ring configuration survives draft load',decoded.stickRings?.LS.inner===75&&decoded.stickRings.LS.sectors.length===2&&decoded.stickRings.LS.sectors[0].target==='key:Shift');
+ root().scrollIntoView({block:'start'});await wait();await request('test.capture',{name:'outer-ring-editor'});
+ const scroll=document.querySelector<HTMLElement>('.composer-scroll')!;
+ check('composer uses natural content height',scroll.scrollHeight<=scroll.clientHeight+2);
+ document.querySelector<HTMLElement>('.mapping-selection-summary')!.click();await wait();
+ check('input summary directly reopens input',!document.querySelector<HTMLElement>('[data-panel="input"]')!.hidden);
+ document.querySelector<HTMLElement>('.mapping-composer>summary')!.click();await wait();
+ document.querySelector<HTMLElement>('.output-side .mapping-selection-summary')!.click();await wait();
+ check('output summary directly reopens output',!document.querySelector<HTMLElement>('[data-panel="output"]')!.hidden);
+ publishInputSnapshot(null);
+}

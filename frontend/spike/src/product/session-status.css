@@ -1,0 +1,6 @@
+.diagnostic-summary{display:grid;grid-template-columns:minmax(100px,160px) minmax(0,1fr);gap:0;margin:24px 0}
+.diagnostic-summary dt,.diagnostic-summary dd{margin:0;padding:16px 0;border-bottom:1px solid var(--border);overflow-wrap:anywhere}
+.diagnostic-summary dt{color:var(--muted-foreground)}
+.calibration-status{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:16px 20px;margin:16px 0;border:1px solid var(--border);border-radius:12px}
+.calibration-status p{margin:0}.calibration-status .hint{flex:1;min-width:220px}.calibration-status button{margin-left:auto}
+@media(max-width:600px){.diagnostic-summary{grid-template-columns:1fr}.diagnostic-summary dt{border:0;padding-bottom:0}.diagnostic-summary dd{padding-top:6px}}
