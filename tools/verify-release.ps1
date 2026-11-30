@@ -1,4 +1,4 @@
-param([Parameter(Mandatory)][string]$Package)
+﻿param([Parameter(Mandatory)][string]$Package)
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path -LiteralPath $Package).Path
 $release=Get-Content -LiteralPath (Join-Path $root 'RELEASE.json') -Raw|ConvertFrom-Json
@@ -9,7 +9,7 @@ foreach($entry in @($release.files)+@($trust.trusted)){
  if(!$path.StartsWith($root+[IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase)){throw 'Manifest path escapes package'}
  if(!(Test-Path -LiteralPath $path -PathType Leaf) -or (Get-FileHash -LiteralPath $path).Hash -ne $entry.sha256){throw "Integrity mismatch: $($entry.path)"}
 }
-foreach($required in 'Start-freeinput.cmd','Mapper.Frontend.exe','service/profileCompiler.ps1','service/controlLayoutCompiler.ps1','service/stickRingCompiler.ps1','service/postureCompiler.ps1','backend/build/v1-win/Release/mapper_pc_app.exe','backend/build/v1-bridge/OfficialBridge.dll','web/index.html','licenses/FreeInput-MIT.txt','licenses/controller-protocols/SDL-zlib.txt','licenses/frontend/inventory.json'){
+foreach($required in 'Start-freeinput.cmd','Mapper.Frontend.exe','output-setup/FreeInput.OutputSetup.exe','output-setup/HIDMaestro.Core.dll','service/profileCompiler.ps1','service/controlLayoutCompiler.ps1','service/stickRingCompiler.ps1','service/postureCompiler.ps1','backend/build/v1-win/Release/mapper_pc_app.exe','backend/build/v1-bridge/OfficialBridge.dll','web/index.html','licenses/FreeInput-MIT.txt','licenses/controller-protocols/SDL-zlib.txt','licenses/frontend/inventory.json'){
  if(!(Test-Path -LiteralPath (Join-Path $root $required))){throw "Missing runtime component: $required"}
 }
 # A valid checksum list must not hide additional files copied into the package.

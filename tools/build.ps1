@@ -75,6 +75,7 @@ if(!$SkipTests){
 }
 $stage="$work/runtime"
 Invoke-Checked $Dotnet @('publish',"$root/frontend/host/Mapper.Frontend.csproj",'-c','Release','--self-contained','true','-p:RestoreLockedMode=true','-o',$stage)
+Invoke-Checked $Dotnet @('publish',"$root/frontend/output-setup/OutputSetup.csproj",'-c','Release','-r','win-x64','--self-contained','true',"-p:HIDMAESTRO_OFFICIAL_DLL=$sdk",'-o',"$stage/output-setup")
 Push-Location "$root/frontend/spike"
 try {
  Invoke-Checked $Node @('node_modules/typescript/bin/tsc','--noEmit')
@@ -156,7 +157,7 @@ $script=$script -replace "MapperUiExpectedAppHash='[A-F0-9]+'","MapperUiExpected
 $script=$script -replace "MapperUiExpectedBridgeHash='[A-F0-9]+'","MapperUiExpectedBridgeHash='$bridgeHash'"
 [IO.File]::WriteAllText($session,$script,[Text.UTF8Encoding]::new($true))
 & "$root/frontend/prepare-stage-scripts.ps1" -Stage $stage
-$trusted=@(Get-ChildItem "$stage/backend","$stage/service","$stage/web" -File -Recurse | ForEach-Object {@{path=[IO.Path]::GetRelativePath($stage,$_.FullName);sha256=(Get-FileHash $_.FullName).Hash}})
+$trusted=@(Get-ChildItem "$stage/backend","$stage/service","$stage/web","$stage/output-setup" -File -Recurse | ForEach-Object {@{path=[IO.Path]::GetRelativePath($stage,$_.FullName);sha256=(Get-FileHash $_.FullName).Hash}})
 $head=git -C $root rev-parse HEAD
 @{version=1;release='Mapper v0.3 Test';source_head=$head;trusted=$trusted}|ConvertTo-Json -Depth 8|Set-Content "$stage/INTEGRATION.json" -Encoding utf8
 $files=@(Get-ChildItem $stage -File -Recurse | ForEach-Object {@{path=[IO.Path]::GetRelativePath($stage,$_.FullName);sha256=(Get-FileHash $_.FullName).Hash}})

@@ -122,7 +122,7 @@ public sealed class Shell : Window
             if(method=="cancel"){var target=args.GetProperty("id").GetString();if(target!=null&&pending.TryGetValue(target,out var c))c.Cancel();return;}
             if(pending.Count>=8||pending.ContainsKey(id))throw new InvalidDataException("Request limit");
             if(!method.StartsWith("service.",StringComparison.Ordinal) && method is not ("test.complete" or "test.capture" or "test.viewport" or "test.window" or "cancel")&&args.EnumerateObject().Any())throw new InvalidDataException("Unexpected parameters");
-            cancel=new CancellationTokenSource(TimeSpan.FromSeconds(method=="service.start"?300:60));pending.Add(id,cancel);
+            cancel=new CancellationTokenSource(TimeSpan.FromSeconds(method=="service.start"||method is "service.environment.prepare-base" or "service.environment.prepare-usb" or "service.environment.probe"?300:60));pending.Add(id,cancel);
             object result;
             if(method.StartsWith("service.",StringComparison.Ordinal))result=await service.Handle(method,args,cancel.Token);
             else switch(method)

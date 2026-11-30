@@ -14,7 +14,7 @@ internal sealed class EnvironmentSetup(string settingsPath) {
     internal const string HelpUrl="https://docs.nefarius.at/projects/HidHide/Simple-Setup-Guide/";
     internal static string JournalPath=>Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Mapper","hidhide-active.txt");
     internal sealed record Item(string state,string detail,string? path=null,string? version=null);
-    internal sealed record Report(bool canStartMapping,bool administrator,Item hidHide,Item virtualOutput,Item recovery,bool restartPending,string checkedAt);
+    internal sealed record Report(bool canStartMapping,bool administrator,Item hidHide,OutputEnvironment.Report virtualOutput,Item recovery,bool restartPending,string checkedAt);
     internal sealed record CliState(HashSet<string> Apps,HashSet<string> Hidden,bool Cloak,bool Inverse);
     internal sealed class BusyException():InvalidOperationException("映射会话正在使用 HidHide，请停止会话后检查环境。");
     string? ReadOverride() {
@@ -93,8 +93,8 @@ internal sealed class EnvironmentSetup(string settingsPath) {
         EnvironmentChecks.ReadFlag(Run(path,new[]{"--inv-state"},token),"inv"));
     // Hold the same native-session mutex on a single worker thread throughout
     // inspection/archive. Never release a thread-affine mutex across await.
-    internal static T Exclusive<T>(Func<T> action) {
-        using var mutex=new Mutex(false,@"Local\MapperSelectedHidHideSession");bool owns=false;
+    internal static T Exclusive<T>(Func<T> action,string mutexName=@"Local\MapperSelectedHidHideSession") {
+        using var mutex=new Mutex(false,mutexName);bool owns=false;
         try{try{owns=mutex.WaitOne(0);}catch(AbandonedMutexException){owns=true;}
             if(!owns)throw new BusyException();
             return action();
@@ -102,9 +102,7 @@ internal sealed class EnvironmentSetup(string settingsPath) {
     }
     internal Task<Report> Check(CancellationToken token) => Task.Run(()=> {
         var admin=IsAdministrator();var pending=RestartPending();
-        var output=DriverRegistered(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion\WUDF\Services\HIDMaestro")
-            ?new Item("registered","已发现 HIDMaestro 驱动登记；实际输出能力仍在启动会话时验证。")
-            :new Item("unverified","尚未发现 HIDMaestro 驱动登记。当前版本仍需完成虚拟输出环境部署；仅输入监看不需要虚拟输出。");
+        var output=OutputEnvironment.Check();
         var recovery=File.Exists(JournalPath)?new Item("pending","上次会话留下恢复记录。先检查设备隐藏状态，恢复到原状态后再核对。",JournalPath):new Item("clear","没有待处理的会话恢复记录。");
         Item hid;
         try{hid=Exclusive(()=>{
@@ -113,7 +111,7 @@ internal sealed class EnvironmentSetup(string settingsPath) {
             ValidateCli(cli,token);var state=ReadCli(cli,token);
             if(state.Inverse)return new Item("inverse","HidHide 使用了反向应用列表。当前映射流程不支持该模式；请先检查已有软件的配置。",cli);
             return new Item("ready","官方签名和驱动查询已通过。设备隐藏只会在你确认启动会话后执行。",cli,FileVersionInfo.GetVersionInfo(cli).FileVersion);
-        });}catch(BusyException e){hid=new("busy",e.Message);}catch(Exception e) when(e is IOException or InvalidDataException or InvalidOperationException or UnauthorizedAccessException or System.Security.SecurityException or JsonException or System.ComponentModel.Win32Exception or ArgumentException or KeyNotFoundException){hid=new("error",e.Message);}
+        });}catch(BusyException e){hid=new("busy",e.Message);recovery=new("active","当前会话正在使用设备隐藏；其恢复记录不是异常遗留。请正常停止会话后再检测。");}catch(Exception e) when(e is IOException or InvalidDataException or InvalidOperationException or UnauthorizedAccessException or System.Security.SecurityException or JsonException or System.ComponentModel.Win32Exception or ArgumentException or KeyNotFoundException){hid=new("error",e.Message);}
         return new Report(admin&&hid.state=="ready"&&!pending&&recovery.state=="clear",admin,hid,output,recovery,pending,DateTimeOffset.UtcNow.ToString("O"));
     },token);
     internal Task SetCli(string path,CancellationToken token)=>Task.Run(()=>Exclusive(()=>{

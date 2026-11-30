@@ -25,6 +25,7 @@ public sealed class ApplicationService {
  JsonNode? input;
  readonly SessionCalibration calibration=new();
  string? lastError;
+ object? environmentSnapshot,outputPreparationSnapshot;
  public void RecordError(string method,string error){lock(log)lastError=method+": "+error;}
  readonly HashSet<string> accelRejected=new();
  bool activeNeedsAccel,healthStopRequested;
@@ -37,7 +38,7 @@ public sealed class ApplicationService {
  static string Hash(byte[] bytes)=>Convert.ToHexString(SHA256.HashData(bytes));
  string Profile(string id){if(!Regex.IsMatch(id,"^[a-zA-Z0-9-]{1,80}$"))throw new InvalidDataException("INVALID_PROFILE_ID");return Path.Combine(store,id+".json");}
  static string Str(JsonElement p,string key)=>p.GetProperty(key).GetString()??throw new InvalidDataException(key);
- public object Status(bool includeLogs=false)=>new {protocol=1,state=session==null?"idle":session.HasExited?"exited":ready?(preview?"preview":"running"):"starting",pid=session?.Id,exitCode=session?.HasExited==true?session.ExitCode:(int?)null,appliedRevision,sessionId,deviceKey,outputName,accelRejected=IsAccelRejected(deviceKey),calibration=CalibrationSnapshot(),lastError,input=InputSnapshot(),log=includeLogs?LogSnapshot():Array.Empty<string>()};
+ public object Status(bool includeLogs=false)=>new {protocol=1,state=session==null?"idle":session.HasExited?"exited":ready?(preview?"preview":"running"):"starting",pid=session?.Id,exitCode=session?.HasExited==true?session.ExitCode:(int?)null,appliedRevision,sessionId,deviceKey,outputName,accelRejected=IsAccelRejected(deviceKey),calibration=CalibrationSnapshot(),lastError,environment=environmentSnapshot,outputPreparation=outputPreparationSnapshot,input=InputSnapshot(),log=includeLogs?LogSnapshot():Array.Empty<string>()};
  object? CalibrationSnapshot(){lock(log)return activeRawPassthrough?GyroCalibrationMode.PassthroughStatus():calibration.Snapshot();}
  bool IsAccelRejected(string? key){lock(log)return key!=null&&accelRejected.Contains(key);}
  string[] LogSnapshot(){lock(log)return log.ToArray();}
@@ -92,6 +93,7 @@ public sealed class ApplicationService {
  "service.start"=>new[]{"id","revision","feedback"},
  "service.preview" or "service.monitor"=>new[]{"deviceKey"},
  "service.status"=>new[]{"logs"},
+ "service.environment.prepare-base" or "service.environment.prepare-usb" or "service.environment.probe"=>Array.Empty<string>(),
  "service.environment.check" or "service.environment.select-hidhide" or "service.environment.reset-hidhide" or "service.environment.download" or "service.environment.install" or "service.environment.download-page" or "service.environment.help" or "service.environment.recovery-folder" or "service.environment.verify-recovery"=>Array.Empty<string>(),
  "service.session.recalibrate" or "service.diagnostics.export" or "service.calibration.status" or "service.calibration.open" or "service.calibration.import"=>Array.Empty<string>(),
  "service.capabilities" or "service.devices" or "service.profiles" or "service.stop"=>Array.Empty<string>(),
@@ -102,7 +104,19 @@ public sealed class ApplicationService {
  if(method=="service.environment.download")return await HidHideInstaller.Download(token);
  await gate.WaitAsync(token);try{
  switch(method){
- case "service.environment.check":return await environment.Check(token);
+ case "service.environment.prepare-base":case "service.environment.prepare-usb":case "service.environment.probe":{
+ if(session!=null&&!session.HasExited)throw new InvalidOperationException("请先停止映射和输入监看，再准备或自检虚拟输出。");
+ if(!EnvironmentSetup.IsAdministrator())throw new InvalidOperationException("请使用管理员入口启动 FreeInput 后再操作。");
+ var outputCheck=OutputEnvironment.Check();
+ if(outputCheck.state is "unsupported" or "restart")throw new InvalidOperationException(outputCheck.detail);
+ await Verify(token);
+ var action=method["service.environment.".Length..];
+ var detail=action=="prepare-usb"?"将安装或维护随包的 USB/IP 虚拟主控制器驱动，供复合输出使用。首次安装可能引起 USB 设备重新枚举，请先关闭游戏和其他手柄软件。":action=="probe"?"将短暂创建并释放 Xbox 360 测试设备，只提交中立状态。SDK 可能同时准备或更新所需驱动，并在本机建立受信任证书。请先关闭游戏和其他手柄软件。":"将通过随包的 HIDMaestro 2.0.3 准备基础驱动：可能在本机受信任根和受信任发布者证书库建立证书，并注册或更新驱动。不自动卸载其他软件的驱动。";
+ if(MessageBox.Show(detail+"\n操作中请勿退出程序。失败或中止不代表系统变更已回滚。是否继续？","虚拟输出环境",MessageBoxButton.YesNo,MessageBoxImage.Warning)!=MessageBoxResult.Yes)return new{cancelled=true};
+ try{var result=await OutputSetupRunner.Run(root,action,token);outputPreparationSnapshot=new{action,state="completed",result,at=DateTimeOffset.UtcNow};return result;}
+ catch(Exception e){outputPreparationSnapshot=new{action,state="failed",message=e.Message,at=DateTimeOffset.UtcNow};throw;}
+ }
+ case "service.environment.check":return environmentSnapshot=await environment.Check(token);
  case "service.environment.download-page":Process.Start(new ProcessStartInfo(EnvironmentSetup.DownloadUrl){UseShellExecute=true});return new{opened=true};
  case "service.environment.install":{
  if(session!=null&&!session.HasExited)throw new InvalidOperationException("请先停止映射和输入监看，再安装驱动。");
@@ -192,7 +206,7 @@ public sealed class ApplicationService {
  var preparation=await environment.Check(token);
  if(!preparation.canStartMapping){
  var reason=!preparation.administrator?"请关闭程序后使用管理员入口重新启动。":preparation.recovery.state!="clear"?preparation.recovery.detail:preparation.restartPending?"HidHide 有待重启的文件变更，请重启 Windows 后重新检测。":preparation.hidHide.detail;
- throw new InvalidOperationException("启动准备未完成："+reason+" 请打开设置 → 运行环境。");
+ throw new InvalidOperationException("启动准备未完成："+reason+" 请打开诊断 → 运行环境。");
  }
  await Verify(token);var path=Profile(Str(p,"id"));var bytes=await File.ReadAllBytesAsync(path,token);
  if(Hash(bytes)!=Str(p,"revision"))throw new InvalidDataException("PROFILE_CONFLICT");

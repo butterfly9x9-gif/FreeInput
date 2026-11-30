@@ -3,6 +3,7 @@ using System.Text.Json;
 static void Check(bool value,string message){if(!value)throw new Exception(message);}
 static void Reject(Action action,string message){try{action();}catch(InvalidDataException){return;}throw new Exception(message);}
 if(args.Contains("--eof-child")){Console.Write(Console.In.ReadToEnd().Length==0?"EOF":"BAD");return;}
+OutputChecks.Run();
 var apps=EnvironmentChecks.ReadPaths("--app-reg \"C:\\Tools\\mapper_pc_app.exe\"\r\n--app-reg \"C:\\Other\\other.exe\"\n","app-reg");
 var hidden=EnvironmentChecks.ReadPaths("--dev-hide \"HID\\OLD\"\n--dev-hide \"HID\\OTHER\"\n","dev-hide");
 Check(apps.Count==2&&apps.Contains(@"c:\tools\MAPPER_PC_APP.exe"),"Case-insensitive exact paths");
@@ -26,10 +27,11 @@ using var cancel=new CancellationTokenSource(TimeSpan.FromSeconds(30));
 Reject(()=>EnvironmentSetup.ValidateCli("HidHideCLI.exe",cancel.Token),"Relative executable never runs");
 Reject(()=>EnvironmentSetup.ValidateCli(@"C:\missing\other.exe",cancel.Token),"Wrong executable never runs");
 Check(EnvironmentSetup.Run(Environment.ProcessPath!,new[]{"--eof-child"},cancel.Token)=="EOF","One-shot helper gets EOF, not live session stdin");
+var testMutex=@"Local\FreeInputEnvironmentTest-"+Guid.NewGuid().ToString("N");
 EnvironmentSetup.Exclusive(()=>{
- var blocked=Task.Run(()=>{try{EnvironmentSetup.Exclusive(()=>true);return false;}catch(InvalidOperationException){return true;}}).GetAwaiter().GetResult();
+ var blocked=Task.Run(()=>{try{EnvironmentSetup.Exclusive(()=>true,testMutex);return false;}catch(InvalidOperationException){return true;}}).GetAwaiter().GetResult();
  Check(blocked,"No inspection/archive alongside native session mutex owner");return true;
-});
+},testMutex);
 Console.WriteLine("PASS environment parsers, recovery ownership/baseline, malformed state rejection, process EOF, session exclusion");
 var temporary=Path.Combine(Path.GetTempPath(),"freeinput-environment-test-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(temporary);
 try{
