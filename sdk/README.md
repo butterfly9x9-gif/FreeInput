@@ -56,6 +56,12 @@ repository. This does not claim all firmware/connection modes are hardware-verif
 
 ## Distribution
 
+For the HID translator alone, use `tools/export-hid-translator.ps1 -Destination
+<new-empty-directory>`. The resulting **FreeHid** repository has a root CMake
+project, MIT license, upstream notices, an example and offline lifecycle tests.
+Repository: https://github.com/butterfly9x9-gif/FreeHid (currently private).
+This export excludes the mapping engine, spatial algorithms and platform backends.
+
 `tools/export-portable-sdk.ps1 -Destination <new-empty-directory>` exports the
 production source and these examples into a standalone tree, preserving paths.
 `-SpatialOnly` exports the seven spatial headers (three algorithm entries,

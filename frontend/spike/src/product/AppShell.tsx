@@ -47,7 +47,7 @@ const routes = [
   { id: "touch", name: "触摸板", icon: Scan },
   { id: "profiles", name: "配置库", icon: Layers3 },
   { id: "diagnostics", name: "诊断", icon: Activity },
-  { id: "design", name: "设计系统", icon: Palette },
+  ...(import.meta.env.MODE === 'verification' ? [{ id: "design", name: "设计系统", icon: Palette }] : []),
   { id: "settings", name: "设置", icon: Settings2 },
 ];
 export function AppShell() { return <VisualModeProvider><WorkspaceShell/></VisualModeProvider>; }
@@ -59,7 +59,7 @@ function WorkspaceShell() {
   useEffect(() => {
     document.documentElement.dataset.direction = "studio";
     location.hash = "home";
-    const f = () => setPage(location.hash.slice(1) || "home");
+    const f = () => { const id=location.hash.slice(1); setPage(routes.some(r=>r.id===id)?id:'home'); };
     addEventListener("hashchange", f);
     return () => removeEventListener("hashchange", f);
   }, []);
@@ -101,7 +101,7 @@ function WorkspaceShell() {
             <ProfileUI ws={ws} />
           ) : page === "diagnostics" ? (
             <Diagnostics ws={ws} />
-          ) : page === "design" ? (
+          ) : import.meta.env.MODE === 'verification' && page === "design" ? (
             <DesignSystem />
           ) : realBackend ? (<><EnvironmentSetupPanel notify={ws.setNotice}/><ThemeSettings {...appearance}/><AutoSaveSettings ws={ws}/><Section eyebrow="PLUGINS" title="可选插件"><CalibrationLauncher/></Section></>) : (
             <Section
