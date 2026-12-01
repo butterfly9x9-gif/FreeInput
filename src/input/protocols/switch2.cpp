@@ -169,6 +169,8 @@ class Device final : public ProtocolDevice {
     std::uint64_t coefficient_{10000},time_{},segment_{1};
     float gyro_coefficient_{34.8f};
     bool ready_{},clock_initialized_{};
+    std::string fault_;
+    bool fail(std::string message){fault_=std::move(message);return false;}
     bool send(std::span<const std::uint8_t> b) {
         std::array<std::uint8_t,80> packet{};
         if(b.size()>packet.size())return false;
@@ -205,34 +207,39 @@ public:
     }
     bool initialize(ProtocolIO& io) override {
         control_=io.usb_control_io();bulk_=io.usb_bulk_io();
-        if(!control_ || !bulk_)return false;
+        if(!control_ || !bulk_)return fail("SWITCH2_USB_COMPANION_UNAVAILABLE: HID discovered but same-device WinUSB initialization interface is unavailable; no driver changes were made");
         const auto endpoints=control_->bulk_endpoints();
         unsigned ins=0,outs=0;
         for(const auto& e:endpoints)if(e.interface_number==1 && e.max_packet_bytes) {
             if(e.address&0x80){in_=e.address;++ins;}else{out_=e.address;++outs;}
         }
-        if(ins!=1 || outs!=1 || !control_->claim_interface(1))return false;
+        if(ins!=1 || outs!=1)return fail("SWITCH2_USB_ENDPOINTS_INVALID: expected one input and one output bulk endpoint on interface 1");
+        if(!control_->claim_interface(1))return fail("SWITCH2_USB_INTERFACE_BUSY: initialization interface could not be claimed");
         claimed_=true;
         // Unlike SDL's warning-and-zero fallback, reject a failed/short read.
         // Never use unreceived calibration bytes as physical facts.
         for(const auto address:flash_addresses) {
             std::array<std::uint8_t,64> data{};
-            if(!flash(address,data))return false;
+            if(!flash(address,data))return fail("SWITCH2_CALIBRATION_READ_FAILED address="+std::to_string(address)+" expected_bytes=80; incomplete calibration was not used");
             if(address==0x13040)for(unsigned i=0;i<3;++i) {
                 bias_[i]=std::bit_cast<float>(u32(data.data()+4+4*i));
-                if(!std::isfinite(bias_[i]))return false;
+                if(!std::isfinite(bias_[i]))return fail("SWITCH2_CALIBRATION_INVALID: non-finite factory gyro bias");
             }
             if(address==0x13080)left_.parse(data.data()+0x28);
             if(address==0x130c0)right_.parse(data.data()+0x28);
             if((address==0x1fc040 || address==0x1fc080) && data[0]==0xb2 && data[1]==0xa1)
                 (address==0x1fc040 ? left_:right_).parse(data.data()+2);
         }
+        unsigned step=0;
         for(const auto& packet:setup) {
+            ++step;
             std::array<std::uint8_t,64> reply{};
-            if(!send(packet) || receive(reply)<=0)return false;
+            if(!send(packet))return fail("SWITCH2_SETUP_WRITE_FAILED step="+std::to_string(step));
+            if(receive(reply)<=0)return fail("SWITCH2_SETUP_REPLY_MISSING step="+std::to_string(step));
         }
         return true;
     }
+    std::string diagnostic_summary() const override{return fault_.empty()?"SWITCH2_USB_INITIALIZED":fault_;}
     bool consume(RawReport r,UnifiedPhysicalInputFrame& frame) override {
         const auto b=r.bytes;
         if(b.size()<64)return false;

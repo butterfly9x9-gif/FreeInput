@@ -1,5 +1,5 @@
 #requires -Version 7.0
-param([Parameter(Mandatory)][string]$Package,[Parameter(Mandatory)][string]$Destination,[Parameter(Mandatory)][string]$Compiler,[Parameter(Mandatory)][string]$ChineseMessages,[string]$Version='0.3.2')
+param([Parameter(Mandatory)][string]$Package,[Parameter(Mandatory)][string]$Destination,[Parameter(Mandatory)][string]$Compiler,[Parameter(Mandatory)][string]$ChineseMessages,[string]$Version='0.1')
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot
 $payload=(Resolve-Path -LiteralPath $Package).Path

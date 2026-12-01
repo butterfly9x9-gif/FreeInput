@@ -1,6 +1,6 @@
 import {roleLabels} from './controlLayouts';
 import { Segments } from "./controls";
-export type Entity = { id: string; label: string; kind: string;role?:import("./controlLayouts").ControlRole };
+export type Entity = { customLabel?:boolean; id: string; label: string; kind: string;role?:import("./controlLayouts").ControlRole };
 export const categoryLabels: Record<string, string> = {
   all: "全部",
   digital: "按键",
@@ -81,7 +81,7 @@ export function EntityList({
           {subgroups.map(sub=><div className="entity-subgroup" key={sub}>
             {sub&&<h4>{sub}</h4>}
             <div className="entity-grid">{group.filter(i=>!sub||entitySubgroup(i)===sub).map(i=><button key={i.id} data-entity={i.id} aria-label={label+' · '+i.label} aria-pressed={value===i.id||selected.includes(i.id)} onClick={()=>onSelect(i.id)}>
-              <span>{i.label}</span><em className="signal-tag">{i.kind==='digital'?'键':i.kind==='impulse'?'事件':'轴'}</em>
+              <span translate={i.customLabel?"no":undefined}>{i.label}</span><em className="signal-tag">{i.kind==='digital'?'键':i.kind==='impulse'?'事件':'轴'}</em>
               <small>{displayKind(i)==='camera'?'按下触发':i.kind==='digital'?'数字量':i.kind==='stick'?'双轴':['axis','trigger'].includes(i.kind)?'单轴':categoryLabels[i.kind]}</small>
               {mapped.includes(i.id)&&<i title="已有映射">●</i>}
             </button>)}</div>
@@ -92,3 +92,4 @@ export function EntityList({
     </div>
   );
 }
+

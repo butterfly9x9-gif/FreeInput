@@ -46,7 +46,7 @@ export function ControlLayout({asset,controls,selected,mapped,onSelect,label,cla
  return <div className="control-layout-frame" data-visual-mode="controls" data-device-layout={asset} data-layout-key={storageKey}>
  {editable&&<ControlLayoutSettings key={layoutKey} device={device?.id??""} editing={editing} setEditing={setEditing}/> }
  <svg viewBox={`0 0 600 ${height}`} className={"control-layout "+className+(editing?' layout-editing':'')} role="group" aria-label={label}>
- {clusters.map(g=>{const [x,y]=customCenter(g.id),[dx,dy]=offsets[g.id]??[0,0];return <g key={g.id}>{outline(g.id,x,y)}<text className="control-kind" textAnchor="middle" x={x+dx} y={y+dy+90}>{g.label}</text></g>})}
+ {clusters.map(g=>{const [x,y]=customCenter(g.id),[dx,dy]=offsets[g.id]??[0,0];return <g key={g.id}>{outline(g.id,x,y)}<text data-translate="no" className="control-kind" textAnchor="middle" x={x+dx} y={y+dy+90}>{g.label}</text></g>})}
  {!ungrouped&&present(['up','down','left','right'])&&outline('dpad',dpad[0],dpad[1])}
  {!ungrouped&&present(['north','south','west','east'])&&outline('face',490,212)}
  {controls.filter(c=>!controls.some(a=>a.shape==='stick'&&stickClickTarget(a.id)===c.id)).map((c,index)=>{
@@ -63,7 +63,7 @@ export function ControlLayout({asset,controls,selected,mapped,onSelect,label,cla
    <title>{c.name+(mapped.includes(c.id)?' · 已映射':'')}</title>
    {stick?<><circle className="control-surface" cx={x} cy={y} r="54"/><circle className="stick-track" cx={x} cy={y} r="37"/><circle role={press?"button":undefined} tabIndex={press?0:undefined} data-control={press?.id} aria-label={press?.name} aria-pressed={selected===press?.id} onClick={e=>{if(press&&!editing){e.stopPropagation();onSelect(press.id)}}} onKeyDown={e=>{if(press&&!editing&&(e.key==="Enter"||e.key===" ")){e.stopPropagation();e.preventDefault();onSelect(press.id)}}} style={{fill:press&&live?.buttons.includes(press.id)?"var(--primary)":undefined}} className={"stick-cap "+(selected===press?.id?"selected":"")} cx={x+axis[0]*18} cy={y-axis[1]*18} r="27"/>{[[0,-49],[0,49],[-49,0],[49,0]].map(([dx,dy],i)=><path key={i} className="stick-tick" d={`M ${x+dx-3} ${y+dy} h 6`}/>)}</>:wide?<rect className="control-surface" x={x-w/2} y={y-(c.shape==='touch'?36:18)} width={w} height={c.shape==='touch'?72:36} rx={c.shape==='trigger'?12:9}/>:<circle className="control-surface" cx={x} cy={y} r="21"/>}
 
-   <text x={x} y={y-(wide?4:0)} className="control-label" dominantBaseline="central" textAnchor="middle" style={c.label.length>2?{'--control-font-size':Math.max(8,Math.min(15,(wide?w-12:stick?68:38)/c.label.length))+'px'} as React.CSSProperties:undefined}>{press?press.label:c.label.length>10?c.label.slice(0,9)+"…":c.label}</text>
+   <text data-translate={c.customLabel?"no":undefined} x={x} y={y-(wide?4:0)} className="control-label" dominantBaseline="central" textAnchor="middle" style={c.label.length>2?{'--control-font-size':Math.max(8,Math.min(15,(wide?w-12:stick?68:38)/c.label.length))+'px'} as React.CSSProperties:undefined}>{press?press.label:c.label.length>10?c.label.slice(0,9)+"…":c.label}</text>
    <text className="control-kind" x={x} y={y+(stick?43:c.shape==='touch'?26:wide?12:33)} textAnchor="middle">{c.id==='Gyro'?'运动':c.inputKind==='axis'?'轴':stick?(press?'双轴 · 按键':'双轴'):c.shape==='trigger'?(c.inputKind==='digital'?'键':'轴'):c.shape==='touch'?'坐标':'键'}</text>
    {c.inputKind==='axis'&&<g aria-label={c.name+' 实时位置'}><path d={`M ${x-27} ${y+29} h 54`} stroke="var(--muted-foreground)" strokeWidth="2"/><circle cx={x+axis[0]*27} cy={y+29} r="4" fill="var(--primary)"/></g>}
    {c.shape==='touch'&&<TouchContacts touches={live?.touches} pad={c.id} x={x-w/2+6} y={y-30} width={w-12} height={60} radius={4}/>}
@@ -73,3 +73,5 @@ export function ControlLayout({asset,controls,selected,mapped,onSelect,label,cla
  </svg><div className="layout-caption"><span>{preset?preset.name:ungrouped?'通用 HID · 每个控件独立布局':sony?'对称摇杆布局':'非对称摇杆布局'}</span></div>
  </div>;
 }
+
+

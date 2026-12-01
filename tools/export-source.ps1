@@ -10,7 +10,7 @@ if($dest.StartsWith($root+[IO.Path]::DirectorySeparatorChar,[StringComparison]::
 # Explicit roots: no .git history, agent workspace, build, downloaded toolchain,
 # private data, historical prototypes or paused experimental plugin.
 $roots=@('src','frontend','tests','tools','profiles','docs','third_party','sdk')
-$files=@('AGENTS.md','README.md','LICENSE','CMakeLists.txt','dependencies.lock.json','.gitignore','.gitattributes' | Where-Object {Test-Path -LiteralPath (Join-Path $root $_)})
+$files=@('AGENTS.md','README.md','README.zh-CN.md','LICENSE','CMakeLists.txt','dependencies.lock.json','.gitignore','.gitattributes' | Where-Object {Test-Path -LiteralPath (Join-Path $root $_)})
 foreach($folder in $roots){
  $files+=@(Get-ChildItem -LiteralPath (Join-Path $root $folder) -File -Recurse -Force |
   Where-Object {$_.FullName -notmatch '[/\\](node_modules|bin|obj|dist|__pycache__|\.git|evidence|personal|local-archive)[/\\]'} |

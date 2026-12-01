@@ -5,7 +5,7 @@ export function displaySticks(axes:number[]):{LS:[number,number];RS:[number,numb
  return {LS:[axes[0]/32768,-axes[1]/32768],RS:[axes[2]/32768,-axes[3]/32768]};
 }
 
-export type InputControl={id:string;label:string;kind:string;semantic?:string;source?:string;channel?:number;channelY?:number;mask?:number;role?:import("./controlLayouts").ControlRole};
+export type InputControl={customLabel?:boolean;id:string;label:string;kind:string;semantic?:string;source?:string;channel?:number;channelY?:number;mask?:number;role?:import("./controlLayouts").ControlRole};
 export type Telemetry={output?:import('./OutputMonitor').OutputTelemetry;gyroSupported?:boolean;accelSupported?:boolean;accelRejected?:boolean;orientation?:[number,number,number,number];instance:number;buttons:number[];presses:number[];axes:number[];hats:number[];gyro:[number,number,number];accel:[number,number,number];touches:{active:number;x:number;y:number}[]};
 // Channels come from the selected Input descriptor, never from a Sony button order.
 export function presentInput(device:string,controls:InputControl[],u:Telemetry){
@@ -20,3 +20,4 @@ export function presentInput(device:string,controls:InputControl[],u:Telemetry){
  }
  return {device,origin:'backend' as const,buttons,pressCounts,sticks,triggers,gyro:u.gyro,accel:u.accel,accelRejected:u.accelRejected,orientation:u.orientation,touches:(u.touches??[]).flatMap((t,i)=>t.active?[{pad:'Touch',contact:i,x:t.x,y:t.y}]:[])};
 }
+

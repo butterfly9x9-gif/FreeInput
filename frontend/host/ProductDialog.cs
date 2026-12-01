@@ -67,7 +67,7 @@ internal sealed class ProductDialog : Window
     internal static bool Confirm(Window owner, string title, string description, string theme, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        var dialog = new ProductDialog(title, description, theme, "启动映射", "取消") { Owner = owner };
+        var dialog = new ProductDialog(title, description, theme, UiLanguage.Choose("启动映射","Start mapping"), UiLanguage.Choose("取消","Cancel")) { Owner = owner };
         dialog.Primary.Click += (_, _) => { if (!token.IsCancellationRequested) dialog.DialogResult = true; };
         using var registration = token.Register(() => dialog.Dispatcher.BeginInvoke(new Action(() => { if (dialog.IsVisible) dialog.DialogResult = false; })));
         var accepted = dialog.ShowDialog() == true;

@@ -1,6 +1,6 @@
-function New-FreeInputInstallerFiles {
+﻿function New-FreeInputInstallerFiles {
  param([string]$Root,[string]$Package,[string]$Work,[string]$Output,[string]$Version,[string]$BuildId,[string]$ChineseMessages,[switch]$Fixture,[switch]$FixtureFailure)
- if($Version -notmatch '^\d+\.\d+\.\d+$' -or $BuildId -notmatch '^[A-Za-z0-9][A-Za-z0-9.-]{0,94}[A-Za-z0-9]$' -or $BuildId.Contains('..')){throw 'Invalid installer version'}
+ if($Version -notmatch '^\d+\.\d+(?:\.\d+)?$' -or $BuildId -notmatch '^[A-Za-z0-9][A-Za-z0-9.-]{0,94}[A-Za-z0-9]$' -or $BuildId.Contains('..')){throw 'Invalid installer version'}
  New-Item -ItemType Directory -Force -Path $Work,$Output | Out-Null
  $release=Get-Content -LiteralPath (Join-Path $Package 'RELEASE.json') -Raw|ConvertFrom-Json
  $releaseHash=(Get-FileHash -LiteralPath (Join-Path $Package 'RELEASE.json')).Hash

@@ -57,7 +57,8 @@ export function validateLayout(p:ControlLayoutPreset,raw:InputControl[]){
 export function layoutControls(d:Device,raw:InputControl[]):InputControl[]{
  const p=activeLayout({...d,controls:raw});if(!p)return raw;
  try{validateLayout(p,raw);}catch{return raw;}
- const controls=raw.map(c=>({...c,...p.controls[c.id]}));
- for(const g of p.groups){if(g.type==='stick'){const pair=resolvePair(g.id,raw);if(pair)controls.push({...pair,label:g.label});}else for(const id of g.members){const c=controls.find(c=>c.id===id);if(c)c.role=g.type;}}
+ const controls=raw.map(c=>({...c,...p.controls[c.id],customLabel:!!p.controls[c.id]?.label}));
+ for(const g of p.groups){if(g.type==='stick'){const pair=resolvePair(g.id,raw);if(pair)controls.push({...pair,label:g.label,customLabel:true});}else for(const id of g.members){const c=controls.find(c=>c.id===id);if(c)c.role=g.type;}}
  return controls;
 }
+

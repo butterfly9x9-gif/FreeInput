@@ -15,10 +15,10 @@ var folder=Path.Combine(Path.GetTempPath(),"freeinput-diagnostics-test-"+Guid.Ne
 try {
  var checkpointPath=Path.Combine(folder,"workspace.json");var prefs=new WorkspacePreferences(checkpointPath);
  Check(prefs.Read().Count==0,"Fresh workspace has no checkpoint");
- var preferences=JsonSerializer.SerializeToElement(new Dictionary<string,string>{{"freeinput.workspace.recovery.v1","{\"id\":\"last-profile\",\"draft\":{\"name\":\"未完成草稿\"}}"},{"freeinput.settings.theme.v1","light"},{"freeinput.settings.auto-save.v1","false"}});
+ var preferences=JsonSerializer.SerializeToElement(new Dictionary<string,string>{{"freeinput.workspace.recovery.v1","{\"id\":\"last-profile\",\"draft\":{\"name\":\"未完成草稿\"}}"},{"freeinput.settings.theme.v1","light"},{"freeinput.settings.auto-save.v1","false"},{"freeinput.settings.language.v1","en"}});
  prefs.Write(preferences);var reopened=new WorkspacePreferences(checkpointPath);Check(reopened.Read()["freeinput.workspace.recovery.v1"]!.ToString().Contains("last-profile"),"Last profile and draft restored across host restart");
- Check(reopened.Read()["freeinput.settings.theme.v1"]!.ToString()=="light","Theme restored");
- bool rejected=false;try{prefs.Write(JsonSerializer.SerializeToElement(new{unknown="bad"}));}catch(InvalidDataException){rejected=true;}Check(rejected&&prefs.Read().Count==3,"Unknown preference cannot overwrite checkpoint");
+ Check(reopened.Read()["freeinput.settings.theme.v1"]!.ToString()=="light","Theme restored"); Check(reopened.Read()["freeinput.settings.language.v1"]!.ToString()=="en" && reopened.Script().Contains("__freeinputSystemLanguage"),"Language override restored with OS language supplied to the page");
+ bool rejected=false;try{prefs.Write(JsonSerializer.SerializeToElement(new{unknown="bad"}));}catch(InvalidDataException){rejected=true;}Check(rejected&&prefs.Read().Count==4,"Unknown preference cannot overwrite checkpoint");
  File.WriteAllText(checkpointPath,"broken");Check(prefs.Read().Count==0&&File.ReadAllText(checkpointPath+".unreadable")=="broken","Corrupt checkpoint retained for recovery");
  Console.WriteLine("PASS durable last-profile/draft/theme restoration, atomic replacement, invalid-key rejection, corrupt-file preservation");
 

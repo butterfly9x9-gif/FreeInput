@@ -25,7 +25,7 @@ internal static class HidHideInstaller {
         var temporary=destination+"."+Guid.NewGuid().ToString("N")+".partial";
         try{
             using var client=new HttpClient{Timeout=TimeSpan.FromSeconds(45)};
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("FreeInput/0.3");
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("FreeInput/0.1");
             using var response=await client.GetAsync(Url,HttpCompletionOption.ResponseHeadersRead,token);response.EnsureSuccessStatusCode();
             if(response.Content.Headers.ContentLength is long length && length!=8078016)throw new InvalidDataException("安装器下载大小与已审核版本不符。");
             await using(var source=await response.Content.ReadAsStreamAsync(token))

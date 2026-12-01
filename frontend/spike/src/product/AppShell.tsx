@@ -1,10 +1,15 @@
 import {WindowControls} from "./WindowControls";
+import {LanguageSettings} from './LanguageSettings';
+import {ControllerSupport} from './ControllerSupport';
+import {useLanguage} from './i18n';
 import {outputName} from "./outputName";
 import {Brand} from './Brand';
 import {useTheme,ThemeSettings} from './Theme';
 import {realBackend} from './runtimeMode';
 import {AutoSaveSettings} from './settings';
 import {EnvironmentSetupPanel} from './EnvironmentSetup';
+import {useStartupEnvironment} from './StartupEnvironment';
+import {SessionStartButton} from './SessionStartButton';
 import {CalibrationLauncher} from './GameCalibration';
 import {VisualModeProvider} from "./VisualMode";
 import { useEffect, useState } from "react";
@@ -53,7 +58,9 @@ const routes = [
 export function AppShell() { return <VisualModeProvider><WorkspaceShell/></VisualModeProvider>; }
 function WorkspaceShell() {
   const ws = useWorkspace();
+  const {language}=useLanguage();
   const appearance=useTheme();
+  useStartupEnvironment(ws.draft.output,ws.setNotice);
   const [page, setPage] = useState("home"),
     [apply, setApply] = useState(false);
   useEffect(() => {
@@ -70,7 +77,7 @@ function WorkspaceShell() {
     <div className="product-shell studio revision21">
       <WindowControls/>
       <nav className="navigation" aria-label="主导航">
-        <div className="nav-caption"><Brand/><br/>测试 v0.3</div>
+        <div className="nav-caption"><Brand/><br/>v0.1</div>
         {routes.map((r) => (
           <a
             href={"#" + r.id}
@@ -88,7 +95,7 @@ function WorkspaceShell() {
         </div>
       </nav>
       <div className="content-shell">
-        <main id="main-content" className={page==="mapping"?"mapping-scroll-shell":""} key={page}>
+        <main id="main-content" className={page==="mapping"?"mapping-scroll-shell":""} key={page+language}>
           {page === "home" ? (
             <Home ws={ws} navigate={nav} />
           ) : page === "mapping" ? (
@@ -100,10 +107,10 @@ function WorkspaceShell() {
           ) : page === "profiles" ? (
             <ProfileUI ws={ws} />
           ) : page === "diagnostics" ? (
-            <><Diagnostics ws={ws} />{realBackend&&<EnvironmentSetupPanel notify={ws.setNotice}/>}</>
+            <>{realBackend&&<EnvironmentSetupPanel notify={ws.setNotice} output={ws.draft.output}/>}<Diagnostics ws={ws} /></>
           ) : import.meta.env.MODE === 'verification' && page === "design" ? (
             <DesignSystem />
-          ) : realBackend ? (<><ThemeSettings {...appearance}/><AutoSaveSettings ws={ws}/><Section eyebrow="PLUGINS" title="可选插件"><CalibrationLauncher/></Section></>) : (
+          ) : realBackend ? (<><LanguageSettings/><ThemeSettings {...appearance}/><AutoSaveSettings ws={ws}/><ControllerSupport/><Section eyebrow="PLUGINS" title="可选插件"><CalibrationLauncher/></Section></>) : (
             <Section
               eyebrow="原型设置"
               title="设备状态与帮助"
@@ -162,7 +169,7 @@ function WorkspaceShell() {
                   ? (realBackend?"会话运行中":"已模拟应用")
                   : (realBackend?"已保存并编译":"已保存示例")}
             </strong>
-            <small>{realBackend&&ws.autoSave?({saved:'自动保存已开启',waiting:'即将自动保存',saving:'正在保存并编译',invalid:'参数有误 · 草稿已保留',error:'保存失败 · 请查看提示',offline:'等待设备连接',paused:'配置已删除 · 编辑后另存新配置',off:'自动保存已关闭'} as Record<string,string>)[ws.autoSaveState]:'手动保存'}{realBackend&&!ws.applied?' · 点击应用更新运行映射':''}</small>
+            <small>{realBackend&&ws.autoSave?({saved:'自动保存已开启',waiting:'即将自动保存',saving:'正在保存并编译',invalid:'参数有误 · 草稿已保留',error:'保存失败 · 请查看提示',offline:'等待设备连接',paused:'配置已删除 · 编辑后另存新配置',off:'自动保存已关闭'} as Record<string,string>)[ws.autoSaveState]:'手动保存'}{realBackend&&!ws.applied?(ws.session.state==='running'?' · 停止后重新启动以应用修改':' · 点击应用并启动'):''}</small>
           </div>
           <div className="toolbar">
             {"stop" in ws&&<Button variant="outline" onClick={ws.stop}>停止会话</Button>}
@@ -170,7 +177,7 @@ function WorkspaceShell() {
               <Save data-icon="inline-start" />
               {realBackend?"保存并编译":"保存示例"}
             </Button>}
-            <Button
+            {realBackend?<SessionStartButton state={ws.session.state} outputName={ws.session.outputName} launching={'launching' in ws&&ws.launching} disabled={!ws.available||!ws.selectedDevice||!!ws.errors.length||('busy' in ws&&ws.busy)} onClick={()=>void ws.apply()}/>:<Button
               disabled={
                 !ws.available || !ws.selectedDevice || !!ws.errors.length || ('busy' in ws && ws.busy)
               }
@@ -178,7 +185,7 @@ function WorkspaceShell() {
             >
               <Play data-icon="inline-start" />
               {realBackend?"应用并启动":"模拟应用"}
-            </Button>
+            </Button>}
           </div>
         </footer>
       </div>

@@ -3,6 +3,7 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3650.58"/>
     <Compile Include="../../frontend/host/ProductDialog.cs" Link="ProductDialog.cs"/>
+    <Compile Include="../../frontend/host/UiLanguage.cs" Link="UiLanguage.cs"/>
     <Compile Include="../../frontend/host/BrowserPrerequisite.cs" Link="BrowserPrerequisite.cs"/>
   </ItemGroup>
 </Project>

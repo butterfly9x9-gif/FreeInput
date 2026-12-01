@@ -95,7 +95,7 @@ export function ProfileUI({
             {ws.library.map((p) => (
               <div className="profile-library-row" key={p.id}>
                 <div>
-                  <strong>{p.draft.name}</strong>
+                  <strong translate="no">{p.draft.name}</strong>
                   <p className="hint">{outputName(p.draft.output)}</p>
                 </div>
                 <div className="profile-library-actions"><Button
@@ -168,3 +168,4 @@ export function ProfileUI({
     </Section>
   );
 }
+

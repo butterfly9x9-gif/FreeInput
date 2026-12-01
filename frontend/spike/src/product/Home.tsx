@@ -37,9 +37,10 @@ export function Home({
         <div>
           <h1>工作台</h1>
         </div>
-        <Badge variant="outline">{realBackend?"v0.3 · 主体更新":"2.5 · 交互原型"}</Badge>
+        <Badge variant="outline">{realBackend?"v0.1":"v0.1 · 交互原型"}</Badge>
       </header>
-      {"session" in ws&&<p className="hint" role="status" aria-live="polite">会话状态：{!ws.selectedDevice?'尚未连接手柄':({idle:'未启动',starting:'正在启动',running:'真实映射运行中',preview:'仅输入监看',exited:'已停止，请重新启动后再操作'} as Record<string,string>)[ws.session.state]??ws.session.state}</p>}
+      {"session" in ws&&<p className="hint" role="status" aria-live="polite">会话状态：{!ws.selectedDevice?'尚未连接手柄':({idle:'未启动',starting:'正在启动',waiting:'初始化完成，等待有效输入',running:'真实映射运行中',preview:'仅输入监看',exited:'已停止，请查看诊断或重新连接输入'} as Record<string,string>)[ws.session.state]??ws.session.state}</p>}
+      {"retryMonitor" in ws&&<Button variant="outline" disabled={!ws.selectedDevice||ws.busy||['starting','running'].includes(ws.session.state)} onClick={ws.retryMonitor}>重新连接输入</Button>}
       <div className="workbench-studio">
         <section className="device-stage">
           <div className="row">
@@ -205,3 +206,4 @@ export function Home({
     </>
   );
 }
+import {Button} from '@/components/ui/button';

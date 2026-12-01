@@ -1,8 +1,10 @@
 import {applyTheme,readTheme} from './product/Theme';
+import {applyLanguage} from './product/i18n';
 import { createRoot } from "react-dom/client";
 import { AppShell } from "./product/AppShell";
 import "./style.css";
 applyTheme(readTheme());
+applyLanguage();
 createRoot(document.getElementById("root")!).render(<AppShell />);
 if (import.meta.env.MODE==='verification' && new URLSearchParams(location.search).has("test") && !new URLSearchParams(location.search).has("input-review"))
   void import("./product/review-monitor-test");
@@ -18,6 +20,8 @@ if(import.meta.env.MODE==='verification'&&new URLSearchParams(location.search).h
 
 if(import.meta.env.MODE==='verification'&&new URLSearchParams(location.search).has("offline-review"))void import("./product/offline-review-test");
 
-if(import.meta.env.MODE==='verification'&&new URLSearchParams(location.search).has('main-review')&&!new URLSearchParams(location.search).has('layout-review'))void import('./product/main-review-test');
+if(import.meta.env.MODE==='verification'&&new URLSearchParams(location.search).has('main-review')&&!new URLSearchParams(location.search).has('layout-review')&&!new URLSearchParams(location.search).has('language-review'))void import('./product/main-review-test');
+
+if(import.meta.env.MODE==='verification'&&new URLSearchParams(location.search).has('language-review'))void import('./product/language-review-test');
 
 if(import.meta.env.MODE==='verification'&&new URLSearchParams(location.search).has('layout-review'))void import('./product/layout-review-test');

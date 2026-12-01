@@ -26,7 +26,7 @@ export function DeviceVisual({
   const def = devices.find((d) => d.id === device)!;
   const visual = inputAsset(def);
   const custom=activeLayout(def),paired=new Set(custom?.groups.filter(g=>g.type==='stick').flatMap(g=>g.members)??[]);
-  const controls:ArtControl[]=inputControls(def).filter(c=>!paired.has(c.id)).map((c,i)=>({id:c.id,inputKind:c.kind,name:def.controls?c.label:names[c.id]??c.label,label:c.label,x:75+(i%4)*150,y:80+Math.floor(i/4)*140,shape:c.kind==='stick'?'stick':['shoulder','trigger','back'].includes(c.role??'')?c.role as 'shoulder'|'trigger'|'back':'small'}));
+  const controls:ArtControl[]=inputControls(def).filter(c=>!paired.has(c.id)).map((c,i)=>({id:c.id,customLabel:c.customLabel,inputKind:c.kind,name:def.controls?c.label:names[c.id]??c.label,label:c.label,x:75+(i%4)*150,y:80+Math.floor(i/4)*140,shape:c.kind==='stick'?'stick':['shoulder','trigger','back'].includes(c.role??'')?c.role as 'shoulder'|'trigger'|'back':'small'}));
   if(custom&&def.layout!=='generic')controls.forEach((c,i)=>{const v=controlVisual(c,visual.asset),meta=custom.controls[c.id];controls[i]={...v,presentation:true,label:meta?.label??v.label,name:meta?.label??v.name,...(['shoulder','trigger','back'].includes(meta?.role??'')?{shape:meta!.role as 'shoulder'|'trigger'|'back'}:{})};});
   if(custom)for(const c of controls){const group=custom.groups.find(g=>g.type!=='stick'&&g.members.includes(c.id));if(group&&!custom.controls[c.id]?.label)c.label=group.type==='dpad'?['↑','→','↓','←'][group.members.indexOf(c.id)]:c.label.replace(/^按键 /,'');}
   if (def.layout === "generic" && !def.controls) {
@@ -55,3 +55,4 @@ export function DeviceVisual({
     </div>
   );
 }
+

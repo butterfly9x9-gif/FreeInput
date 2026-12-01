@@ -3,4 +3,7 @@
 .diagnostic-summary dt{color:var(--muted-foreground)}
 .calibration-status{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:16px 20px;margin:16px 0;border:1px solid var(--border);border-radius:12px}
 .calibration-status p{margin:0}.calibration-status .hint{flex:1;min-width:220px}.calibration-status button{margin-left:auto}
+.session-start.is-running:disabled{opacity:1;background:var(--primary);color:var(--primary-foreground);cursor:default}
+.session-spinner{animation:session-spin 1s linear infinite}@keyframes session-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.session-spinner{animation:none}}
 @media(max-width:600px){.diagnostic-summary{grid-template-columns:1fr}.diagnostic-summary dt{border:0;padding-bottom:0}.diagnostic-summary dd{padding-top:6px}}

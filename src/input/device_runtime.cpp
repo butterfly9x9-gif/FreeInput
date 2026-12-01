@@ -103,7 +103,7 @@ bool DeviceRuntime::open(const ProtocolCandidate& candidate, FrameSink sink, std
        !registry_.claim_source(owned_physical_id_,owned_subdevice_id_,this)) {
         owned_physical_id_.clear();owned_subdevice_id_.clear();return false;
     }
-    if(!transport_.open(candidate.device.locator)) {close();return false;}
+    if(!transport_.open(candidate.device.locator)) {initialization_diagnostic_="INPUT_OPEN_FAILED: device disconnected, access denied, or input endpoint already owned";close();return false;}
     identity_ = candidate.device.identity;
     source_kind_=candidate.source_kind;
     sink_ = std::move(sink);
@@ -133,6 +133,7 @@ bool DeviceRuntime::open(const ProtocolCandidate& candidate, FrameSink sink, std
         return false;
     }
     if (!transport_.start_receiving(this, &DeviceRuntime::receive_callback)) {
+        initialization_diagnostic_="INPUT_READER_START_FAILED: endpoint opened but input reader could not start";
         close();
         return false;
     }
@@ -142,7 +143,10 @@ bool DeviceRuntime::open(const ProtocolCandidate& candidate, FrameSink sink, std
     for (const auto* driver : matches) {
         if (selected && driver->priority() < selected->priority()) break;
         const auto required = driver->required_capabilities();
-        if ((required & ~available) != 0) continue;
+        if ((required & ~available) != 0) {
+            if(initialization_diagnostic_.empty())initialization_diagnostic_="INPUT_TRANSPORT_CAPABILITY_MISSING driver="+std::string(driver->id())+" required="+std::to_string(required)+" available="+std::to_string(available);
+            continue;
+        }
         bool accepted = false;
 #if defined(__cpp_exceptions)
         try { accepted = driver->probe(candidate, *this); }
@@ -158,10 +162,11 @@ bool DeviceRuntime::open(const ProtocolCandidate& candidate, FrameSink sink, std
         selected = driver;
     }
     if (!selected) {
-        initialization_diagnostic_="NO_PROTOCOL_WITH_AVAILABLE_TRANSPORT_CAPABILITIES_OR_SUCCESSFUL_PROBE";
+        if(initialization_diagnostic_.empty())initialization_diagnostic_="NO_PROTOCOL_WITH_AVAILABLE_TRANSPORT_CAPABILITIES_OR_SUCCESSFUL_PROBE";
         close(); return false;
     }
     driver_ = selected;
+    initialization_diagnostic_.clear();
     if(selected->subdevice_id(candidate)!=owned_subdevice_id_) {
         initialization_diagnostic_="PROTOCOL_SUBDEVICE_SCOPE_CHANGED";close();return false;
     }

@@ -273,6 +273,8 @@ small,
   background: var(--muted);
   color: var(--foreground);
 }
+.navigation a > svg { flex: 0 0 18px; width: 18px; height: 18px; }
+.navigation a > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .navigation a[aria-current="page"] {
   background: var(--accent);
   color: var(--accent-foreground);
@@ -3555,3 +3557,13 @@ button.physically-down{background:var(--primary)!important;color:var(--primary-f
 .layout-tools label{white-space:nowrap;flex-shrink:0}.layout-group-row input{width:160px}.control-layout .art-control text.control-label[style]{font-size:var(--control-font-size)!important}
 
 .layout-members{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));align-items:end}.layout-members label{min-width:0}.layout-members select{width:100%}.layout-add{justify-content:flex-end}
+
+/* Support inventory: fields run horizontally; every implemented model gets a row. */
+.controller-support summary { cursor:pointer; font-weight:600; display:list-item; }
+.controller-support summary small { margin-inline-start:1rem; font-weight:400; color:var(--muted-foreground); }
+.support-table-scroll { overflow-x:auto; margin-block:1.25rem; }
+.controller-support table { width:100%; min-width:920px; border-collapse:collapse; font-size:.875rem; line-height:1.6; table-layout:fixed; }
+.controller-support th,.controller-support td { padding:14px 16px; text-align:start; vertical-align:top; border-bottom:1px solid var(--border); overflow-wrap:anywhere; }
+.controller-support thead th { color:var(--muted-foreground); font-weight:500; }
+.controller-support th:nth-child(1) { width:18%; }.controller-support th:nth-child(2) { width:17%; }.controller-support th:nth-child(3) { width:21%; }.controller-support th:nth-child(4) { width:15%; }.controller-support th:nth-child(5) { width:29%; }
+.support-status { display:inline-block; border:1px solid var(--border); border-radius:6px; padding:2px 7px; font-size:.8rem; }

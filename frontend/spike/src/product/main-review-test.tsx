@@ -8,6 +8,7 @@ import {runAxisReview} from './axis-review-test';
 import {InputSnapshotScope,publishInputSnapshot} from './InputMonitor';
 import {runPostureReview} from './posture-review-test';
 import {DeviceVisual} from './DeviceVisual';
+import {SessionStartButton} from './SessionStartButton';
 import {RelationNavigator} from './RelationNavigator';
 import {migrateFilterTuning,defaultFilterTuning,families} from './filterModel';
 import {createRoot} from 'react-dom/client';
@@ -77,6 +78,14 @@ async function run(){try{
  root.render(<GyroAcceleration value={{...defaultAim(),curve:'Linear',accelGain:2}} onChange={()=>{}}/>);await wait();check('gyro default endpoint handles',area.querySelectorAll('circle[role="slider"]').length===2);
  await request('test.capture',{name:'main-linear-curve'});
  root.render(<TouchTargetPicker kind="digital" output="DualSense Edge" value="key:A" onSelect={()=>{}}/>);await wait();check('touch capture action',area.textContent!.includes('录入映射目标'));
+ let launches=0;
+ for(const [state,outputName,launching,label,disabled] of [
+  ['preview',undefined,false,'应用并启动',false],['idle',undefined,true,'正在启动会话…',true],
+  ['starting','Xbox One',false,'正在启动会话…',true],['waiting','Xbox One',false,'正在启动会话…',true],
+  ['running','Xbox One',false,'会话运行中',true],['exited','Xbox One',false,'应用并启动',false]
+ ] as const){root.render(<SessionStartButton state={state} outputName={outputName} launching={launching} onClick={()=>launches++}/>);await wait();const b=area.querySelector('button')!;check('session button '+state+': '+label,b.textContent===label&&b.disabled===disabled);if(disabled){b.click();check('disabled session does not launch '+state,launches===0)}}
+ root.render(<SessionStartButton state="running" outputName="Xbox One" onClick={()=>launches++}/>);await wait();check('running stays visually prominent',getComputedStyle(area.querySelector('button')!).opacity==='1');
+ await request('test.capture',{name:'session-running-button'});
  root.unmount();area.remove();publishOutputSnapshot();
  location.hash='touch';await wait();check('legacy import absent',!document.body.textContent!.includes('导入原左'));
  await request('test.capture',{name:'main-touch'});

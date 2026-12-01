@@ -6,6 +6,7 @@ $dest=[IO.Path]::GetFullPath($Destination)
 if((Test-Path -LiteralPath $dest) -or $dest -eq $root -or $dest.StartsWith($root+[IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase)){throw 'Export requires a new directory outside the source tree'}
 $files=@{
  'LICENSE'='LICENSE'; 'sdk/hid/CMakeLists.txt'='CMakeLists.txt'; 'sdk/hid/README.md'='README.md';
+ 'sdk/hid/README.zh-CN.md'='README.zh-CN.md';
  'sdk/examples/standard_hid.cpp'='examples/standard_hid.cpp';
  'tests/owner_input_tests.cpp'='tests/owner_input_tests.cpp';
  'docs/CONTROLLER_FAMILIES.md'='docs/CONTROLLER_FAMILIES.md'

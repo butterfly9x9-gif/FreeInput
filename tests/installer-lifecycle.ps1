@@ -21,7 +21,7 @@ function BuildFixture([string]$version,[switch]$Fail){
  Set-Content -LiteralPath "$payload/payload.txt" -Value $version
  $files=@(Get-ChildItem -LiteralPath $payload -File|ForEach-Object {@{path=$_.Name;sha256=(Get-FileHash -LiteralPath $_.FullName).Hash}})
  @{files=$files}|ConvertTo-Json -Depth 5|Set-Content -LiteralPath "$payload/RELEASE.json"
- New-FreeInputInstallerFiles -Root $repo -Package $payload -Work "$workRoot/compiler-$version" -Output "$workRoot/setups" -Version '0.3.1' -BuildId $version -ChineseMessages $ChineseMessages -Fixture -FixtureFailure:$Fail
+ New-FreeInputInstallerFiles -Root $repo -Package $payload -Work "$workRoot/compiler-$version" -Output "$workRoot/setups" -Version '0.1' -BuildId $version -ChineseMessages $ChineseMessages -Fixture -FixtureFailure:$Fail
  & $Compiler '/Q' "$workRoot/compiler-$version/FreeInput.iss" *> "$workRoot/compile-$version.log"
  if($LASTEXITCODE){throw "Fixture compile failed; see compile-$version.log"}
  return "$workRoot/setups/FreeInput-$version-Setup-x64.exe"

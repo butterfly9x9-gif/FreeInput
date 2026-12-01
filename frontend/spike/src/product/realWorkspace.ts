@@ -1,4 +1,5 @@
 import {resolvePair} from './controlLayouts';
+import {MonitorRecovery} from './monitorRecovery';
 import {inputControls} from './model';
 import {inputConversionRows} from './inputConversion';
 import {SaveQueue,debounceSave,type AutoSaveState} from './autosave';
@@ -15,7 +16,7 @@ import {devices,initial,parseDraft,validate,type Draft} from './model';
 export {realBackend} from './runtimeMode';
 type Device={ClutchControls?:{id:string;label:string;kind:string;unipolar:boolean}[];Key:string;Id:string;Driver:string;Raw:string;PhysicalId:string;Fields:unknown[];Controls:InputControl[]};
 type Entry={id:string;revision:string;document:{draft:Draft;deviceKey:string;profilePath:string}};
-export type Session={lastError?:string;calibration?:CalibrationStatus;outputName?:string;accelRejected?:boolean;deviceKey?:string;input?:Telemetry;state:string;appliedRevision?:string;log:string[];exitCode?:number};
+export type Session={sessionId?:string;lastError?:string;calibration?:CalibrationStatus;outputName?:string;accelRejected?:boolean;deviceKey?:string;input?:Telemetry;state:string;appliedRevision?:string;log:string[];exitCode?:number};
 export function useRealWorkspace(){
  const [recovery]=useState(()=>{try{return readRecovery(localStorage)}catch{return null}});
  const [draft,setDraft]=useState<Draft>(()=>recovery?.draft??({...structuredClone(initial),buttons:{},gyroEnabled:false,routes:{...structuredClone(initial.routes),touch:{}},name:'新配置'}));
@@ -27,6 +28,7 @@ export function useRealWorkspace(){
  const autoSavePausedRef=useRef(autoSavePaused);autoSavePausedRef.current=autoSavePaused;
  const deleting=useRef(new Map<string,{revision:string}>()),deleted=useRef(new Set<string>());
  const [available,setAvailable]=useState(false),[notice,setNotice]=useState('正在连接 FreeInput 应用服务…'),[busy,setBusy]=useState(false),[session,setSession]=useState<Session>({state:'idle',log:[]});
+ const [launching,setLaunching]=useState(false);const launchingRef=useRef(false);
  const {autoSave,setAutoSave}=useAutoSaveSetting(setNotice);
  const [autoSaveState,setAutoSaveState]=useState<AutoSaveState>('saved');
  const epoch=useRef(0),queue=useRef(new SaveQueue()),mounted=useRef(true),saveCount=useRef(0);
@@ -35,11 +37,12 @@ export function useRealWorkspace(){
  const failedSave=useRef<string|null>(null),invalidNotice=useRef<string|null>(null);
  const recoveryFailure=useRef(false);
  useEffect(()=>{try{writeRecovery(localStorage,{id,revision,draft,saved,autoSavePaused});recoveryFailure.current=false}catch{if(!recoveryFailure.current){setNotice('草稿恢复副本保存失败，请手动保存配置。');recoveryFailure.current=true}}},[id,revision,draft,saved,autoSavePaused]);
- const busyRef=useRef(busy);busyRef.current=busy;
+ const busyRef=useRef(busy);busyRef.current=busy||launching;
  const savedRef=useRef(saved);savedRef.current=saved;
  const observedCapabilities=useRef(new Map<string,{gyro:boolean;accel:boolean;touch:boolean}>());
  const preferredSource=useRef<string|null>(recovery?.draft.device??null);
  const selected=useRef<string|null>(null);selected.current=selectedDevice;
+ const monitorRecovery=useRef(new MonitorRecovery());
  const loadProfiles=async()=>{const rows=(await request<Entry[]>('service.profiles',{},60000)).filter(row=>!deleted.current.has(row.id));for(const row of rows)ensureProfileDevice(row.document.draft);setLibrary(rows);return rows};
  useEffect(()=>{let live=true,active=false;let inspectingInput:string|null=null;
  const inspectInput=(event:Event)=>{inspectingInput=(event as CustomEvent<string|null>).detail};window.addEventListener('mapper:inspect-input',inspectInput);
@@ -54,14 +57,16 @@ export function useRealWorkspace(){
  setAvailable(true);
  }catch(e){if(live){setAvailable(false);setNotice(String(e));}}finally{active=false}};
  request('service.capabilities',{},60000,controller.signal).then(()=>loadProfiles()).then(()=>{if(live){setNotice('真实应用服务已连接；选择来源后可保存、编译和启动');void tick();}}).catch(e=>live&&setNotice(String(e)));
- let monitorPending=false,monitorRetryAt=0,monitorFailureReported=false;const automaticMonitor=!new URLSearchParams(location.search).has("live-test");
+ let monitorPending=false,monitorFailureReported=false,recoveryStoppedReported=false;const automaticMonitor=!new URLSearchParams(location.search).has("live-test");
  let statusPending=false;const statusTimer=setInterval(async()=>{if(statusPending)return;statusPending=true;try{const st=await request<Session>('service.status',{},4000,controller.signal);if(!live)return;
  const monitorTarget=inspectingInput??selected.current;
- if(automaticMonitor&&Date.now()>=monitorRetryAt&&!busyRef.current&&!monitorPending&&monitorTarget&&((st.state==='idle'||(st.state==='exited'&&!(st.exitCode??0)))||(st.state==='preview'&&st.deviceKey!==monitorTarget))){
- const monitorDevice=monitorTarget;monitorPending=true;void request<Session>('service.monitor',{deviceKey:monitorDevice},60000,controller.signal).then(result=>{if(live&&selected.current===monitorDevice&&!result.deviceKey){selected.current=null;setSelectedDevice(null);publishInputSnapshot(null);publishOutputSnapshot();setNotice('尚未连接手柄；仍可编辑配置。')}}).catch(e=>{monitorRetryAt=Date.now()+5000;if(live&&selected.current)setNotice('输入监看无法启动：'+String(e))}).finally(()=>{monitorPending=false});
+ if(automaticMonitor&&!busyRef.current&&!monitorPending&&monitorRecovery.current.shouldStart(monitorTarget,st,Date.now())&&monitorTarget){
+ const monitorDevice=monitorTarget;monitorPending=true;void request<Session>('service.monitor',{deviceKey:monitorDevice},60000,controller.signal).then(result=>{if(live&&selected.current===monitorDevice&&!result.deviceKey){selected.current=null;setSelectedDevice(null);publishInputSnapshot(null);publishOutputSnapshot();setNotice('尚未连接手柄；仍可编辑配置。')}}).catch(e=>{monitorRecovery.current.failure(Date.now());if(live&&selected.current)setNotice('输入监看无法启动：'+String(e)+(monitorRecovery.current.blocked?'；自动重试已停止，请查看诊断后点击重新连接输入。':''))}).finally(()=>{monitorPending=false});
  }
  if(st.state==='exited'&&(st.exitCode??0)!==0&&!monitorFailureReported){monitorFailureReported=true;setNotice((st.outputName?'映射会话':'输入监看')+'已停止（退出码 '+st.exitCode+'）。'+(st.lastError??'请查看诊断。'))}if(st.state==='preview'||st.state==='running')monitorFailureReported=false;
- setSession(previous=>previous.state===st.state&&previous.appliedRevision===st.appliedRevision&&previous.deviceKey===st.deviceKey&&previous.exitCode===st.exitCode&&previous.lastError===st.lastError&&previous.accelRejected===st.accelRejected&&JSON.stringify(previous.calibration)===JSON.stringify(st.calibration)?previous:st);publishOutputSnapshot(st.state==='running'?st.input?.output:undefined,st.outputName);const u=st.input,dev=devices.find(x=>x.id===st.deviceKey);
+ if(!monitorRecovery.current.blocked)recoveryStoppedReported=false;
+ if(st.state==='exited'&&!st.outputName&&monitorRecovery.current.count>=MonitorRecovery.limit&&!recoveryStoppedReported){recoveryStoppedReported=true;setNotice('输入初始化连续失败，已停止自动重试。请查看诊断，处理后点击“重新连接输入”。')}
+ setSession(previous=>previous.state===st.state&&previous.sessionId===st.sessionId&&previous.appliedRevision===st.appliedRevision&&previous.deviceKey===st.deviceKey&&previous.exitCode===st.exitCode&&previous.lastError===st.lastError&&previous.accelRejected===st.accelRejected&&JSON.stringify(previous.calibration)===JSON.stringify(st.calibration)?previous:st);publishOutputSnapshot(st.state==='running'?st.input?.output:undefined,st.outputName);const u=st.input,dev=devices.find(x=>x.id===st.deviceKey);
  if(u&&dev&&st.deviceKey===selected.current){
  if(u.gyroSupported!==undefined){const caps={gyro:u.gyroSupported,accel:!!u.accelSupported,touch:u.touches.length>0};observedCapabilities.current.set(dev.id,caps);Object.assign(dev,caps);}
  const display=[...inputControls(dev)];for(const key of new Set([...Object.keys(latest.current.draft.buttons),...Object.keys(latest.current.draft.stickDirections??{}),...Object.keys(latest.current.draft.stickRings??{})]))if(!display.some(c=>c.id===key)){const pair=resolvePair(key,dev.controls??[]);if(pair)display.push(pair)}
@@ -97,7 +102,7 @@ export function useRealWorkspace(){
  failedSave.current=null;setRevision(result.revision);setSaved(JSON.stringify(snapshot.draft));
  latest.current={...latest.current,revision:result.revision,saved:JSON.stringify(snapshot.draft)};
  setAutoSaveState('saved');
- if(!automatic)setNotice('配置已保存并编译通过；点击应用后更新运行中的映射。');
+ if(!automatic)setNotice('配置已保存并编译通过；如有正在运行的会话，请先停止再重新启动。');
  }
  return isCurrent()?result:false;
  }catch(e){if(isCurrent()){failedSave.current=JSON.stringify(snapshot);setNotice('保存失败：'+String(e));setAutoSaveState('error')}return false}
@@ -116,11 +121,11 @@ export function useRealWorkspace(){
  const currentInput=devices.find(d=>d.id===selectedDevice);
  if(currentInput?.controls?.length===0){failedSave.current=null;setAutoSaveState('waiting');return}
  if(currentInput&&inputConversionRows(draft,currentInput).length){setAutoSaveState('invalid');return}
- if(busy)return;
+ if(busy||launching)return;
  if(failedSave.current===JSON.stringify(latest.current)){setAutoSaveState('error');return}
  setAutoSaveState('waiting');return debounceSave(()=>{void save(true)});
  // Failed writes retry only after an edit, reconnect, setting change, or explicit save.
- },[autoSave,autoSavePaused,id,draftText,saved,available,selectedDevice,busy,inputCatalog]);
+ },[autoSave,autoSavePaused,id,draftText,saved,available,selectedDevice,busy,launching,inputCatalog]);
  function replace(next:Draft,name=next.name){if(JSON.stringify(draft)!==saved&&!confirm('放弃未保存修改并创建新草稿？'))return false;epoch.current++;setAutoSavePaused(false);ensureProfileDevice(next);setDraft({...structuredClone(next),name});setId(crypto.randomUUID());setRevision(null);setSaved('');return true}
  function selectProfile(key:string){if(deleting.current.has(key)||deleted.current.has(key))return;const p=library.find(x=>x.id===key);if(!p)return;if(JSON.stringify(draft)!==saved&&!confirm('放弃未保存修改并加载所选配置？'))return;try{const next=parseDraft(JSON.stringify({schema:'mapper-ux-demo/2.1',draft:p.document.draft}));epoch.current++;setAutoSavePaused(false);ensureProfileDevice(next);preferredSource.current=p.document.deviceKey;selected.current=online.includes(p.document.deviceKey)?p.document.deviceKey:null;setSelectedDevice(selected.current);publishInputSnapshot(null);publishOutputSnapshot();setDraft(next);setId(p.id);setRevision(p.revision);setSaved(JSON.stringify(next));setNotice('已打开配置“'+next.name+'”'+(selected.current?'':'；原设备离线，配置可继续编辑。'));}catch(e){setNotice('打开配置失败：'+String(e))}}
 
@@ -156,6 +161,23 @@ export function useRealWorkspace(){
 
  return {autoSave,setAutoSave,autoSaveState,recalibrate:async()=>{try{setSession(await request<Session>('service.session.recalibrate',{},10000));setNotice('已请求重新校准，请将手柄放稳并保持静止。')}catch(e){setNotice('重新校准失败：'+String(e))}},deleteProfile,feedback,setFeedback,draft,setDraft:updateDraft,edit,save:()=>save(),replace,library:library.map(x=>({id:x.id,draft:x.document.draft})),id,selectProfile,selectedDevice,selectDevice:(key:string)=>{if(online.includes(key)){preferredSource.current=key;publishInputSnapshot(null);publishOutputSnapshot();selected.current=key;setSelectedDevice(key);edit(d=>{d.device=key})}},online,simulateDevices:()=>{},available,setAvailable,dirty:JSON.stringify(draft)!==saved,applied:session.state==='running'&&session.appliedRevision===revision&&JSON.stringify(draft)===saved,notice,setNotice,errors:validate(draft),busy,session,
  preview:async()=>{if(!selectedDevice)return;try{setSession(await request<Session>('service.preview',{deviceKey:selectedDevice},60000));setNotice('已开始真实输入监看；此会话不创建任何输出。')}catch(e){setNotice(String(e))}},
- stop:async()=>{setBusy(true);try{setSession(await request<Session>('service.stop',{},30000));setNotice('会话已停止，App 清理已完成')}catch(e){setNotice(String(e))}finally{setBusy(false)}},
- apply:async()=>{const applyEpoch=epoch.current;const result=await save();if(!result||epoch.current!==applyEpoch)return;setBusy(true);try{if(['running','preview','starting'].includes(session.state))await request('service.stop',{},30000);if(epoch.current!==applyEpoch){setNotice('已切换配置，请确认当前配置后重新应用。');return}setSession(await request<Session>('service.start',{id:result.id,revision:result.revision,feedback},300000));setNotice(result.document.draft.gyroEnabled?'已启动，可直接使用手柄；如需改善漂移，请将手柄放稳或点击重新静止校准。':'已向真实 App 提交会话，请查看运行状态与日志')}catch(e){setNotice(String(e))}finally{setBusy(false)}}};
+ retryMonitor:async()=>{setBusy(true);try{await request("service.stop",{},30000);monitorRecovery.current.reset();setNotice("正在重新连接输入…")}catch(e){setNotice(String(e))}finally{setBusy(false)}},stop:async()=>{monitorRecovery.current.stop();setBusy(true);try{setSession(await request<Session>('service.stop',{},30000));setNotice('会话已停止，App 清理已完成')}catch(e){setNotice(String(e))}finally{setBusy(false)}},
+ launching,
+ apply:async()=>{
+  if(launchingRef.current||session.state==='running')return;
+  launchingRef.current=true;busyRef.current=true;setLaunching(true);
+  const applyEpoch=epoch.current,snapshot=latest.current,body=JSON.stringify(snapshot.draft);
+  try{
+   // Reuse only the exact saved source/profile revision. Host still validates
+   // profile hashes, environment and integration files on every actual launch.
+   const cached=body===snapshot.saved&&library.find(p=>p.id===snapshot.id&&p.revision===snapshot.revision&&p.document.deviceKey===snapshot.selectedDevice&&JSON.stringify(p.document.draft)===body);
+   const result=cached||await save();
+   if(!result)return;
+   if(epoch.current!==applyEpoch||JSON.stringify(latest.current.draft)!==body){setNotice('配置已更改，请确认当前配置后重新应用。');return}
+   setSession(await request<Session>('service.start',{id:result.id,revision:result.revision,feedback},300000));
+   setNotice(result.document.draft.gyroEnabled?'已提交启动请求；可直接使用手柄，如需改善漂移，请将手柄放稳或重新静止校准。':'已提交启动请求，正在等待映射就绪。');
+  }catch(e){setNotice(String(e).includes('USER_CANCELLED')?'已取消启动。':String(e))}
+  finally{launchingRef.current=false;setLaunching(false)}
+ }};
 }
+

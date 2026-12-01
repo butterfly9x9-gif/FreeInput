@@ -3,7 +3,7 @@ $ErrorActionPreference='Stop'
 $root=(Resolve-Path -LiteralPath $Package).Path
 $release=Get-Content -LiteralPath (Join-Path $root 'RELEASE.json') -Raw|ConvertFrom-Json
 $trust=Get-Content -LiteralPath (Join-Path $root 'INTEGRATION.json') -Raw|ConvertFrom-Json
-if($release.version -ne '0.3-test' -or $release.source_head -ne $trust.source_head){throw 'Release/source identity mismatch'}
+if($release.version -notin @('0.1','0.3-test') -or $release.source_head -ne $trust.source_head){throw 'Release/source identity mismatch'}
 foreach($entry in @($release.files)+@($trust.trusted)){
  $path=[IO.Path]::GetFullPath((Join-Path $root $entry.path))
  if(!$path.StartsWith($root+[IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase)){throw 'Manifest path escapes package'}

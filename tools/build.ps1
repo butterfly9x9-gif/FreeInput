@@ -1,4 +1,4 @@
-#requires -Version 7.0
+﻿#requires -Version 7.0
 param(
  [string]$CMake='cmake', [string]$Dotnet='dotnet', [string]$Node='node',
  [string]$NpmCli='', [string]$BuildDirectory='build/v03',
@@ -96,7 +96,7 @@ if(!$SkipTests){
  Invoke-Checked $Node @("$root/tests/frontend-stick-axes.mjs","$work/windows/Release/curve_backend_probe.exe")
  Invoke-Checked $Node @("$root/tests/frontend-output-conversion.mjs","$work/output-conversion-tests")
  Invoke-Checked 'powershell.exe' @('-NoProfile','-ExecutionPolicy','Bypass','-File',"$root/tests/frontend_output_conversion.ps1",'-App',"$work/windows/Release/mapper_pc_app.exe",'-Bridge',"$work/bridge/OfficialBridge.dll",'-Cases',"$work/output-conversion-tests/cases.json")
- foreach($test in 'frontend-control-layouts','frontend-generic-controls','frontend-input-conversion','frontend-profile-loading'){
+ foreach($test in 'frontend-control-layouts','frontend-generic-controls','frontend-input-conversion','frontend-profile-loading','frontend-localization','frontend-monitor-recovery','frontend-environment-status'){
   Invoke-Checked $Node @("$root/tests/$test.mjs")
  }
  Invoke-Checked 'powershell.exe' @('-NoProfile','-ExecutionPolicy','Bypass','-File',"$root/tests/frontend_control_layouts.ps1",'-App',"$work/windows/Release/mapper_pc_app.exe",'-DescriptorTool',"$work/windows/Release/contract_app_controller_family_tests.exe")
@@ -104,6 +104,7 @@ if(!$SkipTests){
  Invoke-Checked $Node @("$root/tests/frontend-autosave-workspace.mjs")
  Invoke-Checked $Dotnet @('run','--project',"$root/tests/frontend_diagnostics/test.csproj",'-c','Release')
  Invoke-Checked $Dotnet @('run','--project',"$root/tests/frontend_environment/test.csproj",'-c','Release')
+ Invoke-Checked $Dotnet @('run','--project',"$root/tests/session_start/test.csproj",'-c','Release')
  Invoke-Checked $Dotnet @('run','--project',"$root/tests/desktop_deployment/test.csproj",'-c','Release')
  Invoke-Checked $Dotnet @('run','--project',"$root/tests/desktop_dialogs/test.csproj",'-c','Release','--',"$work/dialog-evidence")
  Invoke-Checked 'powershell.exe' @('-NoProfile','-ExecutionPolicy','Bypass','-File',"$root/tests/frontend_posture.ps1",'-App',"$work/windows/Release/mapper_pc_app.exe")
@@ -165,9 +166,9 @@ $script=$script -replace "MapperUiExpectedBridgeHash='[A-F0-9]+'","MapperUiExpec
 & "$root/frontend/prepare-stage-scripts.ps1" -Stage $stage
 $trusted=@(Get-ChildItem "$stage/backend","$stage/service","$stage/web","$stage/output-setup" -File -Recurse | ForEach-Object {@{path=[IO.Path]::GetRelativePath($stage,$_.FullName);sha256=(Get-FileHash $_.FullName).Hash}})
 $head=git -C $root rev-parse HEAD
-@{version=1;release='Mapper v0.3 Test';source_head=$head;trusted=$trusted}|ConvertTo-Json -Depth 8|Set-Content "$stage/INTEGRATION.json" -Encoding utf8
+@{version=1;release='FreeInput 0.1';source_head=$head;trusted=$trusted}|ConvertTo-Json -Depth 8|Set-Content "$stage/INTEGRATION.json" -Encoding utf8
 $files=@(Get-ChildItem $stage -File -Recurse | ForEach-Object {@{path=[IO.Path]::GetRelativePath($stage,$_.FullName);sha256=(Get-FileHash $_.FullName).Hash}})
-@{version='0.3-test';source_head=$head;source_dirty=[bool](git -C $root status --porcelain);app=$appHash;bridge=$bridgeHash;files=$files}|ConvertTo-Json -Depth 8|Set-Content "$stage/RELEASE.json" -Encoding utf8
+@{version='0.1';source_head=$head;source_dirty=[bool](git -C $root status --porcelain);app=$appHash;bridge=$bridgeHash;files=$files}|ConvertTo-Json -Depth 8|Set-Content "$stage/RELEASE.json" -Encoding utf8
 & "$root/tools/verify-release.ps1" -Package $stage
 Write-Output "BUILT: $stage/FreeInput.exe"
 }finally{Pop-Location}

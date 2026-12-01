@@ -113,7 +113,7 @@ Copyright (c) 2026 freeinput contributors
 
 > Spatial aiming algorithms derived from FreeInput (Gravity-Ray / AxisSpace / AxisRay), by SHUxBUTTERFLY and FreeInput contributors. Source: https://github.com/butterfly9x9-gif/FreeInput. Licensed under the MIT License.
 
-建议随来源说明保留[项目仓库地址](https://github.com/butterfly9x9-gif/FreeInput)，便于查阅实现、版本和许可证。仓库目前私有，未获访问权限的使用者仍应从分发包获得完整源码许可。地址展示属于建议，不新增 MIT 之外的使用条件。
+建议随来源说明保留[项目仓库地址](https://github.com/butterfly9x9-gif/FreeInput)，便于查阅实现、版本和许可证。分发时仍应随附完整许可文本，不能仅用仓库链接代替。地址展示属于建议，不新增 MIT 之外的使用条件。
 
 这句产品说明和界面展示属于建议；现有 MIT 协议不强制使用 FreeInput Logo、不强制弹出署名，也不要求对方开源整个项目。其他模块引用的第三方代码仍须分别遵守其许可证。不要把 MIT 代码许可扩大解释为对独立数学推导的强制署名要求。
 

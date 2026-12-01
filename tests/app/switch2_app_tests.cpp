@@ -93,6 +93,10 @@ void formal_app() {
         if(failure>0 && failure<7) {
             check(result!=output::Status::Ok,"unauthorized/missing/short setup must fail");
             check(application.session().stats().core_frames==0,"no mapping from partial initialization");
+            const auto diagnostic=application.session().stats().input_initialization_diagnostic;
+            if(failure==2)check(diagnostic.find("INPUT_TRANSPORT_CAPABILITY_MISSING")!=std::string::npos,"missing USB capability has an actionable diagnostic");
+            if(failure>=3&&failure<=5)check(diagnostic.find("SWITCH2_CALIBRATION_READ_FAILED")!=std::string::npos,"failed calibration IO identifies initialization failure");
+            if(failure==6)check(diagnostic.find("SWITCH2_CALIBRATION_INVALID")!=std::string::npos,"invalid factory calibration is not reported as ready");
             if(failure<3)check(t->writes==0,"no USB commands without authorization or capability");
             check(!t->claimed&&!t->reading,"failed setup releases session interface and reader");continue;
         }

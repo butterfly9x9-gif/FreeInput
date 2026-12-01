@@ -5,7 +5,7 @@ namespace Mapper.Frontend;
 // Small durable workspace checkpoint, separate from compiled Profiles and sessions.
 internal sealed class WorkspacePreferences(string path)
 {
-    internal static readonly string[] Keys=["freeinput.workspace.recovery.v1","freeinput.settings.auto-save.v1","freeinput.settings.theme.v1","freeinput.control-layouts.v1"];
+    internal static readonly string[] Keys=["freeinput.workspace.recovery.v1","freeinput.settings.auto-save.v1","freeinput.settings.theme.v1","freeinput.settings.language.v1","freeinput.control-layouts.v1"];
     internal JsonObject Read(){
         if(!File.Exists(path))return new();
         try{return JsonNode.Parse(File.ReadAllText(path)) as JsonObject ?? new();}
@@ -22,9 +22,10 @@ internal sealed class WorkspacePreferences(string path)
         var temp=path+".tmp";File.WriteAllText(temp,result.ToJsonString());File.Move(temp,path,true);
     }
     internal string Script(){
-        var state=Read().ToJsonString();var keys=JsonSerializer.Serialize(Keys);
+        var state=Read().ToJsonString();var keys=JsonSerializer.Serialize(Keys);var language=JsonSerializer.Serialize(System.Globalization.CultureInfo.CurrentUICulture.Name);
         return $$$"""
         (()=>{const saved={{{state}}},keys={{{keys}}};
+        window.__freeinputSystemLanguage={{{language}}};
         for(const k of keys)if(typeof saved[k]==='string')localStorage.setItem(k,saved[k]);
         window.__freeinputPreferences=()=>Object.fromEntries(keys.filter(k=>localStorage.getItem(k)!==null).map(k=>[k,localStorage.getItem(k)]));
         let seq=0,pending=false;

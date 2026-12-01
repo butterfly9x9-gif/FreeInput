@@ -25,6 +25,8 @@ static class Program
     }
     [STAThread] static void Main(string[] args)
     {
+        UiLanguage.Set("zh-CN");
+        Check(UiLanguage.Resolve("system","en-US") && !UiLanguage.Resolve("system","zh-CN") && UiLanguage.Resolve("en","zh-CN") && !UiLanguage.Resolve("zh-CN","en-US"), "Explicit and system interface languages");
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         var owner = new Window { Width = 640, Height = 520, ShowInTaskbar = false, ShowActivated = false, WindowStartupLocation = WindowStartupLocation.Manual, Left = -10000, Top = -10000 };
         owner.Show();
@@ -57,6 +59,9 @@ static class Program
         });
         Check(BrowserPrerequisite.Ensure(owner, "light", () => installed, () => opened++), "Retry continues after explicit external installation");
         Check(opened == 1, "Download page opens only on explicit click");
+        UiLanguage.Set("en");
+        Act(owner, d => { Check(d.Primary.Content.ToString()=="Start mapping" && d.Secondary.Content.ToString()=="Cancel", "English confirmation uses the same dialog and actions"); Click(d.Secondary); });
+        Check(!ProductDialog.Confirm(owner, "Start mapping?", "Prepared profile", "dark", CancellationToken.None), "English cancel does not authorize mapping");
         Console.WriteLine("SYSTEM_WEBVIEW2_READONLY: " + (BrowserPrerequisite.InstalledVersion() ?? "absent"));
         owner.Close(); app.Shutdown(); Console.WriteLine("DESKTOP_DIALOGS_PASS");
     }
