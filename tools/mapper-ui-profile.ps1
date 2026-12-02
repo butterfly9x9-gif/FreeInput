@@ -302,7 +302,7 @@ function Assert-MapperUiConfiguration($configuration) {
         if (!$mapping.id -or !$mapping.input -or !$mapping.target_type -or !$mapping.target) {throw 'Mapping needs id, input, target_type and target'}
         if ($ids.ContainsKey([string]$mapping.id)) {throw "Duplicate mapping ID $($mapping.id)"}
         $ids[[string]$mapping.id]=$true
-        if ($mapping.target_type -notin @('keyboard','mouse_button','mouse_motion','gamepad')) {throw "Unsupported target type $($mapping.target_type)"}
+        if ($mapping.target_type -notin @('keyboard','mouse_button','mouse_motion','mouse_wheel','gamepad')) {throw "Unsupported target type $($mapping.target_type)"}
     }
 }
 function ConvertTo-MapperUiProfile($configuration,[string]$driver,$actualFields=@()) {
@@ -450,6 +450,11 @@ function ConvertTo-MapperUiProfile($configuration,[string]$driver,$actualFields=
                 $axisDigital=@{domain=$domain;direction=$direction;threshold=$threshold}
             }
             $target=@{kind='keyboard';code=[int]$mapping.target}
+        } elseif ($mapping.target_type -eq 'mouse_wheel') {
+            if($sourceField.source_kind -notin @('button','hat')){throw 'Wheel requires a digital source'}
+            $steps=[double]$mapping.target
+            if($steps -eq 0 -or [Math]::Truncate($steps) -ne $steps -or [Math]::Abs($steps) -gt 100){throw 'Wheel steps must be a nonzero integer from -100 to 100'}
+            $target=@{kind='mouse_wheel';steps=[int]$steps}
         } elseif ($mapping.target_type -eq 'mouse_motion' -and $mapping.advanced.camera) {
             if($sourceField.source_kind -notin @('button','hat') -and !(Test-MapperUiTriggerSource $sourceField.semantic)){throw 'Camera actions require button or trigger'}
             $target=@{kind='mouse_motion';code=0}

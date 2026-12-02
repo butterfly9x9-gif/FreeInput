@@ -47,7 +47,7 @@ unins000.exe                     # 安装器管理的卸载入口
 先通过 `tools/build.ps1` 生成并验证完整运行包，再执行：
 
 ```powershell
-./tools/build-installer.ps1 -Package <runtime> -Destination <新的输出目录> -Compiler <ISCC.exe> -ChineseMessages <ChineseSimplified.isl> -Version 0.3.2
+./tools/build-installer.ps1 -Package <runtime> -Destination <新的输出目录> -Compiler <ISCC.exe> -ChineseMessages <ChineseSimplified.isl> -Version 0.1
 ```
 
 构建输出安装 EXE、SHA256SUMS.txt、INSTALLER.json、编译输入及 Inno Setup 原始许可。交付只需 EXE 和摘要／许可，编译输入留作本机证据。安装引擎保留上游版权，FreeInput 自有启动器和安装脚本仍适用项目 MIT 许可。

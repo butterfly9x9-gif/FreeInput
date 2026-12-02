@@ -38,6 +38,11 @@ function Add-MapperAdvancedProfileFields($binding,$mapping,$inputs,$configuratio
         if($button.action -eq 'press' -and $button.PSObject.Properties['interruptible']){
             $binding.button_behavior.interruptible=[bool]$button.interruptible
         }
+        if($button.PSObject.Properties['chord_mode']){
+            $binding.button_behavior.chord_mode=[string]$button.chord_mode
+            $binding.button_behavior.chord_match=[string]$button.chord_match
+            $binding.button_behavior.chord_window_ns=[long]([double]$button.chord_window_ms*1000000)
+        }
         if($button.PSObject.Properties['activator_version']){$binding.button_behavior.activator_version=[int]$button.activator_version}
     }
     if($advanced.stick){

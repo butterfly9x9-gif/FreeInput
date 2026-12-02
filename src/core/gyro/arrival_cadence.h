@@ -14,6 +14,9 @@ struct ArrivalCadence {
     std::array<std::uint64_t,32> arrivals{};
     std::size_t gap_count{},gap_next{},arrival_count{},arrival_next{};
     unsigned long_count{};
+    unsigned fast_count{};
+    std::uint64_t fast_sum{};
+    bool fast_confirmed{};
     bool slow_confirmed{},started{};
     std::uint64_t observe(std::uint64_t arrival,std::size_t samples);
 };

@@ -6,3 +6,7 @@
 *.gz binary
 *.ps1 text eol=crlf
 *.cmd text eol=crlf
+# These files are byte-hashed by dependencies.lock.json. Preserve their exact
+# upstream bytes in both Git checkouts and downloaded source archives.
+/frontend/host/packages.lock.json -text
+/frontend/spike/package-lock.json -text

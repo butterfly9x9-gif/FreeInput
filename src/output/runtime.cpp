@@ -16,14 +16,17 @@ struct PolicyState {
 };
 namespace {
 bool digital(const core::OutputEvent& e) {return e.kind==core::EventKind::Keyboard || e.kind==core::EventKind::MouseButton;}
-bool moving(const core::OutputEvent& e) {return e.kind==core::EventKind::MouseMotion && (e.x || e.y);}
+bool moving(const core::OutputEvent& e) {return (e.kind==core::EventKind::MouseMotion||e.kind==core::EventKind::MouseWheel) && (e.x || e.y);}
 }
 EventDecision DeliveryControl::before(const core::OutputEvent& e,bool native) const {
     if(!state_) return {};
     const auto now=state_->clock();std::lock_guard l(state_->mutex);auto& s=state_->stats;
     if(native && state_->cancelled) {if(moving(e)) ++s.motion_suppressed;else if(digital(e)) ++s.digital_suppressed;return {Status::Cancelled,false};}
     if(now<origin_ns_) {++s.clock_errors;return {Status::Invalid,false};}
-    const auto age=now-origin_ns_;
+    const auto elapsed=now-origin_ns_;
+    // Waiting for this sample's intended place in its batch is not stale
+    // queue time. Actual processing/backpressure delay still expires normally.
+    const auto age=elapsed>pacing_allowance_ns_?elapsed-pacing_allowance_ns_:0;
     if(moving(e)) {
         const bool expired=policy_.relative_motion_budget_ns && age>policy_.relative_motion_budget_ns;
         if(native || expired) state_->age(age);
@@ -54,6 +57,7 @@ Families event_family(core::EventKind kind) {
     switch(kind) {
     case core::EventKind::Keyboard: return family(Family::Keyboard);
     case core::EventKind::MouseButton: return family(Family::MouseButton);
+    case core::EventKind::MouseWheel:
     case core::EventKind::MouseMotion: return family(Family::MouseMotion);
     case core::EventKind::Action: return family(Family::Action);
     }
@@ -75,6 +79,7 @@ bool same_digital(const core::UnifiedOutputFrame& a,const core::UnifiedOutputFra
 }
 core::UnifiedOutputFrame route_frame(const core::UnifiedOutputFrame& f,Families mask) {
     core::UnifiedOutputFrame out; out.valid=f.valid; out.sequence=f.sequence; out.source_timestamp_ns=f.source_timestamp_ns;
+    out.ordered_sensor_step=f.ordered_sensor_step;out.sensor_delivery_time=f.sensor_delivery_time;
     out.digital_ownership_valid=f.digital_ownership_valid;out.reset_digital_leases=f.reset_digital_leases;
     for(const auto& owner:f.digital_owners){
         const auto needed=owner.target.hid?family(Family::HidFields):
@@ -97,7 +102,7 @@ core::UnifiedOutputFrame route_frame(const core::UnifiedOutputFrame& f,Families 
     return out;
 }
 }
-OutputRuntime::OutputRuntime(std::size_t capacity,WorkerMode mode,std::function<std::uint64_t()> clock,std::uint64_t synthetic_minimum_ns) : capacity_(capacity),mode_(mode),monotonic_clock_(std::move(clock)),synthetic_minimum_ns_(synthetic_minimum_ns) {
+OutputRuntime::OutputRuntime(std::size_t capacity,WorkerMode mode,std::function<std::uint64_t()> clock,std::uint64_t synthetic_minimum_ns,std::shared_ptr<WaitSignal> precision_wait) : precision_wait_(std::move(precision_wait)),capacity_(capacity),mode_(mode),monotonic_clock_(std::move(clock)),synthetic_minimum_ns_(synthetic_minimum_ns) {
     if(!synthetic_minimum_ns || synthetic_minimum_ns>1'000'000'000)throw std::invalid_argument("invalid synthetic minimum hold");
     if(!capacity || (mode!=WorkerMode::Threaded && mode!=WorkerMode::External)) throw std::invalid_argument("invalid Output queue capacity/mode");
     if(!monotonic_clock_) monotonic_clock_=[] {return static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count());};
@@ -107,7 +112,7 @@ Status OutputRuntime::start(TargetProfile profile) {
     // Lifecycle calls belong to a single orchestration owner, never concurrent
     // with start/shutdown. enqueue/stats/cancel are worker-safe.
     if(active_) return Status::Invalid;
-    digital_delivery_.clear();last_delivery_frame_={};
+    digital_delivery_.clear();last_delivery_frame_={};sample_pacer_.clear();
     startup_diagnostic_.clear();
     Families used{}; std::set<TargetId> ids; std::set<SessionAdapter*> adapters;
     bool event_owner{};
@@ -205,8 +210,9 @@ bool OutputRuntime::validate(const core::UnifiedOutputFrame& f) const {
     for(auto e:f.events) {
         const auto flag=event_family(e.kind);
         if(!flag || !std::isfinite(e.x) || !std::isfinite(e.y)) return false;
-        if(e.kind==core::EventKind::MouseMotion) { if(e.code || e.pressed) return false; }
+        if(e.kind==core::EventKind::MouseMotion||e.kind==core::EventKind::MouseWheel) { if(e.code || e.pressed) return false; }
         else if(e.x || e.y) return false;
+        if(e.kind==core::EventKind::MouseWheel && (e.y || std::abs(e.x)>100 || std::trunc(e.x)!=e.x))return false;
         needed |= flag;
     }
     Families provided{};
@@ -244,6 +250,10 @@ Status OutputRuntime::inspect_candidate(const core::UnifiedOutputFrame& demand) 
 }
 EventOrigin OutputRuntime::capture_origin() const {return {monotonic_clock_(),epoch_,this};}
 Admission OutputRuntime::enqueue(const core::UnifiedOutputFrame& f,FramePolicy policy,EventOrigin origin) {
+    if(f.deferred)return {Status::Invalid,0};
+    // Enforce sample ownership here too, including callers outside App.
+    if(f.ordered_sensor_step||f.sensor_delivery_time)policy=FramePolicy::Barrier;
+    if(f.sensor_delivery_time && (!f.ordered_sensor_step || !f.sensor_delivery_time->stream || !f.sensor_delivery_time->segment || !f.sensor_delivery_time->interval_ns || f.sensor_delivery_time->interval_ns>250'000'000 || f.sensor_delivery_time->batch_offset_ns>250'000'000))return {Status::Invalid,0};
     std::lock_guard lock(mutex_);
     if(!accepting_) return {stats_.failure.status==Status::Ok ? Status::Closed : stats_.failure.status,0};
     if(!origin.owner) {
@@ -295,13 +305,13 @@ Admission OutputRuntime::enqueue(const core::UnifiedOutputFrame& f,FramePolicy p
     {std::lock_guard p(policy_state_->mutex);for(const auto& r:profile_.routes) if(r.policy.relative_motion_budget_ns || r.policy.digital_edge_budget_ns)
         for(const auto& e:f.events) if(r.families & event_family(e.kind)) {if(moving(e)) ++policy_state_->stats.motion_accepted;else if(digital(e)) {++policy_state_->stats.digital_accepted;++(e.pressed?policy_state_->stats.down_accepted:policy_state_->stats.up_accepted);}}}
     const auto id=next_id_++; ++stats_.accepted;
-    stats_.max_depth=std::max(stats_.max_depth,queue_.size()); wake_.notify_all();
+    stats_.max_depth=std::max(stats_.max_depth,queue_.size()); notify_waiters();
     return {Status::Ok,id};
 }
 void OutputRuntime::fail(Status status,TargetId target,std::uint64_t id) {
     std::lock_guard lock(mutex_);
     if(stats_.failure.status==Status::Ok) stats_.failure={status,target,id};
-    suppress_pending();accepting_=false; stop_=true; stats_.cancelled+=queue_.size(); queue_.clear(); wake_.notify_all();
+    suppress_pending();accepting_=false; stop_=true; stats_.cancelled+=queue_.size(); queue_.clear(); notify_waiters();
 }
 void OutputRuntime::suppress_pending() {
     std::lock_guard p(policy_state_->mutex);policy_state_->cancelled=true;
@@ -312,15 +322,24 @@ bool OutputRuntime::consume_one() {
     std::lock_guard execute(executor_);
     Pending next;
     { std::lock_guard lock(mutex_);
-      if(queue_.empty()) {
+      const auto now=monotonic_clock_();
+      const auto scheduled=queue_.empty()||!queue_.front().delivery.frame.sensor_delivery_time?now:sample_pacer_.deadline(*queue_.front().delivery.frame.sensor_delivery_time,now);
+      if(queue_.empty() || now<scheduled) {
           const auto deadline=visibility_deadline();if(!deadline||monotonic_clock_()<*deadline)return false;
           next.delivery.frame=last_delivery_frame_;next.delivery.frame.events.clear();
           next.delivery.frame.hid_sensor_samples.clear();next.delivery.frame.quaternion_motion_samples.clear();
           next.delivery.frame.ordered_prefix.clear();next.delivery.frame.reset_sensor_history_slots.clear();
+          next.delivery.frame.sensor_delivery_time.reset();next.delivery.frame.ordered_sensor_step=false;
           next.delivery.frame.digital_owners.clear();next.delivery.frame.digital_ownership_valid=false;
           next.delivery.frame.reset_digital_leases=false;
           next.origin={monotonic_clock_(),epoch_,this};
-      }else {next=std::move(queue_.front());queue_.pop_front();last_delivery_frame_=next.delivery.frame;}
+      }else {
+          next=std::move(queue_.front());queue_.pop_front();last_delivery_frame_=next.delivery.frame;
+          if(next.delivery.frame.sensor_delivery_time){
+              sample_pacer_.commit(*next.delivery.frame.sensor_delivery_time,scheduled,now);
+              ++stats_.paced_samples;stats_.pacing_lateness_max_ns=std::max(stats_.pacing_lateness_max_ns,now-scheduled);
+          }
+      }
       busy_=true;
       next.delivery.dequeued_ns=monotonic_clock_(); }
     bool delivered=true;
@@ -343,6 +362,7 @@ bool OutputRuntime::consume_one() {
             const bool native_receipt=r.adapter->capabilities().guarded_events;
             if(native_receipt){delivery_receipt_->count=0;delivery_receipt_->overflow=false;control.receipt_=delivery_receipt_;}
             if(r.policy.relative_motion_budget_ns || r.policy.digital_edge_budget_ns) {control.state_=policy_state_;control.policy_=r.policy;control.origin_ns_=next.origin.time_ns;
+                if(next.delivery.frame.sensor_delivery_time)control.pacing_allowance_ns_=next.delivery.frame.sensor_delivery_time->batch_offset_ns;
                 // Queue-exit check avoids passing expired deltas into platform safety budgets.
                 // Same control is checked again immediately before each native operation.
                 std::erase_if(f.events,[&](const auto& e) {if(!moving(e)) return false;auto decision=control.before(e,false);if(decision.status!=Status::Ok) throw std::runtime_error("output clock regressed");return !decision.submit;});
@@ -360,7 +380,7 @@ bool OutputRuntime::consume_one() {
         } catch(...) { fail(Status::Error,r.id,next.delivery.id); delivered=false; break; }
     }
     { std::lock_guard lock(mutex_); busy_=false;
-      if(delivered){if(next.delivery.id)++stats_.delivered;else ++stats_.visibility_deadline_deliveries;}else ++stats_.cancelled; wake_.notify_all(); }
+      if(delivered){if(next.delivery.id)++stats_.delivered;else ++stats_.visibility_deadline_deliveries;}else ++stats_.cancelled; notify_waiters(); }
     return true;
 }
 bool OutputRuntime::pump_one() {
@@ -368,16 +388,33 @@ bool OutputRuntime::pump_one() {
     return consume_one();
 }
 void OutputRuntime::worker() {
-    for(;;) {
-        { std::unique_lock lock(mutex_);
-          while(!stop_&&queue_.empty()){
-              const auto due=visibility_deadline();if(!due){wake_.wait(lock);continue;}
-              const auto now=monotonic_clock_();if(now>=*due)break;
-              wake_.wait_for(lock,std::chrono::nanoseconds(*due-now));
-          }
-          if(stop_ && queue_.empty()) return; }
-        consume_one();
+    try {
+        for(;;) {
+            { std::unique_lock lock(mutex_);
+              for(;;){
+                  if(stop_&&queue_.empty())break;
+                  const auto due=next_delivery_deadline();const auto now=monotonic_clock_();
+                  if(due&&now>=*due)break;
+                  if(precision_wait_){
+                      auto wait=precision_wait_;lock.unlock();
+                      wait->wait(due?std::optional<std::uint64_t>(*due-now):std::nullopt);
+                      lock.lock();
+                  }else if(due)wake_.wait_for(lock,std::chrono::nanoseconds(*due-now));
+                  else wake_.wait(lock);
+              }
+              if(stop_ && queue_.empty()) return; }
+            consume_one();
+        }
+    }catch(...){fail(Status::Error,0,0);}
+}
+std::optional<std::uint64_t> OutputRuntime::next_delivery_deadline() const {
+    auto due=visibility_deadline();
+    if(!queue_.empty()){
+        const auto now=monotonic_clock_();const auto& frame=queue_.front().delivery.frame;
+        const auto sample=frame.sensor_delivery_time?sample_pacer_.deadline(*frame.sensor_delivery_time,now):now;
+        if(!due||sample<*due)due=sample;
     }
+    return due;
 }
 std::optional<std::uint64_t> OutputRuntime::visibility_deadline() const {
     std::optional<std::uint64_t> next;
@@ -394,7 +431,17 @@ void OutputRuntime::collect_lease_trace(TargetId route,DigitalDelivery& delivery
 }
 Status OutputRuntime::flush(std::chrono::milliseconds timeout) {
     if(timeout.count()<0) return Status::Invalid;
-    if(mode_==WorkerMode::External) while(pump_one()) {}
+    if(mode_==WorkerMode::External) {
+        const auto end=std::chrono::steady_clock::now()+timeout;
+        for(;;){
+            if(pump_one())continue;
+            std::unique_lock lock(mutex_);if(queue_.empty()&&!busy_)break;
+            if(std::chrono::steady_clock::now()>=end)return Status::Timeout;
+            const auto due=next_delivery_deadline();const auto now=monotonic_clock_();
+            if(!due)break;
+            wake_.wait_for(lock,std::min(std::chrono::duration_cast<std::chrono::nanoseconds>(end-std::chrono::steady_clock::now()),std::chrono::nanoseconds(*due>now?*due-now:1)));
+        }
+    }
     std::unique_lock lock(mutex_);
     if(!active_) return Status::Closed;
     if(!wake_.wait_for(lock,timeout,[&]{ return queue_.empty() && !busy_; })) return Status::Timeout;
@@ -405,7 +452,7 @@ void OutputRuntime::cancel() noexcept {
     { std::lock_guard lock(mutex_); if(!active_) return;
       accepting_=false; stop_=cancelled_=true;
       suppress_pending();
-      stats_.cancelled+=queue_.size(); queue_.clear(); wake_.notify_all(); }
+      stats_.cancelled+=queue_.size(); queue_.clear(); notify_waiters(); }
     for(auto& r:profile_.routes) r.adapter->cancel();
 }
 Status OutputRuntime::finish(const core::UnifiedOutputFrame& final_release,std::chrono::milliseconds timeout) {
@@ -432,7 +479,7 @@ Status OutputRuntime::shutdown(ShutdownMode mode,std::chrono::milliseconds timeo
     Status result=Status::Ok;
     if(mode==ShutdownMode::Cancel) { cancel(); result=Status::Cancelled; }
     else { result=flush(timeout); if(result==Status::Timeout) cancel(); }
-    { std::lock_guard lock(mutex_); stop_=true; wake_.notify_all(); }
+    { std::lock_guard lock(mutex_); stop_=true; notify_waiters(); }
     if(thread_.joinable()) thread_.join();
     if(mode==ShutdownMode::Drain && result==Status::Ok) {
         for(const auto& r:profile_.routes) {
@@ -442,7 +489,7 @@ Status OutputRuntime::shutdown(ShutdownMode mode,std::chrono::milliseconds timeo
     }
     for(auto& r:profile_.routes) r.adapter->close();
     for(auto& [route,delivery]:digital_delivery_){delivery.clear(monotonic_clock_());collect_lease_trace(route,delivery);}
-    digital_delivery_.clear();last_delivery_frame_={};
+    digital_delivery_.clear();last_delivery_frame_={};sample_pacer_.clear();
     { std::lock_guard lock(mutex_); active_=false; }
     return result;
 }

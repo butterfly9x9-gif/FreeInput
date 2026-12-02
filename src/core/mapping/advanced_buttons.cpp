@@ -18,13 +18,14 @@ constexpr std::uint64_t pulse_ns=1'000'000; // finite output edge pair, not an i
 void AdvancedButtons::validate(const BasicProfile& p) {
     for(const auto& b:p.bindings)if(b.button_behavior) {
         const auto& c=*b.button_behavior;c.timing.validate();
-        if(c.action==Action::Chord&&c.timing.arbitration==button_behavior::Arbitration::Exclusive) {
+        if(c.chord_rule){c.chord_rule->validate();if(c.action!=Action::Chord)throw std::invalid_argument("chord rule requires chord action");}
+        if(!c.chord_rule&&c.action==Action::Chord&&c.timing.arbitration==button_behavior::Arbitration::Exclusive) {
             auto contains=[&](const SourceReference& ref){
                 return same_control(b.source,ref)||std::any_of(c.chord.begin(),c.chord.end(),
                     [&](const auto& member){return same_control(member,ref);});
             };
             for(const auto& other:p.bindings)if(other.id!=b.id&&other.source.overlaps(b.source)&&other.button_behavior) {
-                const auto& o=*other.button_behavior;
+                const auto& o=*other.button_behavior;if(o.chord_rule)continue;
                 if(contains(other.source)&&o.timing.arbitration==button_behavior::Arbitration::Exclusive&&!same_timing(c.timing,o.timing))
                     throw std::invalid_argument("exclusive chord participants require the same timing contract");
                 if(o.action!=Action::Chord||o.timing.arbitration!=button_behavior::Arbitration::Exclusive)continue;
@@ -37,7 +38,7 @@ void AdvancedButtons::validate(const BasicProfile& p) {
         }
         if(c.action==Action::Hold&&c.timing.arbitration==button_behavior::Arbitration::Exclusive) {
             for(const auto& owner:p.bindings)if(owner.button_behavior&&owner.source.overlaps(b.source)&&
-                owner.button_behavior->action==Action::Chord&&
+                !owner.button_behavior->chord_rule&&owner.button_behavior->action==Action::Chord&&
                 owner.button_behavior->timing.arbitration==button_behavior::Arbitration::Exclusive&&
                 (same_control(owner.source,b.source)||std::any_of(owner.button_behavior->chord.begin(),owner.button_behavior->chord.end(),
                     [&](const auto& member){return same_control(member,b.source);}))&&
@@ -47,7 +48,7 @@ void AdvancedButtons::validate(const BasicProfile& p) {
         if(!digital_source(b.source) || b.condition.mode!=TemporalMode::Direct ||
            b.condition.layer || !b.condition.chord_buttons.empty() ||
            (!b.camera_action && !b.target.hat_mask && b.target.kind!=TargetKind::Button && b.target.kind!=TargetKind::Keyboard &&
-            b.target.kind!=TargetKind::MouseButton && b.target.kind!=TargetKind::Action))
+            b.target.kind!=TargetKind::MouseButton && b.target.kind!=TargetKind::MouseWheel && b.target.kind!=TargetKind::Action))
             throw std::invalid_argument("advanced button requires unconditional digital button binding");
         if(c.action<Action::Press || c.action>Action::Chord ||
            (c.action==Action::Chord)!=!c.chord.empty())
@@ -59,7 +60,7 @@ void AdvancedButtons::validate(const BasicProfile& p) {
             for(std::size_t j=0;j<i;++j)if(same_control(member,c.chord[j]))
                 throw std::invalid_argument("duplicate chord member");
         }
-        for(const auto& other:p.bindings)if(other.id!=b.id && b.source.overlaps(other.source) && same_control(b.source,other.source)) {
+        for(const auto& other:p.bindings)if(!c.chord_rule && !(other.button_behavior&&other.button_behavior->chord_rule) && other.id!=b.id && b.source.overlaps(other.source) && same_control(b.source,other.source)) {
             if(!other.button_behavior || !same_timing(c.timing,other.button_behavior->timing))
                 throw std::invalid_argument("one physical control requires one advanced arbitration/timing contract");
             if(c.action==Action::Chord && other.button_behavior->action==Action::Chord) {
@@ -73,13 +74,14 @@ void AdvancedButtons::validate(const BasicProfile& p) {
 }
 void AdvancedButtons::update(const BasicProfile& p,const SourceState& s,const SourceKey& key,std::uint64_t now) {
     auto& state=sources_[key];
-    if(state.groups.empty()) {
-        for(const auto& b:p.bindings)if(b.enabled && b.button_behavior && b.source.matches(key)) {
+    if(!state.initialized) {
+        state.initialized=true;
+        for(const auto& b:p.bindings)if(b.enabled && b.button_behavior && !b.button_behavior->chord_rule && b.source.matches(key)) {
             auto found=std::find_if(state.groups.begin(),state.groups.end(),[&](const auto& entry){return same_control(entry.second.source,b.source);});
             if(found==state.groups.end()) {
                 Group group;group.source=b.source;
                 auto config=b.button_behavior->timing;config.tap=config.double_click=config.hold=config.chord=false;
-                for(const auto& other:p.bindings)if(other.enabled && other.button_behavior && other.source.matches(key) && same_control(other.source,b.source)) {
+                for(const auto& other:p.bindings)if(other.enabled && other.button_behavior && !other.button_behavior->chord_rule && other.source.matches(key) && same_control(other.source,b.source)) {
                     const auto a=other.button_behavior->action;
                     group.activator_contract|=other.button_behavior->activator_contract;
                     group.actions.push_back({other.id,a});
@@ -96,7 +98,7 @@ void AdvancedButtons::update(const BasicProfile& p,const SourceState& s,const So
                 }
                 if(config.arbitration==button_behavior::Arbitration::Exclusive)
                     for(const auto& owner:p.bindings)if(owner.enabled&&owner.button_behavior&&owner.source.matches(key)&&
-                        owner.button_behavior->action==Action::Chord &&
+                        !owner.button_behavior->chord_rule && owner.button_behavior->action==Action::Chord &&
                         owner.button_behavior->timing.arbitration==button_behavior::Arbitration::Exclusive &&
                         std::any_of(owner.button_behavior->chord.begin(),owner.button_behavior->chord.end(),
                             [&](const auto& member){return same_control(member,b.source);}))config.chord=true;
@@ -104,6 +106,13 @@ void AdvancedButtons::update(const BasicProfile& p,const SourceState& s,const So
                 const auto v=s.digital_channel(b.source);group.blocked=v.held&&!v.pressed;
                 state.groups.emplace(b.id,std::move(group));
             }
+        }
+        for(const auto& b:p.bindings)if(b.enabled&&b.button_behavior&&b.button_behavior->chord_rule&&b.source.matches(key)) {
+            const auto& c=*b.button_behavior;const auto v=s.digital_channel(b.source);
+            state.chords.emplace(b.id,Chord{b.source,c.chord,*c.chord_rule,false,v.held&&!v.pressed,
+                c.timing.arbitration==button_behavior::Arbitration::Exclusive,0});
+            auto add=[&](const SourceReference& ref){if(std::none_of(state.tracks.begin(),state.tracks.end(),[&](const auto& t){return same_control(t.source,ref);}))state.tracks.push_back({ref});};
+            add(b.source);for(const auto& member:c.chord)add(member);
         }
         for(const auto& [id,group]:state.groups) {
             auto add=[&](const SourceReference& control){
@@ -145,6 +154,20 @@ void AdvancedButtons::update(const BasicProfile& p,const SourceState& s,const So
         const auto& out=group.engine.output();
         if(!group.pulse_until&&(out.release||out.tap||(out.double_click&&!group.activator_contract)||out.single))group.pulse_until=now>UINT64_MAX-pulse_ns?UINT64_MAX:now+pulse_ns;
     }
+    for(auto& [id,chord]:state.chords) {
+        const auto& primary=get(chord.source);
+        if(chord.blocked){if(!primary.down)chord.blocked=false;else continue;}
+        std::vector<chord_condition::Sample> members;
+        for(const auto& ref:chord.members){const auto& t=get(ref);members.push_back({t.valid&&t.down,t.pressed});}
+        const auto result=chord_condition::evaluate(chord.rule,{primary.valid&&primary.down,primary.pressed},members);
+        if(result.active&&!chord.active)++chord.generation;
+        chord.active=result.active;
+        if(chord.active&&chord.exclusive)for(auto& [gid,group]:state.groups) {
+            const bool participant=same_control(chord.source,group.source)||std::any_of(result.participants.begin(),result.participants.end(),[&](auto i){return same_control(chord.members[i],group.source);});
+            const auto owner=std::find_if(p.bindings.begin(),p.bindings.end(),[&](const auto& b){return b.id==gid;});
+            if(participant&&owner->button_behavior->timing.arbitration==button_behavior::Arbitration::Exclusive)group.engine.consume_cycle();
+        }
+    }
     // Chord wins as an atomic decision after all controls observed this frame.
     // It consumes participant single-key cycles until a fresh physical press.
     for(const auto& [id,group]:state.groups)if(group.chord_consumed) {
@@ -167,6 +190,7 @@ void AdvancedButtons::advance(std::uint64_t now) {
 }
 bool AdvancedButtons::allows(BindingId id,const SourceKey& key) const {
     const auto found=sources_.find(key);if(found==sources_.end())return false;
+    if(const auto c=found->second.chords.find(id);c!=found->second.chords.end())return c->second.active&&!c->second.blocked;
     for(const auto& [gid,group]:found->second.groups)for(const auto& [binding,action]:group.actions)if(binding==id) {
         if(group.blocked)return false;
         const auto& out=group.engine.output();
@@ -206,6 +230,7 @@ bool AdvancedButtons::synthetic(BindingId id,const SourceKey& key) const {
 }
 std::uint64_t AdvancedButtons::generation(BindingId id,const SourceKey& key) const {
     const auto found=sources_.find(key);if(found==sources_.end())return 0;
+    if(const auto c=found->second.chords.find(id);c!=found->second.chords.end())return c->second.generation;
     for(const auto& [gid,group]:found->second.groups)
         if(std::any_of(group.actions.begin(),group.actions.end(),[&](const auto& action){return action.first==id;}))
             return group.engine.generation();
@@ -221,6 +246,7 @@ std::optional<std::uint64_t> AdvancedButtons::next_deadline() const noexcept {
     return next;
 }
 void AdvancedButtons::disable(BindingId id) {
+    for(auto& [key,state]:sources_)if(auto c=state.chords.find(id);c!=state.chords.end()){c->second.active=false;c->second.blocked=true;}
     for(auto& [key,state]:sources_)for(auto& [gid,group]:state.groups)
         if(std::any_of(group.actions.begin(),group.actions.end(),[&](const auto& a){return a.first==id;})) {
             group.engine.reset();group.blocked=true;group.pulse_until=0;

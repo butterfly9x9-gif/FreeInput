@@ -3,6 +3,7 @@ import {applyLanguage} from './product/i18n';
 import { createRoot } from "react-dom/client";
 import { AppShell } from "./product/AppShell";
 import "./style.css";
+import "./product/responsive-workspace.css";
 applyTheme(readTheme());
 applyLanguage();
 createRoot(document.getElementById("root")!).render(<AppShell />);
@@ -25,3 +26,5 @@ if(import.meta.env.MODE==='verification'&&new URLSearchParams(location.search).h
 if(import.meta.env.MODE==='verification'&&new URLSearchParams(location.search).has('language-review'))void import('./product/language-review-test');
 
 if(import.meta.env.MODE==='verification'&&new URLSearchParams(location.search).has('layout-review'))void import('./product/layout-review-test');
+
+if(import.meta.env.MODE==='verification'&&new URLSearchParams(location.search).has('mapping-review'))void import('./product/mapping-review-test');

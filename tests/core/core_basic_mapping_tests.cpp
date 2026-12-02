@@ -53,6 +53,19 @@ UnifiedOutputFrame run(CoreProcessor& c, FakeOutput& sink, const input::UnifiedP
     auto out = deliver(sink, c.process(f, instance));
     check(out.sequence == f.sequence && out.source_timestamp_ns == f.timestamp_ns, "source timing changed"); return out;
 }
+void wheel_steps() {
+    CoreProcessor c(BasicProfile{{},{},{bind(1,SourceKind::Button,1,TargetKind::MouseWheel,static_cast<std::uint16_t>(-2))}});FakeOutput sink;
+    auto f=frame(1);run(c,sink,f);
+    f=frame(2);f.buttons[1]=true;auto out=run(c,sink,f);
+    check(out.events.size()==1 && out.events[0].kind==EventKind::MouseWheel && out.events[0].x==-2 && !out.events[0].pressed,"wheel must emit two down notches on press");
+    f=frame(3);f.buttons[1]=true;check(run(c,sink,f).events.empty(),"held button repeats wheel");
+    f=frame(4);check(run(c,sink,f).events.empty(),"release must not reverse wheel");
+    f=frame(5);f.buttons[1]=true;check(run(c,sink,f).events.size()==1,"second press missing wheel");
+    CoreProcessor two(BasicProfile{{},{},{bind(1,SourceKind::Button,1,TargetKind::MouseWheel,2),bind(2,SourceKind::Button,2,TargetKind::MouseWheel,2)}});
+    f=frame(1);run(two,sink,f);f=frame(2);f.buttons[1]=true;run(two,sink,f);
+    f=frame(3);f.buttons[1]=f.buttons[2]=true;check(run(two,sink,f).events.size()==1,"held first binding swallowed second wheel activation");
+    rejects([&]{CoreProcessor invalid(BasicProfile{{},{},{bind(1,SourceKind::Button,1,TargetKind::MouseWheel,0)}});},"zero wheel steps accepted");
+}
 void digital() {
     BasicProfile p{{},{},{bind(1, SourceKind::Button, 1, TargetKind::Keyboard, 30),
                     bind(2, SourceKind::Button, 5, TargetKind::Keyboard, 30),
@@ -236,7 +249,7 @@ void relative_hid_target_is_a_delta() {
 }
 }
 int main() {
-    try { digital(); analog_hat(); lifecycle(); replay_validation(); profile_addressed_targets(); disabled_hid_target_does_not_pollute_desktop_output(); relative_hid_target_is_a_delta();
+    try { wheel_steps(); digital(); analog_hat(); lifecycle(); replay_validation(); profile_addressed_targets(); disabled_hid_target_does_not_pollute_desktop_output(); relative_hid_target_is_a_delta();
         std::cout << "Core Basic Mapping: state, ownership, high channels, lifecycle, replay, batched timing PASS\n"; return 0;
     } catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }
 }

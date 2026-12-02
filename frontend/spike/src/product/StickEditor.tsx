@@ -48,7 +48,6 @@ export function StickEditor({
     <div className="stick-output-editor">
       {!flick && (
         <Section
-          eyebrow="OUTPUT RESPONSE"
           title="输出响应曲线"
           description="拖动曲线节点，或用方向键与数值精确编辑。仅作用于当前映射，保存关系后生效。"
           action={
@@ -239,7 +238,6 @@ export function StickEditor({
         </Section>
       )}
       <Section
-        eyebrow="RANGE"
         title={flick ? "Flick 转向范围" : "输出有效范围"}
       >
         <FieldGroup>

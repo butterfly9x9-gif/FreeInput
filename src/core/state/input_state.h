@@ -2,7 +2,7 @@
 #include "core/profile/types.h"
 
 namespace mapper::core {
-bool valid_physical_frame(const input::UnifiedPhysicalInputFrame&) noexcept;
+bool valid_physical_frame(const input::UnifiedPhysicalInputFrame&, bool consumer_timing = false) noexcept;
 struct TouchActionState {
     touch::MotionTracker tracker;
     std::optional<std::uint64_t> contact;
@@ -43,6 +43,8 @@ struct SourceState {
     // Present only after Core's one shared calibration pass for this report.
     std::optional<std::vector<HidSensorReading>> calibrated_sensor_readings;
     std::optional<std::vector<input::SensorSample>> calibrated_legacy_samples;
+    // Set only by Core's ordered batch consumer, never by an Input producer.
+    bool consumer_sample_timing{};
     // Per-source touch ownership. Native IDs survive slot swaps; devices
     // without IDs use stable slot order for a simultaneous first contact.
     std::map<std::uint64_t,std::uint64_t> touch_birth;
@@ -66,7 +68,7 @@ struct SourceState {
 };
 class InputState {
 public:
-    SourceState& update(const SourceKey&, const input::UnifiedPhysicalInputFrame&);
+    SourceState& update(const SourceKey&, const input::UnifiedPhysicalInputFrame&, bool continuation = false, bool consumer_timing = false);
     const SourceState* find(const SourceKey&) const noexcept;
     void erase(const SourceKey&);
     void clear() noexcept;

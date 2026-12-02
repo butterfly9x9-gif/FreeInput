@@ -1,0 +1,14 @@
+{
+  "id": "freeinput-relative-mouse",
+  "name": "FreeInput Virtual Mouse",
+  "vendor": "FreeInput",
+  "vid": "0x1234",
+  "pid": "0xF101",
+  "productString": "FreeInput Virtual Mouse (experimental)",
+  "manufacturerString": "FreeInput",
+  "type": "mouse",
+  "connection": "usb",
+  "descriptor": "05010902A1010901A1000509190129051500250175019505810275039501810305010930093116018026FF7F75109502810609381581257F750895018106C0C0",
+  "inputReportSize": null,
+  "notes": "Local experimental virtual HID identity; not an allocated USB vendor/product ID for physical hardware. Five buttons, signed relative X/Y. The SDK splits out-of-range deltas without losing counts. No physical mouse association or game-compatibility claim."
+}

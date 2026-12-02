@@ -1,3 +1,4 @@
+import {CardHeading} from './CardHeading';
 import { useId, type ReactNode } from "react";
 import { Field, FieldLabel, FieldDescription } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -131,28 +132,23 @@ export function Segments({
   );
 }
 export function Section({
-  eyebrow,
+  heading = true,
+  value,
   title,
   description,
   children,
   action,
 }: {
-  eyebrow: string;
+  heading?: boolean;
+  value?: ReactNode;
   title: string;
   description?: string;
   children: ReactNode;
   action?: ReactNode;
 }) {
   return (
-    <section className="panel">
-      <header className="panel-head">
-        <div>
-          <p className="eyebrow">{eyebrow}</p>
-          <h2>{title}</h2>
-          {description && <p className="muted">{description}</p>}
-        </div>
-        {action}
-      </header>
+    <section className="panel" aria-label={title}>
+      {heading?<CardHeading title={title} value={value} description={description} action={action}/>:description&&<p className="card-description">{description}</p>}
       {children}
     </section>
   );

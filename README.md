@@ -14,7 +14,7 @@ We want players to make fuller use of the hardware they own and decide how their
 
 Developed by **SHUxBUTTERFLY** and contributors.
 
-**[Download the 0.1 preview](https://github.com/butterfly9x9-gif/FreeInput/releases/tag/v0.1-preview.1)** · **[Report an issue](https://github.com/butterfly9x9-gif/FreeInput/issues)** · **[FreeHid](https://github.com/butterfly9x9-gif/FreeHid)**
+**[Download the 0.1 preview](https://github.com/butterfly9x9-gif/FreeInput/releases/tag/v0.1-preview.2)** · **[Report an issue](https://github.com/butterfly9x9-gif/FreeInput/issues)** · **[FreeHid](https://github.com/butterfly9x9-gif/FreeHid)**
 
 ## Project status
 
@@ -28,7 +28,7 @@ The current installer is not commercially code-signed, so Windows may display an
 
 ## Interface preview
 
-Screenshots from an isolated example workspace using the current UI components. Device values and profiles are illustrative; these images are not hardware-test evidence.
+Screenshots from an isolated example workspace in the first 0.1 preview. Device values and profiles are illustrative; these images are not hardware-test evidence. See the [preview 2 changes and verification](docs/RELEASE_01_PREVIEW_2.md) for the latest mapping and layout updates.
 
 ![FreeInput dashboard](docs/screenshots/dashboard-en.png)
 
@@ -188,7 +188,7 @@ The game or receiving application must support the selected output protocol and 
 
 ## Getting started
 
-1. Download and install FreeInput from [Releases](https://github.com/butterfly9x9-gif/FreeInput/releases/tag/v0.1-preview.1), then connect your controller.
+1. Download and install FreeInput from [Releases](https://github.com/butterfly9x9-gif/FreeInput/releases/tag/v0.1-preview.2), then connect your controller.
 2. Follow the component setup prompts in **Diagnostics → Runtime environment**.
 3. Select a physical input, output target, and profile in the workspace.
 4. Create mappings and check the controls in the input monitor.

@@ -496,7 +496,7 @@ core::BasicProfile profile(const J& j){auto& o=object(j,"basic_controls",{"bindi
             }
             x.touch_action=c;
         }
-        auto& t=object(get("target"),path+".target",{"kind","code","slot","hid","hat_mask"});
+        auto& t=object(get("target"),path+".target",{"kind","code","slot","hid","hat_mask","steps"});
         auto k=as<std::string>(field(t,"kind",path),path);
         if(t.contains("hid")) {
             if(t.contains("code") || !t.contains("slot")) error(path+": HID target needs slot and hid, no code");
@@ -512,8 +512,13 @@ core::BasicProfile profile(const J& j){auto& o=object(j,"basic_controls",{"bindi
             else error(path+": unknown HID output target kind");
         } else {
             if(t.contains("slot")) error(path+": numbered target cannot name a slot");
-            x.target.channel=integer(field(t,"code",path),path,65535);
-            if(k=="keyboard"){x.target.kind=core::TargetKind::Keyboard;if(!x.target.channel||x.target.channel>254)error(path+": keyboard code 1..254 required");}
+            if(k=="mouse_wheel"){
+                const auto steps=numeric(field(t,"steps",path),path);
+                if(!std::isfinite(steps)||std::trunc(steps)!=steps||steps==0||std::abs(steps)>100)error(path+": wheel steps must be nonzero integer in -100..100");
+                x.target.kind=core::TargetKind::MouseWheel;x.target.channel=static_cast<std::uint16_t>(static_cast<std::int16_t>(steps));
+            }else x.target.channel=integer(field(t,"code",path),path,65535);
+            if(k=="mouse_wheel"){}
+            else if(k=="keyboard"){x.target.kind=core::TargetKind::Keyboard;if(!x.target.channel||x.target.channel>254)error(path+": keyboard code 1..254 required");}
             else if(k=="mouse_button"){x.target.kind=core::TargetKind::MouseButton;if(!x.target.channel||x.target.channel>5)error(path+": mouse button 1..5 required");}
             else if(k=="mouse_motion"){x.target.kind=core::TargetKind::MouseMotion;if(x.target.channel)error(path+": mouse_motion code must be 0");}
             else if(k=="gamepad_button")x.target.kind=core::TargetKind::Button;
@@ -532,7 +537,7 @@ core::BasicProfile profile(const J& j){auto& o=object(j,"basic_controls",{"bindi
         if(!null(get("axis_motion"))){auto& a=object(get("axis_motion"),path,{"axis","sign","counts_per_second","max_gap_ns"});auto axis=as<std::string>(field(a,"axis",path),path);if(axis!="x"&&axis!="y")error(path+": motion axis must be x/y");x.axis_motion=core::AxisMotionConfig{axis=="y",sint(field(a,"sign",path),path),numeric(field(a,"counts_per_second",path),path),integer(field(a,"max_gap_ns",path),path)};}
         if(b.contains("button_behavior")) {
             const auto name=path+".button_behavior";
-            const auto& a=object(b.at("button_behavior"),name,{"action","arbitration","interruptible","activator_version","hold_ns","double_ns","chord_ns","chord"});
+            const auto& a=object(b.at("button_behavior"),name,{"action","arbitration","interruptible","activator_version","hold_ns","double_ns","chord_ns","chord","chord_mode","chord_match","chord_window_ns"});
             core::ButtonBehaviorConfig config;
             if(a.contains("activator_version")) {
                 if(integer(a.at("activator_version"),name+".activator_version")!=1)error(name+": unsupported activator version");
@@ -556,6 +561,18 @@ core::BasicProfile profile(const J& j){auto& o=object(j,"basic_controls",{"bindi
             config.timing.double_ns=integer(field(a,"double_ns",name),name+".double_ns");
             config.timing.chord_ns=integer(field(a,"chord_ns",name),name+".chord_ns");
             for(const auto& member:as<J::Array>(field(a,"chord",name),name+".chord"))config.chord.push_back(source(member,name+".chord"));
+            if(a.contains("chord_mode")||a.contains("chord_match")||a.contains("chord_window_ns")) {
+                if(config.action!=Action::Chord)error(name+": chord rule requires chord action");
+                core::chord_condition::Rule rule;
+                const auto mode=as<std::string>(field(a,"chord_mode",name),name+".chord_mode");
+                const auto match=as<std::string>(field(a,"chord_match",name),name+".chord_match");
+                using Mode=core::chord_condition::Mode;using Match=core::chord_condition::Match;
+                if(mode=="held")rule.mode=Mode::Held;else if(mode=="unordered")rule.mode=Mode::Unordered;
+                else if(mode=="ordered")rule.mode=Mode::Ordered;else error(name+": invalid chord mode");
+                if(match=="any")rule.match=Match::Any;else if(match=="all")rule.match=Match::All;else error(name+": invalid chord match");
+                rule.window_ns=integer(field(a,"chord_window_ns",name),name+".chord_window_ns");rule.validate();
+                config.chord_rule=rule;
+            }
             x.button_behavior=std::move(config);
         }
         if(b.contains("stick_processing")) {

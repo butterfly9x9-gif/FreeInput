@@ -75,12 +75,11 @@ active `inputReports` layouts use the official `send: "submit"` rule. The SDK
 with every layout on submit, it does not start that Profile's 15 ms report
 clock. The 15 ms value remains in the JSON but is inactive for these variants.
 This is an Output Compatibility choice, not a Core or Input timing policy.
-At a 1 kHz source rate, a target needing three distinct measurements spaced
-about 5 ms cannot have three *new* physical measurements in every 1 ms report.
-The source-follow variant does not reuse an already submitted measurement as
-fresh motion: reports without a complete new trio carry neutral IMU bytes
-while buttons and sticks continue to update. This is a target-protocol
-limitation, not a measured claim of 1 kHz motion fidelity.
+The raw encoder keeps source history and selects real samples near the
+newest sample's -10/-5/0 ms positions. Missing history stays neutral and
+stale history expires. Historical positions are not new physical samples.
+Mapper delivers each input sample separately on the portable Output sample
+clock; the target still requires its three-slot wire format.
 The original official Profiles remain available and retain their clock modes.
 Other official Profiles with clock-only protocol layouts require separate
 protocol-specific validation before changing their delivery policy.
@@ -90,15 +89,13 @@ The pinned USB `dualshock-4-v2` also uses a data-only 0x01 report through
 motion in Sony counts, and a neutral release. The custom
 `switch2-pro-controller-composite-source-follow` retains the official USB/IP
 identity, descriptor, 24-byte state block, protocol commands and replies;
-only its two input-report send rules use `submit`. The dedicated acceptance
-entry now selects the official `switch2-pro-controller-composite` clock mode:
-its 0x05 motion timestamp is derived from `reportsSent * 4000`, so immediate
-~1 ms submits would make that device timestamp advance too quickly. A host still needs to
-initialize the composite device and select 0x05 with IMU enabled. This
-state block holds one six-axis state, not three independently timed samples.
-Offline tests prove layout and capability routing; real USB/IP handshake and
-consumer cadence remain unverified. The custom submit variant is retained for
-reference and is not the dedicated motion acceptance target.
+its input-report send rules use `submit` and its state block carries the
+source-derived motion clock. The dedicated acceptance entry selects this
+source-follow variant. The receiver must still initialize the composite
+device and select report 0x05 with IMU enabled. Its state block holds one
+six-axis state. Raw Sony clocks also advance by source sample intervals.
+Matched IMU retains its represented integration interval and residuals.
+Offline tests verify encoding and clock arithmetic, not real game reception.
 
 SDK submission and shared-memory writes are not proof that every report is
 read by a Windows HID consumer. The UMDF2 driver can complete one pending

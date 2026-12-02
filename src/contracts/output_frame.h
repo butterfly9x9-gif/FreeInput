@@ -10,7 +10,9 @@
 
 namespace mapper::core {
 
-enum class EventKind : std::uint8_t { Keyboard, MouseButton, MouseMotion, Action };
+// MouseWheel uses signed integral x = vertical notches; code=0, pressed=false, y=0.
+// It is an impulse, never a held output or a mouse-position delta.
+enum class EventKind : std::uint8_t { Keyboard, MouseButton, MouseMotion, Action, MouseWheel };
 
 struct OutputEvent {
     EventKind kind{};
@@ -57,8 +59,15 @@ struct HidOutputSensorSample {
     OutputSampleTimeBasis time_basis{OutputSampleTimeBasis::HostArrival};
 };
 
+// Mapping sample time; Output anchors it to its own monotonic clock. This is
+// delivery policy, never a fabricated device timestamp or transport packet.
+struct SensorDeliveryTime {
+    std::uint64_t stream{}, segment{}, sample_ns{}, interval_ns{};
+    std::uint64_t batch_offset_ns{}; // intentional replay wait, not queue backlog
+};
 // Portable desired output, not a HIDMaestro or virtual-DS4 packet.
 struct UnifiedOutputFrame {
+    bool deferred{}; // startup sample cadence awaits the next physical report
     bool digital_ownership_valid{}, reset_digital_leases{};
     std::vector<DigitalDeliveryOwner> digital_owners;
     // A delayed deadline can contain multiple digital transitions. App must
@@ -76,6 +85,10 @@ struct UnifiedOutputFrame {
     std::vector<HidOutputValue> hid_fields;
     std::vector<HidOutputSensorSample> hid_sensor_samples;
     bool sensor_expiry_barrier{}; // one-shot stale Gyro clear; never merge older sensor history across it
+    // One real sample step: preserve this complete state even without mouse
+    // events (e.g. sub-count motion, joystick, raw or synthesized IMU).
+    bool ordered_sensor_step{};
+    std::optional<SensorDeliveryTime> sensor_delivery_time;
     // Slots whose synthesized IMU must stop replaying earlier measurements.
     std::vector<std::uint16_t> reset_sensor_history_slots;
     std::vector<quaternion_motion::Result> quaternion_motion_samples;

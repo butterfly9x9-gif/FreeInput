@@ -90,7 +90,7 @@ public:
         if(!d.frame.valid || !d.frame.buttons.empty() || !d.frame.axes.empty() || !d.frame.hats.empty()) return Status::Unsupported;
         double amount{};
         for(const auto& e:d.frame.events) {
-            if(e.kind==core::EventKind::MouseMotion) {
+            if(e.kind==core::EventKind::MouseMotion||e.kind==core::EventKind::MouseWheel) {
                 if(e.code || e.pressed || !std::isfinite(e.x) || !std::isfinite(e.y) || std::trunc(e.x)!=e.x || std::trunc(e.y)!=e.y) return Status::Invalid;
                 amount+=std::abs(double(e.x))+std::abs(double(e.y));
             } else if(!safety_->allowed.contains({e.kind,e.code}) || e.x || e.y) {
@@ -108,7 +108,7 @@ public:
         auto filtered=d;
         if(safety_->stopped) {
             std::erase_if(filtered.frame.events,[&](const auto& e) {
-                const bool discard=e.kind==core::EventKind::MouseMotion || e.pressed;
+                const bool discard=e.kind==core::EventKind::MouseMotion || e.kind==core::EventKind::MouseWheel || e.pressed;
                 if(discard) {d.control.suppress(e);++safety_->suppressed_events;if(e.kind==core::EventKind::MouseMotion && (e.x || e.y)) ++safety_->suppressed_motion_events;}return discard;
             });
         } else if(test_budget) {safety_->reserved_counts+=amount;operations_+=d.frame.events.size();}
@@ -634,7 +634,7 @@ void ValidationObservation::submitted(const output::Delivery& d,std::uint64_t be
         if(e.kind==core::EventKind::Keyboard) {if(e.pressed) ++keyboard_down_;else ++keyboard_up_;}
         if(e.kind==core::EventKind::MouseButton) {if(e.pressed) ++mouse_down_;else ++mouse_up_;}
     }
-    if(s==Status::Ok) for(const auto& e:d.frame.events) if(e.kind==core::EventKind::MouseMotion) {
+    if(s==Status::Ok) for(const auto& e:d.frame.events) if(e.kind==core::EventKind::MouseMotion||e.kind==core::EventKind::MouseWheel) {
         motion_x_+=e.x;motion_y_+=e.y;
         motion_stats_.net_x+=e.x;motion_stats_.net_y+=e.y;
         motion_stats_.absolute_x+=std::abs(double(e.x));motion_stats_.absolute_y+=std::abs(double(e.y));
@@ -739,9 +739,9 @@ void ValidationObservation::print(std::ostream& out) const {
     }
 }
 ValidationApp::ValidationApp(const input::ProtocolRegistry& r,input::PlatformServices& c,
-                             std::function<std::uint64_t()> output_clock)
+                             std::function<std::uint64_t()> output_clock,std::shared_ptr<output::WaitSignal> precision_wait)
     :registry_(r),observation_(std::make_shared<ValidationObservation>()),
-     session_(r,c,{64,32,std::chrono::milliseconds(1000),observation_,std::move(output_clock)}) {}
+     session_(r,c,{64,32,std::chrono::milliseconds(1000),observation_,std::move(output_clock),std::move(precision_wait)}) {}
 ValidationApp::~ValidationApp() {stop_desktop_motion();}
 Status ValidationApp::start(ValidationRequest request,Discover discover,DesktopFactory desktop,DesktopFactory desktop_route) {
     if(request.quaternion_diagnostic &&

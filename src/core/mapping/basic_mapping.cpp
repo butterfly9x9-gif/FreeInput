@@ -17,7 +17,7 @@
 namespace mapper::core {
 namespace {
 bool event_target(TargetKind k) noexcept {
-    return k == TargetKind::Keyboard || k == TargetKind::MouseButton || k == TargetKind::Action;
+    return k == TargetKind::Keyboard || k == TargetKind::MouseButton || k == TargetKind::Action || k == TargetKind::MouseWheel;
 }
 }
 void BasicMapping::validate(const BasicProfile& profile) {
@@ -115,6 +115,8 @@ void BasicMapping::validate(const BasicProfile& profile) {
             throw std::invalid_argument("event target code exceeds contract");
         if (b.target.hat_mask && (b.target.kind != TargetKind::Hat || (b.target.hat_mask != 1 && b.target.hat_mask != 2 && b.target.hat_mask != 4 && b.target.hat_mask != 8)))
             throw std::invalid_argument("target hat_mask must select one cardinal direction");
+        if(b.target.kind==TargetKind::MouseWheel && (static_cast<std::int16_t>(b.target.channel)==0 || std::abs(static_cast<int>(static_cast<std::int16_t>(b.target.channel)))>100))
+            throw std::invalid_argument("mouse wheel steps must be nonzero and within -100..100");
         const bool digital = b.target.kind == TargetKind::Button || event_target(b.target.kind) || b.target.hat_mask || b.camera_action.has_value();
         if (!((b.touch_action.has_value()) || (b.source.kind == SourceKind::Button && digital) ||
               (b.source.kind == SourceKind::Button && b.target.hid && b.target.kind == TargetKind::Axis) ||

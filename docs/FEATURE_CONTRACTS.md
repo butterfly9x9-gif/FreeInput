@@ -63,3 +63,25 @@
 ## 基础映射的摇杆单轴
 
 可视化摇杆选择XY，列表额外提供LSX/LSY/RSX/RSY及虚拟左/右摇杆X/Y。XY可到XY或单轴；单轴仅到单轴，支持跨轴/跨摇杆。XY到单轴按输出轴名取输入分量，保持径向处理；独立单轴编译为轴向死区和响应曲线，仅写一个目标HID轴。编译器拒绝单轴到双轴、按键及Flick等非单轴目标。新增选项限于基础映射，不扩大陀螺仪、触摸板和姿态的输出菜单。
+
+
+## 可配置组合按压
+
+组合判断属于 portable Core 的 `src/core/mapping/chord_condition.h`；`AdvancedButtons` 管理每个来源、每条绑定的按压时刻与输出生命周期。前端只编辑成员、形式和窗口，不自行判断真实输入。
+
+- 同时按住：主键与所需成员同时保持按下即可，无组合时间限制；成员松开后重新按下可以再次触发，不要求主键先松开。
+- 限时、不限顺序：任一模式按主键与每个成员的按下时刻之差判断；全部模式要求所有参与按键从最早到最晚的跨度不超过窗口。
+- 限时、主键先按：成员的按下时刻必须晚于主键，且不超过窗口；多个成员之间没有顺序要求。单次输入样本中同时出现的边沿不能证明先后，因此不认作此模式的有效顺序。
+- 任一需要主键和至少一个合格成员；全部需要主键和所有成员。条件满足后窗口不会让已按住的输出自行超时；必要按键松开即释放。断连和配置切换仍由 Core 清理输出。
+
+新配置的 `button_behavior` 增加 `chord_mode`（held/unordered/ordered）、`chord_match`（any/all）、`chord_window_ns`。held 的窗口为0；限时窗口为1–2000ms。旧配置不带这三项，仍走原有组合判定；在编辑器中编辑旧组合时，以原先实际使用的80ms载入限时、全部成员模式。没有添加成员的新组合保留编辑草稿，但不编译出可触发的绑定。
+
+每个组合可以单独配置成员和窗口。它继承普通按键的独立/互斥关系；互斥组合成立后仅消费实际参与的按键周期，任一模式未参与的其他成员不被消费。独立普通按键仍可与组合输出同时生效。滚轮等脉冲输出仅在组合从未成立变为成立时发送，不在保持期间重复发送。
+
+
+### Adaptive control canvas and closing the window (2026-12-02)
+- Controller frames use the available panel width. Control sizes grow moderately (up to 1.5 times the 600-unit baseline); horizontal centers spread across the actual canvas. Drag coordinates and limits use that same canvas. Stored offsets retain their original normalized coordinate system, and resizing does not rewrite a saved layout.
+- Native stick clicks stay at stick centers in both full and button-only views. Button-only visuals expose the actual click endpoint, never a synthetic axis capability. Custom unknown HID controls are not guessed from their labels.
+- Mouse controls grow within their panel; keyboard geometry is unchanged. The redundant mapping-page instruction is removed.
+- Windows apphost product and file description are FreeInput; internal assembly names are unchanged.
+- Close defaults to a themed Exit / Minimize / Cancel choice. Remembering a choice stores it in host-owned window-settings.json, separate from profile and workspace checkpoints. Settings can restore Ask every time. Minimize does not cancel the page, stop the session, or release outputs. Explicit Exit runs the existing cleanup before closing. Verification and failed startup bypass the prompt.

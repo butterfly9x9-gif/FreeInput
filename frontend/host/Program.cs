@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -15,7 +15,7 @@ public sealed class Shell : Window
     readonly WebView2 view = new();
     readonly StartupDiagnostics startup = new();
     readonly ApplicationService service;
-    bool closeAfterCleanup;
+    bool closeAfterCleanup, closeInProgress, interfaceReady;
     readonly Stopwatch clock = Stopwatch.StartNew();
     readonly Dictionary<string,CancellationTokenSource> pending = new();
     readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(100) };
@@ -24,6 +24,7 @@ public sealed class Shell : Window
     readonly bool test;
     readonly bool integrationTest;
     readonly bool liveTest;
+    readonly bool mappingReview=Environment.GetCommandLineArgs().Contains("--mapping-ui-test");
     readonly bool layoutReview=Environment.GetCommandLineArgs().Contains("--layout-ui-test");
     readonly bool mainReview=Environment.GetCommandLineArgs().Contains("--main-ui-test");
     readonly bool languageReview=Environment.GetCommandLineArgs().Contains("--language-ui-test");
@@ -38,16 +39,42 @@ public sealed class Shell : Window
     double resourceStart;
     public Shell(bool selfTest,bool integration=false,bool live=false,bool authorizedTest=false)
     {
-        service=new ApplicationService(live&&authorizedTest,selfTest);test=selfTest;integrationTest=integration;liveTest=live; Title="FreeInput · v0.1"; Icon=System.Windows.Media.Imaging.BitmapFrame.Create(new Uri("pack://application:,,,/Freeinput.ico")); Width=Math.Min(1560,SystemParameters.WorkArea.Width*0.94); Height=Math.Min(1000,SystemParameters.WorkArea.Height*0.94); WindowStartupLocation=WindowStartupLocation.CenterScreen; MinWidth=760; MinHeight=600;
+        service=new ApplicationService(live&&authorizedTest,selfTest);test=selfTest;integrationTest=integration;liveTest=live; Title="FreeInput · v0.1"; Icon=System.Windows.Media.Imaging.BitmapFrame.Create(new Uri("pack://application:,,,/Freeinput.ico")); Width=Math.Min(1760,SystemParameters.WorkArea.Width*0.97); Height=Math.Min(1120,SystemParameters.WorkArea.Height*0.96); WindowStartupLocation=WindowStartupLocation.CenterScreen; MinWidth=760; MinHeight=600;
         var chrome = new ProductChrome(this, view, test);
         UiLanguage.Set(test?"zh-CN":service.Preferences.Read()["freeinput.settings.language.v1"]?.ToString());
         Title=UiLanguage.Choose("FreeInput · v0.1","FreeInput · v0.1");
         chrome.SetTheme(test?"dark":service.Preferences.Read()["freeinput.settings.theme.v1"]?.ToString()??"dark");
         service.ThemeChanged=theme=>chrome.SetTheme(theme);
         service.ConfirmStart=(title,detail,token)=>ProductDialog.Confirm(this,title,detail,service.Preferences.Read()["freeinput.settings.theme.v1"]?.ToString()??"dark",token);
+        service.ChooseMouseStart=(title,detail,token)=>ProductDialog.ChooseMouse(this,title,detail,service.Preferences.Read()["freeinput.settings.theme.v1"]?.ToString()??"dark",token);
         userData=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"MapperProductUX21",test || Environment.GetCommandLineArgs().Contains("--startup-diagnostic") ? Guid.NewGuid().ToString("N") : "WebView2");
-        Loaded += async (_,_)=>{try{await Initialize();}catch(Exception e){MessageBox.Show(startup.Failure(e),UiLanguage.Choose("FreeInput 启动失败","FreeInput could not start"));Close();}};
-        Closing += async (_,e)=>{if(!closeAfterCleanup){e.Cancel=true;try{if(!test&&view.CoreWebView2!=null){var checkpoint=await view.ExecuteScriptAsync("window.__freeinputPreferences?.() ?? {}");using var document=JsonDocument.Parse(checkpoint);service.Preferences.Write(document.RootElement);}}catch(Exception ex){Record("workspace-checkpoint-error",ex.Message);}CancelPage();service.PrepareClose();try{await service.Stop();closeAfterCleanup=true;_ = Dispatcher.BeginInvoke(new Action(Close));}catch(Exception ex){MessageBox.Show(ex.Message,UiLanguage.Choose("停止尚未完成","Session has not stopped yet"));}return;}closing=true; CancelPage(); timer.Stop(); view.Dispose(); Save();};
+        Loaded += async (_,_)=>{try{await Initialize();}catch(Exception e){interfaceReady=false;MessageBox.Show(startup.Failure(e),UiLanguage.Choose("FreeInput 启动失败","FreeInput could not start"));Close();}};
+        Closing += async (_,e)=>{
+            if(closeAfterCleanup){closing=true;CancelPage();timer.Stop();view.Dispose();Save();return;}
+            e.Cancel=true;
+            if(closeInProgress)return;
+            closeInProgress=true;
+            try {
+                if(!test&&interfaceReady){
+                    var action=service.CloseSettings.Read();
+                    if(action=="ask"){
+                        var choice=ProductDialog.ChooseClose(this,service.Preferences.Read()["freeinput.settings.theme.v1"]?.ToString()??"dark");
+                        if(choice==null)return;
+                        action=choice.Action;
+                        if(choice.Remember){
+                            try{service.CloseSettings.Write(action);}catch(Exception ex){MessageBox.Show(ex.Message,UiLanguage.Choose("关闭偏好保存失败","Could not save close preference"));}
+                        }
+                    }
+                    if(action=="minimize"){WindowState=WindowState.Minimized;return;}
+                }
+                try{if(!test&&view.CoreWebView2!=null){var checkpoint=await view.ExecuteScriptAsync("window.__freeinputPreferences?.() ?? {}");using var document=JsonDocument.Parse(checkpoint);service.Preferences.Write(document.RootElement);}}
+                catch(Exception ex){Record("workspace-checkpoint-error",ex.Message);}
+                CancelPage();service.PrepareClose();
+                try{await service.Stop();closeAfterCleanup=true;_ = Dispatcher.BeginInvoke(new Action(Close));}
+                catch(Exception ex){MessageBox.Show(ex.Message,UiLanguage.Choose("停止尚未完成","Session has not stopped yet"));}
+            } finally {closeInProgress=false;}
+        };
+        if(Application.Current!=null)Application.Current.SessionEnding+=(_,_)=>interfaceReady=false;
         timer.Tick += (_,_)=>{if(subscribed) Post(new{v=1,kind="event",name="host.status",data=new{sequence=++sequence,elapsedMs=clock.Elapsed.TotalMilliseconds,channel="host-heartbeat-not-device-telemetry"}});};
     }
     void Record(string name, object? data=null) { if(!test&&name!="request-error")return;if(records.Count>=2048)records.RemoveAt(0);records.Add(new { name, ms=clock.Elapsed.TotalMilliseconds, data }); }
@@ -87,6 +114,7 @@ public sealed class Shell : Window
         var env=await CoreWebView2Environment.CreateAsync(browserFolder,userData,options);
         startup.Mark("创建页面控件");
         await view.EnsureCoreWebView2Async(env);
+        view.ZoomFactor=1; // Retire prior window-driven zoom; Windows DPI remains in effect.
         startup.Mark("配置本地页面");
         var web=view.CoreWebView2;
         web.Settings.IsNonClientRegionSupportEnabled=true;
@@ -103,7 +131,7 @@ public sealed class Shell : Window
         web.AddWebResourceRequestedFilter("*",CoreWebView2WebResourceContext.All);
         web.WebResourceRequested += (_,e)=>{if(!Trusted(e.Request.Uri))e.Response=env.CreateWebResourceResponse(new MemoryStream(),403,"Blocked","");};
         web.WebMessageReceived += Receive;
-        web.NavigationCompleted += (_,e)=>{Record("navigation",new{e.IsSuccess,e.WebErrorStatus});startup.Mark("页面加载",$"success={e.IsSuccess}; status={e.WebErrorStatus}");};
+        web.NavigationCompleted += (_,e)=>{interfaceReady=e.IsSuccess;Record("navigation",new{e.IsSuccess,e.WebErrorStatus});startup.Mark("页面加载",$"success={e.IsSuccess}; status={e.WebErrorStatus}");};
         if(test) {
             await web.CallDevToolsProtocolMethodAsync("Network.enable","{}");
             await web.CallDevToolsProtocolMethodAsync("Network.emulateNetworkConditions","{\"offline\":true,\"latency\":0,\"downloadThroughput\":0,\"uploadThroughput\":0}");
@@ -111,7 +139,7 @@ public sealed class Shell : Window
         }
         if(!test)await web.AddScriptToExecuteOnDocumentCreatedAsync(service.Preferences.Script());
         else await web.AddScriptToExecuteOnDocumentCreatedAsync("window.__freeinputSystemLanguage='zh-CN';");
-        web.Navigate("https://mapper.local/index.html"+(languageReview?"?main-review=1&language-review=1":layoutReview?"?main-review=1&layout-review=1":integrationTest?(liveTest?"?integration-test=1&live-test=1":"?integration-test=1"):mainReview?"?main-review=1":offlineReview?"?offline-review=1":inputReview?"?test=1&input-review=1":touchReview?"?touch-review=1":gyroReview?"?gyro-review=1":test?"?test=1":""));
+        web.Navigate("https://mapper.local/index.html"+(mappingReview?"?mapping-review=1":languageReview?"?main-review=1&language-review=1":layoutReview?"?main-review=1&layout-review=1":integrationTest?(liveTest?"?integration-test=1&live-test=1":"?integration-test=1"):mainReview?"?main-review=1":offlineReview?"?offline-review=1":inputReview?"?test=1&input-review=1":touchReview?"?touch-review=1":gyroReview?"?gyro-review=1":test?"?test=1":""));
         Record("webview-created");
     }
     void Post(object value){if(!closing&&Trusted(view.Source?.ToString()??""))view.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(value));}
@@ -136,13 +164,13 @@ public sealed class Shell : Window
             {
                 case "window.minimize": WindowState=WindowState.Minimized;result=new{minimized=true};break;
                 case "window.toggleMaximize": WindowState=WindowState==WindowState.Maximized?WindowState.Normal:WindowState.Maximized;result=new{maximized=WindowState==WindowState.Maximized};break;
-                case "window.state": result=new{maximized=WindowState==WindowState.Maximized};break;
+                case "window.state": result=new{maximized=WindowState==WindowState.Maximized,uiScale=view.ZoomFactor};break;
                 case "window.close": result=new{closing=true};_ = Dispatcher.BeginInvoke(new Action(Close),DispatcherPriority.ApplicationIdle);break;
                 case "app.status": result=await Probe(cancel.Token);break;
                 case "bridge.ping":result=new{monotonicMs=clock.Elapsed.TotalMilliseconds,protocol=1};break;
                 case "status.subscribe":subscribed=true;timer.Interval=TimeSpan.FromMilliseconds(100);timer.Start();result=new{intervalMs=100,source="host-only"};break;
                 case "status.unsubscribe":subscribed=false;timer.Stop();result=new{unsubscribed=true};break;
-                case "ui.ready":Record("interactive");result=new{ready=true};break;
+                case "ui.ready":interfaceReady=true;Record("interactive");result=new{ready=true};break;
                 case "test.delay" when test:await Task.Delay(1000,cancel.Token);result=new{done=true};break;
                 case "test.resources.begin" when test:cpuBaseline=Processes().ToDictionary(p=>p.Id,p=>p.TotalProcessorTime.TotalMilliseconds);resourceStart=clock.Elapsed.TotalMilliseconds;result=new{started=true};break;
                 case "test.resources.end" when test:
@@ -155,7 +183,7 @@ public sealed class Shell : Window
                     using(var shot=File.Create(Path.Combine(root,"evidence",name+".png"))){await view.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,shot);}result=new{captured=name};break;
                 case "test.viewport" when test:
                     var width=args.GetProperty("width").GetInt32();var height=args.GetProperty("height").GetInt32();var scale=args.GetProperty("scale").GetDouble();
-                    if(width<640||width>1920||height<500||height>1200||scale<1||scale>2||args.EnumerateObject().Any(p=>p.Name is not ("width" or "height" or "scale")))throw new InvalidDataException("Invalid viewport");
+                    if(width<640||width>3840||height<500||height>2160||scale<1||scale>2||args.EnumerateObject().Any(p=>p.Name is not ("width" or "height" or "scale")))throw new InvalidDataException("Invalid viewport");
                     await view.CoreWebView2.CallDevToolsProtocolMethodAsync("Emulation.setDeviceMetricsOverride",JsonSerializer.Serialize(new{width,height,deviceScaleFactor=scale,mobile=false}));result=new{width,height,scale,kind="webview-emulation-not-os-dpi"};break;
                 case "test.window" when test:
                     var windowWidth=args.GetProperty("width").GetInt32();var windowHeight=args.GetProperty("height").GetInt32();
@@ -199,7 +227,7 @@ public sealed class Shell : Window
             diagnostic.Begin(AppContext.BaseDirectory,"尚未创建窗口");
             diagnostic.Mark("检查配置目录与创建宿主");
             if(args.Any(a=>a.EndsWith("test",StringComparison.Ordinal))) Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory,"evidence"));
-            new Application().Run(new Shell(args.Contains("--language-ui-test")||args.Contains("--layout-ui-test")||args.Contains("--main-ui-test")||args.Contains("--offline-ui-test")||args.Contains("--input-ui-test")||args.Contains("--touch-ui-test")||args.Contains("--gyro-ui-test")||args.Contains("--self-test")||args.Contains("--integration-test")||args.Contains("--integration-live-test"),args.Contains("--integration-test")||args.Contains("--integration-live-test"),args.Contains("--integration-live-test"),args.Contains("--authorize-session-test")));
+            new Application().Run(new Shell(args.Contains("--mapping-ui-test")||args.Contains("--language-ui-test")||args.Contains("--layout-ui-test")||args.Contains("--main-ui-test")||args.Contains("--offline-ui-test")||args.Contains("--input-ui-test")||args.Contains("--touch-ui-test")||args.Contains("--gyro-ui-test")||args.Contains("--self-test")||args.Contains("--integration-test")||args.Contains("--integration-live-test"),args.Contains("--integration-test")||args.Contains("--integration-live-test"),args.Contains("--integration-live-test"),args.Contains("--authorize-session-test")));
         } catch(Exception e) { MessageBox.Show(diagnostic.Failure(e),UiLanguage.Choose("FreeInput 启动失败","FreeInput could not start")); Environment.ExitCode=1; }
     }
 }

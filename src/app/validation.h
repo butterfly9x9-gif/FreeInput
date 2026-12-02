@@ -206,7 +206,7 @@ public:
     using Discover = std::function<std::vector<InputEndpoint>()>;
     using DesktopFactory = std::function<std::shared_ptr<output::SessionAdapter>()>;
     ValidationApp(const input::ProtocolRegistry&, input::PlatformServices&,
-                  std::function<std::uint64_t()> output_clock = {});
+                  std::function<std::uint64_t()> output_clock = {},std::shared_ptr<output::WaitSignal> precision_wait = {});
     ~ValidationApp();
     output::Status start(ValidationRequest, Discover, DesktopFactory = {}, DesktopFactory desktop_route = {});
     // Explicitly selected Joy-Con pair, through the existing combined HID path.

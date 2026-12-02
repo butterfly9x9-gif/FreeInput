@@ -64,10 +64,50 @@ CoreProcessor::CoreProcessor(BasicProfile profile) : CoreProcessor(compile_profi
 CoreProcessor::CoreProcessor(CompiledPlan plan) : plan_(std::move(plan)) {}
 UnifiedOutputFrame CoreProcessor::process(const input::UnifiedPhysicalInputFrame& f) { return process(f, 0); }
 UnifiedOutputFrame CoreProcessor::process(const input::UnifiedPhysicalInputFrame& f, std::uint64_t instance) {
+    return process_step(f,instance,false,false);
+}
+UnifiedOutputFrame CoreProcessor::process_ordered(const input::UnifiedPhysicalInputFrame& f, std::uint64_t instance) {
+    if(stopped_)throw std::logic_error("Core is shut down; reset before reuse");
+    if(!valid_physical_frame(f))throw std::invalid_argument("invalid physical input frame");
+    const SourceKey key{f.identity,instance};
+    if(const auto* prior=state_.find(key);prior && (f.sequence<=prior->current.sequence || f.timestamp_ns<prior->current.timestamp_ns))
+        throw std::invalid_argument("source report order regression");
+    const auto& profile=plan_.configuration();
+    const bool sensor_mapping=!profile.raw_imu.empty()||!profile.quaternion_motions.empty()||
+        std::any_of(profile.bindings.begin(),profile.bindings.end(),[](const auto& b){return b.enabled&&(b.source.kind==SourceKind::Gyro||b.source.kind==SourceKind::Sensor||b.target.kind==TargetKind::Sensor);});
+    if(!sensor_mapping)return process(f,instance);
+    auto reports=sample_stream_.ready_reports(f,key);
+    if(reports.empty()){UnifiedOutputFrame pending;pending.valid=true;pending.deferred=true;return pending;}
+    std::vector<UnifiedOutputFrame> outputs;
+    for(const auto& report:reports){
+        auto parts=sample_stream_.split(report,key);
+        if(parts.empty()){outputs.push_back(process(report,instance));continue;}
+        std::optional<std::uint64_t> batch_start;
+        for(std::size_t i=0;i<parts.size();++i) {
+            auto output=process_step(parts[i],instance,i!=0,true);
+            output.ordered_sensor_step=true;
+            output.sensor_delivery_time=sample_stream_.delivery_time(parts[i],key,parts.size()>1);
+            if(output.sensor_delivery_time){
+                auto& timing=*output.sensor_delivery_time;
+                if(!batch_start)batch_start=timing.sample_ns;
+                if(timing.sample_ns>=*batch_start)timing.batch_offset_ns=sample_stream_.startup_delay(key)+timing.sample_ns-*batch_start;
+                if(i>0&&outputs.back().sensor_delivery_time&&timing.sample_ns>outputs.back().sensor_delivery_time->sample_ns)
+                    timing.interval_ns=timing.sample_ns-outputs.back().sensor_delivery_time->sample_ns;
+            }
+            for(auto& prefix:output.ordered_prefix)outputs.push_back(std::move(prefix));
+            output.ordered_prefix.clear();outputs.push_back(std::move(output));
+        }
+    }
+    auto final=std::move(outputs.back());outputs.pop_back();
+    final.ordered_prefix=std::move(outputs);
+    return final;
+}
+UnifiedOutputFrame CoreProcessor::process_step(const input::UnifiedPhysicalInputFrame& f, std::uint64_t instance,
+                                              bool continuation, bool consumer_timing) {
     if (stopped_) throw std::logic_error("Core is shut down; reset before reuse");
     const auto& profile = plan_.configuration();
     // Preflight before servicing timers or updating physical state.
-    if (!valid_physical_frame(f)) throw std::invalid_argument("invalid physical input frame");
+    if (!valid_physical_frame(f,consumer_timing)) throw std::invalid_argument("invalid physical input frame");
     const SourceKey incoming{f.identity,instance};
     // Different readers can deliver already-observed reports in a different
     // order. Keep each report's own Host timestamp, but never move the shared
@@ -114,7 +154,7 @@ UnifiedOutputFrame CoreProcessor::process(const input::UnifiedPhysicalInputFrame
                    b.source.matches(incoming))
                     throw std::invalid_argument("multiple HID gyros require an explicit field selector");
     }
-    if (const auto* previous = state_.find({f.identity,instance}); previous &&
+    if (const auto* previous = state_.find({f.identity,instance}); !continuation && previous &&
         (f.sequence <= previous->current.sequence || f.timestamp_ns < previous->current.timestamp_ns))
         throw std::invalid_argument("source report order regression");
     const auto* prior = state_.find({f.identity,instance});
@@ -149,7 +189,8 @@ UnifiedOutputFrame CoreProcessor::process(const input::UnifiedPhysicalInputFrame
         expired_during_input=due_frame.sensor_expiry_barrier;
         if(expired_during_input) expired_slots=std::move(due_frame.reset_sensor_history_slots);
     }
-    auto& updated=state_.update({f.identity, instance}, f);
+    auto& updated=state_.update({f.identity, instance}, f,continuation,consumer_timing);
+    updated.consumer_sample_timing=consumer_timing;
     update_touch_actions(profile,updated,incoming);
     for(const auto& b:profile.bindings)if(b.enabled && !b.touch_action && b.source.kind==SourceKind::TouchClickRegion &&
         b.source.matches({f.identity,instance})){
@@ -216,7 +257,7 @@ UnifiedOutputFrame CoreProcessor::process(const input::UnifiedPhysicalInputFrame
                 });
                 for(std::size_t ordinal=0;ordinal<indices.size();++ordinal){
                     auto& r=readings[indices[ordinal]];
-                    const auto measurement=r.timing==input::SensorTiming::DeviceClockAnchored?
+                    const auto measurement=(consumer_timing || r.timing==input::SensorTiming::DeviceClockAnchored)?
                         r.measurement_time:std::nullopt;
                     invalid_rate|=!std::all_of(r.si.begin(),r.si.end(),[](float v){return std::isfinite(v);});
                     const auto result=calibration_.consume(key,r.si,measurement,
@@ -243,7 +284,7 @@ UnifiedOutputFrame CoreProcessor::process(const input::UnifiedPhysicalInputFrame
                 auto& sample=samples[indices[ordinal]];
                 invalid_rate|=!std::all_of(sample.gyro.begin(),sample.gyro.end(),
                     [](float value){return std::isfinite(value);});
-                const auto measurement=sample.timing==input::SensorTiming::DeviceClockAnchored?
+                const auto measurement=(consumer_timing || sample.timing==input::SensorTiming::DeviceClockAnchored)?
                     sample.measurement_time:std::nullopt;
                 const auto result=calibration_.consume(key,sample.gyro,measurement,
                     sample.source_arrival_timestamp_ns,indices.size(),ordinal);
@@ -478,7 +519,7 @@ UnifiedOutputFrame CoreProcessor::process(const input::UnifiedPhysicalInputFrame
             const auto& id=incoming.identity;
             HidOutputSensorSample sample{};
             sample.target=target;sample.micro_si=static_cast<std::int32_t>(micro);
-            sample.timestamp_ns=reading.timestamp_ns;
+            sample.timestamp_ns=consumer_timing && reading.measurement_time?reading.measurement_time->timestamp_ns:reading.timestamp_ns;
             sample.host_arrival_ns=reading.source_arrival_timestamp_ns;
             if(reading.measurement_time)
                 sample.measurement_time={{reading.measurement_time->segment,reading.measurement_time->timestamp_ns}};
@@ -680,6 +721,7 @@ UnifiedOutputFrame CoreProcessor::publish() {
     return out;
 }
 UnifiedOutputFrame CoreProcessor::disconnect(const SourceKey& key) {
+    sample_stream_.erase(key);
     // Callers may pass a key borrowed from InputState; erasing it invalidates that reference.
     const SourceKey owned=key;
     gyro_clutch_.erase(owned);
@@ -874,8 +916,8 @@ UnifiedOutputFrame CoreProcessor::replace_profile(CompiledPlan plan) {
     basic_motion_.swap(candidate.basic_motion_); quaternion_motion_.swap(candidate.quaternion_motion_);
     return out;
 }
-UnifiedOutputFrame CoreProcessor::reset() { gyro_clutch_.clear(); state_.clear(); temporal_.clear(); gyro_.clear(); calibration_.clear(); basic_motion_.clear(); camera_actions_.clear(); quaternion_motion_.clear(); quaternion_axes_.clear();quaternion_mouse_residual_.clear();virtual_imu_.clear();stopped_ = false; return publish(); }
-UnifiedOutputFrame CoreProcessor::shutdown() { gyro_clutch_.clear(); state_.clear(); temporal_.clear(); gyro_.clear(); calibration_.clear(); basic_motion_.clear(); camera_actions_.clear(); quaternion_motion_.clear(); quaternion_axes_.clear();quaternion_mouse_residual_.clear();virtual_imu_.clear();stopped_ = true; return publish(); }
+UnifiedOutputFrame CoreProcessor::reset() { sample_stream_.clear(); gyro_clutch_.clear(); state_.clear(); temporal_.clear(); gyro_.clear(); calibration_.clear(); basic_motion_.clear(); camera_actions_.clear(); quaternion_motion_.clear(); quaternion_axes_.clear();quaternion_mouse_residual_.clear();virtual_imu_.clear();stopped_ = false; return publish(); }
+UnifiedOutputFrame CoreProcessor::shutdown() { sample_stream_.clear(); gyro_clutch_.clear(); state_.clear(); temporal_.clear(); gyro_.clear(); calibration_.clear(); basic_motion_.clear(); camera_actions_.clear(); quaternion_motion_.clear(); quaternion_axes_.clear();quaternion_mouse_residual_.clear();virtual_imu_.clear();stopped_ = true; return publish(); }
 void CoreProcessor::confirm_source_liveness(const SourceKey& key,std::uint64_t now) {
     if(stopped_ || now<logical_time_ || !state_.find(key))return;
     basic_motion_.confirm_liveness(plan_.configuration(),key,now);

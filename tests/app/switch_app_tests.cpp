@@ -448,7 +448,11 @@ void sensor_burst_replay() {
         core::BasicBinding g{1,{core::SourceKind::Gyro,0},{core::TargetKind::MouseMotion,0}};
         const float rate=(936.f/16384.f*3.14159265358979323846f/180.f)*16384.f;
         g.gyro=core::GyroConfig{{},{},2,0,1,1,1000./double(rate),0,100*ms};
-        app::Orchestrator session(registry,clock);
+        // This fixture compares numerical input-arrival policies; physical
+        // output waiting has its own fake-clock and Windows timer tests.
+        std::atomic<std::uint64_t> output_time{1'000'000'000};app::Options options;
+        options.output_monotonic_clock=[&]{return output_time.fetch_add(10*ms);};
+        app::Orchestrator session(registry,clock,options);
         check(session.start(core::BasicProfile{{},{},{g}},{{{1,output::all_families,sink}}},{app::InputEndpoint{1,t,&clock,c,{}}})==output::Status::Ok,"Switch burst replay uses formal Runtime/Core/OutputRuntime/Fake");
         auto still=input_report();
         for(unsigned slot=0;slot<3;++slot){const auto at=13+12*slot;

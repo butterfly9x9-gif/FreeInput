@@ -28,7 +28,7 @@ export function DesignSystem() {
           </p>
         </div>
       </div>
-      <Section eyebrow="01 / FOUNDATION" title="颜色、排版与节奏">
+      <Section title="颜色、排版与节奏">
         <div className="swatches">
           {[
             "background",
@@ -52,7 +52,7 @@ export function DesignSystem() {
         </div>
       </Section>
       <div className="two-column">
-        <Section eyebrow="02 / CONTROLS" title="参数与交互">
+        <Section title="参数与交互">
           <FieldGroup>
             <Field>
               <FieldLabel htmlFor="ds-input">配置名称</FieldLabel>
@@ -79,7 +79,7 @@ export function DesignSystem() {
             <Button disabled>加载中…</Button>
           </div>
         </Section>
-        <Section eyebrow="03 / FEEDBACK" title="状态不只依赖颜色">
+        <Section title="状态不只依赖颜色">
           <div className="toolbar">
             <Badge>✓ 已保存</Badge>
             <Badge variant="outline">○ 未应用</Badge>

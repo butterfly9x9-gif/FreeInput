@@ -60,7 +60,7 @@ DesktopSession::DesktopSession(std::shared_ptr<DesktopApi> a,bool release_owned,
     if(!api_) throw std::invalid_argument("desktop API required");
     if(!diagnostic_clock_) diagnostic_clock_=[] {return static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count());};
 }
-Status DesktopSession::open() { if(opened_ || !held_.empty()) return Status::Invalid; opened_=true; cancelled_=false; progress_={}; statistics_={}; motion_count_=motion_first_=motion_last_=motion_max_=0;api_count_=api_max_=observation_to_api_count_=observation_to_api_max_=0; return Status::Ok; }
+Status DesktopSession::open() { if(opened_ || !held_.empty()) return Status::Invalid; const auto ready=api_->open(); if(ready!=Status::Ok)return ready; opened_=true; cancelled_=false; progress_={}; statistics_={}; motion_count_=motion_first_=motion_last_=motion_max_=0;api_count_=api_max_=observation_to_api_count_=observation_to_api_max_=0; return Status::Ok; }
 namespace {
 DurationTiming summarize_durations(const std::array<std::uint64_t,8192>& samples,std::uint64_t count,std::uint64_t maximum) {
     DurationTiming t;t.count=count;t.retained=std::min<std::uint64_t>(count,samples.size());t.max_ns=maximum;
@@ -90,6 +90,9 @@ Status DesktopSession::validate(const core::UnifiedOutputFrame& f) const {
             if(!e.code || e.code>254 || e.x || e.y) return Status::Invalid; break;
         case core::EventKind::MouseButton:
             if(!e.code || e.code>5 || e.x || e.y) return Status::Invalid; break;
+        case core::EventKind::MouseWheel:
+            if(e.y||std::abs(e.x)>100)return Status::Invalid;
+            [[fallthrough]];
         case core::EventKind::MouseMotion:
             // Core Gyro has already retained sub-count residuals. Never truncate
             // a second time: fractional foreign deltas require caller processing.
@@ -176,7 +179,7 @@ void DesktopSession::close() noexcept {
         if(result==Status::Ok) {++statistics_.owned_release_successful;it=held_.erase(it);}
         else {++statistics_.owned_release_failures;statistics_.last_error=api_->last_error();++it;}
     }
-    statistics_.owned_held=held_.size();opened_=false;
+    statistics_.owned_held=held_.size();api_->close();opened_=false;
 }
 
 PcSession::PcSession(std::shared_ptr<GamepadApi> p,std::shared_ptr<DesktopApi> d):pad_(std::move(p)),desktop_(std::move(d)) {}

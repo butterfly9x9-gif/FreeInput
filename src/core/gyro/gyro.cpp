@@ -26,7 +26,7 @@ std::uint64_t ArrivalCadence::observe(std::uint64_t arrival,std::size_t samples)
     if(gap>250'000'000) {
         arrival_count=arrival_next=gap_count=gap_next=0;
         arrival_sum=gap_sum=long_sum=remainder=0;
-        long_count=0;slow_confirmed=false;interval=5'000'000;
+        long_count=fast_count=0;fast_sum=0;fast_confirmed=false;slow_confirmed=false;interval=5'000'000;
         return 0;
     }
     if(arrival_count==arrivals.size()) arrival_sum-=arrivals[arrival_next];
@@ -42,7 +42,21 @@ std::uint64_t ArrivalCadence::observe(std::uint64_t arrival,std::size_t samples)
         interval=report_period/samples;
         remainder=report_period%samples;
     };
-    if(gap>=500'000 && gap<=30'000'000) {
+    if(gap<500'000) {
+        // Stable high-rate reports are not USB backlog merely because their
+        // interval is below 0.5 ms (8 kHz is 125 us). Confirm repeated cadence
+        // before switching from a slower learned rate to a fast one.
+        const auto near=[](std::uint64_t a,std::uint64_t b){return (a>b?a-b:b-a)<=std::max<std::uint64_t>(a/3,2'000);};
+        if(fast_confirmed&&near(samples*interval,gap))record(gap);
+        else {
+            if(!fast_count||!near(fast_sum/fast_count,gap)){fast_count=0;fast_sum=0;}
+            ++fast_count;fast_sum+=gap;
+            if(fast_count==3){const auto period=fast_sum/3;gaps.fill(period);gap_sum=period*gaps.size();gap_count=gaps.size();gap_next=0;
+                interval=period/samples;remainder=period%samples;fast_confirmed=true;fast_count=0;fast_sum=0;}
+        }
+        long_count=0;long_sum=0;
+    } else if(gap<=30'000'000) {
+        fast_count=0;fast_sum=0;fast_confirmed=false;
         long_count=0;long_sum=0;slow_confirmed=false;record(gap);
     } else if(gap>30'000'000 && gap<=std::numeric_limits<std::uint64_t>::max()/4) {
         const auto near=[](std::uint64_t a,std::uint64_t b) {
@@ -284,8 +298,8 @@ std::vector<MotionContribution> GyroPipeline::consume(const BasicProfile& p, con
                 // delivery time. Cadence belongs to the active sensor
                 // Collection's own Host report observation.
                 const auto arrival=batch.front()->source_arrival_timestamp_ns;
-                const bool device_clock=std::all_of(batch.begin(),batch.end(),[](const auto* item){
-                    return item->timing==input::SensorTiming::DeviceClockAnchored &&
+                const bool device_clock=std::all_of(batch.begin(),batch.end(),[&](const auto* item){
+                    return (source.consumer_sample_timing || item->timing==input::SensorTiming::DeviceClockAnchored) &&
                            item->measurement_time.has_value();
                 });
                 if(!device_clock && batch.size()>1)
@@ -316,7 +330,7 @@ std::vector<MotionContribution> GyroPipeline::consume(const BasicProfile& p, con
                     *source.calibrated_legacy_samples:source.current.sensor_samples) {
             const Key history_key{key,b.id,s.source_identity,UINT16_MAX,0};
             const quaternion_motion::Vec3 accel{s.accel[0],s.accel[1],s.accel[2]};
-            if(s.timing==input::SensorTiming::DeviceClockAnchored && s.measurement_time)
+            if((source.consumer_sample_timing || s.timing==input::SensorTiming::DeviceClockAnchored) && s.measurement_time)
                 sample(s.gyro,s.timestamp_ns,s.measurement_time,s.timing,history_key,0,accel);
             else if(s.timing==input::SensorTiming::Unspecified && !s.measurement_time)
                 sample(s.gyro,s.timestamp_ns,std::nullopt,s.timing,history_key,0,accel);

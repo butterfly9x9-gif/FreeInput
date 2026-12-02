@@ -22,6 +22,10 @@ public:
             case VK_NUMLOCK:case VK_DIVIDE:case VK_SNAPSHOT:
                 i.ki.dwFlags|=KEYEVENTF_EXTENDEDKEY; break;
             }
+        } else if(o.kind==core::EventKind::MouseWheel) {
+            if(o.y||o.x < -100||o.x>100)return Status::Invalid;
+            if(!o.x)return Status::Ok;
+            i.type=INPUT_MOUSE;i.mi.dwFlags=MOUSEEVENTF_WHEEL;i.mi.mouseData=static_cast<DWORD>(o.x*WHEEL_DELTA);
         } else if(o.kind==core::EventKind::MouseMotion) {
             if(!o.x && !o.y) return Status::Ok;
             i.type=INPUT_MOUSE; i.mi.dwFlags=MOUSEEVENTF_MOVE; i.mi.dx=o.x; i.mi.dy=o.y;

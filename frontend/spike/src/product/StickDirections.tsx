@@ -42,7 +42,7 @@ export function StickDirections({value:v,output,target,selected,onSelect,onChang
    <NumberField label="所选方向范围" value={Math.round(s.width*10)/10} min={2} max={v.mode==='overlap'?178:s.width+v.sectors[(selected+1)%v.sectors.length].width-2} step={1} unit="°" onChange={w=>onChange(resizeDirection(v,selected,1,v.mode==='overlap'?s.center+w/2:s.center-s.width/2+w))}/>
    <label>触发行程 · {v.threshold}%<input aria-label="方向触发行程" type="range" min="1" max={(v.outer??100)-1} value={v.threshold} onChange={e=>onChange({...v,threshold:+e.target.value})}/></label>
    <label>外边界 · {v.outer??100}%<input aria-label="方向外边界" type="range" min={v.threshold+1} max="100" value={v.outer??100} onChange={e=>onChange({...v,outer:+e.target.value})}/></label><p className="hint">只在触发行程与外边界之间触发方向键。100% 包含满推；更小的值把外侧留给外环，也可与外环重叠。</p>
-   <p className="direction-assignment">{sectorArrow(s.center)} → <strong>{labelTarget(target,output)}</strong><small>点击“建立映射关系”{s.target?'更新':'新增'}此方向</small></p>
+   <p className="direction-assignment">{sectorArrow(s.center)} → <strong>{labelTarget(target,output)}</strong><small>选择目标后自动保存此方向</small></p>
   </div>
  </div>;
 }

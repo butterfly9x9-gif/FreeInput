@@ -34,7 +34,7 @@ export function EnvironmentSetupPanel({notify,output='Xbox One',api=request}:{no
  const locked=busy||state?.hidHide.state==='busy'||state?.recovery.state==='active';
  const outputLocked=locked||!state?.administrator||state.virtualOutput.state==='unsupported'||state.virtualOutput.restartPending;
  const bannerTone:Tone=error?'bad':summary?.tone??'neutral';
- return <div id="environment-setup"><Section eyebrow="SETUP" title="运行环境" description="按照下方提示完成准备，即可开始映射。检测不会自动安装组件或修改设备设置。">
+ return <div id="environment-setup"><Section title="运行环境" description="按照下方提示完成准备，即可开始映射。检测不会自动安装组件或修改设备设置。">
   <div className={'environment-overview tone-'+bannerTone} role="status">
    <div><span className="environment-overline">环境状态</span><h2>{error?'环境检测需要处理':summary?.title??'正在检测运行环境…'}</h2>
    {summary&&<p>{summary.title==='需要重启电脑'?'请保存当前工作，重启电脑后重新打开 FreeInput。':summary.title==='映射会话正在使用环境'?'如需安装组件或输出自检，请先停止会话。':summary.missing.length?<><span>待完成：</span>{summary.missing.map((item,i)=><span key={item}>{i>0?' · ':''}{item}</span>)}</>:'可以继续配置和映射。输出自检可进一步确认虚拟设备能否正常创建。'}</p>}

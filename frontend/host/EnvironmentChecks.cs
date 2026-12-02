@@ -4,7 +4,7 @@ namespace Mapper.Frontend;
 // Pure policy/parsing; no registry, process, driver or UI access.
 internal static class EnvironmentChecks {
     internal const string JournalHeader="Mapper selected-device HidHide session; review actual HidHide app/device/cloak lists before manual recovery.";
-    internal sealed record Recovery(string App,bool AppExisted,bool CloakExisted,Dictionary<string,bool> Devices);
+    internal sealed record Recovery(string App,bool AppExisted,bool CloakExisted,Dictionary<string,bool> Devices,HashSet<string> ExistingCloakDevices);
     internal static HashSet<string> ReadPaths(string text,string verb) {
         var paths=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach(var raw in text.Split('\n')) {
@@ -34,17 +34,26 @@ internal static class EnvironmentChecks {
         }
         var app=Entry(lines[1],"mapper_executable=");
         if(!Path.IsPathFullyQualified(app.Item1)||Path.GetFileName(app.Item1)!="mapper_pc_app.exe")throw new InvalidDataException("恢复记录的程序路径无效。");
-        if(lines[2] is not ("cloak_preexisting=0" or "cloak_preexisting=1")||(lines.Length-3)%2!=0)throw new InvalidDataException("恢复记录不完整。");
+        if(lines[2] is not ("cloak_preexisting=0" or "cloak_preexisting=1"))throw new InvalidDataException("恢复记录不完整。");
         var devices=new Dictionary<string,bool>(StringComparer.OrdinalIgnoreCase);
-        for(int i=3;i<lines.Length;i+=2) {
+        var existing=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        for(int i=3;i<lines.Length;) {
+            const string prefix="cloak_existing_device=";
+            if(lines[i].StartsWith(prefix,StringComparison.Ordinal)){
+                var path=lines[i++][prefix.Length..];if(string.IsNullOrWhiteSpace(path)||path.Contains('"'))throw new InvalidDataException("恢复记录中的原有设备无效。");
+                existing.Add(path.Replace('/','\\'));continue;
+            }
+            if(existing.Count>0||i+1>=lines.Length)throw new InvalidDataException("恢复记录不完整。");
             if(!lines[i].StartsWith("selected_hid_interface=",StringComparison.Ordinal)||lines[i].Length=="selected_hid_interface=".Length)throw new InvalidDataException("恢复记录缺少实体接口。");
             var item=Entry(lines[i+1],"hidden_device_instance=");
             if(devices.TryGetValue(item.Item1,out var prior)&&prior!=item.Item2)throw new InvalidDataException("恢复记录包含冲突条目。");
             devices[item.Item1]=item.Item2;
+            i+=2;
         }
-        return new(app.Item1,app.Item2,lines[2].EndsWith('1'),devices);
+        if(devices.Count==0)throw new InvalidDataException("恢复记录缺少实体接口。");
+        return new(app.Item1,app.Item2,lines[2].EndsWith('1'),devices,existing);
     }
     internal static bool IsRestored(Recovery r,HashSet<string> apps,HashSet<string> hidden,bool cloak,bool inverse) =>
         !inverse && apps.Contains(r.App)==r.AppExisted && cloak==r.CloakExisted &&
-        r.Devices.All(d=>hidden.Contains(d.Key)==d.Value);
+        r.Devices.All(d=>hidden.Contains(d.Key)==d.Value) && r.ExistingCloakDevices.All(hidden.Contains);
 }

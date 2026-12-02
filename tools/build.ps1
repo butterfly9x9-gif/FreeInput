@@ -69,6 +69,8 @@ if(!$SkipTests){
  Invoke-Checked $Dotnet @('run','--project',"$root/tests/dse_controls/DseControlsTests.csproj",'-c','Release',"-p:HIDMAESTRO_OFFICIAL_DLL=$sdk")
 }
 if(!$SkipTests){
+ Invoke-Checked 'powershell.exe' @('-NoProfile','-ExecutionPolicy','Bypass','-File',"$root/tests/frontend_mouse_wheel.ps1",'-App',"$work/windows/Release/mapper_pc_app.exe")
+ Invoke-Checked 'powershell.exe' @('-NoProfile','-ExecutionPolicy','Bypass','-File',"$root/tests/frontend_chord_modes.ps1",'-App',"$work/windows/Release/mapper_pc_app.exe")
  Invoke-Checked $Dotnet @('run','--project',"$root/tests/switch2_output/test.csproj",'-c','Release',"-p:HIDMAESTRO_OFFICIAL_DLL=$sdk")
  Invoke-Checked $Node @("$root/tests/frontend-switch2.mjs","$work/switch2-tests")
  Invoke-Checked 'powershell.exe' @('-NoProfile','-ExecutionPolicy','Bypass','-File',"$root/tests/frontend_output_conversion.ps1",'-App',"$work/windows/Release/mapper_pc_app.exe",'-Bridge',"$work/bridge/OfficialBridge.dll",'-Cases',"$work/switch2-tests/cases.json")

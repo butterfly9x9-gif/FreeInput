@@ -29,7 +29,14 @@ private:
         std::uint64_t pulse_until{};
         bool blocked{}, chord_active{}, chord_consumed{};
     };
-    struct State { std::vector<Track> tracks; std::map<BindingId,Group> groups; };
+    struct Chord {
+        SourceReference source;
+        std::vector<SourceReference> members;
+        chord_condition::Rule rule;
+        bool active{},blocked{},exclusive{};
+        std::uint64_t generation{};
+    };
+    struct State { bool initialized{};std::vector<Track> tracks; std::map<BindingId,Group> groups;std::map<BindingId,Chord> chords; };
     std::map<SourceKey,State> sources_;
 };
 

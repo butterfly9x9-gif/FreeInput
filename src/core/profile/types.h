@@ -1,4 +1,5 @@
 #pragma once
+#include "core/mapping/chord_condition.h"
 #include "core/gyro/filter/engine.h"
 #include "core/touch/motion.h"
 
@@ -42,7 +43,7 @@ struct SourceKey {
 };
 enum class SourceKind : std::uint8_t { Button, Axis, Hat, Gyro, Sensor, TouchRegion, TouchClickRegion };
 enum class TouchZone : std::uint8_t { Any, Left, Middle, Right };
-enum class TargetKind : std::uint8_t { Button, Axis, Hat, Keyboard, MouseButton, Action, MouseMotion, Sensor };
+enum class TargetKind : std::uint8_t { Button, Axis, Hat, Keyboard, MouseButton, Action, MouseMotion, Sensor, MouseWheel };
 struct SourceReference {
     SourceKind kind{SourceKind::Button};
     std::size_t channel{};
@@ -93,6 +94,7 @@ struct ButtonBehaviorConfig {
     std::optional<bool> interruptible;
     bool activator_contract{};
     button_behavior::Config timing;
+    std::optional<chord_condition::Rule> chord_rule; // absent: legacy activator semantics
     std::vector<SourceReference> chord; // members in addition to this binding's source
 };
 using PostureConfig = posture::Config;

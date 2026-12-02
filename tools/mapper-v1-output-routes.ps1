@@ -1,8 +1,8 @@
-function Get-MapperV1OutputRoutes($profile) {
+﻿function Get-MapperV1OutputRoutes($profile) {
     $bindings = @($profile.basic_controls.bindings | Where-Object { $_.enabled })
     $motions = @($profile.basic_controls.quaternion_motions)
     $desktop = @($bindings | Where-Object {
-        $_.target.kind -in @('keyboard','mouse_button','mouse_motion')
+        $_.target.kind -in @('keyboard','mouse_button','mouse_motion','mouse_wheel')
     }).Count -gt 0
     $desktop = $desktop -or @($motions | Where-Object { $null -ne $_.mouse_mapping -or $_.laser_pointer.target -eq 'mouse' }).Count -gt 0
     $virtual = @($bindings | Where-Object {

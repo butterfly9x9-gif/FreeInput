@@ -14,7 +14,7 @@ FreeInput 是一款面向 Windows 的免费开源手柄映射软件。它将不�
 
 由 **SHUxBUTTERFLY** 与贡献者开发。
 
-**[下载 0.1 测试版](https://github.com/butterfly9x9-gif/FreeInput/releases/tag/v0.1-preview.1)** · **[报告问题](https://github.com/butterfly9x9-gif/FreeInput/issues)** · **[FreeHid](https://github.com/butterfly9x9-gif/FreeHid)**
+**[下载 0.1 测试版](https://github.com/butterfly9x9-gif/FreeInput/releases/tag/v0.1-preview.2)** · **[报告问题](https://github.com/butterfly9x9-gif/FreeInput/issues)** · **[FreeHid](https://github.com/butterfly9x9-gif/FreeHid)**
 
 ## 当前状态
 
@@ -28,7 +28,7 @@ FreeInput 是一款面向 Windows 的免费开源手柄映射软件。它将不�
 
 ## 界面预览
 
-以下截图来自使用当前界面组件的独立示例工作区。设备与配置为示例，不作为实机兼容性的证明。
+以下截图来自首个 0.1 测试版的独立示例工作区。设备与配置为示例，不作为实机兼容性的证明。最新映射交互与布局更新见[第二版更新及验证记录](docs/RELEASE_01_PREVIEW_2.md)。
 
 ![FreeInput 工作台](docs/screenshots/dashboard-zh-CN.png)
 
@@ -188,7 +188,7 @@ FreeInput 将几个不同的问题分开处理：
 
 ## 开始使用
 
-1. 从 [Releases](https://github.com/butterfly9x9-gif/FreeInput/releases/tag/v0.1-preview.1) 下载并安装 FreeInput，连接手柄。
+1. 从 [Releases](https://github.com/butterfly9x9-gif/FreeInput/releases/tag/v0.1-preview.2) 下载并安装 FreeInput，连接手柄。
 2. 按提示完成 **诊断 → 运行环境** 中所需组件的准备。
 3. 在工作台选择实体输入、输出目标和 Profile。
 4. 建立映射，通过输入监看确认控件。

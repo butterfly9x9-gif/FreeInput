@@ -612,17 +612,21 @@ EnsureResult HidHideHost::ensure_physical_device_hidden(const PhysicalInputIdent
     return {.success = true, .ownership = EntryOwnership::MapperOwned};
 }
 
-EnsureResult HidHideHost::ensure_cloak_enabled()
+EnsureResult HidHideHost::ensure_cloak_enabled(const std::vector<std::wstring>& authorized_existing)
 {
     std::wstring error;
     const auto status = query_status(&error);
     if (!status) return {.detail = error};
+    if(status->inverse_app_list_enabled)return {.detail=L"HidHide inverse application list changed; refusing to enable global cloak"};
     if (status->cloak_enabled) return {.success = true, .ownership = EntryOwnership::External};
     // Enabling a global cloak would also newly hide every preexisting entry.
     if (std::ranges::any_of(status->hidden_device_instances,[&](const std::wstring& path) {
-            return !contains_path(mapper_owned_hidden_devices_,path);
+            return !contains_path(mapper_owned_hidden_devices_,path) && !contains_path(authorized_existing,path);
         }))
-        return {.detail = L"Refusing to enable global cloak with preexisting hidden devices"};
+        return {.detail = L"HIDHIDE_EXISTING_DEVICES_CHANGED: existing hidden devices require fresh player confirmation; global cloak was not enabled"};
+    authorized_existing_at_cloak_.clear();
+    for(const auto& path:status->hidden_device_instances)
+        if(!contains_path(mapper_owned_hidden_devices_,path))authorized_existing_at_cloak_.push_back(path);
     mapper_owned_cloak_ = true;
     const auto result = execute({L"--cloak-on"});
     if (result.exit_code != 0) return {.detail = command_detail(L"HidHide --cloak-on", result)};
@@ -663,7 +667,8 @@ RestoreResult HidHideHost::restore_owned()
         it=decltype(it){mapper_owned_applications_.erase(std::next(it).base())};
     }
     if (mapper_owned_cloak_) {
-        if (!status->hidden_device_instances.empty())
+        if(status->inverse_app_list_enabled)return {.detail=L"Global cloak left unchanged because inverse application mode changed"};
+        if (std::ranges::any_of(status->hidden_device_instances,[&](const auto& path){return !contains_path(authorized_existing_at_cloak_,path);}))
             return {.detail=L"Global cloak left enabled because other hidden devices now exist"};
         if (status->cloak_enabled) {
             const auto result=execute({L"--cloak-off"});
@@ -673,6 +678,7 @@ RestoreResult HidHideHost::restore_owned()
                 return {.detail=L"HidHide cloak-off could not be verified: " + error};
         }
         mapper_owned_cloak_=false;
+        authorized_existing_at_cloak_.clear();
     }
     return {.success=true};
 }

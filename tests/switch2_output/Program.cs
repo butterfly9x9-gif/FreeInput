@@ -11,6 +11,13 @@ unsafe class Program {
  static void Check(bool ok,string message){if(!ok)throw new Exception(message);Console.WriteLine("PASS "+message);}
  static byte[] Command(byte cmd,byte sub,params byte[] payload){var b=new byte[8+payload.Length];b[0]=cmd;b[1]=0x91;b[3]=sub;b[5]=(byte)payload.Length;payload.CopyTo(b,8);return b;}
  static void Main(){
+  var mouseProfile=ProfileDatabase.Load("profiles/hidmaestro203-source-follow").All.Single(p=>p.Id=="freeinput-relative-mouse");
+  var mousePacker=new KeyboardMousePacker(mouseProfile.GetDescriptorBytes());
+  uint extra=0;bool sent=false;
+  var mouseFrames=mousePacker.PackMouse(new HMMouseState{Buttons=HMMouseButtons.Left|HMMouseButtons.Forward,X=123456,Y=-76543,Wheel=-2},ref extra,ref sent,new KeyboardMouseBuffers());
+  long totalX=0,totalY=0,totalWheel=0;foreach(var wireMouse in mouseFrames){Check(wireMouse.Length==6&&wireMouse[0]==17,"virtual mouse five-button wire state");totalX+=BitConverter.ToInt16(wireMouse,1);totalY+=BitConverter.ToInt16(wireMouse,3);totalWheel+=(sbyte)wireMouse[5];}
+  Check(totalX==123456&&totalY==-76543&&totalWheel==-2,"virtual mouse SDK packing retains relative counts beyond one report");
+
   var p=ProfileDatabase.Load("profiles/hidmaestro203-source-follow").All.Single(p=>p.Id=="switch2-pro-controller-composite-source-follow");
   var protocol=CompiledProtocol.Compile(p,new UsbDescriptorSet(p))!;
   var engine=new ProtocolEngine(protocol,runner:ProgramBinder.BindLayouts(protocol.Model));
@@ -39,7 +46,34 @@ unsafe class Program {
   Check(BitConverter.ToInt16(wire,49)==4096&&BitConverter.ToInt16(wire,51)==-12288&&BitConverter.ToInt16(wire,53)==8192,"acceleration units and X/-Z/Y order");
   Check(BitConverter.ToInt16(wire,55)==164&&BitConverter.ToInt16(wire,57)==-493&&BitConverter.ToInt16(wire,59)==329,"one gyro sample with X/-Z/Y encoding");
   engine.SetStateBlock(Bridge.BuildSwitch2Data(default,0x20));engine.Peek(5,wire);Check(BitConverter.ToUInt32(wire,43)==0x20,"32-bit sensor clock rollover");
-  Clock();
+  Clock();SonyClock(false);SonyClock(true);SwitchOrdinals();
+ }
+ static void SonyClock(bool ds4){
+  var t=typeof(Bridge).GetNestedType("Session",BindingFlags.NonPublic)!;
+  var s=Activator.CreateInstance(t,BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic,null,new object[]{null,null,null},null)!;
+  var motion=t.GetField("Motion")!.GetValue(s)!;
+  var prepare=typeof(Bridge).GetMethod("PrepareSonyMotion",BindingFlags.NonPublic|BindingFlags.Static)!;
+  HMGamepadState encoded=default;
+  uint Invoke(Bridge.SensorSample[] values){fixed(Bridge.SensorSample* ptr=values){object[] args={s,motion,default(HMGamepadState),Pointer.Box(ptr,typeof(Bridge.SensorSample*)),values.Length,ds4};uint tick=(uint)prepare.Invoke(null,args)!;motion=args[1];encoded=(HMGamepadState)args[2];return tick;}}
+  Bridge.SensorSample[] Sample(ulong time,ushort ordinal,ulong segment=1){var a=new Bridge.SensorSample[6];for(int i=0;i<6;i++)a[i]=new(){Page=32,Usage=(ushort)(i<3?0x453+i:0x457+i-3),TimestampNs=time,ReportSequence=1,Ordinal=ordinal,SourceInstance=3,Segment=segment,Basis=1,MicroSi=i==3?(ordinal+1)*1000000:0};return a;}
+  var ticks=new[]{Invoke(Sample(0,0)),Invoke(Sample(5_000_000,1)),Invoke(Sample(10_000_000,2))};
+  Check(Math.Abs((long)ticks[1]-ticks[0]-15000)<16&&Math.Abs((long)ticks[2]-ticks[1]-15000)<16,(ds4?"DS4":"DSE")+" independent immediate submits retain 5 ms source intervals");
+  Check(Math.Abs(encoded.GyroPitch-3*180/Math.PI*16)<=1,"Sony keeps each ordinal's actual motion in native counts");
+  Check(Invoke(Sample(10_000_000,2))==ticks[2]&&Invoke(Array.Empty<Bridge.SensorSample>())==ticks[2],"Sony duplicate and button-only frames hold sensor clock");
+  var a=Invoke(Sample(0,0,2));var b=Invoke(Sample(5_000_000,1,2));
+  Check(Math.Abs((long)b-a-15000)<16,"Sony source segment reset preserves next sample interval");
+  var broken=Sample(10_000_000,2,2);broken[5].Usage=broken[4].Usage;
+  bool rejected=false;try{Invoke(broken);}catch(TargetInvocationException e)when(e.InnerException is InvalidOperationException){rejected=true;}
+  Check(rejected,"Sony incomplete physical sample rejected");
+ }
+ static void SwitchOrdinals(){
+  var t=typeof(Bridge).GetNestedType("Session",BindingFlags.NonPublic)!;
+  var s=Activator.CreateInstance(t,BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic,null,new object[]{null,null,null},null)!;
+  var add=typeof(Bridge).GetMethod("AddSwitchSamples",BindingFlags.NonPublic|BindingFlags.Static)!;
+  for(ushort ordinal=0;ordinal<3;ordinal++){
+   var values=new Bridge.SensorSample[6];for(int i=0;i<6;i++)values[i]=new(){Page=32,Usage=(ushort)(i<3?0x453+i:0x457+i-3),TimestampNs=1000000,ReportSequence=1,Ordinal=ordinal,SourceInstance=3,Basis=2,MicroSi=0};
+   fixed(Bridge.SensorSample* ptr=values){object[] args={s,Pointer.Box(ptr,typeof(Bridge.SensorSample*)),values.Length};Check((bool)add.Invoke(null,args)!,"Switch retains equal-valued equal-host-time sample ordinal "+ordinal);Check(!(bool)add.Invoke(null,args)!,"Switch rejects replay of same report ordinal");}
+  }
  }
  static void Clock(){
   var t=typeof(Bridge).GetNestedType("Session",BindingFlags.NonPublic)!;

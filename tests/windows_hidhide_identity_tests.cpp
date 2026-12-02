@@ -4,11 +4,49 @@
 #include "platform/windows/hidhide/hidhide_host.h"
 #include <iostream>
 #include <stdexcept>
+#include <algorithm>
 
 using namespace windows_host::hidhide;
 void check(bool value,const char* text){if(!value)throw std::runtime_error(text);}
+void cloak_consent_tests(){
+ struct State {
+  std::vector<std::wstring> hidden{L"HID\\OLD"};bool cloak=false;int writes=0;
+  CommandResult run(const std::vector<std::wstring>& args){
+   const auto& op=args.at(0);
+   if(op==L"--app-list")return {0,"",""};
+   if(op==L"--dev-list"){std::string text;for(const auto& p:hidden)text+="--dev-hide \""+std::string(p.begin(),p.end())+"\"\n";return {0,text,""};}
+   if(op==L"--cloak-state")return {0,cloak?"--cloak-on":"--cloak-off",""};
+   if(op==L"--inv-state")return {0,"--inv-off",""};
+   if(op==L"--dev-gaming")return {0,"[]",""};
+   ++writes;
+   if(op==L"--cloak-on"){cloak=true;return {0,"",""};}
+   if(op==L"--cloak-off"){cloak=false;return {0,"",""};}
+   if(op==L"--dev-hide"){hidden.push_back(args.at(1));return {0,"",""};}
+   if(op==L"--dev-unhide"){std::erase(hidden,args.at(1));return {0,"",""};}
+   throw std::runtime_error("unexpected cloak consent command");
+  }
+ } state;
+ const auto executor=[&](const auto& args){return state.run(args);};
+ HidHideHost host({},executor,[](const auto& path)->std::optional<GamingDevice>{return GamingDevice{path,L"HID\\NEW",L"USB\\PHYSICAL"};});
+ check(!host.ensure_cloak_enabled().success&&!state.cloak&&state.writes==0,"existing entries require consent with zero mutation");
+ check(host.ensure_physical_device_hidden({L"\\\\?\\hid#new"}).success,"selected new entry added");
+ check(host.ensure_cloak_enabled({L"hid\\old"}).success&&state.cloak,"case-insensitive exact consent enables original and selected entries");
+ check(host.restore_owned().success&&!state.cloak&&state.hidden==std::vector<std::wstring>{L"HID\\OLD"},"restore original off state without deleting original list");
+ State changed;HidHideHost raced({},[&](const auto& args){return changed.run(args);});changed.hidden.push_back(L"HID\\AFTER_PROMPT");
+ check(!raced.ensure_cloak_enabled({L"HID\\OLD"}).success&&changed.writes==0,"list growth after consent refuses global enable");
+ State concurrent;HidHideHost shared({},[&](const auto& args){return concurrent.run(args);});
+ check(shared.ensure_cloak_enabled({L"HID\\OLD"}).success,"approved start");concurrent.hidden.push_back(L"HID\\OTHER_APP");
+ check(!shared.restore_owned().success&&concurrent.cloak&&concurrent.hidden.size()==2,"concurrent hidden devices prevent global disable and remain intact");
+ State enabled;enabled.cloak=true;HidHideHost external({},[&](const auto& args){return enabled.run(args);});
+ check(external.ensure_cloak_enabled().success&&external.restore_owned().success&&enabled.cloak&&enabled.writes==0,"preexisting enabled cloak remains owned externally");
+ State selected;HidHideHost same({},[&](const auto& args){return selected.run(args);},[](const auto& path)->std::optional<GamingDevice>{return GamingDevice{path,L"HID\\OLD",L"USB\\PHYSICAL"};});
+ check(same.ensure_physical_device_hidden({L"\\\\?\\hid#old"}).success&&same.ensure_cloak_enabled({L"HID\\OLD"}).success,"selected device already in disabled list can start after consent");
+ check(same.restore_owned().success&&!selected.cloak&&selected.hidden.size()==1,"selected preexisting entry survives stop");
+ std::cout<<"PASS explicit cloak consent, exact list, stale consent, original off/on restore, concurrent edits and preexisting selected device (fake executor)\n";
+}
 int main(int argc,char** argv){
  try{
+  cloak_consent_tests();
   if(argc==2 && std::string(argv[1])=="--probe-readonly"){
    // Enumerate actual Windows paths; do not construct one from a VID/PID.
    const GUID hid={0x4d1e55b2,0xf16f,0x11cf,{0x88,0xcb,0x00,0x11,0x11,0x00,0x00,0x30}};

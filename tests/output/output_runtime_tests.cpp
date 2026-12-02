@@ -328,8 +328,61 @@ void timed_sensor_history_queue() {
           "bounded IMU history lost samples during explicit retry");
 }
 }
+void paced_age_policy() {
+    struct Guarded final:SessionAdapter {
+        unsigned moves{};
+        Status open() override{return Status::Ok;}
+        Capabilities capabilities() const override{auto c=Capabilities{all_families,64,16,4};c.guarded_events=true;return c;}
+        Status submit_delivery(const Delivery& d) override{for(const auto& e:d.frame.events){auto decision=d.control.before(e);if(decision.status!=Status::Ok)return decision.status;if(decision.submit){++moves;d.control.complete(e,Status::Ok);}}return Status::Ok;}
+        Status drain(std::chrono::milliseconds) override{return Status::Ok;}
+        void cancel() noexcept override{}void close() noexcept override{}
+    };
+    auto sink=std::make_shared<Guarded>();std::uint64_t now=1'000'000'000;
+    OutputRuntime runtime(6,WorkerMode::External,[&]{return now;});
+    check(runtime.start({{{1,all_families,sink,{8*ms,100*ms}}}})==Status::Ok,"paced motion budget starts");
+    for(unsigned i=0;i<3;++i){UnifiedOutputFrame f;f.valid=true;f.sequence=i+1;f.ordered_sensor_step=true;
+        f.sensor_delivery_time=SensorDeliveryTime{1,1,i*50'000'000ULL/9,50'000'000/9,i*50'000'000ULL/9};f.events.push_back({EventKind::MouseMotion,0,false,1,0});
+        check(runtime.enqueue(f,FramePolicy::Normal,runtime.capture_origin()).status==Status::Ok,"paced motion admitted with real origin");}
+    for(unsigned i=0;i<3;++i){now=1'000'000'000+i*50'000'000ULL/9;check(runtime.pump_one(),"paced motion deadline");}
+    check(sink->moves==3&&runtime.stats().events.motion_expired==0,"intentional 11 ms batch wait does not expire third mouse sample");
+    UnifiedOutputFrame late;late.valid=true;late.sequence=4;late.ordered_sensor_step=true;
+    late.sensor_delivery_time=SensorDeliveryTime{1,1,50'000'000/3,50'000'000/9,0};late.events.push_back({EventKind::MouseMotion,0,false,1,0});
+    now=1'000'000'000+50'000'000/3;check(runtime.enqueue(late,FramePolicy::Normal,runtime.capture_origin()).status==Status::Ok,"late fixture admitted");
+    now+=30*ms;check(runtime.pump_one()&&sink->moves==3&&runtime.stats().events.motion_expired==1,"real excess queue delay still expires stale motion");
+    check(runtime.shutdown()==Status::Ok,"paced budget drains");
+}
+void paced_samples() {
+    auto sink=std::make_shared<Fake>();std::uint64_t now=1'000'000'000;
+    OutputRuntime runtime(12,WorkerMode::External,[&]{return now;});
+    check(runtime.start(target(sink))==Status::Ok,"paced output starts");
+    const auto sample=[&](unsigned n){UnifiedOutputFrame f;f.valid=true;f.sequence=n+1;f.ordered_sensor_step=true;
+        f.sensor_delivery_time=SensorDeliveryTime{7,1,n*50'000'000ULL/9,50'000'000/9};return f;};
+    for(unsigned n=0;n<3;++n)send(runtime,sample(n));
+    check(runtime.pump_one()&&!runtime.pump_one(),"first sample only; no immediate triple submit");
+    for(unsigned n=1;n<9;++n){
+        if(n%3==0)for(unsigned j=n;j<n+3;++j)send(runtime,sample(j));
+        now=1'000'000'000+n*50'000'000ULL/9-1;
+        check(!runtime.pump_one(),"sample not sent before its clock deadline");
+        ++now;check(runtime.pump_one()&&!runtime.pump_one(),"one sample exactly at each 180 Hz deadline");
+    }
+    check(sink->deliveries.size()==9&&runtime.stats().paced_samples==9,"all three batches retain independent timed output");
+    for(unsigned i=1;i<9;++i)check(sink->deliveries[i].dequeued_ns-sink->deliveries[i-1].dequeued_ns>=5'555'555&&sink->deliveries[i].dequeued_ns-sink->deliveries[i-1].dequeued_ns<=5'555'556,"steady 60-to-180 Hz conversion, including batch boundaries");
+    for(unsigned n=9;n<12;++n)send(runtime,sample(n));
+    now+=50*ms;check(runtime.pump_one()&&!runtime.pump_one(),"delayed worker does not burst overdue samples");
+    now+=50'000'000/9+1;check(runtime.pump_one()&&!runtime.pump_one(),"re-anchored stream resumes sample cadence");
+    check(runtime.shutdown(ShutdownMode::Cancel)==Status::Cancelled,"stop cancels a future scheduled sample");
+    check(sink->deliveries.size()==11&&runtime.stats().cancelled==1,"cancelled sample is never submitted later");
+    auto threaded=std::make_shared<Fake>();OutputRuntime real(8);
+    check(real.start(target(threaded))==Status::Ok,"real paced worker starts");
+    for(unsigned n=0;n<6;++n)send(real,sample(n));
+    check(real.shutdown()==Status::Ok&&threaded->deliveries.size()==6,"real worker drains timed samples");
+    std::uint64_t minimum=UINT64_MAX,maximum=0;
+    for(unsigned n=1;n<6;++n){const auto gap=threaded->deliveries[n].dequeued_ns-threaded->deliveries[n-1].dequeued_ns;minimum=std::min(minimum,gap);maximum=std::max(maximum,gap);}
+    check(minimum>=2'777'777,"real worker never drains queued samples in an immediate burst");
+    std::cout<<"paced_worker target_hz=180 min_gap_ns="<<minimum<<" max_gap_ns="<<maximum<<" real_hardware=NOT_RUN\n";
+}
 int main() {
-    try { core_integration(); lifecycle_core_frames(); temporal_gyro(); queue_policy(); routing_capabilities(); backend_errors(); deterministic_delivery(); real_worker(); hid_field_queue(); timed_sensor_history_queue();
+    try { paced_age_policy(); paced_samples(); core_integration(); lifecycle_core_frames(); temporal_gyro(); queue_policy(); routing_capabilities(); backend_errors(); deterministic_delivery(); real_worker(); hid_field_queue(); timed_sensor_history_queue();
         std::cout<<"Output Foundation PASS: Core -> bounded Runtime -> Session Adapter, order/events/drain/cancel\n"; return 0;
     } catch(const std::exception& e) { std::cerr<<e.what()<<'\n'; return 1; }
 }

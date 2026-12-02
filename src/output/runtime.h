@@ -1,6 +1,8 @@
 #pragma once
 #include "output/output.h"
 #include "output/digital_delivery.h"
+#include "output/sample_pacer.h"
+#include "output/wait_signal.h"
 #include <chrono>
 #include <condition_variable>
 #include <cstddef>
@@ -68,6 +70,7 @@ private:
     std::shared_ptr<PolicyState> state_;
     DeliveryPolicy policy_;
     std::uint64_t origin_ns_{};
+    std::uint64_t pacing_allowance_ns_{};
     std::shared_ptr<DeliveryReceipt> receipt_;
 };
 struct Delivery {
@@ -107,6 +110,7 @@ struct Stats {
     std::vector<LeaseTrace> lease_trace;
     std::uint64_t lease_trace_dropped{};
     std::uint64_t visibility_deadline_deliveries{};
+    std::uint64_t paced_samples{}, pacing_lateness_max_ns{};
     std::uint64_t accepted{}, delivered{}, coalesced{}, backpressure{}, invalid{}, cancelled{}, target_submits{};
     std::size_t depth{}, max_depth{};
     Failure failure;
@@ -115,7 +119,8 @@ struct Stats {
 class OutputRuntime {
 public:
     explicit OutputRuntime(std::size_t capacity=32, WorkerMode=WorkerMode::Threaded,
-                           std::function<std::uint64_t()> monotonic_clock={},std::uint64_t synthetic_minimum_ns=synthetic_visibility_ns);
+                           std::function<std::uint64_t()> monotonic_clock={},std::uint64_t synthetic_minimum_ns=synthetic_visibility_ns,
+                           std::shared_ptr<WaitSignal> precision_wait={});
     ~OutputRuntime();
     OutputRuntime(const OutputRuntime&)=delete;
     OutputRuntime& operator=(const OutputRuntime&)=delete;
@@ -149,6 +154,8 @@ private:
     mutable std::mutex mutex_;
     std::mutex executor_; // guarantees exactly one backend submit stream
     std::condition_variable wake_;
+    std::shared_ptr<WaitSignal> precision_wait_;
+    void notify_waiters() noexcept {wake_.notify_all();if(precision_wait_)precision_wait_->notify();}
     std::deque<Pending> queue_;
     std::thread thread_;
     Stats stats_;
@@ -160,6 +167,8 @@ private:
     std::uint64_t epoch_{};
     std::map<TargetId,DigitalDelivery> digital_delivery_;
     core::UnifiedOutputFrame last_delivery_frame_;
+    SamplePacer sample_pacer_;
+    std::optional<std::uint64_t> next_delivery_deadline() const;
     std::optional<std::uint64_t> visibility_deadline() const;
     std::uint64_t synthetic_minimum_ns_;
     void collect_lease_trace(TargetId,DigitalDelivery&);

@@ -318,6 +318,32 @@ void captured_protocol() {
     }
     check(mapped_motion_core.advance_time(10'000'001).hid_sensor_samples.empty(),
           "a timer publish must not repeat old IMU measurements");
+    // Ordered production delivery keeps complete intermediate target states,
+    // not only their final held state or a sum of three mouse movements.
+    {
+        core::CoreProcessor ordered(mapped_motion);
+        auto result=ordered.process_ordered(hid_batch);
+        check(result.ordered_prefix.size()==2,"three IMU samples yield three independent states");
+        std::vector<core::UnifiedOutputFrame> steps=std::move(result.ordered_prefix);
+        result.ordered_prefix.clear();steps.push_back(std::move(result));
+        for(unsigned i=0;i<3;++i) {
+            check(steps[i].ordered_sensor_step && steps[i].hid_sensor_samples.size()==6,
+                  "raw IMU keeps all six fields per sample without queue coalescing");
+            for(const auto& sample:steps[i].hid_sensor_samples)
+                check(sample.sample_ordinal==i && sample.source_report_sequence==hid_batch.sequence,
+                      "ordered output retains original packet sequence and sample ordinal");
+        }
+        bool rejected=false;try{ordered.process_ordered(hid_batch);}catch(const std::invalid_argument&){rejected=true;}
+        check(rejected,"a second physical packet with the same sequence is not a continuation");
+        core::CoreProcessor mouse(gyro_profile);
+        mapper::test::calibrate_hid_replay(mouse,hid_batch);
+        auto movement=mouse.process_ordered(hid_batch);
+        check(movement.ordered_prefix.size()==2,"mouse retains sample boundaries including zero-count samples");
+        double x{},y{};unsigned events{};
+        const auto sum=[&](const auto& step){for(const auto& e:step.events)if(e.kind==core::EventKind::MouseMotion){x+=e.x;y+=e.y;++events;}};
+        for(const auto& step:movement.ordered_prefix)sum(step);sum(movement);
+        check(x==200 && y==100 && events==2,"two measured intervals emit separately without changing total counts");
+    }
     // The same public HID values remain usable when no device/sample clock
     // exists. Core estimates only from observed report cadence, never by
     // claiming a synthetic hardware timestamp.

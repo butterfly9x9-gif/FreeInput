@@ -122,7 +122,10 @@ void gates_and_generic() {
 void batches_and_real_protocol() {
     Clock clock;SensorDriver sensors;input::protocols::Ps5DseDriver ps5;input::ProtocolRegistry registry;registry.add(sensors);registry.add(ps5);
     {
-        app::ValidationApp validation(registry,clock);auto t=std::make_shared<Transport>();auto e=endpoint(t,clock,nullptr);e.candidate.device.identity.vendor_id=0xf00d;
+        // Numerical replay uses an advancing virtual delivery clock. Wall-clock
+        // pacing and expiry are verified separately in Output's clock tests.
+        std::atomic<std::uint64_t> output_time{1'000'000'000};
+        app::ValidationApp validation(registry,clock,[&]{return output_time.fetch_add(ms);});auto t=std::make_shared<Transport>();auto e=endpoint(t,clock,nullptr);e.candidate.device.identity.vendor_id=0xf00d;
         check(validation.start({app::ValidationMode::Fake,true,false},[&]{return std::vector{e};})==output::Status::Ok,"default Fake receives actual Core gyro motion");
         const std::array<std::uint8_t,3> r{7,0,2};
         const std::array<std::uint8_t,3> still{1,0,0};
@@ -133,10 +136,15 @@ void batches_and_real_protocol() {
         check(validation.session().stats().runtime_accepted==1530 && validation.session().stats().runtime_decode_failures==0,"Runtime counters after joined shutdown");
     }
     {
-        app::ValidationApp validation(registry,clock);auto t=std::make_shared<Transport>();
+        // Numerical replay uses an advancing virtual delivery clock. Wall-clock
+        // pacing and expiry are verified separately in Output's clock tests.
+        std::atomic<std::uint64_t> output_time{1'000'000'000};
+        app::ValidationApp validation(registry,clock,[&]{return output_time.fetch_add(ms);});auto t=std::make_shared<Transport>();
         auto e=endpoint(t,clock,nullptr);e.candidate.device.identity.vendor_id=0xf00d;
         auto sink=std::make_shared<Sink>();
-        check(validation.start({app::ValidationMode::Desktop,true,true},[&]{return std::vector{e};},[&]{return sink;})==output::Status::Ok,"authorized adapter substituted only at output edge");
+        app::ValidationRequest request{app::ValidationMode::Desktop,true,true};
+        request.desktop_delivery_policy={};request.safety_clock=[] {return std::chrono::steady_clock::time_point{};};
+        check(validation.start(request,[&]{return std::vector{e};},[&]{return sink;})==output::Status::Ok,"authorized adapter substituted only at output edge");
         const std::array<std::uint8_t,3> r{7,1,2};
         const std::array<std::uint8_t,3> still{1,0,0};
         for(unsigned seq=1;seq<=1430;++seq){t->emit(still,seq*7*ms,seq);check(validation.session().synchronize()==output::Status::Ok,"stationary App calibration");}

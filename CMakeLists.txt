@@ -41,6 +41,8 @@ if(MAPPER_BUILD_WINDOWS_PLATFORM)
 
     add_library(mapper_platform_windows_output STATIC
         src/platform/windows/output/pc_session.cpp
+        src/platform/windows/output/hid_mouse_api.cpp
+        src/platform/windows/output/precision_wait.cpp
         src/platform/windows/output/win32_desktop_api.cpp)
     target_link_libraries(mapper_platform_windows_output PUBLIC mapper_output_portable PRIVATE user32)
 
@@ -65,9 +67,10 @@ if(MAPPER_BUILD_WINDOWS_PLATFORM)
     # explicit release artifact supplied at runtime, never built or launched
     # as part of the portable targets or ordinary CTest.
     add_library(mapper_hidmaestro_official STATIC
-        src/platform/windows/output/hidmaestro_official/official_session.cpp)
+        src/platform/windows/output/hidmaestro_official/official_session.cpp
+        src/platform/windows/output/hidmaestro_official/mouse_transport.cpp)
     target_link_libraries(mapper_hidmaestro_official PUBLIC mapper_output_portable
-        PRIVATE mapper_input_portable kernel32)
+        PRIVATE mapper_input_portable mapper_platform_windows_output kernel32)
 
     add_library(mapper_platform_windows_input STATIC
         src/platform/windows/input/windows_input.cpp
@@ -125,6 +128,14 @@ option(MAPPER_TEST_SPACE_AIM "Build the deterministic spatial aim regression" OF
 option(MAPPER_TEST_BASIC_ADVANCED "Build deterministic advanced basic mapping regressions" OFF)
 if(MAPPER_TEST_BASIC_ADVANCED)
     enable_testing()
+    if(MAPPER_BUILD_WINDOWS_PLATFORM)
+        add_executable(windows_output_clock_tests tests/windows_output_clock_tests.cpp)
+        target_link_libraries(windows_output_clock_tests PRIVATE mapper_platform_windows_output)
+        add_test(NAME windows_output_sample_clock COMMAND windows_output_clock_tests)
+        add_executable(windows_hid_mouse_tests tests/windows_hid_mouse_tests.cpp)
+        target_link_libraries(windows_hid_mouse_tests PRIVATE mapper_platform_windows_output)
+        add_test(NAME windows_hid_mouse COMMAND windows_hid_mouse_tests)
+    endif()
     add_executable(mapper_synthetic_hold_tests tests/synthetic_hold_tests.cpp)
     target_link_libraries(mapper_synthetic_hold_tests PRIVATE mapper_output_portable mapper_core)
     add_test(NAME synthetic_hold_ownership COMMAND mapper_synthetic_hold_tests)

@@ -1,0 +1,22 @@
+/* Preserve the form language while giving advanced gestures their own space. */
+.shared-mapping-composer:has(.button-behavior-settings[data-advanced=true]){padding:20px 24px}
+.mapping-composer .button-behavior-settings{padding:16px 0 12px}
+.mapping-composer .button-behavior-settings>[data-slot=field-group]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px;row-gap:24px;align-items:start}
+.mapping-composer .button-behavior-settings [data-slot=field]{gap:14px;min-width:0}
+.mapping-composer .button-behavior-settings [data-slot=field-label]{font-size:14px;line-height:1.6}
+.mapping-composer .button-behavior-settings .behavior-timing-fields{border-top:1px solid var(--border);margin-top:24px;padding-top:24px}
+.mapping-composer .button-behavior-settings [data-slot=field-group]>[data-slot=field]:has(.field-heading){display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:20px;row-gap:14px;align-items:center}
+.mapping-composer .button-behavior-settings .field-heading{display:contents}
+.mapping-composer .button-behavior-settings .field-heading>[data-slot=field-label]{grid-column:1/-1}
+.mapping-composer .button-behavior-settings .numeric{grid-column:2;grid-row:2;min-height:36px}
+.mapping-composer .button-behavior-settings [data-slot=field-group] [data-slot=slider]{grid-column:1;grid-row:2}
+.mapping-composer .button-behavior-settings .endpoint-choice{min-height:36px;font-size:14px;background:var(--muted)}
+@media(max-width:1050px){
+ .mapping-composer .button-behavior-settings>[data-slot=field-group]{grid-template-columns:1fr}
+}
+
+.mapping-composer .chord-members{display:flex;gap:10px;overflow-x:auto;padding:20px 0 8px;min-width:0}
+.mapping-composer .chord-member{position:relative;flex:0 0 140px;border:1px solid var(--border);border-radius:12px;background:var(--card);padding:8px 24px 8px 8px;min-width:0}
+.mapping-composer .chord-members .endpoint-choice{background:transparent;min-width:0;font-size:14px}
+.mapping-composer .chord-members>.endpoint-choice{flex:0 0 140px;border:1px dashed var(--border);border-radius:12px}
+.mapping-composer .chord-member>.remove-relation{position:absolute;right:5px;top:50%;transform:translateY(-50%);padding:4px}

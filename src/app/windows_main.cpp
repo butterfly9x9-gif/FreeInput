@@ -1,3 +1,4 @@
+#include "platform/windows/output/hid_mouse_api.h"
 #include "app/validation.h"
 #include "app/input_descriptor_telemetry.h"
 #include "config/json.h"
@@ -24,6 +25,7 @@
 #include "input/protocols/xbox_gip_usb.h"
 #include "platform/windows/hid_field_values.h"
 #include "platform/windows/output/pc_session.h"
+#include "platform/windows/output/precision_wait.h"
 #include "platform/windows/output/hidmaestro_sdk/native/gamepad_backend.h"
 #include "platform/windows/output/hidmaestro_sdk/native/deployment_preflight.h"
 #include "platform/windows/output/hidmaestro_official/official_session.h"
@@ -109,7 +111,7 @@ public:
     HidHideLease& operator=(const HidHideLease&) = delete;
     ~HidHideLease() { if(active_) restore(); if(owns_mutex_) ReleaseMutex(mutex_); if(mutex_) CloseHandle(mutex_); }
 
-    void start(const std::vector<mapper::app::InputEndpoint>& selected) {
+    void start(const std::vector<mapper::app::InputEndpoint>& selected,const std::vector<std::wstring>& authorized_existing) {
         if(active_) throw std::runtime_error("HidHide lease already active");
         mutex_=CreateMutexW(nullptr,FALSE,L"Local\\MapperSelectedHidHideSession");
         if(!mutex_ || WaitForSingleObject(mutex_,0)!=WAIT_OBJECT_0)
@@ -181,8 +183,11 @@ public:
                 intent+="selected_hid_interface="+utf8(physical[i].hid_interface_path)+"\r\n";
                 intent+="hidden_device_instance="+utf8(matched_instances[i])+" preexisting="+(existing?"1":"0")+"\r\n";
             }
+            for(const auto& path:original->hidden_device_instances)
+                intent+="cloak_existing_device="+utf8(path)+"\r\n";
         } catch(...) {CloseHandle(file);throw;}
         DWORD written{};
+        if(intent.size()>65536){CloseHandle(file);throw std::runtime_error("HidHide recovery journal exceeds supported size; no configuration changed");}
         const bool durable=WriteFile(file,intent.data(),static_cast<DWORD>(intent.size()),&written,nullptr) &&
             written==intent.size() && FlushFileBuffers(file);
         CloseHandle(file);
@@ -193,7 +198,7 @@ public:
             const auto hidden=host_.ensure_physical_device_hidden(identity);
             if(!hidden.success) {std::wcerr<<L"HIDHIDE_HIDE_FAILED "<<hidden.detail<<L'\n';throw std::runtime_error("HidHide could not confirm exact selected physical device");}
         }
-        const auto cloak=host_.ensure_cloak_enabled();
+        const auto cloak=host_.ensure_cloak_enabled(authorized_existing);
         if(!cloak.success) {std::wcerr<<L"HIDHIDE_CLOAK_FAILED "<<cloak.detail<<L'\n';throw std::runtime_error("HidHide cloak could not be verified");}
         std::cout<<"HIDHIDE_SESSION_READY selected_interfaces="<<selected.size()
                  <<" hidden_owned="<<host_.mapper_owned_hidden_devices().size()
@@ -273,7 +278,7 @@ int main(int argc,char** argv) {
         std::optional<std::filesystem::path> quaternion_candidate_path,quaternion_trace_path;
         std::optional<std::string> device_id;
         std::optional<std::string> pair_left_id,pair_right_id;
-        bool gyro_desktop{},basic_desktop{};
+        bool gyro_desktop{},basic_desktop{},virtual_mouse{};
         std::optional<platform::windows::output::sdk::Persona> gamepad_persona;
         std::optional<std::filesystem::path> hidmaestro_package;
         std::optional<std::filesystem::path> official_bridge,official_custom_dir;
@@ -287,6 +292,7 @@ int main(int argc,char** argv) {
         std::optional<std::filesystem::path> performance_summary_path;
         std::optional<std::filesystem::path> hid_read_diagnostic_path;
         bool hidhide_selected{};
+        std::vector<std::wstring> hidhide_authorized_existing;
         bool feedback_selected{};
         bool feedback_manual{};
         std::string trace_stage="manual";
@@ -309,6 +315,7 @@ int main(int argc,char** argv) {
                 <<"Gyro-only controlled test: --run --desktop --authorize-desktop-injection (also requires --authorize-input-read)\n"
                 <<"--gyro-horizontal-sensitivity VALUE --gyro-vertical-sensitivity VALUE (counts/radian, default 2; finite >= 0)\n"
                 <<"--basic-controls: typed Basic Controls Profile -> Fake Output (no Gyro)\n"
+                <<"--mouse-output standard|virtual-hid: session-wide mouse backend; virtual HID also requires authorized official bridge/custom profiles (slot 255).\n"
                 <<"--desktop-basic --authorize-basic-desktop-injection: REAL keyboard/mouse with owned key release; requires input authorization too\n"
                 <<"--hidmaestro xbox360|ds4 --hidmaestro-package DIR --authorize-hidmaestro-output: explicitly selected virtual gamepad; requires --serve, --profile and input authorization. No deployment is performed.\n"
                 <<"--hidmaestro203-bridge DLL --list-hidmaestro203-profiles: inspect the official SDK catalog without opening a device.\n"
@@ -346,6 +353,20 @@ int main(int argc,char** argv) {
             else if(a=="--list") list=true;
             else if(a=="--list-devices") list_devices=true;
             else if(a=="--hidhide-selected") hidhide_selected=true;
+            else if(a=="--hidhide-authorize-existing-hex") {
+                if(i+1>=argc || hidhide_authorized_existing.size()>=128)throw std::invalid_argument("missing or excessive HidHide consent entries");
+                const std::string hex=argv[++i];
+                if(hex.empty()||hex.size()>8192||hex.size()%2)throw std::invalid_argument("invalid HidHide consent encoding");
+                std::string utf8;utf8.reserve(hex.size()/2);
+                const auto digit=[](char c)->unsigned {if(c>='0'&&c<='9')return c-'0';if(c>='A'&&c<='F')return c-'A'+10;if(c>='a'&&c<='f')return c-'a'+10;throw std::invalid_argument("invalid HidHide consent hex");};
+                for(std::size_t j=0;j<hex.size();j+=2)utf8.push_back(static_cast<char>((digit(hex[j])<<4)|digit(hex[j+1])));
+                if(utf8.find_first_of(std::string("\0\r\n\"",4))!=std::string::npos)throw std::invalid_argument("invalid HidHide consent path");
+                const auto count=MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,utf8.data(),static_cast<int>(utf8.size()),nullptr,0);
+                if(count<=0)throw std::invalid_argument("invalid HidHide consent UTF8");
+                std::wstring path(count,L'\0');
+                if(!MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,utf8.data(),static_cast<int>(utf8.size()),path.data(),count))throw std::invalid_argument("invalid HidHide consent path");
+                hidhide_authorized_existing.push_back(std::move(path));
+            }
             else if(a=="--feedback-selected") feedback_selected=true;
             else if(a=="--feedback-manual") feedback_manual=true;
             else if(a=="--device") {if(i+1>=argc || device_id)throw std::invalid_argument("missing/duplicate logical device ID");device_id=argv[++i];if(device_id->empty())throw std::invalid_argument("empty logical device ID");}
@@ -391,6 +412,12 @@ int main(int argc,char** argv) {
             }
             else if(a=="--desktop") {request.mode=app::ValidationMode::Desktop;gyro_desktop=true;}
             else if(a=="--basic-controls") request.basic_controls=true;
+            else if(a=="--mouse-output") {
+                if(i+1>=argc)throw std::invalid_argument("missing mouse output mode");
+                const std::string mode=argv[++i];
+                if(mode!="standard"&&mode!="virtual-hid")throw std::invalid_argument("mouse output must be standard or virtual-hid");
+                virtual_mouse=mode=="virtual-hid";
+            }
             else if(a=="--desktop-basic") {request.mode=app::ValidationMode::Desktop;request.basic_controls=true;basic_desktop=true;}
             else if(a=="--authorize-basic-desktop-injection") request.basic_desktop_authorized=true;
             else if(a=="--authorize-desktop-injection") request.desktop_authorized=true;
@@ -479,7 +506,10 @@ int main(int argc,char** argv) {
             request.mode=app::ValidationMode::Gamepad;
             request.hybrid_official_desktop=true;
         }
-        if((official_bridge || official_custom_dir || official_maintenance_authorized) && official_profiles.empty() && !list_official_profiles && !inspect_official_profile)
+        if(virtual_mouse&&(!serve||!basic_desktop||!request.basic_desktop_authorized||!request.input_authorized||!official_bridge||!official_custom_dir||!official_maintenance_authorized||m1_capture||
+            std::any_of(official_profiles.begin(),official_profiles.end(),[](const auto& p){return p.first==255;})))
+            throw std::invalid_argument("virtual mouse requires authorized desktop session, official bridge/custom profiles/maintenance and reserved slot 255");
+        if((official_bridge || official_custom_dir || official_maintenance_authorized) && official_profiles.empty() && !virtual_mouse && !list_official_profiles && !inspect_official_profile)
             throw std::invalid_argument("official SDK options require a profile or catalog listing");
         if(list_official_profiles || inspect_official_profile) {
             if(!official_bridge || !official_profiles.empty() || run || serve || m1_capture || list || list_devices ||
@@ -531,6 +561,7 @@ int main(int argc,char** argv) {
             return 0;
         }
         if(serve && !hidhide_selected)throw std::invalid_argument("Mapping requires --hidhide-selected and explicit input authorizations");
+        if(!hidhide_authorized_existing.empty() && !hidhide_selected)throw std::invalid_argument("HidHide existing-device consent requires --hidhide-selected");
         if(hidhide_selected && (!serve || !((basic_desktop && request.basic_desktop_authorized) ||
                                        ((gamepad_persona || !official_profiles.empty()) && request.gamepad_authorized)) ||
             !request.input_authorized || !request.input_initialization_authorized ||
@@ -744,7 +775,7 @@ int main(int argc,char** argv) {
         };
         session_stage("STARTING_INPUT_OUTPUT");
         HidHideLease hidhide_lease;
-        app::ValidationApp validation(registry,clock);
+        app::ValidationApp validation(registry,clock,{},platform::windows::make_output_precision_wait());
         std::uint64_t feedback_source{};
         std::vector<std::pair<int,std::uint64_t>> feedback_bindings;
         const bool feedback_diag=feedback_selected && std::getenv("MAPPER_FEEDBACK_DIAG")!=nullptr;
@@ -785,7 +816,7 @@ int main(int argc,char** argv) {
                 if(!binding.enabled)continue;
                 const auto kind=binding.target.kind;
                 if((kind==core::TargetKind::Keyboard || kind==core::TargetKind::MouseButton ||
-                    kind==core::TargetKind::MouseMotion || kind==core::TargetKind::Action) &&
+                    kind==core::TargetKind::MouseWheel || kind==core::TargetKind::MouseMotion || kind==core::TargetKind::Action) &&
                     !request.hybrid_official_desktop)
                     throw std::invalid_argument("desktop binding requires --desktop-basic and explicit Desktop authorization");
                 if(kind==core::TargetKind::Action && request.hybrid_official_desktop)
@@ -832,9 +863,14 @@ int main(int argc,char** argv) {
             }
             return std::make_shared<platform::windows::output::official::GroupSession>(std::move(sessions));
         };
+        const auto make_desktop_api=[&]() -> std::shared_ptr<platform::windows::output::DesktopApi> {
+            if(virtual_mouse)return platform::windows::output::make_official_hid_mouse_api(*official_bridge,*official_custom_dir,255,official_maintenance_authorized);
+            return platform::windows::output::make_win32_desktop_api();
+        };
+        std::cout<<"mouse_output_backend="<<(virtual_mouse?"virtual-hid":"sendinput")<<'\n';
         const auto desktop_route=[&]() -> std::shared_ptr<output::SessionAdapter> {
             desktop_session=std::make_shared<platform::windows::output::DesktopSession>(
-                platform::windows::output::make_win32_desktop_api(),true);
+                make_desktop_api(),true);
             return desktop_session;
         };
         const auto opened=pair_left_id ? validation.start_paired_observation(request,[&] {
@@ -855,7 +891,7 @@ int main(int argc,char** argv) {
             selected.push_back(std::move(discovered.endpoints[*left.primary]));
             selected.push_back(std::move(discovered.endpoints[*right.primary]));
             feedback_source=std::max(selected[0].instance,selected[1].instance)+1;
-            if(hidhide_selected)hidhide_lease.start(selected);
+            if(hidhide_selected)hidhide_lease.start(selected,hidhide_authorized_existing);
             return selected;
         },[&]() -> std::shared_ptr<output::SessionAdapter> {
             if(!official_profiles.empty()) {
@@ -867,7 +903,7 @@ int main(int argc,char** argv) {
                     platform::windows::output::sdk::make_hidmaestro_gamepad_api(*gamepad_persona,*hidmaestro_package));
                 return gamepad_session;
             }
-            desktop_session=std::make_shared<platform::windows::output::DesktopSession>(platform::windows::output::make_win32_desktop_api(),true);
+            desktop_session=std::make_shared<platform::windows::output::DesktopSession>(make_desktop_api(),true);
             return desktop_session;
         },request.hybrid_official_desktop ? app::ValidationApp::DesktopFactory(desktop_route) : app::ValidationApp::DesktopFactory{}) : validation.start(request,[&] {
             if(request.user_profile && !request.user_profile->input_sources().empty()) {
@@ -899,7 +935,7 @@ int main(int argc,char** argv) {
                         throw std::invalid_argument("feedback route source lacks the selected physical low/high motor executor");
                     feedback_bindings.emplace_back(route.slot,route.source_instance);
                 }
-                if(hidhide_selected)hidhide_lease.start(selected);
+                if(hidhide_selected)hidhide_lease.start(selected,hidhide_authorized_existing);
                 return selected;
             }
             if(!candidate && !vid) {
@@ -926,7 +962,7 @@ int main(int argc,char** argv) {
                         throw std::invalid_argument("selected physical source lacks the low/high motor executor");
                     feedback_source=selected.front().instance;
                 }
-                if(hidhide_selected)hidhide_lease.start(selected);
+                if(hidhide_selected)hidhide_lease.start(selected,hidhide_authorized_existing);
                 if(hid_diagnostics) {
                     const auto hid=std::dynamic_pointer_cast<platform::windows::input::WindowsHidTransport>(selected.front().transport);
                     if(!hid)throw std::invalid_argument("HID read diagnostic requires the native Windows HID transport");
@@ -958,7 +994,7 @@ int main(int argc,char** argv) {
                     platform::windows::output::sdk::make_hidmaestro_gamepad_api(*gamepad_persona,*hidmaestro_package));
                 return gamepad_session;
             }
-            desktop_session=std::make_shared<platform::windows::output::DesktopSession>(platform::windows::output::make_win32_desktop_api(),request.basic_controls);
+            desktop_session=std::make_shared<platform::windows::output::DesktopSession>(make_desktop_api(),request.basic_controls);
             return desktop_session;
         },request.hybrid_official_desktop ? app::ValidationApp::DesktopFactory(desktop_route) : app::ValidationApp::DesktopFactory{});
         if(opened!=output::Status::Ok) {session_stage("INITIALIZATION_FAILED");if(feedback_selected) {
@@ -1359,6 +1395,7 @@ int main(int argc,char** argv) {
             <<" standard_hid_consumed="<<a.standard_hid_consumed<<" output_accepted="<<o.accepted
             <<" output_delivered="<<o.delivered<<" output_state_coalesced="<<o.coalesced
             <<" output_backpressure="<<o.backpressure<<" output_cancelled="<<o.cancelled
+            <<" paced_sensor_samples="<<o.paced_samples<<" pacing_max_lateness_ns="<<o.pacing_lateness_max_ns
             <<" output_target_submits="<<o.target_submits<<" input_mailbox_peak="<<a.max_pending
             <<" output_queue_peak="<<o.max_depth<<" counts_are_distinct_stages=1\n";
         const auto& e=o.events;

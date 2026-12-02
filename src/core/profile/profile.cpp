@@ -132,6 +132,7 @@ UnifiedOutputFrame target_requirement_frame(const CompiledPlan& plan) {
         case TargetKind::Hat:out.hats.resize(std::max(out.hats.size(),target.channel+1));break;
         case TargetKind::Keyboard:events.emplace(EventKind::Keyboard,static_cast<std::uint16_t>(target.channel));break;
         case TargetKind::MouseButton:events.emplace(EventKind::MouseButton,static_cast<std::uint16_t>(target.channel));break;
+        case TargetKind::MouseWheel:events.emplace(EventKind::MouseWheel,0);break;
         case TargetKind::MouseMotion:events.emplace(EventKind::MouseMotion,0);break;
         case TargetKind::Action:events.emplace(EventKind::Action,static_cast<std::uint16_t>(target.channel));break;
         case TargetKind::Sensor:throw std::invalid_argument("sensor target requires HID identity");

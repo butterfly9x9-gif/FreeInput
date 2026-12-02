@@ -10,6 +10,7 @@ function Target($id,[string]$persona='xbox-one-original'){
  return @{target_type='keyboard';target=[string]$code}
  }
  if($id -match '^mouse:(left|right|middle|x1|x2)$'){return @{target_type='mouse_button';target=[string](@{left=1;right=2;middle=3;x1=4;x2=5}[$Matches[1]])}}
+ if($id -in 'mouse:wheel-up','mouse:wheel-down'){return @{target_type='mouse_wheel';target=$(if($id -eq 'mouse:wheel-up'){'1'}else{'-1'})}}
  if($id -in 'mouse:angle','mouse:center'){return @{target_type='mouse_motion';target='x'}}
  if($id -in 'mouse:move','mouse:flick','mouse:snap'){return @{target_type='mouse_motion';target='xy'}}
  $targets=@{'up'='dpad_up';'right'='dpad_right';'down'='dpad_down';'left'='dpad_left';'fn-left'='vendor_button_occurrence_1';'fn-right'='vendor_button_occurrence_2';'system'='guide';'mute'='mute';'touch'='touchpad_click';'back-left'='vendor_button_occurrence_3';'back-right'='vendor_button_occurrence_4';'south'='face_a';'east'='face_b';'west'='face_x';'north'='face_y';'left-stick'='left_stick';'right-stick'='right_stick';'left-stick-x'='left_stick_x';'left-stick-y'='left_stick_y';'right-stick-x'='right_stick_x';'right-stick-y'='right_stick_y';'lt'='left_trigger';'rt'='right_trigger';'lb'='left_bumper';'rb'='right_bumper';'view'='view';'menu'='menu';'ls'='left_stick_click';'rs'='right_stick_click'}
@@ -39,6 +40,7 @@ function Compile($d,$device){
  foreach($gesture in 'hold','double') {if(@($actions|Where-Object type -eq $gesture|ForEach-Object ms|Select-Object -Unique).Count -gt 1){throw "SHARED_GESTURE_TIMING_CONFLICT: $($prop.Name) $gesture"}}
  $hold=@($actions|Where-Object type -eq 'hold'|Select-Object -First 1);$double=@($actions|Where-Object type -eq 'double'|Select-Object -First 1)
  foreach($b in $actions){
+ if($b.type -eq 'chord' -and $b.chordMode -and [string]::IsNullOrWhiteSpace([string]$b.chord)){continue}
  # Recover the explicit threshold chosen by the old output-conversion dialog.
  # Work on local settings; do not mutate the submitted draft or saved Profile.
  $triggerSettings=$b.triggerOutput
@@ -49,6 +51,7 @@ function Compile($d,$device){
  }
  if($b.conversion -and !((($inputName -match '^(left|right|layout_[0-9]+)_stick$') -and $b.target -in 'mouse:move','mouse:flick','mouse:snap' -and $b.conversion.kind -eq 'speed') -or ((Test-MapperUiTriggerSource $inputName) -and $b.conversion.kind -eq 'threshold' -and $triggerSettings -and [double]$b.conversion.threshold -eq [double]$triggerSettings.start))){throw "映射转换参数不适用于此输入，请重新设置：$($prop.Name) → $($b.target)"}
  $target=Target ([string]$b.target) $config.output_persona
+ if($target.target_type -eq 'mouse_wheel'){$count=if($null -ne $b.wheelSteps){[double]$b.wheelSteps}else{1};if($count -lt 1 -or $count -gt 100 -or [Math]::Truncate($count) -ne $count){throw '滚轮次数需要是 1–100 的整数'};$target.target=[string]([int]$target.target*$count)}
  if($inputName -match '^(left|right)_stick_[xy]$' -and !($target.target_type -eq 'gamepad' -and $target.target -match '^(left|right)_stick_[xy]$')){throw '单轴摇杆输入只能映射单轴摇杆输出'}
  $m=[pscustomobject]@{id=$b.id;input=$inputName;target_type=$target.target_type;target=$target.target;advanced=[pscustomobject]@{}}
  if($b.conversion.kind -eq 'speed' -and $b.target -eq 'mouse:move'){$m|Add-Member speed ([double]$b.conversion.threshold)}
@@ -65,6 +68,14 @@ function Compile($d,$device){
  }else{
  $chord=@();if($b.type -eq 'chord'){if(!$b.chord){throw 'CHORD_MEMBERS_REQUIRED'};$chord=@($b.chord -split '\s*\+\s*'|ForEach-Object {SourceName $_})}
  $m.advanced|Add-Member button ([pscustomobject]@{action=$b.type;arbitration=$(if($d.exclusive.($prop.Name)){'exclusive'}else{'independent'});interruptible=[bool]$d.exclusive.($prop.Name);activator_version=1;hold_ms=$(if($hold.Count){$hold[0].ms}else{200});double_ms=$(if($double.Count){$double[0].ms}else{190});chord_ms=80;chord=$chord})
+ if($b.type -eq 'chord' -and $b.chordMode){
+  if($b.chordMode -notin 'held','unordered','ordered' -or $b.chordMatch -notin 'any','all'){throw 'INVALID_CHORD_RULE'}
+  if($b.chordMode -ne 'held' -and ([double]$b.ms -lt 1 -or [double]$b.ms -gt 2000)){throw 'INVALID_CHORD_WINDOW'}
+  $m.advanced.button|Add-Member chord_mode ([string]$b.chordMode)
+  $m.advanced.button|Add-Member chord_match ([string]$b.chordMatch)
+  $m.advanced.button|Add-Member chord_window_ms $(if($b.chordMode -eq 'held'){0}else{[double]$b.ms})
+ }
+
  }
  if($b.target -in 'mouse:angle','mouse:center'){
   if(($inputName -match '^(left|right|layout_[0-9]+)_stick$')){throw '视角动作需要按键或扳机输入'}

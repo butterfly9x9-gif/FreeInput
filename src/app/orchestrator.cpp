@@ -221,7 +221,7 @@ struct Orchestrator::Source {
         }), runtime(transport,*endpoint.services,app.registry_) {}
 };
 Orchestrator::Orchestrator(const input::ProtocolRegistry& r,input::PlatformServices& c,Options o)
-    : registry_(r),clock_(c),options_(o),output_(o.output_capacity,output::WorkerMode::Threaded,o.output_monotonic_clock) {
+    : registry_(r),clock_(c),options_(o),output_(o.output_capacity,output::WorkerMode::Threaded,o.output_monotonic_clock,output::synthetic_visibility_ns,o.output_precision_wait) {
     if(!o.input_capacity || !o.output_capacity || o.delivery_timeout.count()<=0)
         throw std::invalid_argument("invalid App bounds");
 }
@@ -405,6 +405,7 @@ void Orchestrator::fail(Status s) {
     accepting_=false; stats_.cancelled_events+=events_.size(); events_.clear(); changed_.notify_all();
 }
 bool Orchestrator::deliver(const core::UnifiedOutputFrame& frame,output::EventOrigin origin) {
+    if(frame.deferred)return true;
     if(!frame.ordered_prefix.empty()) {
         for(const auto& preceding:frame.ordered_prefix)if(!deliver(preceding,origin))return false;
         auto final=frame;final.ordered_prefix.clear();return deliver(final,origin);
@@ -412,8 +413,8 @@ bool Orchestrator::deliver(const core::UnifiedOutputFrame& frame,output::EventOr
     // Core has already consumed every source frame (including all IMU samples).
     // Eventless output is absolute state: under backpressure Output may replace
     // older analog snapshots only across identical button/hat state. Events,
-    // digital transitions and lifecycle releases remain ordered barriers.
-    const auto policy=(frame.events.empty() && !frame.sensor_expiry_barrier) ?
+    // digital transitions, per-sample sensor states and lifecycle releases remain ordered barriers.
+    const auto policy=(frame.events.empty() && !frame.sensor_expiry_barrier && !frame.ordered_sensor_step) ?
         output::FramePolicy::Normal : output::FramePolicy::Barrier;
     if(options_.observation) {options_.observation->output_motion(frame,false);options_.observation->output_attempt(frame.sequence);}
     if(!origin.owner) origin=output_.capture_origin();
@@ -494,9 +495,9 @@ void Orchestrator::run() noexcept {
                         if(options_.observation && !options_.observation->accept_frame(paired))
                             throw std::runtime_error("paired profile capabilities not satisfied by combined HID report");
                         {std::lock_guard l(mutex_);++stats_.standard_hid_consumed;}
-                        result=core_->process(paired,paired_instance_);
+                        result=core_->process_ordered(paired,paired_instance_);
                     }
-                } else result=core_->process(f->value,f->instance);
+                } else result=core_->process_ordered(f->value,f->instance);
                 if(options_.observation) options_.observation->core_duration(begin-f->enqueued,observation_now()-begin);
             }
             else if(auto* d=std::get_if<Disconnect>(&event)) {

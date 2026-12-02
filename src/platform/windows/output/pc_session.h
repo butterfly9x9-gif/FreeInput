@@ -62,6 +62,8 @@ struct DesktopOperation {
 };
 struct DesktopApi {
     virtual ~DesktopApi() = default;
+    virtual Status open() { return Status::Ok; }
+    virtual void close() noexcept {}
     // One ordered operation. Success means accepted by OS, not applied by app.
     virtual Status send(const DesktopOperation&) = 0;
     virtual std::uint32_t last_error() const noexcept {return 0;}

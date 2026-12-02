@@ -16,7 +16,7 @@ export type TriggerSettings = {
   end: number;
   hysteresis: number;
 };
-export type Behavior = {cameraDegrees?:number;
+export type Behavior = {wheelSteps?:number;cameraDegrees?:number;
   ringSector?:number;
   directionSector?:number;
   id: string;
@@ -24,6 +24,8 @@ export type Behavior = {cameraDegrees?:number;
   target: string;
   ms: number;
   chord?: string;
+  chordMode?: "held" | "unordered" | "ordered";
+  chordMatch?: "any" | "all";
   conversion?: { kind: string; threshold: number };
   stickOutput?: StickSettings;
   triggerOutput?: TriggerSettings;
@@ -178,6 +180,7 @@ export function validate(d: Draft) {
   if(d.gyro.postureMode!==undefined&&typeof d.gyro.postureMode!=="boolean")e.push("姿态模式状态无效");
   if(d.gyroEnabled&&d.gyro.postureMode&&!d.posture)e.push("姿态配置缺失，请重新选择姿态模式");
   for(const [id,v] of Object.entries(d.stickDirections??{}))if((!['LS','RS'].includes(id)&&!pairMembers(id))||!v||!['four','eight','overlap'].includes(v.mode)||!Number.isFinite(v.threshold)||v.threshold<=0||v.threshold>100||(v.outer!==undefined&&(!Number.isFinite(v.outer)||v.outer<=v.threshold||v.outer>100))||!Array.isArray(v.sectors)||v.sectors.length>8||v.sectors.some(s=>!Number.isFinite(s.center+s.width)||s.width<=0||s.width>360||typeof s.target!=='string'))e.push('摇杆方向区域无效');
+  for(const b of Object.values(d.buttons).flat())if(b.target.startsWith('mouse:wheel')&&b.wheelSteps!==undefined&&(!Number.isInteger(b.wheelSteps)||b.wheelSteps<1||b.wheelSteps>100))e.push('滚轮次数需要是 1–100 的整数');
   for(const b of Object.values(d.buttons).flat())if(['mouse:angle','mouse:center'].includes(b.target)){
    if(!Number.isFinite(d.counts360)||d.counts360<=0||d.counts360>10000000)e.push('视角动作需要有效的共用 360° count');
    if(b.cameraDegrees!==undefined&&(!Number.isFinite(b.cameraDegrees)||Math.abs(b.cameraDegrees)>3600))e.push('旋转角度须在 −3600° 至 3600° 之间');
@@ -305,6 +308,9 @@ export function parseDraft(text: string): Draft {
       new Set(rows.map((b) => b.id)).size !== rows.length
     )
       throw Error("按键行为结构无效");
+  }
+  for(const rows of Object.values(d.buttons))for(const b of rows){
+    if(b.chordMode!==undefined&&(b.type!=='chord'||!['held','unordered','ordered'].includes(b.chordMode)||!['any','all'].includes(b.chordMatch??'')||typeof b.chord!=='string'||(b.chordMode!=='held'&&(!Number.isFinite(b.ms)||b.ms<1||b.ms>2000))))throw Error('组合设置无效');
   }
   const points = d.stick.points;
   if (

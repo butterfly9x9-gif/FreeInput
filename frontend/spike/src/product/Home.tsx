@@ -1,3 +1,4 @@
+import {CardHeading} from './CardHeading';
 import {InputConversionDialog} from './InputConversionDialog';
 import {inputConversionRows} from './inputConversion';
 import {outputName} from "./outputName";
@@ -33,26 +34,13 @@ export function Home({
   const device = devices.find((d) => d.id === ws.selectedDevice);
   return (
     <>
-      <header className="workspace-title">
-        <div>
-          <h1>工作台</h1>
-        </div>
-        <Badge variant="outline">{realBackend?"v0.1":"v0.1 · 交互原型"}</Badge>
-      </header>
-      {"session" in ws&&<p className="hint" role="status" aria-live="polite">会话状态：{!ws.selectedDevice?'尚未连接手柄':({idle:'未启动',starting:'正在启动',waiting:'初始化完成，等待有效输入',running:'真实映射运行中',preview:'仅输入监看',exited:'已停止，请查看诊断或重新连接输入'} as Record<string,string>)[ws.session.state]??ws.session.state}</p>}
-      {"retryMonitor" in ws&&<Button variant="outline" disabled={!ws.selectedDevice||ws.busy||['starting','running'].includes(ws.session.state)} onClick={ws.retryMonitor}>重新连接输入</Button>}
+
       <div className="workbench-studio">
         <section className="device-stage">
-          <div className="row">
-            <span className="eyebrow">CONTROLLER / 当前来源</span>
-            <Badge variant="outline">
-              {!ws.available
-                ? "服务不可用"
-                : device
-                  ? (realBackend?"真实来源 · 已选择":"示例设备 · 已选择")
-                  : "未选择设备"}
-            </Badge>
-          </div>
+          <CardHeading title="实体输入" value={device?.name || "等待选择来源"} action={<Badge variant="outline">{!ws.available?"服务不可用":device?(realBackend?"真实来源 · 已选择":"示例设备 · 已选择"):"未选择设备"}</Badge>}/>
+          {device&&<p className="source-connection" translate="no">{device.sub}</p>}
+          <div className="source-route"><span>映射至</span><ArrowRight/><strong>{outputName(ws.draft.output)}</strong></div>
+          <div className="device-stage-content">
           {device ? (
             <div className="hero-art">
               <DeviceVisual
@@ -70,23 +58,12 @@ export function Home({
               <p>仍可新建、选择和编辑 Profile。</p>
             </div>
           )}
-          <div className="device-stage-caption">
-            <div>
-              <p className="eyebrow">
-                {device?.sub || "OFFLINE / 配置仍可编辑"}
-              </p>
-              <h2>{device?.name || "等待选择来源"}</h2>
-            </div>
-            <div className="source-route"><span>映射至</span><ArrowRight/><strong>{outputName(ws.draft.output)}</strong></div>
-          </div>
-          <InputMonitor device={device}/>{"preview" in ws&&<div className="toolbar"><button onClick={ws.preview}>开始真实输入监看</button><label><input type="checkbox" checked={ws.feedback} onChange={e=>ws.setFeedback(e.target.checked)}/> 会话震动反馈</label></div>}
+          <InputMonitor device={device}/></div>
+
+          {"preview" in ws&&<div className="toolbar"><button onClick={ws.preview}>开始真实输入监看</button><label><input type="checkbox" checked={ws.feedback} onChange={e=>ws.setFeedback(e.target.checked)}/> 会话震动反馈</label></div>}
         </section>
         <section className="workspace-card">
-          <header>
-            <span className="eyebrow">WORKSPACE / 配置总览</span>
-            <h2>开始编辑</h2>
-            <p className="hint">设备、输出与 Profile，在这里一起选择。</p>
-          </header>
+          <CardHeading title="配置总览" description="设备、输出与 Profile，在这里一起选择。"/>
           <FieldGroup>
             <Field>
               <FieldLabel htmlFor="device-select">实体控制器</FieldLabel>
@@ -192,12 +169,7 @@ export function Home({
       </div>
         </section>
       </div>
-      <details className="help-inline">
-        <summary>第一次使用？查看简短帮助</summary>
-        <p>
-          {realBackend?"选择设备与配置，保存并编译后点击应用并启动。真实输入监看不会创建输出；停止会话会释放输出并恢复设备可见性。":"选择设备与配置，进入对应输入页面点选输出。保存保留草稿；模拟应用只演示确认过程，不会创建虚拟设备。"}
-        </p>
-      </details>
+
 
       {nextInput&&<InputConversionDialog ws={ws} next={nextInput} onClose={()=>setNextInput("")}/>}
       {next && (

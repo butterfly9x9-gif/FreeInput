@@ -14,7 +14,7 @@ internal sealed class EnvironmentSetup(string settingsPath) {
     internal const string HelpUrl="https://docs.nefarius.at/projects/HidHide/Simple-Setup-Guide/";
     internal static string JournalPath=>Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Mapper","hidhide-active.txt");
     internal sealed record Item(string state,string detail,string? path=null,string? version=null);
-    internal sealed record Report(bool canStartMapping,bool administrator,Item hidHide,OutputEnvironment.Report virtualOutput,Item recovery,bool restartPending,string checkedAt);
+    internal sealed record Report(bool canStartMapping,bool administrator,Item hidHide,OutputEnvironment.Report virtualOutput,Item recovery,bool restartPending,string checkedAt,string[]? inactiveHiddenDevices=null);
     internal sealed record CliState(HashSet<string> Apps,HashSet<string> Hidden,bool Cloak,bool Inverse);
     internal sealed class BusyException():InvalidOperationException("映射会话正在使用 HidHide，请停止会话后检查环境。");
     string? ReadOverride() {
@@ -104,15 +104,16 @@ internal sealed class EnvironmentSetup(string settingsPath) {
         var admin=IsAdministrator();var pending=RestartPending();
         var output=OutputEnvironment.Check();
         var recovery=File.Exists(JournalPath)?new Item("pending","上次会话留下恢复记录。先检查设备隐藏状态，恢复到原状态后再核对。",JournalPath):new Item("clear","没有待处理的会话恢复记录。");
-        Item hid;
+        Item hid;string[] inactiveHiddenDevices=[];
         try{hid=Exclusive(()=>{
             var cli=SelectedCli();
             if(cli==null)return new Item("missing","没有找到 HidHide。可打开官方发布页安装，完成后重启 Windows 并重新检测。");
             ValidateCli(cli,token);var state=ReadCli(cli,token);
             if(state.Inverse)return new Item("inverse","HidHide 使用了反向应用列表。当前映射流程不支持该模式；请先检查已有软件的配置。",cli);
-            return new Item("ready","官方签名和驱动查询已通过。设备隐藏只会在你确认启动会话后执行。",cli,FileVersionInfo.GetVersionInfo(cli).FileVersion);
+            if(!state.Cloak)inactiveHiddenDevices=state.Hidden.Order(StringComparer.OrdinalIgnoreCase).ToArray();
+            return new Item("ready",inactiveHiddenDevices.Length>0?"HidHide 全局隐藏已关闭，但列表中有原有设备。启动映射时会说明影响并请你确认，再开启隐藏。":"官方签名和驱动查询已通过。设备隐藏只会在你确认启动会话后执行。",cli,FileVersionInfo.GetVersionInfo(cli).FileVersion);
         });}catch(BusyException e){hid=new("busy",e.Message);recovery=new("active","当前会话正在使用设备隐藏；其恢复记录不是异常遗留。请正常停止会话后再检测。");}catch(Exception e) when(e is IOException or InvalidDataException or InvalidOperationException or UnauthorizedAccessException or System.Security.SecurityException or JsonException or System.ComponentModel.Win32Exception or ArgumentException or KeyNotFoundException){hid=new("error",e.Message);}
-        return new Report(admin&&hid.state=="ready"&&!pending&&recovery.state=="clear",admin,hid,output,recovery,pending,DateTimeOffset.UtcNow.ToString("O"));
+        return new Report(admin&&hid.state=="ready"&&!pending&&recovery.state=="clear",admin,hid,output,recovery,pending,DateTimeOffset.UtcNow.ToString("O"),inactiveHiddenDevices);
     },token);
     internal Task SetCli(string path,CancellationToken token)=>Task.Run(()=>Exclusive(()=>{
         ValidateCli(path,token);ReadCli(path,token); // validate before replacing saved setting

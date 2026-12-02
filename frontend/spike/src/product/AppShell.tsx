@@ -1,3 +1,4 @@
+import {InputReconnectContext} from './InputReconnect';
 import {WindowControls} from "./WindowControls";
 import {LanguageSettings} from './LanguageSettings';
 import {ControllerSupport} from './ControllerSupport';
@@ -6,6 +7,7 @@ import {outputName} from "./outputName";
 import {Brand} from './Brand';
 import {useTheme,ThemeSettings} from './Theme';
 import {realBackend} from './runtimeMode';
+import {WindowCloseSettings} from './WindowCloseSettings';
 import {AutoSaveSettings} from './settings';
 import {EnvironmentSetupPanel} from './EnvironmentSetup';
 import {useStartupEnvironment} from './StartupEnvironment';
@@ -95,11 +97,12 @@ function WorkspaceShell() {
         </div>
       </nav>
       <div className="content-shell">
-        <main id="main-content" className={page==="mapping"?"mapping-scroll-shell":""} key={page+language}>
+        <InputReconnectContext.Provider value={'retryMonitor' in ws?{retry:ws.retryMonitor,disabled:!ws.selectedDevice||ws.busy||['starting','running'].includes(ws.session.state)}:null}>
+        <main id="main-content" aria-label={routes.find(r=>r.id===page)?.name} data-page={page} className={page==="mapping"?"mapping-scroll-shell":""} key={page+language}>
           {page === "home" ? (
             <Home ws={ws} navigate={nav} />
           ) : page === "mapping" ? (
-            <MappingEditor key={ws.draft.device} ws={ws} />
+            <MappingEditor key={ws.id+':'+ws.draft.device+':'+ws.draft.output} ws={ws} />
           ) : page === "gyro" ? (
             <GyroEditor ws={ws} />
           ) : page === "touch" ? (
@@ -110,9 +113,8 @@ function WorkspaceShell() {
             <>{realBackend&&<EnvironmentSetupPanel notify={ws.setNotice} output={ws.draft.output}/>}<Diagnostics ws={ws} /></>
           ) : import.meta.env.MODE === 'verification' && page === "design" ? (
             <DesignSystem />
-          ) : realBackend ? (<><LanguageSettings/><ThemeSettings {...appearance}/><AutoSaveSettings ws={ws}/><ControllerSupport/><Section eyebrow="PLUGINS" title="可选插件"><CalibrationLauncher/></Section></>) : (
+          ) : realBackend ? (<><LanguageSettings/><ThemeSettings {...appearance}/><AutoSaveSettings ws={ws}/><WindowCloseSettings/><ControllerSupport/><Section title="可选插件"><CalibrationLauncher/></Section></>) : (
             <Section
-              eyebrow="原型设置"
               title="设备状态与帮助"
               description="以下只改变示例列表，不访问真实手柄。切换设备不会丢弃当前 Profile。"
             >
@@ -158,7 +160,7 @@ function WorkspaceShell() {
               </p>
             </Section>
           )}
-        </main>
+        </main></InputReconnectContext.Provider>
         <footer className="savebar">
           <div>
             <span className="save-dot" />

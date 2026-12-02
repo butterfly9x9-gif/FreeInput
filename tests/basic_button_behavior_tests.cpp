@@ -159,4 +159,43 @@ void activator_contract() {
   check(e.output().hold==(gap>190),"Double consumes second Long candidate");
   e.update(true,false,false,false,(51+gap+301)*ms);check(!e.output().double_click,"Double releases with physical Up");}
 }
-int main(){try{activator_contract();press_hold_boundaries();timelines();core_path();chords();std::cout<<checks<<" button behavior assertions passed\n";return 0;}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}
+void configurable_chords() {
+ using Mode=chord_condition::Mode;using Match=chord_condition::Match;
+ for(const auto mode:{Mode::Held,Mode::Unordered,Mode::Ordered})for(const auto match:{Match::Any,Match::All}) {
+  BasicProfile p;BasicBinding b;b.id=901;b.source={SourceKind::Button,0};b.target={TargetKind::Button,0};
+  ButtonBehaviorConfig cfg;cfg.action=Action::Chord;cfg.chord={{SourceKind::Button,1},{SourceKind::Button,2}};
+  cfg.chord_rule=chord_condition::Rule{mode,match,mode==Mode::Held?0:100*ms};b.button_behavior=cfg;p.bindings.push_back(b);
+  CoreProcessor core(p);unsigned seq=0;
+  auto send=[&](unsigned t,bool a,bool m,bool n){auto f=frame(++seq,t,a);f.capabilities.button_count=3;f.buttons={a,m,n};return core.process(f,7);};
+  send(1,false,false,false);check(!send(2,true,false,false).buttons[0],"primary alone never chord");
+  check(bool(send(22,true,true,false).buttons[0])==(match==Match::Any),"any vs all requires selected members");
+  check(send(42,true,true,true).buttons[0],"matching chord presses");
+  check(send(900,true,true,true).buttons[0],"time window does not expire held chord");
+  check(bool(send(901,true,false,true).buttons[0])==(match==Match::Any),"member release follows any/all");
+  check(!send(902,false,false,true).buttons[0],"primary release always clears chord");
+  send(903,false,false,false);send(910,false,true,true);
+  check(bool(send(920,true,true,true).buttons[0])==(mode!=Mode::Ordered),"reverse order rejected only by ordered mode");
+  send(930,false,false,false);send(940,true,false,false);
+  check(bool(send(1040,true,true,true).buttons[0]),"inclusive combination window");
+  send(1050,false,false,false);send(1060,true,false,false);
+  check(bool(send(1161,true,true,true).buttons[0])==(mode==Mode::Held),"late members only allowed by held mode");
+  send(1170,false,false,false);
+  check(bool(send(1180,true,true,true).buttons[0])==(mode!=Mode::Ordered),"same-sample edges cannot establish primary-first order");
+  send(1200,false,false,false);send(1210,true,false,false);send(1220,true,true,true);
+  const auto released=core.disconnect({frame(1,1,false).identity,7});check(!released.buttons[0],"disconnect releases new chord");
+ }
+ // Held chords rearm while the primary remains pressed; no all-up gate.
+ BasicProfile p;BasicBinding b;b.id=902;b.source={SourceKind::Button,0};b.target={TargetKind::MouseWheel,1};
+ ButtonBehaviorConfig cfg;cfg.action=Action::Chord;cfg.chord={{SourceKind::Button,1}};cfg.chord_rule=chord_condition::Rule{};
+ b.button_behavior=cfg;p.bindings.push_back(b);
+ CoreProcessor wheel(p);unsigned seq=0;
+ auto send=[&](unsigned t,bool a,bool m){auto f=frame(++seq,t,a);f.capabilities.button_count=2;f.buttons={a,m};return wheel.process(f,7);};
+ send(1,false,false);send(2,true,false);const auto first=send(3,true,true);
+ check(!first.events.empty(),"chord wheel emits first edge");check(send(4,true,true).events.empty(),"held chord wheel not repeated");
+ send(5,true,false);check(!send(6,true,true).events.empty(),"member re-press emits new chord generation");
+ // All unordered members must share one window, not two opposite windows around primary.
+ std::vector<chord_condition::Sample> members={{true,10*ms},{true,190*ms}};
+ check(!chord_condition::evaluate({Mode::Unordered,Match::All,100*ms},{true,100*ms},members).active,"unordered all uses total spread");
+ check(chord_condition::evaluate({Mode::Unordered,Match::Any,100*ms},{true,100*ms},members).active,"unordered any evaluates each pair");
+}
+int main(){try{configurable_chords();activator_contract();press_hold_boundaries();timelines();core_path();chords();std::cout<<checks<<" button behavior assertions passed\n";return 0;}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

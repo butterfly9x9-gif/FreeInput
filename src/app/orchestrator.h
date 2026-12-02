@@ -53,6 +53,7 @@ struct Options {
     // Empty selects OutputRuntime's host monotonic clock. Device timestamps
     // remain in their original namespace.
     std::function<std::uint64_t()> output_monotonic_clock{};
+    std::shared_ptr<output::WaitSignal> output_precision_wait;
 };
 struct AppStats {
     std::uint64_t input_frames{}, core_frames{}, deadlines{}, retries{}, cancelled_events{}, input_errors{};

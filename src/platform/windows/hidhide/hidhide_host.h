@@ -105,7 +105,8 @@ public:
                                                  const PhysicalInputIdentity& input) const;
     EnsureResult ensure_mapper_allowed(const std::filesystem::path& mapper_executable);
     EnsureResult ensure_physical_device_hidden(const PhysicalInputIdentity& input);
-    EnsureResult ensure_cloak_enabled();
+    // Exact existing entries explicitly approved by the player for this session.
+    EnsureResult ensure_cloak_enabled(const std::vector<std::wstring>& authorized_existing = {});
     // Explicit normal-stop cleanup. Each undo is exact and verified; no
     // cleanup runs from the destructor after an uncertain partial failure.
     RestoreResult restore_owned();
@@ -125,6 +126,7 @@ private:
     std::vector<std::wstring> mapper_owned_applications_;
     std::vector<std::wstring> mapper_owned_hidden_devices_;
     bool mapper_owned_cloak_ = false;
+    std::vector<std::wstring> authorized_existing_at_cloak_;
 };
 
 } // namespace windows_host::hidhide

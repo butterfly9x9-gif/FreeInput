@@ -28,7 +28,7 @@ export async function runAxisReview(){
   [...area.querySelectorAll<HTMLButtonElement>('button')].find(b=>b.textContent==='均衡')!.click();await wait();
   entity('pad:right-stick-y').click();await wait();
   check('composer names and scalar curve',area.textContent!.includes('左摇杆 X')&&area.textContent!.includes('右摇杆 Y')&&!!area.querySelector('.stick-output-editor'));
-  area.querySelector<HTMLButtonElement>('.mapping-composer .toolbar button')!.click();await wait();
+  await wait(); // Endpoints now create and save automatically.
   check('created scalar relation preserves processing',draft.buttons.LSX?.[0]?.target==='pad:right-stick-y'&&!!draft.buttons.LSX[0].stickOutput);
   const loaded=parseDraft(JSON.stringify({schema:'mapper-ux-demo/2.1',draft}));check('profile roundtrip retains scalar selectors and curve',JSON.stringify(loaded.buttons.LSX)===JSON.stringify(draft.buttons.LSX));
   const offline={...loaded,device:'axis-test|ps5-wired-dualsense-edge|offline'};ensureProfileDevice(offline);

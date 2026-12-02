@@ -1,0 +1,106 @@
+/* Stable reading sizes; adapt columns and visualization space, not browser zoom. */
+.revision21 .content-shell{container-type:inline-size}
+.revision21 main{--page-gutter:clamp(20px,2vw,36px);padding-inline:var(--page-gutter);padding-bottom:24px}
+.revision21 main>*{min-width:0;flex-shrink:0}
+.revision21 .savebar{gap:16px;flex-wrap:wrap;flex-shrink:0}
+.revision21 .savebar>div:first-child{min-width:0;flex-wrap:wrap}
+.revision21 .savebar .toolbar{margin-left:auto}
+.revision21 .navigation{min-height:0;overflow-y:auto}
+.workbench-studio{max-width:none;grid-template-columns:minmax(0,1.15fr) minmax(340px,1fr);gap:clamp(20px,2vw,32px);align-items:start}
+.device-stage,.workspace-card{padding:clamp(20px,2vw,32px)}
+.device-stage .hero-art{width:100%;min-height:0;max-width:none;padding:16px 0}
+.device-stage .control-layout-frame,.device-stage .device-art-frame{width:100%;max-width:clamp(300px,36vh,440px);margin-inline:auto}
+.device-stage .control-layout{aspect-ratio:auto;max-height:none!important}
+.device-stage-caption .eyebrow{overflow-wrap:anywhere;letter-spacing:1px}
+.device-stage-caption>div{min-width:0;max-width:100%}
+.workspace-card select{min-width:0;max-width:100%;text-overflow:ellipsis}
+.device-stage .monitor-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr))}
+.mapping-side .control-layout-frame,.mapping-side .device-art-frame{width:100%;max-width:680px;margin-inline:auto}
+.mapping-side .control-layout{aspect-ratio:auto;max-height:none!important}
+.mapping-heading,.workspace-title{row-gap:12px}
+@container (max-width:980px){
+ .workbench-studio{grid-template-columns:minmax(0,1fr)}
+ .two-column,.aim-workspace[data-focus]{grid-template-columns:minmax(0,1fr)}
+}
+/* When height is scarce, the page scrolls instead of squeezing the panels
+   behind the settings. Large windows keep the existing independent panes. */
+@media(max-height:820px),(max-width:1199px){
+ #main-content.mapping-scroll-shell{overflow-y:auto;overflow-x:hidden;display:flex}
+ .mapping-scroll-shell .focus-workspace{flex:0 0 auto;height:auto;min-height:0;overflow:visible}
+ .mapping-scroll-shell .focus-workspace>[data-group]{height:auto!important;min-height:0!important;align-items:stretch}
+ .mapping-scroll-shell .focus-workspace [data-panel]{overflow:visible!important}
+ .mapping-scroll-shell .mapping-side{height:auto!important;max-height:none!important;min-height:0!important}
+ .mapping-scroll-shell .mapping-panel-content{height:auto;max-height:none;overflow:visible!important}
+ .mapping-scroll-shell .is-summary .compact-summary{height:auto;overflow:visible}
+ .mapping-scroll-shell .relation-details{flex:none;max-height:none;overflow:visible}
+ .mapping-scroll-shell .panel-capture-action{max-height:none;overflow:visible}
+ .mapping-scroll-shell .shared-mapping-composer{flex:none}
+ .mapping-scroll-shell .focus-workspace.stacked>[data-group]{display:flex;flex-direction:column;gap:16px}
+ .mapping-scroll-shell .focus-workspace.stacked>[data-group]>[data-panel]{flex:0 0 auto!important}
+ .mapping-scroll-shell .focus-workspace.stacked [role=separator]{display:none}
+}
+
+/* Navigation has a stable readable scale while larger windows reveal more content. */
+@media(min-width:901px){.revision21.product-shell{grid-template-columns:clamp(176px,11vw,224px) minmax(0,1fr)}}
+.revision21 .navigation a{font-size:14px;gap:12px}
+.revision21 .navigation a svg{width:20px;height:20px;flex:0 0 20px}
+.revision21 .navigation .brand-wordmark{font-size:22px}
+.revision21 .workspace-statusbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.revision21 .workspace-statusbar .hint{margin:0}
+.revision21 .workspace-statusbar:empty{display:none}
+.revision21 .mapping-heading{align-items:center}
+.revision21 .mapping-heading p{margin:0}
+.device-stage{container-type:inline-size}
+.device-stage-content{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:18px}
+.device-stage-content .input-monitor{min-width:0;margin:0;padding-top:16px}
+.device-stage>.source-route{margin-top:16px}
+@container (min-width:980px){
+ .device-stage-content{grid-template-columns:minmax(280px,1.05fr) minmax(280px,1fr);align-items:start;gap:24px}
+ .device-stage-content .input-monitor{border-top:0;border-left:1px solid var(--border);padding:0 0 0 24px}
+ .device-stage-content .monitor-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+/* A single title describes the card's function; values describe the current object. */
+.revision21 .card-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:0}
+.revision21 .card-heading>div:first-child{min-width:0;flex:1}
+.revision21 .card-heading .card-title{font-size:18px;line-height:1.4;font-weight:600;letter-spacing:0;margin:0;color:var(--foreground)}
+.revision21 .card-value{font-size:16px;line-height:1.5;font-weight:500;margin-top:6px;overflow-wrap:anywhere;color:var(--foreground)}
+.revision21 .card-description{font-size:14px;line-height:1.6;font-weight:400;color:var(--muted-foreground);margin:8px 0 0}
+.revision21 .card-heading-action{flex:0 1 auto;max-width:100%;font-size:12px;color:var(--muted-foreground)}
+.revision21 .card-heading-action .hint{margin:0}
+.revision21 .aim-focus-panel>summary,.revision21 .controller-support>details>summary{font-size:18px;line-height:1.4;font-weight:600}
+.revision21 .input-monitor header h3,.revision21 .aim-workspace h3{font-size:14px;line-height:1.5;font-weight:600}
+.revision21 .mapping-side .card-heading{margin-bottom:16px}
+.revision21 .relation-navigator .card-heading{margin-bottom:0}
+.revision21 .relation-navigator .card-value{font-size:14px}
+.revision21 .panel .panel .card-title{font-size:16px}
+.aim-preview-top{margin-bottom:0}
+.aim-preview-top .motion-stage{height:clamp(120px,16vh,190px)}
+.aim-preview-top .motion-preview{padding:20px 24px}
+@media(max-width:900px){.revision21 .navigation .brand-wordmark{font-size:20px}}
+
+.revision21 .environment-overview h2{font-size:16px;font-weight:500;line-height:1.5}
+
+/* A single scroll owner keeps every source row reachable above the capture action. */
+.revision21 .mapping-scroll-shell .is-summary .mapping-panel-content{overflow-y:auto!important;overflow-x:hidden!important;min-height:0!important}
+.revision21 .mapping-scroll-shell .is-summary .compact-summary{height:auto;min-height:100%;overflow:visible;position:static}
+.revision21 .is-summary .relation-navigator{height:auto;min-height:0;overflow:visible;flex:none;width:100%}
+.revision21 .is-summary .relation-navigator>*{flex-shrink:0}
+.revision21 .is-summary .relation-details{flex:none;min-height:0;max-height:none;overflow:visible;margin-bottom:12px}
+.revision21 .device-stage .control-layout-frame,.revision21 .device-stage .device-art-frame{max-width:640px}
+.revision21 .device-stage .hero-art{padding:8px 0}
+.revision21 .source-connection{font-size:13px;color:var(--muted-foreground);overflow-wrap:anywhere;margin:8px 0}
+.revision21 .device-stage>.source-route{margin-top:10px;padding:0;border:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.revision21 .motion-preview .calibration-status{margin:18px 0 0;border:0;border-top:1px solid var(--border);border-radius:0;padding:16px 0 0;gap:12px}
+.revision21 .layout-tools{flex-wrap:wrap;gap:8px}
+
+.revision21 .device-stage .control-layout-frame:has(.layout-editing){max-width:none}
+
+/* The frame is the canvas, not a fixed-width island inside a larger panel. */
+.revision21 .device-stage .control-layout-frame,
+.revision21 .mapping-side .control-layout-frame{width:100%;max-width:none;min-width:0}
+.revision21 .output-picker{container-type:inline-size}
+.revision21 .mouse-visual{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(140px,1fr);width:100%;max-width:none;align-items:center;gap:clamp(18px,3cqi,40px);padding:clamp(16px,2cqi,30px)}
+.revision21 .mouse-visual .segmented-mouse{width:min(clamp(290px,44cqi,500px),max(290px,38vh));max-width:100%;height:auto;margin:0 auto}
+.revision21 .mouse-visual .mouse-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;max-width:none}
+.revision21 .mouse-visual .mouse-actions>button{height:auto;min-height:44px;white-space:normal;font-size:14px;padding:10px}
+@container (max-width:480px){.revision21 .mouse-visual{grid-template-columns:minmax(0,1fr)}.revision21 .mouse-visual .mouse-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}

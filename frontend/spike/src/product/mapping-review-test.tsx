@@ -1,0 +1,150 @@
+import {reviewResponsive} from './responsive-review-test';
+import {createRoot} from 'react-dom/client';
+import {useState} from 'react';
+import {WindowCloseSettings} from './WindowCloseSettings';
+import {MappingEditor} from './MappingEditor';
+import {TouchEditor} from './TouchEditor';
+import {TouchTargetPicker} from './TouchTargetPicker';
+import {initial,devices,mappingInputControls,type Draft} from './model';
+import {directionDefaults} from './StickDirections';
+import type {Workspace} from './state';
+import {request} from '../bridge';
+const wait=()=>new Promise(r=>setTimeout(r,320));
+const checks:{name:string;pass:boolean}[]=[];
+const check=(name:string,pass:boolean)=>{checks.push({name,pass});if(!pass)throw Error(name)};
+async function run(){
+ await wait();await request('test.viewport',{width:1440,height:1000,scale:1});
+ let underlay:HTMLElement|null=null;
+ const area=document.createElement('div');area.className='mapping-scroll-shell';area.style.cssText='position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidden;padding:24px;background:var(--background);z-index:90';const wrapper=document.createElement('div');wrapper.className='revision21';document.body.append(wrapper);wrapper.append(area);const root=createRoot(area);
+ let draft:Draft={...structuredClone(initial),device:'dse',output:'DualSense Edge',buttons:{},stickDirections:{},stickRings:{},gyroEnabled:false};let edits=0;
+ function View(){const [d,setD]=useState(draft);return <MappingEditor ws={{draft:d,edit:(fn:(d:Draft)=>void)=>setD(old=>{const n=structuredClone(old);fn(n);draft=n;edits++;return n}),setNotice:()=>{}} as unknown as Workspace}/>}
+ const entity=(id:string)=>area.querySelector<HTMLButtonElement>(`[data-entity="${id}"]`)!;
+ const btn=(text:string,scope:ParentNode=area)=>[...scope.querySelectorAll<HTMLButtonElement>('button')].find(b=>b.textContent?.trim()===text)!;
+ const choice=async(label:string,trigger:HTMLElement)=>{trigger.click();await wait();const menu=document.querySelector('.mapping-choice-popover')!;const target=[...menu.querySelectorAll<HTMLButtonElement>('.mapping-choice-scroll button')].find(b=>b.querySelector('span')?.textContent===label);check('choice '+label,!!target);target!.click();await wait()};
+ const add=(label:string)=>choice(label,btn('＋ 新映射'));
+ try{
+  area.style.display='none';await reviewResponsive(check);area.style.display='flex';
+  underlay=document.getElementById('main-content');underlay?.removeAttribute('id');area.id='main-content';area.style.removeProperty('overflow');
+  root.render(<View/>);await wait();entity('L3').click();await wait();await add('滚轮向下');
+  check('stick click auto creates wheel mapping',draft.buttons.L3?.length===1&&draft.buttons.L3[0].target==='mouse:wheel-down');
+  check('card target appears only once',area.querySelector('.relation-card')!.textContent!.split('滚轮向下').length===2&&!area.querySelector('.relation-context'));
+  check('current source marker is in source list only',area.querySelectorAll('.relation-details .current-relation').length===1&&!area.querySelector('.relation-card .current-relation'));
+  check('mapping settings opens automatically',!!area.querySelector('.mapping-composer[open]')&&!btn('建立映射关系'));
+  const label=[...area.querySelectorAll('label')].find(e=>e.textContent==='每次滚动格数') as HTMLLabelElement;
+  const numeric=document.getElementById(label.htmlFor) as HTMLInputElement;
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(numeric,'2');numeric.dispatchEvent(new Event('input',{bubbles:true}));await wait();
+  check('wheel count saves without create button',draft.buttons.L3[0].wheelSteps===2);
+  const firstId=draft.buttons.L3[0].id;
+  await choice('滚轮向上',area.querySelector<HTMLElement>('[aria-label="切换输出"]')!);
+  check('replacement retains mapping identity and settings',draft.buttons.L3.length===1&&draft.buttons.L3[0].id===firstId&&draft.buttons.L3[0].target==='mouse:wheel-up'&&draft.buttons.L3[0].wheelSteps===2);
+  entity('R3').click();await wait();check('new input does not inherit previous target',!draft.buttons.R3?.length&&!area.querySelector('.relation-card'));
+  await add('A');check('new source maps immediately',draft.buttons.R3?.[0]?.target==='key:A');
+  entity('L3').click();await wait();check('input selection restores its mapping',!!area.querySelector('.relation-endpoint')?.textContent?.includes('滚轮向上'));
+  await add('滚轮向下');check('add retains earlier mapping',draft.buttons.L3.length===2&&draft.buttons.L3[0].id===firstId);
+  (area.querySelector('.relation-card.is-selected .remove-relation') as HTMLElement).click();await wait();await wait();check('deleted mapping is not recreated by autosave',draft.buttons.L3.length===1);entity('L3').click();await wait();
+  const stable=edits;await wait();await wait();check('no auto-save render loop',edits===stable);
+  btn('均衡').click();await wait();btn('虚拟手柄').click();await wait();entity('pad:lb').click();await wait();check('output context does not inherit previous source',!Object.values(draft.buttons).flat().some(b=>b.target==='pad:lb'));
+  await add(mappingInputControls(devices.find(d=>d.id==='dse')!).find(c=>c.id==='Cross')!.label);check('output-primary auto creation',draft.buttons.Cross?.[0]?.target==='pad:lb');
+  const moveId=draft.buttons.Cross[0].id;
+  await choice(mappingInputControls(devices.find(d=>d.id==='dse')!).find(c=>c.id==='R3')!.label,area.querySelector<HTMLElement>('[aria-label="切换输入"]')!);
+  check('input replacement moves only selected mapping',!draft.buttons.Cross.length&&draft.buttons.R3.length===2&&draft.buttons.R3.some(b=>b.id===moveId&&b.target==='pad:lb'));
+  check('output-primary marker identifies only current destination',area.querySelectorAll('.current-relation').length===1&&area.querySelector('.current-relation')?.textContent==='当前输出映射'&&area.querySelector('.current-relation')?.closest('[data-relation-id]')?.getAttribute('data-relation-id')===moveId);
+  btn('均衡').click();await wait();btn('鼠标').click();await wait();check('mouse capture has one entry',!area.textContent?.includes('录入鼠标目标')&&area.textContent?.includes('录入映射目标')===true);
+  let smallMouse=0;
+  for(const width of [1280,2560]){await request('test.viewport',{width,height:1000,scale:1});await wait();const mouse=area.querySelector<SVGSVGElement>('.segmented-mouse')!;const rect=mouse.getBoundingClientRect();if(width===1280)smallMouse=rect.width;else check('mouse grows in larger panel',rect.width>smallMouse);check('mouse height respects viewport '+width,rect.height<=innerHeight*.4);check('mouse keeps its aspect '+width,Math.abs(rect.width/rect.height-330/325)<.02);await request('test.capture',{name:'responsive-mouse-'+width})}
+  await request('test.viewport',{width:1440,height:1000,scale:1});await wait();
+  btn('键盘').click();await wait();check('keyboard visualization retained',!!area.querySelector('.keyboard-art'));
+  draft={...draft,buttons:{},stickDirections:{}};root.render(<View key="new-directions"/>);await wait();entity('LS').click();await wait();await add('W');
+  area.querySelector('[aria-label="选择方向 →"]')!.dispatchEvent(new MouseEvent('click',{bubbles:true}));await wait();
+  check('empty region selection never duplicates previous key',draft.stickDirections!.LS.sectors[1].target==='');await add('D');check('new region saves to selected direction',draft.stickDirections!.LS.sectors[0].target==='key:W'&&draft.stickDirections!.LS.sectors[1].target==='key:D');
+  const dirs=directionDefaults('four');dirs.sectors.forEach((s,i)=>s.target=['key:W','key:D','key:S','key:A'][i]);
+  draft={...draft,buttons:{LS:[{id:'axis',type:'press',ms:200,target:'pad:left-stick'}]},stickDirections:{LS:dirs}};
+  root.render(<View key="regions"/>);await wait();entity('LS').click();await wait();
+  const cards=[...area.querySelectorAll('.relation-card')];check('four regions grouped beside analog mapping',cards.length===2&&cards.some(c=>c.textContent?.includes('W · D · S · A')&&c.textContent?.includes('四方向区域')));
+  check('pagination removed',!area.querySelector('.relation-pages')&&!area.textContent?.includes('下一组'));
+  const region=cards.find(c=>c.textContent?.includes('四方向区域'))!;(region.querySelector('.relation-endpoint') as HTMLElement).click();await wait();
+  area.querySelector('[aria-label="选择方向 →"]')!.dispatchEvent(new MouseEvent('click',{bubbles:true}));await wait();check('selecting region does not overwrite it',draft.stickDirections!.LS.sectors.map(s=>s.target).join(',')==='key:W,key:D,key:S,key:A');
+  await request('test.capture',{name:'mapping-region-cards'});
+  draft={...draft,buttons:{Cross:Array.from({length:12},(_,i)=>({id:'many'+i,type:'press' as const,ms:200,target:'key:'+String.fromCharCode(65+i)}))},stickDirections:{}};
+  root.render(<View key="many"/>);await wait();entity('Cross').click();await wait();check('all cards available in one scroll list',area.querySelectorAll('.relation-card').length===12);
+  await request('test.capture',{name:'mapping-scroll-cards'});
+  draft={...draft,buttons:{Cross:[{id:'hold',type:'hold',ms:200,target:'key:Q'}],Circle:[{id:'other',type:'press',ms:200,target:'key:Q'}]},stickDirections:{}};
+  root.render(<View key="hold-polish"/>);await wait();entity('Cross').click();await wait();
+  check('only active source marked among multiple sources',area.querySelectorAll('.relation-detail-row').length===2&&area.querySelectorAll('.current-relation').length===1&&!!area.querySelector('[data-relation-id="hold"] .current-relation'));
+  const noShortScroll=()=>{const el=area.querySelector<HTMLElement>('.composer-scroll')!;return el.scrollHeight<=el.clientHeight+2&&el.scrollWidth<=el.clientWidth+2};
+  check('hold settings fit without unnecessary scroll',noShortScroll());
+  const holdFields=[...area.querySelectorAll<HTMLElement>('.button-behavior-settings>[data-slot=field-group]>[data-slot=field]')];
+  check('hold has only trigger and timing in spacious columns',holdFields.length===2&&Math.abs(holdFields[0].getBoundingClientRect().top-holdFields[1].getBoundingClientRect().top)<2&&!area.querySelector('.button-behavior-settings')!.textContent!.includes('行为关系'));
+  const card=area.querySelector<HTMLElement>('.relation-card.is-selected')!;
+  check('selected card is compact with full theme tint',card.getBoundingClientRect().width<=110&&getComputedStyle(card).backgroundColor!==getComputedStyle(area.querySelector('.mapping-side')!).backgroundColor);
+  check('short settings grow without a height cap',getComputedStyle(area.querySelector('.composer-scroll')!).maxHeight==='none'&&getComputedStyle(area.querySelector('.composer-scroll')!).overflowY==='visible');
+  await request('test.capture',{name:'mapping-hold-polish'});
+  for(const width of [1050,800]){
+   await request('test.viewport',{width,height:800,scale:1});await wait();
+   check('hold settings fit at width '+width,noShortScroll());
+  }
+  await request('test.viewport',{width:1440,height:1000,scale:1});await wait();
+  draft={...draft,buttons:{Cross:[{id:'double',type:'double',ms:200,target:'key:Q'}]}};
+  root.render(<View key="double-polish"/>);await wait();entity('Cross').click();await wait();
+  check('double settings fit without unnecessary scroll',noShortScroll());
+  check('double hides arbitration',!area.querySelector('.button-behavior-settings')!.textContent!.includes('行为关系'));
+  await request('test.capture',{name:'mapping-double-spacious'});
+  draft={...draft,buttons:{Cross:[{id:'combo',type:'chord',chord:'L1',ms:200,target:'key:Q'}]}};
+  root.render(<View key="chord-spacious"/>);await wait();entity('Cross').click();await wait();
+  check('chord settings fit without nested scroll',noShortScroll());
+  check('chord has four settings and no arbitration',area.querySelectorAll('.button-behavior-settings>[data-slot=field-group]>[data-slot=field]').length===4&&!area.querySelector('.button-behavior-settings')!.textContent!.includes('行为关系'));
+  check('trigger and timing sections have breathing room',getComputedStyle(area.querySelector('.behavior-timing-fields')!).paddingTop==='24px'&&getComputedStyle(area.querySelector('.behavior-timing-fields')!).marginTop==='24px');
+  const memberPicker=area.querySelector<HTMLElement>('[aria-label="替换组合成员"]')!;
+  memberPicker.click();await wait();
+  const memberMenu=document.querySelector('.mapping-choice-popover')!;
+  check('chord member categories and quick tags',!!memberMenu.querySelector('nav')&&!!btn('按键 · 肩键',memberMenu.querySelector('nav')!));
+  check('chord choices only include this device buttons and exclude current source',memberMenu.querySelectorAll('.mapping-choice-scroll button').length===mappingInputControls(devices.find(d=>d.id==='dse')!).filter(c=>c.kind==='digital'&&c.id!=='Cross'&&c.id!=='Touch').length);
+  btn('按键 · 肩键',memberMenu.querySelector('nav')!).click();await wait();
+  const shoulder=memberMenu.querySelector('[data-choice-group="按键 · 肩键"]')!;
+  check('chord quick tag brings group into view',shoulder.getBoundingClientRect().top>=memberMenu.querySelector('.mapping-choice-scroll')!.getBoundingClientRect().top-2);
+  await request('test.capture',{name:'mapping-chord-categories'});
+  const rightShoulder=mappingInputControls(devices.find(d=>d.id==='dse')!).find(c=>c.id==='R1')!.label;
+  btn(rightShoulder,shoulder).click();await wait();
+  check('chord member saves stable input id without changing target',draft.buttons.Cross[0].chord==='R1'&&draft.buttons.Cross[0].target==='key:Q'&&draft.buttons.Cross[0].ms===80);
+  await choice(mappingInputControls(devices.find(d=>d.id==='dse')!).find(c=>c.id==='L1')!.label,area.querySelector<HTMLElement>('[aria-label="＋ 新组合键"]')!);
+  check('multiple chord members persist',draft.buttons.Cross[0].chord==='R1 + L1');
+  const chooseSetting=async(label:string,value:string)=>{const field=[...area.querySelectorAll('label')].find(l=>l.textContent===label)!;const trigger=document.getElementById(field.htmlFor)!;trigger.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}));await wait();const option=[...document.querySelectorAll<HTMLElement>('[role=option]')].find(o=>o.textContent===value)!;check('setting option '+value,!!option);option.click();await wait()};
+  await chooseSetting('组合形式','同时按住');await chooseSetting('触发条件','任一');
+  check('held any mode persists and hides window',draft.buttons.Cross[0].chordMode==='held'&&draft.buttons.Cross[0].chordMatch==='any'&&!area.querySelector('[aria-label="组合窗口"]'));
+  await chooseSetting('组合形式','限时组合 · 主键优先');
+  check('ordered restores window',draft.buttons.Cross[0].chordMode==='ordered'&&!!area.querySelector('[aria-label="组合窗口"]'));
+  const pane=area.querySelector<HTMLElement>('.is-summary .mapping-panel-content')!;
+  pane.scrollTop=pane.scrollHeight;await wait();
+  const last=area.querySelector('.relation-details .relation-detail-row:last-child')!.getBoundingClientRect();
+  check('source row fully reachable above capture action',last.bottom<=pane.getBoundingClientRect().bottom+1&&last.top>=pane.getBoundingClientRect().top);
+  check('source list has no nested scrolling',getComputedStyle(area.querySelector('.relation-details')!).overflowY==='visible');
+  await request('test.capture',{name:'mapping-chord-spacious'});
+  for(const width of [1050,800]){await request('test.viewport',{width,height:800,scale:1});await wait();const composer=area.querySelector<HTMLElement>('.shared-mapping-composer')!;composer.scrollIntoView({block:'end'});await wait();check('chord settings reachable with page scroll at width '+width,composer.getBoundingClientRect().bottom<=window.innerHeight+1&&composer.getBoundingClientRect().top>=0&&noShortScroll());}
+  await request('test.viewport',{width:1440,height:1000,scale:1});await wait();
+  for(const type of ['press','tap','release'] as const){
+   draft={...draft,exclusive:{...draft.exclusive,Cross:true},buttons:{Cross:[{id:'policy',type,ms:200,target:'key:Q'}]}};
+   root.render(<View key={'policy-'+type}/>);await wait();entity('Cross').click();await wait();
+   check(type+' retains arbitration and shared saved policy',!!area.querySelector('.button-behavior-settings')!.textContent!.includes('行为关系')&&draft.exclusive.Cross===true);
+  }
+  function TouchView(){const [d,setD]=useState({...draft,touch:true,touchRegions:[{id:'region',name:'Test region',rect:[.1,.1,.5,.6] as [number,number,number,number],actions:[{id:'contact',mode:'contact',target:'key:Q',gain:1000,radius:.15,minimumSpeed:1,swipeDistance:.12}]}]});return <TouchEditor ws={{selectedDevice:'dse',draft:d,edit:(fn:(d:Draft)=>void)=>setD(old=>{const n=structuredClone(old);fn(n);return n})} as unknown as Workspace}/>}
+  root.render(<TouchView/>);await wait();(area.querySelector('.touch-region-chip') as HTMLElement).click();await wait();(area.querySelector('.touch-action-chip') as HTMLElement).click();await wait();
+  check('contact has no outside option or outside help',!area.querySelector('[aria-label="区域外行为"]')&&!area.textContent?.includes('保持模式只限制'));
+  check('capture and delete are adjacent and capture uses primary color',!!area.querySelector('.touch-action-toolbar [data-variant="default"]')&&btn('录入映射目标').nextElementSibling===btn('删除行为'));
+  const targetField=area.querySelector<HTMLElement>('.touch-target .endpoint-choice')!,modeField=area.querySelector<HTMLElement>('[aria-label="触摸区域行为"]')!;
+  check('touch target matches other dropdown dimensions',Math.abs(targetField.getBoundingClientRect().width-modeField.getBoundingClientRect().width)<2&&getComputedStyle(targetField).backgroundColor===getComputedStyle(modeField).backgroundColor&&getComputedStyle(targetField).borderRadius===getComputedStyle(modeField).borderRadius);
+  await request('test.capture',{name:'touch-contact-polish'});
+  const setMode=async(v:string)=>{const el=area.querySelector<HTMLSelectElement>('[aria-label="触摸区域行为"]')!;el.value=v;el.dispatchEvent(new Event('change',{bubbles:true}));await wait()};
+  await setMode('click');check('press has no outside option',!area.querySelector('[aria-label="区域外行为"]'));
+  await setMode('stick');check('stick retains outside options without continue',!!area.querySelector('[aria-label="区域外行为"]')&&!area.querySelector('[aria-label="区域外行为"] option[value="continue"]'));
+  await setMode('directional');check('direction targets have one shared capture action',area.querySelectorAll('.touch-target .endpoint-choice').length===4&&[...area.querySelectorAll('button')].filter(b=>b.textContent==='录入映射目标').length===1&&!!area.querySelector('.touch-action-toolbar [aria-label="录入方向"]'));
+  let selected='';root.render(<TouchTargetPicker kind="digital" output="DualShock 4" value="" onSelect={v=>selected=v}/>);await wait();
+  (area.querySelector('[aria-label="触摸输出目标"]') as HTMLElement).click();await wait();check('touch picker category navigation',!!document.querySelector('.mapping-choice-popover nav'));
+  const menu=document.querySelector('.mapping-choice-popover')!;btn('键盘',menu.querySelector('nav')!).click();await wait();btn('A',menu.querySelector('.mapping-choice-scroll')!).click();await wait();check('touch category selection routes target',selected==='key:A');
+  const oldClose=await request<{behavior:string}>('service.window-close-settings');
+  root.render(<WindowCloseSettings/>);await wait();
+  try{const choice=area.querySelector<HTMLSelectElement>('[aria-label="点击关闭按钮时"]')!;check('close settings loaded',!!choice&&!choice.disabled);for(const value of ['minimize','exit','ask']){choice.value=value;choice.dispatchEvent(new Event('change',{bubbles:true}));await wait();check('close settings UI saves '+value,(await request<{behavior:string}>('service.window-close-settings')).behavior===value)}await request('test.capture',{name:'window-close-settings'})}finally{await request('service.window-close-settings',{behavior:oldClose.behavior})}
+ }catch(e){checks.push({name:String(e),pass:false});await request('test.capture',{name:'mapping-review-failure'})}
+ finally{root.unmount();wrapper.remove();if(underlay)underlay.id='main-content'}
+ await request('test.complete',{suite:'automatic-mappings',checks});await request('test.close');
+}
+void run();

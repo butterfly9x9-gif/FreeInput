@@ -22,6 +22,10 @@ foreach(source IN LISTS contract_sources)
     target_compile_definitions(${target} PRIVATE MAPPER_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
     add_test(NAME ${target} COMMAND ${target})
 endforeach()
+# This fixture deliberately exercises real 8 ms event deadlines. Concurrent
+# CPU-heavy replays can expire valid events through scheduler starvation; keep
+# the production deadline and assertions intact, and isolate its measurement.
+set_tests_properties(contract_app_source_follow_tests PROPERTIES RUN_SERIAL TRUE)
 add_executable(contract_app_controller_family_tests "${CMAKE_CURRENT_LIST_DIR}/app/controller_family_tests.cpp")
 # Prove the new translators and HID descriptor/report serializer need no Core,
 # App, Windows or SDL link dependency.

@@ -188,9 +188,10 @@ std::vector<Result> Pipeline::consume(const Config& config,const SourceKey& key,
     const auto arrival=pairs.front().first->source_arrival_timestamp_ns;
     const bool device_clock=std::all_of(pairs.begin(),pairs.end(),[](const auto& pair){
         return pair.first->timing==input::SensorTiming::DeviceClockAnchored && pair.first->measurement_time.has_value();});
-    if(!device_clock && s.cadence.started && arrival<=s.cadence.last_arrival)return out;
-    const auto interval=device_clock?0:s.cadence.observe(arrival,pairs.size());
-    if(device_clock)s.cadence={};
+    const bool sample_clock=device_clock || (source.consumer_sample_timing && std::all_of(pairs.begin(),pairs.end(),[](const auto& pair){return pair.first->measurement_time.has_value();}));
+    if(!sample_clock && s.cadence.started && arrival<=s.cadence.last_arrival)return out;
+    const auto interval=sample_clock?0:s.cadence.observe(arrival,pairs.size());
+    if(sample_clock)s.cadence={};
     for(std::size_t i=0;i<pairs.size();++i) {
         const auto& g=*pairs[i].first,&a=*pairs[i].second;
         const Vec3 raw_gyro{g.si[0],g.si[1],g.si[2]},raw_accel{a.si[0],a.si[1],a.si[2]};
@@ -204,7 +205,7 @@ std::vector<Result> Pipeline::consume(const Config& config,const SourceKey& key,
         const auto accel=diagnostics?rotate(config.sensor_to_body,raw_accel):raw_accel;
         std::uint64_t time{},segment{};
         const auto basis=device_clock?input::SensorTiming::DeviceClockAnchored:input::SensorTiming::ArrivalEstimated;
-        if(device_clock){time=g.measurement_time->timestamp_ns;segment=g.measurement_time->segment;}
+        if(sample_clock){time=g.measurement_time->timestamp_ns;segment=g.measurement_time->segment;}
         else {
             if(interval && s.cadence.timeline<=UINT64_MAX-interval)s.cadence.timeline+=interval;
             time=s.cadence.timeline;segment=1;

@@ -64,6 +64,25 @@ internal sealed class ProductDialog : Window
         Loaded += (_, _) => Secondary.Focus(); // Enter must not accidentally authorize output.
     }
 
+    internal sealed record CloseChoice(string Action, bool Remember);
+    internal static CloseChoice? ChooseClose(Window owner, string theme)
+    {
+        var dialog = new ProductDialog(UiLanguage.Choose("关闭 FreeInput？", "Close FreeInput?"),
+            UiLanguage.Choose("最小化后，映射会继续运行；退出将停止会话并释放输出。", "Minimizing keeps your mapping running. Exiting stops the session and releases its outputs."),
+            theme, UiLanguage.Choose("最小化", "Minimize"), UiLanguage.Choose("取消", "Cancel")) { Owner = owner };
+        var remember = new CheckBox { Content = UiLanguage.Choose("不再提示，记住本次选择", "Remember my choice and do not ask again"), Foreground = dialog.Foreground, Margin = new Thickness(0, 22, 0, 0) };
+        var body = (StackPanel)dialog.Actions.Parent;
+        body.Children.Insert(body.Children.IndexOf(dialog.Actions), remember);
+        var exit = new Button { Content = UiLanguage.Choose("退出", "Exit"), Template = dialog.Secondary.Template, Background = dialog.Secondary.Background,
+            Foreground = dialog.Foreground, BorderBrush = dialog.Secondary.BorderBrush, BorderThickness = new Thickness(1), Padding = dialog.Secondary.Padding,
+            Margin = dialog.Secondary.Margin, MinWidth = 88, Cursor = Cursors.Hand };
+        dialog.Actions.Children.Insert(1, exit);
+        CloseChoice? choice = null;
+        exit.Click += (_, _) => { choice = new("exit", remember.IsChecked == true); dialog.DialogResult = true; };
+        dialog.Primary.Click += (_, _) => { choice = new("minimize", remember.IsChecked == true); dialog.DialogResult = true; };
+        return dialog.ShowDialog() == true ? choice : null;
+    }
+
     internal static bool Confirm(Window owner, string title, string description, string theme, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
@@ -73,5 +92,23 @@ internal sealed class ProductDialog : Window
         var accepted = dialog.ShowDialog() == true;
         token.ThrowIfCancellationRequested();
         return accepted;
+    }
+
+    internal static string? ChooseMouse(Window owner,string title,string description,string theme,CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        var dialog=new ProductDialog(title,description,theme,UiLanguage.Choose("启动映射","Start mapping"),UiLanguage.Choose("取消","Cancel")){Owner=owner};
+        var choices=new StackPanel{Margin=new Thickness(0,22,0,0)};
+        choices.Children.Add(new TextBlock{Text=UiLanguage.Choose("鼠标输出方式","Mouse output"),FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,0,0,12)});
+        RadioButton Option(string text,bool selected)=>new(){Content=new TextBlock{Text=text,TextWrapping=TextWrapping.Wrap,MaxWidth=420},IsChecked=selected,GroupName="mouse-output",Foreground=dialog.Foreground,Margin=new Thickness(0,0,0,14),Cursor=Cursors.Hand};
+        var standard=Option(UiLanguage.Choose("标准鼠标 · Windows 输入","Standard mouse · Windows input"),true);
+        var hid=Option(UiLanguage.Choose("虚拟 HID 鼠标 · 兼容性实测","Virtual HID mouse · compatibility testing"),false);
+        choices.Children.Add(standard);choices.Children.Add(hid);
+        choices.Children.Add(new TextBlock{Text=UiLanguage.Choose("适用于此配置的所有鼠标移动和按键，键盘方式不变。虚拟模式会创建独立鼠标设备；不关联实体鼠标，不保证所有游戏兼容。","Applies to all mouse movement and buttons in this profile; keyboard output is unchanged. Virtual mode creates a separate mouse device. It does not associate with your physical mouse or guarantee support in every game."),TextWrapping=TextWrapping.Wrap,FontSize=13,Opacity=.8,LineHeight=21});
+        var body=(StackPanel)dialog.Actions.Parent;body.Children.Insert(body.Children.IndexOf(dialog.Actions),choices);
+        dialog.Primary.Click+=(_,_)=>{if(!token.IsCancellationRequested)dialog.DialogResult=true;};
+        using var registration=token.Register(()=>dialog.Dispatcher.BeginInvoke(new Action(()=>{if(dialog.IsVisible)dialog.DialogResult=false;})));
+        var accepted=dialog.ShowDialog()==true;token.ThrowIfCancellationRequested();
+        return !accepted?null:hid.IsChecked==true?"virtual-hid":"standard";
     }
 }

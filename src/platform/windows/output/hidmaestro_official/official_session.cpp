@@ -19,7 +19,7 @@ std::vector<core::HidOutputValue> required_targets(const core::CompiledPlan& pla
     for(const auto& binding:plan.configuration().bindings) {
         if(!binding.enabled)continue;
         if(binding.target.kind==core::TargetKind::Keyboard || binding.target.kind==core::TargetKind::MouseButton ||
-           binding.target.kind==core::TargetKind::MouseMotion || binding.target.kind==core::TargetKind::Action) {
+           binding.target.kind==core::TargetKind::MouseWheel || binding.target.kind==core::TargetKind::MouseMotion || binding.target.kind==core::TargetKind::Action) {
             if(binding.target.hid)throw std::invalid_argument("desktop binding has a HID target");
         } else add(binding,binding.target);
         if(binding.gyro && binding.gyro->joystick_mapping)

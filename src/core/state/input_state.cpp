@@ -34,7 +34,7 @@ std::optional<std::int32_t> channel_value(const input::UnifiedPhysicalInputFrame
 }
 }
 // Consumer-side shape validation depends only on shared contract types.
-bool valid_physical_frame(const input::UnifiedPhysicalInputFrame& f) noexcept {
+bool valid_physical_frame(const input::UnifiedPhysicalInputFrame& f, bool consumer_timing) noexcept {
     if (!f.valid || f.buttons.size() != f.capabilities.button_count ||
         f.axes.size() != f.capabilities.axis_count || f.hats.size() != f.capabilities.hat_count ||
         f.touch.size() != f.capabilities.touch_contacts) return false;
@@ -70,10 +70,10 @@ bool valid_physical_frame(const input::UnifiedPhysicalInputFrame& f) noexcept {
                 (value.engineering_value.has_value() !=
                  (value.engineering_unit != input::HidReportFieldValue::EngineeringUnit::None))) return false;
         }
-        if(!f.hid_sensor_sample_times.empty() && description.semantic_extension_version!=1) return false;
+        if(!consumer_timing && !f.hid_sensor_sample_times.empty() && description.semantic_extension_version!=1) return false;
         for(std::size_t i=0;i<f.hid_sensor_sample_times.size();++i) {
             const auto& stamp=f.hid_sensor_sample_times[i];
-            if(stamp.collection_index>=description.collections.size() ||
+            if((stamp.collection_index>=description.collections.size() && !(consumer_timing && stamp.collection_index==UINT16_MAX)) ||
                stamp.timestamp_ns>stamp.source_arrival_timestamp_ns ||
                stamp.source_arrival_timestamp_ns>f.timestamp_ns ||
                (stamp.measurement_time && (!stamp.measurement_time->segment ||
@@ -362,12 +362,14 @@ std::vector<HidTouchReading> SourceState::touch_readings() const {
     }
     return readings;
 }
-SourceState& InputState::update(const SourceKey& key, const input::UnifiedPhysicalInputFrame& f) {
+SourceState& InputState::update(const SourceKey& key, const input::UnifiedPhysicalInputFrame& f, bool continuation, bool consumer_timing) {
     static_assert(std::is_nothrow_move_assignable_v<SourceState>);
-    if (!same_source(key, {f.identity, key.instance}) || !valid_physical_frame(f))
+    if (!same_source(key, {f.identity, key.instance}) || !valid_physical_frame(f,consumer_timing))
         throw std::invalid_argument("invalid physical input frame");
     auto it = sources_.find(key);
-    if (it != sources_.end() && (f.sequence <= it->second.current.sequence || f.timestamp_ns < it->second.current.timestamp_ns))
+    if (continuation && (it == sources_.end() || f.sequence != it->second.current.sequence || f.timestamp_ns != it->second.current.timestamp_ns))
+        throw std::invalid_argument("invalid sensor batch continuation");
+    if (!continuation && it != sources_.end() && (f.sequence <= it->second.current.sequence || f.timestamp_ns < it->second.current.timestamp_ns))
         throw std::invalid_argument("source report order regression");
     SourceState next{f, {}};
     if (it != sources_.end()) {

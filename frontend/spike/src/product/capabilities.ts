@@ -213,7 +213,6 @@ export function inputKind(input: string,device?:string) {
       : "digital";
 }
 export function mappingSupport(input: string, target: string, output: string,device?:string) {
-  if(realBackend&&(target.startsWith('mouse:wheel')))return {level:'blocked',text:'现有 Core 有方向/滚轮相关能力，但当前正式配置适配器尚不能表达此映射；本版不可应用。'};
   if(realBackend&&target.startsWith('key:')&&target.includes('+'))return {level:'blocked',text:'组合键输出尚未接入正式配置适配器；可用多条普通目标映射。'};
   const from = inputKind(input,device),
     to = targetInfo(target, output)?.kind;

@@ -16,8 +16,8 @@ async function run(){try{
  const chineseNavigation=navigationGeometry();
  window.__freeinputSystemLanguage='en-US';setLanguage('system');await wait();
  check('English preserves every sidebar icon and layout',JSON.stringify(navigationGeometry())===JSON.stringify(chineseNavigation),{chinese:chineseNavigation,english:navigationGeometry()});
- check('all sidebar icons retain 18px size',navigationGeometry().every(a=>a.iconW===18&&a.iconH===18));
- check('system language resolves to English',document.documentElement.lang==='en'&&document.querySelector('h1')?.textContent==='Dashboard');
+ check('all sidebar icons retain 20px size',navigationGeometry().every(a=>a.iconW===20&&a.iconH===20));
+ check('system language resolves to English',document.documentElement.lang==='en'&&document.querySelector('main')?.getAttribute('aria-label')==='Dashboard');
  for(const page of ['home','mapping','gyro','touch','profiles','diagnostics']){
   location.hash=page;await wait();const main=document.querySelector('main')!;
   check(page+' visible UI is English',chinese(main).length===0,chinese(main));
@@ -38,7 +38,7 @@ async function run(){try{
  check('explicit Chinese overrides English system',readLanguage()==='zh-CN'&&document.documentElement.lang==='zh-CN');
  setLanguage('en');await wait();check('preference persisted',localStorage.getItem('freeinput.settings.language.v1')==='en');
  await request('test.viewport',{width:960,height:780,scale:1});await wait();check('narrow support table scrolls within its own container',area.querySelector('.support-table-scroll')!.clientWidth<area.querySelector('table')!.scrollWidth&&area.scrollWidth<=area.clientWidth+1);
- check('collapsed navigation retains all icons',navigationGeometry().every(a=>a.iconW===18&&a.iconH===18));
+ check('collapsed navigation retains all icons',navigationGeometry().every(a=>a.iconW===20&&a.iconH===20));
  await request('test.capture',{name:'english-settings-narrow'});
  root.unmount();area.remove();setLanguage('zh-CN');
  }catch(error){check('language review exception',false,String(error))}

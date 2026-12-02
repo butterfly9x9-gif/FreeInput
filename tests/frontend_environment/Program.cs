@@ -14,6 +14,9 @@ Check(!EnvironmentChecks.ReadFlag("--cloak-off\r\n","cloak"),"Read false state")
 Reject(()=>EnvironmentChecks.ReadFlag("not enabled","cloak"),"Unknown flag must not become false");
 var journal=EnvironmentChecks.JournalHeader+"\nmapper_executable=C:\\Tools\\mapper_pc_app.exe preexisting=1\ncloak_preexisting=1\nselected_hid_interface=\\\\?\\hid#new\nhidden_device_instance=HID\\NEW preexisting=0\nselected_hid_interface=\\\\?\\hid#old\nhidden_device_instance=HID\\OLD preexisting=1\n";
 var record=EnvironmentChecks.ReadRecovery(journal);
+var newRecord=EnvironmentChecks.ReadRecovery(journal+"cloak_existing_device=HID\\OTHER\n");
+Check(EnvironmentChecks.IsRestored(newRecord,apps,hidden,true,false),"New journal preserves unrelated preexisting entries");
+hidden.Remove(@"HID\OTHER");Check(!EnvironmentChecks.IsRestored(newRecord,apps,hidden,true,false),"Original global list is verified before archiving recovery");hidden.Add(@"HID\OTHER");
 Check(EnvironmentChecks.IsRestored(record,apps,hidden,true,false),"Preserve preexisting app/device/cloak and other software entries");
 hidden.Add(@"HID\NEW");Check(!EnvironmentChecks.IsRestored(record,apps,hidden,true,false),"Newly hidden device not restored");hidden.Remove(@"HID\NEW");
 hidden.Remove(@"HID\OLD");Check(!EnvironmentChecks.IsRestored(record,apps,hidden,true,false),"Missing preexisting device not restored");hidden.Add(@"HID\OLD");

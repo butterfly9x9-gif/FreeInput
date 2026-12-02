@@ -20,7 +20,6 @@ export function ModuleOutput({
     valid = kind === "motion" || kind === "stick";
   return (
     <Section
-      eyebrow="输出映射"
       title={module === "simple" ? "Simple 输出" : "Quaternion 输出"}
       description="此模块编辑共享配置的独立输出，不改变其他运动模块。"
     >

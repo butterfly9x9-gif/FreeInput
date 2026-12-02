@@ -50,3 +50,8 @@
 
 .touch-preview-origin-zone { fill:var(--muted-foreground); fill-opacity:.12; stroke:var(--muted-foreground); stroke-dasharray:3 3; pointer-events:none; }
 .touch-preview-legend .origin { border-color:var(--muted-foreground); background:color-mix(in srgb,var(--muted-foreground) 12.55%,transparent); }
+
+.touch-target .endpoint-choice{margin:8px 0 20px}
+.touch-action-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:20px}
+.touch-action-toolbar>select{width:auto;min-width:100px;margin:0}
+.touch-capture-notice{flex-basis:100%}

@@ -136,59 +136,12 @@ export function OutputPicker({
                 aria-label="多键组合"
               />
             </label>
-            <Button
-              className={onPageChange ? "legacy-capture" : ""}
-              variant="outline"
-              size="sm"
-              onClick={() => setCapture("keyboard")}
-            >
-              录入键盘目标
-            </Button>
           </div>
-          <KeyboardArt
-            value={combo ? "" : value}
-            selected={comboKeys}
-            mapped={mapped}
-            onSelect={selectKey}
-          />
-          {combo && (
-            <div className="toolbar">
-              <span>{comboKeys.join(" + ") || "点选组合中的键"}</span>
-              <Button
-                disabled={!comboKeys.length}
-                size="sm"
-                onClick={() => onSelect("key:" + comboKeys.join("+"))}
-              >
-                选用组合
-              </Button>
-            </div>
-          )}
+          <KeyboardArt value={combo?'':value} selected={comboKeys} mapped={mapped} onSelect={selectKey}/>
+          {combo&&<div className="toolbar"><span>{comboKeys.join(' + ')||'点选组合中的键'}</span><Button disabled={!comboKeys.length} size="sm" onClick={()=>onSelect('key:'+comboKeys.join('+'))}>选用组合</Button></div>}
         </>
-      ) : tab === "flick" ? <div className="flick-destination"><div className="toolbar">{cameraTargets.map(({id,label:name})=><button className="visual-key" aria-pressed={value===id} key={id} onClick={()=>onSelect(id)}><CameraIcon target={id}/><span>{name}</span></button>)}</div><p>FlickStick 与 Flick 用于摇杆；旋转角度与视角回中用于按键或扳机。</p><p className="hint">在下方确认与陀螺仪共享的360°标定。</p></div> : (
-        <>
-          <div className="mouse-visual" role="group" aria-label="可点击鼠标">
-            <MouseArt value={value} onSelect={onSelect} mapped={mapped} />
-            <div className="mouse-actions">
-              {mouseTargets.slice(5).map((t) => (
-                <MouseOutputAction
-                  key={t.id}
-                  id={t.id} label={t.label} selected={value===t.id} onSelect={onSelect}
-                />
-              ))}
-
-              <Button
-                className={onPageChange ? "legacy-capture" : ""}
-                variant="outline"
-                onClick={() => setCapture("mouse")}
-              >
-                录入鼠标目标
-              </Button>
-            </div>
-          </div>
-          <p className="hint">
-            按钮、滚轮事件与连续移动分别检查，不会自动互转。
-          </p>
-        </>
+      ) : tab==='flick'?<div className="flick-destination"><div className="toolbar">{cameraTargets.map(t=><button className="visual-key" aria-pressed={value===t.id} key={t.id} onClick={()=>onSelect(t.id)}><CameraIcon target={t.id}/><span>{t.label}</span></button>)}</div><p className="hint">使用共用的 360° count 标定。</p></div>:(
+       <><div className="mouse-visual" role="group" aria-label="可点击鼠标"><MouseArt value={value} onSelect={onSelect} mapped={mapped}/><div className="mouse-actions">{mouseTargets.slice(5).map(t=><MouseOutputAction key={t.id} id={t.id} label={t.label} selected={value===t.id} onSelect={onSelect}/>)}</div></div><p className="hint">滚轮可映射按键，并设置每次滚动格数。</p></>
       )}
       <EntityList
         label="输出目标列表"

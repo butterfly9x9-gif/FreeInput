@@ -160,7 +160,6 @@ export function ProfileUI({
     content
   ) : (
     <Section
-      eyebrow="配置库"
       title="配置库"
       description="管理已保存的配置。删除配置不会改变当前运行快照。"
     >

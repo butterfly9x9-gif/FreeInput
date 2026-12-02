@@ -13,9 +13,11 @@ public sealed class ApplicationService {
  readonly bool authorizedSessionTest;
  readonly string store;
  internal readonly WorkspacePreferences Preferences;
+ internal readonly WindowCloseSettings CloseSettings;
  readonly EnvironmentSetup environment;
  internal Action<string>? ThemeChanged;
  internal Func<string,string,CancellationToken,bool>? ConfirmStart;
+ internal Func<string,string,CancellationToken,string?>? ChooseMouseStart;
  readonly SemaphoreSlim gate=new(1,1);
  Process? session;
  FreeInput.Shared.OutputLease? outputLease;
@@ -33,7 +35,7 @@ public sealed class ApplicationService {
  long logBytes;
  readonly Queue<string> log=new();
  readonly Dictionary<string,JsonNode> observedInputFields=new();
- public ApplicationService(bool authorizedTest=false,bool verificationStore=false){authorizedSessionTest=authorizedTest;store=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"MapperFrontendV02",verificationStore?"Verification":"Profiles");HostStorage.VerifyProfiles(store);Preferences=new(Path.Combine(Path.GetDirectoryName(store)!,verificationStore?"verification-workspace.json":"workspace-preferences.json"));environment=new(Path.Combine(Path.GetDirectoryName(store)!,verificationStore?"verification-environment.json":"environment-settings.json"));}
+ public ApplicationService(bool authorizedTest=false,bool verificationStore=false){authorizedSessionTest=authorizedTest;store=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"MapperFrontendV02",verificationStore?"Verification":"Profiles");HostStorage.VerifyProfiles(store);Preferences=new(Path.Combine(Path.GetDirectoryName(store)!,verificationStore?"verification-workspace.json":"workspace-preferences.json"));CloseSettings=new(Path.Combine(Path.GetDirectoryName(store)!,verificationStore?"verification-window.json":"window-settings.json"));environment=new(Path.Combine(Path.GetDirectoryName(store)!,verificationStore?"verification-environment.json":"environment-settings.json"));}
  string Backend=>Path.Combine(root,"backend");
  string App=>Path.Combine(Backend,"build","v1-win","Release","mapper_pc_app.exe");
  static string Hash(byte[] bytes)=>Convert.ToHexString(SHA256.HashData(bytes));
@@ -57,6 +59,7 @@ public sealed class ApplicationService {
      }}catch(JsonException){}return;}
    calibration.Observe(line);
    if(line.StartsWith("HIDMAESTRO203_SESSION_DETAIL ",StringComparison.Ordinal))lastError="虚拟手柄输出失败："+line;
+   if(line.StartsWith("HIDHIDE_CLOAK_FAILED ",StringComparison.Ordinal))lastError=UiLanguage.Choose("设备隐藏列表在确认后发生变化，或开启隐藏失败。请重新启动并确认；详细原因：", "The hidden-device list changed after confirmation, or hiding could not be enabled. Start again to confirm; details: ")+line;
    if(line.Contains("ACCEL_UNUSABLE")&&deviceKey!=null)accelRejected.Add(deviceKey);
    if(line.Contains("session_controls=")||line.Contains("M1_CAPTURE_READY"))initialized=true;
    var failureAt=line.IndexOf("input_initialization_diagnostic=",StringComparison.Ordinal);if(failureAt>=0 && !line[(failureAt+32)..].StartsWith("NONE",StringComparison.Ordinal))lastError=line[failureAt..];
@@ -90,6 +93,7 @@ public sealed class ApplicationService {
  if(closing)throw new InvalidOperationException("UI_CLOSING");
  var allowed=method switch {
  "service.workspace.checkpoint"=>new[]{"values"},
+ "service.window-close-settings"=>new[]{"behavior"},
  "service.delete"=>new[]{"id","revision"},
  "service.save"=>new[]{"id","revision","draft","deviceKey"},
  "service.start"=>new[]{"id","revision","feedback"},
@@ -146,8 +150,12 @@ public sealed class ApplicationService {
  case "service.environment.reset-hidhide":
  if(session!=null&&!session.HasExited&&!preview)throw new InvalidOperationException("请先停止映射，再修改 HidHide 位置。");
  environment.ResetCli();return new{saved=true};
+ case "service.window-close-settings":
+ if(p.EnumerateObject().Any(x=>x.Name!="behavior"))throw new InvalidDataException("Unexpected window settings");
+ if(p.TryGetProperty("behavior",out var behavior))CloseSettings.Write(behavior.GetString()??"");
+ return new {behavior=CloseSettings.Read()};
  case "service.workspace.checkpoint":Preferences.Write(p.GetProperty("values"));UiLanguage.Set(Preferences.Read()["freeinput.settings.language.v1"]?.ToString());if(p.GetProperty("values").TryGetProperty("freeinput.settings.theme.v1",out var theme))ThemeChanged?.Invoke(theme.GetString()??"dark");return new {saved=true};
- case "service.diagnostics.export":return DiagnosticsExport.Write(Status(true));
+ case "service.diagnostics.export":return DiagnosticsExport.Write(Status(true),sessionLogDirectory:store);
  case "service.session.recalibrate":
  if(session==null||session.HasExited||preview||!ready)throw new InvalidOperationException("请先启动映射会话，再重新静止校准。");
  if(activeRawPassthrough)throw new InvalidOperationException("穿透模式保留设备运动数据，不使用 FreeInput 静止校准；如需额外校准，请在接收软件中操作。");
@@ -218,7 +226,15 @@ public sealed class ApplicationService {
  var passthrough=GyroCalibrationMode.IsPassthrough(draft);
  var gyroReminder=!passthrough && draft["gyroEnabled"]?.GetValue<bool>()==true
    ? UiLanguage.Choose("\n\n此配置已启用陀螺仪：\n可直接使用手柄；需要改善漂移时，请将手柄放稳并保持静止，或在陀螺仪页面点击重新静止校准。", "\n\nGyro is enabled. You can use the controller immediately. To reduce drift, keep it still or select Recalibrate while still on the Gyro Aim page.") : "";
- if(!authorizedSessionTest && (ConfirmStart?.Invoke(UiLanguage.Choose("启动映射？","Start mapping?"),UiLanguage.Choose($"配置：{draft["name"]}\n\n启动后，手柄会按这份配置产生虚拟手柄或键鼠输入。实体手柄将按当前设置临时隐藏，停止会话后恢复。\n\n虚拟输出组件可能准备或维护所需驱动；若 Windows 请求管理员授权，请确认系统提示。",$"Profile: {draft["name"]}\n\nThis session will produce virtual controller or keyboard/mouse input. The physical controller is temporarily hidden according to your settings and restored when the session stops.\n\nThe output component may prepare or maintain required drivers. Confirm the Windows administrator prompt if requested.")+gyroReminder,token)!=true))throw new OperationCanceledException("USER_CANCELLED");
+ var hasMouse=MouseOutputChoice.HasMouse(JsonNode.Parse(File.ReadAllBytes(source))!);
+ var mouseOutput="standard";
+ var startTitle=UiLanguage.Choose("启动映射？","Start mapping?");
+ var startDetail=UiLanguage.Choose($"配置：{draft["name"]}\n\n启动后，手柄会按这份配置产生虚拟手柄或键鼠输入。实体手柄将按当前设置临时隐藏，停止会话后恢复。\n\n虚拟输出组件可能准备或维护所需驱动；若 Windows 请求管理员授权，请确认系统提示。",$"Profile: {draft["name"]}\n\nThis session will produce virtual controller or keyboard/mouse input. The physical controller is temporarily hidden according to your settings and restored when the session stops.\n\nThe output component may prepare or maintain required drivers. Confirm the Windows administrator prompt if requested.")+gyroReminder;
+ if(!authorizedSessionTest){
+   if(hasMouse&&ChooseMouseStart!=null)mouseOutput=ChooseMouseStart(startTitle,startDetail,token)??throw new OperationCanceledException("USER_CANCELLED");
+   else if(ConfirmStart?.Invoke(startTitle,startDetail,token)!=true)throw new OperationCanceledException("USER_CANCELLED");
+ }
+
  using var identity=System.Security.Principal.WindowsIdentity.GetCurrent();
  if(!new System.Security.Principal.WindowsPrincipal(identity).IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator))throw new InvalidOperationException("ELEVATION_REQUIRED: close and use the administrator integration entry");
  token.ThrowIfCancellationRequested();
@@ -228,6 +244,7 @@ public sealed class ApplicationService {
  var reason=!preparation.administrator?"请关闭程序后使用管理员入口重新启动。":preparation.recovery.state!="clear"?preparation.recovery.detail:preparation.restartPending?"HidHide 有待重启的文件变更，请重启 Windows 后重新检测。":preparation.hidHide.detail;
  throw new InvalidOperationException("启动准备未完成："+reason+" 请打开诊断 → 运行环境。");
  }
+ var hiddenConsent=HidHideConsent.Authorize(preparation.inactiveHiddenDevices??[],(title,detail)=>ConfirmStart?.Invoke(title,detail,token)==true);
  await Verify(token);
  // Consent can remain open while files change: recheck before planning/output.
  var compiledBytes=await File.ReadAllBytesAsync(source,token);
@@ -238,7 +255,7 @@ public sealed class ApplicationService {
  if(activeNeedsAccel&&IsAccelRejected(deviceKey))throw new InvalidDataException("加速度计异常：当前设备仅可使用简单陀螺仪模式。");
  sessionId="session-"+Guid.NewGuid().ToString("N");var snapshot=Path.Combine(store,sessionId+".profile");await File.WriteAllBytesAsync(snapshot,compiledBytes,token);
  var plan=await Adapter(new{method="plan",deviceKey=doc["deviceKey"]!.ToString(),profilePath=snapshot,feedback=p.TryGetProperty("feedback",out var fb)&&fb.GetBoolean()},token);
- Launch(plan["Arguments"]!.AsArray().Select(x=>x!.ToString()).Append("--ui-telemetry"),false);activeRawPassthrough=passthrough;outputName=draft["output"]?.ToString();appliedRevision=Str(p,"revision");return Status();
+ Launch(MouseOutputChoice.Arguments(plan["Arguments"]!.AsArray().Select(x=>x!.ToString()),mouseOutput,Backend).Concat(hiddenConsent).Append("--ui-telemetry"),false);activeRawPassthrough=passthrough;outputName=draft["output"]?.ToString();appliedRevision=Str(p,"revision");return Status();
  }
  case "service.stop":await Stop();return Status(true);
  default:throw new InvalidDataException("METHOD_NOT_ALLOWED");

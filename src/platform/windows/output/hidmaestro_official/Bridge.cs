@@ -46,6 +46,9 @@ public static unsafe class Bridge
         public HMProfile Profile { get; } = profile;
         public byte Sequence;
         public MatchedState Motion;
+        public bool SonyHasSourceTime;
+        public ulong SonySourceTime;
+        public (ulong,ulong,ulong,ulong,ulong,ulong,byte) SonyStream;
         public System.IO.StreamWriter? DseSubmissionTrace;
         private readonly long epoch = Stopwatch.GetTimestamp();
         public uint DseTicks => unchecked((uint)(long)(Stopwatch.GetElapsedTime(epoch).TotalSeconds * 3_000_000));
@@ -449,6 +452,37 @@ public static unsafe class Bridge
     private static uint PrepareSonyMotion(Session session,ref MatchedState m,ref HMGamepadState state,
         SensorSample* samples,int count,bool ds4)
     {
+        // A batch's independent submits arrive close together on the host.
+        // Raw motion must advance the Sony clock by source sample time, not
+        // by the microseconds spent making these three SDK calls.
+        bool matched=m.LastMatchedTime!=0 || (count>0 && samples[0].MatchedInterval>0);
+        if(!matched && count>=6) {
+            var last=samples[count-1];byte present=0;
+            for(int i=count-6;i<count;i++) {
+                var field=samples[i];
+                int axis=field.Usage is >=0x453 and <=0x455?field.Usage-0x453:field.Usage is >=0x457 and <=0x459?field.Usage-0x457+3:-1;
+                if(field.Page!=0x20 || axis<0 || Stream(field)!=Stream(last) ||
+                   field.TimestampNs!=last.TimestampNs || field.ReportSequence!=last.ReportSequence ||
+                   field.Ordinal!=last.Ordinal || (present&(1<<axis))!=0)
+                    throw new InvalidOperationException("inconsistent Sony physical IMU sample");
+                present|=(byte)(1<<axis);
+                state=SetDseSensor(state,field.Usage,field.MicroSi/1_000_000f);
+            }
+            if(present!=63 || last.Basis>2 || (last.Basis==1 && last.Segment==0))
+                throw new InvalidOperationException("incomplete Sony physical IMU sample");
+            if(session.SonyHasSourceTime && session.SonyStream==Stream(last) && last.TimestampNs>=session.SonySourceTime)
+                m.MatchedTicks+=(last.TimestampNs-session.SonySourceTime)*.003;
+            else if(m.ClockHost==0)m.MatchedTicks=session.DseTicks;
+            else NeutralTicks(session,ref m);
+            session.SonyHasSourceTime=true;session.SonyStream=Stream(last);session.SonySourceTime=last.TimestampNs;
+            m.ClockHost=Stopwatch.GetTimestamp();
+            return unchecked((uint)(long)(Math.Floor(m.MatchedTicks/(ds4?16:1))*(ds4?16:1)));
+        }
+        if(!matched && session.SonyHasSourceTime) {
+            m.ClockHost=Stopwatch.GetTimestamp();
+            return unchecked((uint)(long)(Math.Floor(m.MatchedTicks/(ds4?16:1))*(ds4?16:1)));
+        }
+        if(matched)session.SonyHasSourceTime=false;
         uint ticks=PrepareMatchedMotion(session,ref m,samples,count,ds4 ? 16 : 1,16,out _,out _);
         if(m.LastMatchedTime!=0) {
             state=SetDseSensor(state,0x457,(float)m.MatchedRate.X);
@@ -519,7 +553,11 @@ public static unsafe class Bridge
             }
             session.SwitchSourceLo=motion.SourceLo;session.SwitchSourceHi=motion.SourceHi;
             session.SwitchSourceInstance=motion.Instance;
-            if(session.SwitchHistory.Count>0 && motion.Time<=session.SwitchHistory[^1].Time) continue;
+            if(session.SwitchHistory.Count>0) {
+                var previous=session.SwitchHistory[^1];
+                if(motion.Time<previous.Time || (motion.Time==previous.Time &&
+                   (motion.Sequence<previous.Sequence || (motion.Sequence==previous.Sequence && motion.Ordinal<=previous.Ordinal))))continue;
+            }
             session.SwitchHistory.Add(motion);
             added=true;
             session.SwitchLastFreshTicks=Stopwatch.GetTimestamp();
@@ -1112,6 +1150,7 @@ public static unsafe class Bridge
                 }
                 if (Switch2Composite(p)) state.Hat = DirectionButtons(switch2Directions);
                 var m=session.Motion;
+                if(resetHistory!=0)session.SonyHasSourceTime=false;
                 if(resetHistory!=0 || (sampleCount>0 && samples[0].MatchedInterval==0 && m.LastMatchedTime!=0))
                     ResetMatched(ref m);
                 if (DseRawCompatible(p)) {

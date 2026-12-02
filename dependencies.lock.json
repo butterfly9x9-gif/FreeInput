@@ -22,7 +22,7 @@
     },
     {
       "path": "frontend/spike/package-lock.json",
-      "sha256": "e08c3912eac90be635b71a5d4e0314c207d763a418f6c62cbfc1d4b664ede710"
+      "sha256": "aabab9e5d41e1044e5216c3de43e87c75f1f53cbc66cf1f43d7e009490ea7d93"
     }
   ],
   "npm": "11.6.2",

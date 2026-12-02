@@ -28,6 +28,7 @@ export function ControllerArt({asset,controls,selected="",mapped=[],onSelect,lab
  controls=ungrouped?controls:controls.map(c=>c.presentation?c:controlVisual(c,asset));
  if(mode==="controls"||ungrouped) return <ControlLayout {...{asset,controls,selected,mapped,onSelect,label,className,layoutKey,ungrouped}}/>;
  const artwork=gamepadAssets[asset], spots=assetSpots(asset), [ox,oy,w,h]=artwork.box;
+ spots.L3=spots['left-stick'];spots.R3=spots['right-stick'];
  const integrated=(c:ArtControl)=>controls.some(a=>a.shape==='stick'&&stickClickTarget(a.id)===c.id);
  const front=controls.filter(c=>spots[controlSlot(c.id)] && c.shape!=="back"&&!integrated(c));
  const auxiliary=controls.filter(c=>!front.includes(c)&&!integrated(c));

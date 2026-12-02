@@ -13,6 +13,7 @@ bool event_target(TargetKind k) noexcept {
 EventKind event_kind(TargetKind k) {
     switch(k) {
     case TargetKind::Keyboard: return EventKind::Keyboard;
+    case TargetKind::MouseWheel: return EventKind::MouseWheel;
     case TargetKind::MouseButton: return EventKind::MouseButton;
     case TargetKind::Action: return EventKind::Action;
     default: throw std::invalid_argument("not a digital event target");
@@ -27,6 +28,7 @@ bool wins(const MappingContribution& a,const MappingContribution& b) noexcept {
 bool OutputComposition::EventTarget::operator<(const EventTarget& other) const noexcept { return std::tie(kind, code) < std::tie(other.kind, other.code); }
 void OutputComposition::swap(OutputComposition& other) noexcept {
     held_events_.swap(other.held_events_);
+    held_wheels_.swap(other.held_wheels_);
     hid_known_.swap(other.hid_known_);
     std::swap(button_extent_,other.button_extent_); std::swap(axis_extent_,other.axis_extent_);
     std::swap(hat_extent_,other.hat_extent_);
@@ -65,6 +67,7 @@ UnifiedOutputFrame OutputComposition::compose(const BasicProfile& profile, const
     for (const auto& c : contributions) extent(c.target);
     out.buttons.assign(button_extent_, false); out.axes.assign(axis_extent_, 0); out.hats.assign(hat_extent_, 0);
     std::map<EventTarget, bool> next_events;
+    decltype(held_wheels_) next_wheels;
     std::map<std::pair<TargetKind, std::size_t>, MappingContribution> analog;
     std::map<std::pair<HidOutputSelector, HidOutputKind>, MappingContribution> hid_targets;
     std::map<std::pair<HidOutputSelector, HidOutputKind>, std::int32_t> hat_directions;
@@ -94,6 +97,14 @@ UnifiedOutputFrame OutputComposition::compose(const BasicProfile& profile, const
                 hid_targets.insert_or_assign(key, c);
         } else if (c.target.kind == TargetKind::Button) out.buttons[c.target.channel] = out.buttons[c.target.channel] || c.value != 0;
         else if (c.target.kind == TargetKind::Hat && c.target.hat_mask) out.hats[c.target.channel] |= static_cast<std::uint8_t>(c.value);
+        else if(c.target.kind==TargetKind::MouseWheel){
+            if(c.value){
+                const auto code=static_cast<std::uint16_t>(c.target.channel);
+                const auto key=std::make_tuple(c.source,c.binding,code);
+                if(next_wheels.insert(key).second&&!held_wheels_.contains(key))
+                    out.events.push_back({EventKind::MouseWheel,0,false,float(static_cast<std::int16_t>(code)),0});
+            }
+        }
         else if (event_target(c.target.kind)) {
             auto& held = next_events[{event_kind(c.target.kind), static_cast<std::uint16_t>(c.target.channel)}];
             held = held || c.value != 0;
@@ -134,6 +145,7 @@ UnifiedOutputFrame OutputComposition::compose(const BasicProfile& profile, const
         const bool previous = it != held_events_.end() && it->second;
         if (held != previous) out.events.push_back({target.kind, target.code, held, 0, 0});
     }
+    held_wheels_=std::move(next_wheels);
     held_events_.clear();
     for (const auto& [target, held] : next_events) if (held) held_events_.emplace(target, true);
     return out;

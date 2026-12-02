@@ -3,6 +3,7 @@
 #include "core/composition.h"
 #include "core/gyro/simple_pipeline.h"
 #include "core/touch/actions.h"
+#include "core/gyro/sample_stream.h"
 
 namespace mapper::core {
 // Source-driven orchestration. Caller delivers all returned frames, including
@@ -14,6 +15,9 @@ public:
     explicit CoreProcessor(CompiledPlan);
     UnifiedOutputFrame process(const input::UnifiedPhysicalInputFrame& frame);
     UnifiedOutputFrame process(const input::UnifiedPhysicalInputFrame&, std::uint64_t instance);
+    // Production delivery entry. Emit every ordered_prefix before the final
+    // frame; these sample states must not be coalesced by Output.
+    UnifiedOutputFrame process_ordered(const input::UnifiedPhysicalInputFrame&, std::uint64_t instance = 0);
     UnifiedOutputFrame disconnect(const SourceKey&);
     UnifiedOutputFrame set_binding_enabled(BindingId, bool);
     UnifiedOutputFrame replace_profile(BasicProfile);
@@ -36,6 +40,8 @@ public:
     }
     void enable_quaternion_trace() noexcept {quaternion_trace_enabled_=true;}
 private:
+    UnifiedOutputFrame process_step(const input::UnifiedPhysicalInputFrame&, std::uint64_t, bool, bool);
+    SensorSampleStream sample_stream_;
     UnifiedOutputFrame publish();
     bool gyro_allowed(const SourceKey&) const;
     void update_gyro_clutch(const SourceKey&);
