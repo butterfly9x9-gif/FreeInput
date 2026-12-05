@@ -238,3 +238,5 @@ FreeInput 自有代码采用 [MIT 许可证](LICENSE)，版权归 **SHUxBUTTERFL
 感谢 HIDMaestro、SDL、OpenController、ExtendInput 等项目，以及陀螺仪社区公开的研究和实践。
 
 SDL 用作部分协议与实现的参考，不作为 FreeInput 的运行时依赖。详见[协议来源与许可](third_party/controller_protocols/README.md)。
+
+滤波设计的公式、取舍与对照实测反馈见[滤波设计演进记录](docs/FILTER_DESIGN_HISTORY.zh-CN.md)。

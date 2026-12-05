@@ -238,3 +238,5 @@ FreeInput-owned code is licensed under [MIT](LICENSE), with copyright held by **
 Thanks to HIDMaestro, SDL, OpenController, ExtendInput, and the gyro community's public research and practical work.
 
 SDL is a reference for parts of the protocol implementation, not a FreeInput runtime dependency. See the [protocol sources and notices](third_party/controller_protocols/README.md).
+
+Filter design decisions, equations and comparative feedback are recorded in the [filter design history](docs/FILTER_DESIGN_HISTORY.md).
