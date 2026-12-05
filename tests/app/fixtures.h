@@ -1,3 +1,4 @@
+#include "input/standard_hid_output.h"
 #pragma once
 #include "app/orchestrator.h"
 #include "input/generic_hid.h"
@@ -108,6 +109,19 @@ inline core::BasicBinding binding(std::uint64_t id,core::SourceKind source,std::
 // Synthetic wire format only for generic sensor-batch pressure testing (1/3/7).
 // It is NOT a DSE/Switch implementation or evidence of hardware validation.
 struct SensorDevice final : input::ProtocolDevice {
+    std::shared_ptr<input::HidInputDescription> hid=[] {
+        auto d=input::numbered_controls_description(43,0,0);
+        d->collections.push_back({0x20,0x76,UINT16_MAX,0,1});
+        d->collections.push_back({0x20,0x73,UINT16_MAX,0,1});
+        for(unsigned kind=0;kind<2;++kind)for(unsigned axis=0;axis<3;++axis) {
+            input::HidInputField f;f.address=input::HidFieldAddress::Logical;f.report_id=1;f.variable=true;f.has_null=true;
+            f.usage_page=0x20;f.usage=f.usage_min=f.usage_max=(kind?0x453:0x457)+axis;
+            f.link_collection=kind+1;f.bit_size=32;f.logical_min=-2147483647;f.logical_max=2147483647;
+            f.unit=kind?0xE011:0xF012;f.unit_exponent=kind?-4:-6;f.report_count=7;
+            d->fields.push_back(f);
+        }
+        return d;
+    }();
     bool initialize(input::ProtocolIO&) override {return true;}
     input::DeviceCapabilities capabilities() const override {return {43,0,0,true,true};}
     bool consume(input::RawReport r,input::UnifiedPhysicalInputFrame& f) override {
@@ -122,7 +136,26 @@ struct SensorDevice final : input::ProtocolDevice {
                              :std::array<float,3>{};
             f.sensor_samples.push_back(s);
         }
-        f.sensor_timestamp_ns=f.sensor_samples.back().timestamp_ns;return true;
+        f.sensor_timestamp_ns=f.sensor_samples.back().timestamp_ns;
+        f.hid_description=hid;
+        for(std::uint32_t index=0;index<hid->fields.size();++index) {
+            const auto& field=hid->fields[index];
+            const auto count=field.usage_page==0x20?f.sensor_samples.size():1;
+            for(std::uint16_t sample=0;sample<count;++sample) {
+                input::HidReportFieldValue v;
+                v.field_index=index;v.usage_page=field.usage_page;v.usage=field.usage;
+                v.usage_min=field.usage_min;v.usage_max=field.usage_max;v.report_id=field.report_id;
+                v.bit_size=field.bit_size;v.logical_min=field.logical_min;v.logical_max=field.logical_max;
+                v.variable=true;v.has_null=field.has_null;v.sample_ordinal=sample;
+                v.logical_value=field.usage_page==9?f.buttons[field.control_index]:
+                    std::lround(1e6*(field.usage>=0x457?f.sensor_samples[sample].gyro[field.usage-0x457]:f.sensor_samples[sample].accel[field.usage-0x453]));
+                f.hid_report_fields.push_back(v);
+            }
+        }
+        for(std::uint16_t sample=0;sample<f.sensor_samples.size();++sample)for(std::uint16_t collection:{1,2})
+            f.hid_sensor_sample_times.push_back({collection,sample,f.sensor_samples[sample].timestamp_ns,r.arrival_timestamp_ns,
+                input::SensorTiming::DeviceClockAnchored,input::SensorMeasurementTime{f.sensor_samples[sample].timestamp_ns,1}});
+        return true;
     }
     void shutdown(input::ProtocolIO&) noexcept override {}
 };

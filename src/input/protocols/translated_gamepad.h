@@ -10,15 +10,10 @@ namespace mapper::input::protocols::translated {
 // Shared serialization only. Vendor framing, model identification and scale
 // decisions stay in the individual protocol. No mapping or platform dependency.
 inline std::shared_ptr<const HidInputDescription> description(
-    std::span<const char* const> buttons,std::span<const char* const> axes,bool sensors,
+    std::size_t buttons,std::size_t axes,bool sensors,
     unsigned raw_bytes) {
-    auto d=numbered_controls_description(buttons.size(),axes.size(),1);
+    auto d=numbered_controls_description(buttons,axes,1);
     d->semantic_extension_version=1;
-    for(auto& f:d->fields) {
-        if(f.kind==HidFieldKind::Button)f.editor_semantic=buttons[f.control_index];
-        if(f.kind==HidFieldKind::Axis)f.editor_semantic=axes[f.control_index];
-        if(f.kind==HidFieldKind::Hat)f.editor_semantic="dpad_hat";
-    }
     if(sensors) {
         d->collections.push_back({0x20,0x76,UINT16_MAX,0,1});
         d->collections.push_back({0x20,0x73,UINT16_MAX,0,1});
@@ -28,7 +23,7 @@ inline std::shared_ptr<const HidInputDescription> description(
             f.link_collection=std::uint16_t(kind+1);f.bit_size=32;
             f.logical_min=-2147483647;f.physical_min=f.logical_min;
             f.logical_max=2147483647;f.physical_max=f.logical_max;
-            f.has_null=true;f.unit=kind?0xE011:0xF012;f.unit_exponent=-6;
+            f.has_null=true;f.unit=kind?0xE011:0xF012;f.unit_exponent=kind?-4:-6;
             d->fields.push_back(f);
         }
     }
@@ -92,5 +87,4 @@ inline std::int16_t be(std::span<const std::uint8_t> b,unsigned i){return static
 inline std::int16_t inverse(std::int16_t v){return static_cast<std::int16_t>(std::clamp(-int(v),-32768,32767));}
 inline std::int16_t stick8(unsigned v){return static_cast<std::int16_t>(v<=127?(int(v)-127)*32768/127:(int(v)-127)*32767/128);}
 inline std::int16_t trigger8(unsigned v){return static_cast<std::int16_t>(v*257-32768);}
-inline constexpr const char* axes[]{"left_stick_x","left_stick_y","right_stick_x","right_stick_y","LT_analog","RT_analog"};
 }

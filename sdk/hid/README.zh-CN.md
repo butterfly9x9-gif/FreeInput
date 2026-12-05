@@ -93,7 +93,6 @@ flowchart LR
     B --> C[FreeHid protocol parser / 协议解析]
     C --> D[HID descriptor + reports / 描述符与报告]
     D --> E[Consumer / 使用这些输入的软件]
-    D -. optional / 可选 .-> F[OS virtual device bridge / 系统虚拟设备桥接]
 ```
 
 
@@ -107,9 +106,11 @@ flowchart LR
 - 与描述符对应的输入报告；
 - 信息充分时的传感器单位声明；
 - 尚未明确语义的原始厂商扩展字段；
-- 按接口提供的时间来源及诊断等补充信息。
+- 协议确实提供测量时钟时，用标准 Sensor Timestamp 字段表达。
 
-时间来源等元数据可能通过旁路接口交付，并非全部放入 HID 报告。
+功能输出只有描述符与对应的报告字节，不需要布局、按键名称、估计时钟或
+FreeInput 专用附加信息。电脑收到数据的时间由消费端记录。生命周期错误和
+统计计数属于接口诊断，不是额外的输入协议。
 
 ## 实现原则
 
@@ -133,7 +134,8 @@ flowchart LR
 
 ### 保留真实的时间和生命周期
 
-运动数据需要正确的时间关系。主机轮询次数不能被当作传感器采样次数；没有设备时钟时，应明确标注时间估计来源。
+运动数据需要正确的时间关系。主机轮询次数不能被当作传感器采样次数。
+FreeHid 不虚构设备时钟；协议没有提供时钟时，时间重构属于消费端的工作。
 
 断开、初始化失败和能力变化也需要被明确处理。
 
@@ -154,7 +156,10 @@ FreeHid 不依赖 FreeInput 的界面、Profile 或映射引擎。
 | Xbox | 已实现的 USB、无线及蓝牙输入路径 |
 | GameSir | G7 Pro 8K、Tarantula 8K 的指定增强接口 |
 | Flydigi | 已实现的新旧协议、指定 USB／接收器路径，包括 Apex 2 相关输入 |
-| 其他 | Luna、Stadia、通用 HID |
+| 其他 | Luna、Stadia |
+
+原生标准 HID 不需要翻译。源码另提供可独立链接的 `FreeInput::StandardHid`
+解析器，方便示例和消费端使用；翻译库本身不链接这个解析器。
 
 这些是代码接入范围，不代表每个型号、固件和连接方式均已实机验证。小鸡／飞智的具体范围见[兼容性文档](docs/CONTROLLER_FAMILIES.md)。
 
@@ -193,23 +198,30 @@ ctest --test-dir build -C Release --output-on-failure
 基本接入步骤：
 
 1. 实现目标平台的 `DeviceTransport` 和 `PlatformServices`。
-2. 选择并注册 `ProtocolDriver`，通过 `DeviceRuntime` 管理设备。
-3. 通过 `StandardHidSink` 接收描述符和输入报告。
-4. 处理初始化、断开及能力变化。
+2. 创建 `freehid::Session`，先调用 `query(candidate)` 判断是否支持。
+3. 支持时调用 `open(candidate, callback)`，接收拥有数据所有权的 `freehid::Report`。
+4. 收到工作通知后，由宿主调用 `process_input()`；结束时关闭会话。
+5. 描述符和报告交给自己的标准 HID 解析器。不支持的设备可继续走原生 HID
+   路径；未知私有协议则明确返回不支持，不猜测其功能。
 
-也可从有效且已初始化的设备帧创建 `StandardHidOutput`，调用 `encode` 生成报告。
+公开功能输出只有 `freehid::Report` 的 `descriptor` 和 `bytes`。
+内部设备帧仅用于协议实现，不作为对外数据接口。独立包不包含 FreeInput
+的解析器、时间线、设备布局、原生 API 适配和映射功能。
 
-嵌入 CMake 项目时，可使用 `add_subdirectory`，关闭 `FREEINPUT_HID_BUILD_TESTS`，并链接：
+嵌入 CMake 项目时，可使用 `add_subdirectory`，关闭 `FREEHID_BUILD_TESTS`，并链接：
 
 ```cmake
-FreeInput::HidTranslator
+FreeHid::Translator
 ```
 
-示例位于 `examples/standard_hid.cpp`。
+推荐示例位于 `examples/translator_session.cpp`。
+旧的 `FreeInput::HidTranslator` 兼容名称已移除；新接入统一链接 `FreeHid::Translator`。
 
 当前提供源码级接口，暂不承诺稳定的二进制 ABI。独立库与 FreeInput 父项目定义相同的生产库目标，不应在同一个构建中重复引入。
 
-回调缓冲区只在回调期间有效，异步处理需要复制数据。
+`freehid::Report` 自己持有报告字节，并共享不可变的描述符，回调后可以保留。
+通信和平台服务对象必须比会话存活更久。回调只通知宿主，不应在回调中递归
+关闭会话或处理宿主工作。
 
 ## 参考来源与验证
 
@@ -245,3 +257,25 @@ FreeHid 自有代码采用 [MIT 许可证](LICENSE)。复制或使用代码的�
 > https://github.com/butterfly9x9-gif/FreeHid
 
 这条致谢不替代完整许可证。第三方代码继续保留各自的许可与来源声明。
+
+## 作为库接入
+
+链接 `FreeHid::Translator`，包含 `input/translator.h`。调用者负责设备枚举与
+平台读写。`Session::query()` 不打开设备，只判断能否翻译；`Session::open()`
+通过回调交付 `freehid::Report`，其中只有 `descriptor` 和 `bytes`，即可交给
+支持相应标准功能的 HID 解析器使用，不依赖 FreeInput 的私有附加信息。
+
+不支持的私有协议返回 `Unsupported`，不会妨碍调用者直接使用原生标准 HID。
+不需要 FreeInput、独立进程或虚拟设备。完整的生命周期、错误处理与离线回放
+见[接入示例](examples/translator_session.cpp)。离线回放通过不等于所有设备及
+固件已经完成实机验证；本轮改动仍处于本地集成验证阶段。
+
+### 可选的描述符查询
+
+`freehid::describe_input(candidate)` 在协议能够提前声明输入时返回标准 HID
+描述符字节，不打开设备。返回空值表示需要等待初始化后实际 `Report` 中的描述符，
+不能解释为设备没有控件。提前查询与实际报告使用同一个描述符生成器；自定义协议
+注册表也有对应重载。
+
+输入报告仍只有 `descriptor` 和 `bytes`。主机时间、身份、归一化结果与布局都不是
+翻译器的输出。可选的马达控制可用性查询属于独立的设备控制接口，不参与输入解释。

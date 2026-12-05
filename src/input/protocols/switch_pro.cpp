@@ -90,11 +90,6 @@ std::shared_ptr<const HidInputDescription> switch_description(SwitchController c
     constexpr std::array<std::uint16_t,6> axis_usage{0x30,0x31,0x33,0x34,0x32,0x35};
     for(std::uint32_t i=0;i<d->axes;++i)
         add(logical_report,1,axis_usage[i],game,HidFieldKind::Axis,16,-32768,32767,i);
-    constexpr const char* axes_names[]{"left_stick_x","left_stick_y","right_stick_x","right_stick_y","ZL_axis","ZR_axis"};
-    for(auto& field:d->fields)if(field.kind==HidFieldKind::Axis){
-        const auto index=field.control_index+(controller==SwitchController::JoyConRight ? 2u:0u);
-        field.editor_semantic=axes_names[index];
-    }
     if(d->hats) {
         add(logical_report,1,0x39,game,HidFieldKind::Hat,4,0,7);
         d->fields.back().has_null=true;
@@ -107,7 +102,7 @@ std::shared_ptr<const HidInputDescription> switch_description(SwitchController c
     }
     for(std::uint16_t i=0;i<3;++i) {
         add(logical_report,0x20,static_cast<std::uint16_t>(0x453+i),2,HidFieldKind::Unsupported,32,-2147483647,2147483647);
-        d->fields.back().unit=0xE011;d->fields.back().unit_exponent=-6;d->fields.back().report_count=3;
+        d->fields.back().unit=0xE011;d->fields.back().unit_exponent=-4;d->fields.back().report_count=3;
         d->fields.back().physical_min=-2147483647;d->fields.back().physical_max=2147483647;
         d->fields.back().has_null=true;
     }

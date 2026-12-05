@@ -1,3 +1,4 @@
+#include "input/device_runtime.h"
 #include "fixtures.h"
 #include "app/validation.h"
 #include "input/native_state.h"

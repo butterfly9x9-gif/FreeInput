@@ -1,9 +1,11 @@
 #pragma once
-#include "input/device_runtime.h"
-#include "input/generic_hid.h"
+#include "app/ordered_input.h"
+#include "input/standard_input_session.h"
+#include "input/hid_report_decoder.h"
 #include "input/joycon_pair.h"
 #include "core/core.h"
 #include "output/runtime.h"
+#include "app/source_cadence.h"
 #include <condition_variable>
 #include <deque>
 #include <functional>
@@ -22,7 +24,7 @@ struct Observation {
     virtual void native_state(const input::UnifiedPhysicalInputFrame&) noexcept {}
     virtual void input_duration(std::uint64_t) noexcept {}
     virtual void unified(const input::UnifiedPhysicalInputFrame&) noexcept {}
-    virtual void standard_hid(std::uint64_t,const input::StandardHidInput&) noexcept {}
+    virtual void standard_hid(std::uint64_t,const freehid::Report&,const input::HidReceipt&) noexcept {}
     virtual bool accept_frame(const input::UnifiedPhysicalInputFrame&) noexcept {return true;}
     virtual bool accept_frame(std::uint64_t,const input::UnifiedPhysicalInputFrame& frame) noexcept {return accept_frame(frame);}
     virtual void core_duration(std::uint64_t, std::uint64_t) noexcept {}
@@ -56,9 +58,9 @@ struct Options {
     std::shared_ptr<output::WaitSignal> output_precision_wait;
 };
 struct AppStats {
+    core::MotionDiagnostics motion;
     std::uint64_t input_frames{}, core_frames{}, deadlines{}, retries{}, cancelled_events{}, input_errors{};
     std::uint64_t standard_hid_consumed{}; // descriptor/report decoded before Core admission
-    std::uint64_t legacy_input_fallback_frames{}; // explicit compatibility for sessions not requiring standard HID
     std::size_t max_pending{};
     output::Status failure{output::Status::Ok};
     bool final_release_delivered{};
@@ -85,12 +87,14 @@ public:
     output::Status start_compiled(core::CompiledPlan, output::TargetProfile, std::vector<InputEndpoint>);
     void set_quaternion_diagnostic(core::quaternion_motion::Config candidate);
     void enable_quaternion_trace();
+    void enable_automatic_cadence(std::map<std::string,std::uint64_t> remembered={});
+    std::vector<SourceCadenceStatus> cadence_status() const;
+    std::uint64_t output_tick_period() const {return output_.tick_period();}
     // Explicit two-source session composition; ordinary start is unchanged.
     output::Status start_paired(core::CompiledPlan, output::TargetProfile,
                                 std::vector<InputEndpoint>, input::DeviceIdentity logical_identity,
                                 std::uint64_t logical_instance);
     void require_decode_success(); // owner, before start; serve policy, no protocol interpretation
-    void require_standard_hid(); // owner, before start; reject missing/mismatched public HID reports
     output::Status replace_profile(core::BasicProfile); // compile before admission
     output::Status replace_profile(core::CompiledPlan); // already compiled by configuration service
     output::Status inspect_profile_routes(const core::CompiledPlan&) const;
@@ -123,18 +127,15 @@ private:
     const input::ProtocolRegistry& registry_;
     input::PlatformServices& clock_;
     const Options options_;
+    bool automatic_cadence_{};
+    SourceCadence cadence_;
+    std::map<std::string,std::uint64_t> cadence_memory_;
     bool stop_on_decode_failure_{};
-    bool require_standard_hid_{};
     std::optional<core::quaternion_motion::Config> quaternion_diagnostic_;
     bool quaternion_trace_enabled_{};
     output::OutputRuntime output_;
-    std::unique_ptr<core::CoreProcessor> core_;
+    std::unique_ptr<OrderedInputProcessor> core_;
     std::unique_ptr<input::JoyConPair> pair_;
-    std::unique_ptr<input::StandardHidOutput> pair_hid_output_;
-    input::GenericHidLayout pair_standard_layout_;
-    std::shared_ptr<const std::vector<std::uint8_t>> pair_standard_descriptor_;
-    std::shared_ptr<const input::HidInputDescription> pair_standard_description_;
-    input::UnifiedPhysicalInputFrame pair_standard_fields_;
     std::uint64_t paired_instance_{};
     std::vector<std::unique_ptr<Source>> sources_;
     std::set<std::uint64_t> processed_terminal_instances_;

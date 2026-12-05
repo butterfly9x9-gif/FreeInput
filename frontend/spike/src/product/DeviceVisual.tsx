@@ -27,7 +27,7 @@ export function DeviceVisual({
   const visual = inputAsset(def);
   const custom=activeLayout(def),paired=new Set(custom?.groups.filter(g=>g.type==='stick').flatMap(g=>g.members)??[]);
   const controls:ArtControl[]=inputControls(def).filter(c=>!paired.has(c.id)).map((c,i)=>({id:c.id,customLabel:c.customLabel,inputKind:c.kind,name:def.controls?c.label:names[c.id]??c.label,label:c.label,x:75+(i%4)*150,y:80+Math.floor(i/4)*140,shape:c.kind==='stick'?'stick':['shoulder','trigger','back'].includes(c.role??'')?c.role as 'shoulder'|'trigger'|'back':'small'}));
-  if(custom&&def.layout!=='generic')controls.forEach((c,i)=>{const v=controlVisual(c,visual.asset),meta=custom.controls[c.id];controls[i]={...v,presentation:true,label:meta?.label??v.label,name:meta?.label??v.name,...(['shoulder','trigger','back'].includes(meta?.role??'')?{shape:meta!.role as 'shoulder'|'trigger'|'back'}:{})};});
+  if(custom&&custom.mode!=='raw'&&def.layout!=='generic')controls.forEach((c,i)=>{const v=controlVisual(c,visual.asset),meta=custom.controls[c.id];controls[i]={...v,presentation:true,label:meta?.label??v.label,name:meta?.label??v.name,...(['shoulder','trigger','back'].includes(meta?.role??'')?{shape:meta!.role as 'shoulder'|'trigger'|'back'}:{})};});
   if(custom)for(const c of controls){const group=custom.groups.find(g=>g.type!=='stick'&&g.members.includes(c.id));if(group&&!custom.controls[c.id]?.label)c.label=group.type==='dpad'?['↑','→','↓','←'][group.members.indexOf(c.id)]:c.label.replace(/^按键 /,'');}
   if (def.layout === "generic" && !def.controls) {
     controls.splice(0,controls.length,
@@ -40,10 +40,10 @@ export function DeviceVisual({
   if (showMotion && def.gyro) controls.push({id:"Gyro",name:"陀螺仪 · 空间瞄准",label:"陀螺仪",x:300,y:425,shape:"small"});
   return (
     <div className="device-visual">
-    {visual.representative && def.layout!=="generic" && <p className="hint visual-fallback">相似布局示意 · {def.name}（不代表型号识别）</p>}
+    {visual.representative && custom?.mode!=='raw' && def.layout!=="generic" && <p className="hint visual-fallback">相似布局示意 · {def.name}（不代表型号识别）</p>}
     <InputSnapshotScope device={device}><ControllerArt key={device}
       layoutKey={"input:"+device}
-      ungrouped={def.layout==="generic"||!!custom?.groups.length}
+      ungrouped={custom?.mode==='raw'||def.layout==="generic"||!!custom?.groups.length}
       asset={visual.asset}
       controls={controls.filter((c) => !allowed || allowed.includes(c.id))}
       selected={selected}

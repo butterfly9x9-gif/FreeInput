@@ -1,6 +1,7 @@
 # Existing regression fixtures are kept executable against the CURRENT production
 # libraries. They are not historical evidence or alternate algorithm copies.
 set(contract_sources
+    input_timeline_tests
     core/core_posture_tests
     core/game_response_tests
     portable_input_tests owner_input_tests fake_vertical_slice
@@ -10,7 +11,7 @@ set(contract_sources
     core/core_gyro_tests core/core_gyro_calibration_tests core/core_profile_tests
     output/output_runtime_tests output/event_delivery_policy_tests
     config/profile_document_tests
-    app/app_composition_tests app/app_validation_tests app/basic_controls_tests
+    app/hid_boundary_tests app/app_composition_tests app/app_validation_tests app/basic_controls_tests
     app/basic_serve_tests app/dse_sensor_batch_tests app/logical_devices_tests
     app/native_state_tests app/ps4_tests app/sdl_family_tests app/sdl_slice_tests
     app/source_follow_tests app/switch2_app_tests app/switch_app_tests

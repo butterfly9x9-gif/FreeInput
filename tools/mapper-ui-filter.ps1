@@ -26,8 +26,19 @@ function Get-MapperFilterParameterSpecs([int]$version=1) {
         [pscustomobject]@{Name='correction_limit';Group='Safety / Timing';Label='修正比例上限';Default=0.3;Unit='';DisplayScale=1}
         [pscustomobject]@{Name='max_gap';Group='Safety / Timing';Label='有效间隔上限';Default=0.1;Unit='ms';DisplayScale=1000}
     )
+    if($version -eq 6){
+        return @(Get-MapperFilterParameterSpecs 5)+@(
+            [pscustomobject]@{Name='wdp_version';Default=1;DisplayScale=1}
+            [pscustomobject]@{Name='peak_version';Default=1;DisplayScale=1}
+            [pscustomobject]@{Name='sample_count';Default=128;DisplayScale=1}
+            [pscustomobject]@{Name='sample_reference';Default=1.0471975511965976;DisplayScale=(180/[Math]::PI)}
+            [pscustomobject]@{Name='base_alpha';Default=.04;DisplayScale=1}
+            [pscustomobject]@{Name='confidence_delta';Default=.1;DisplayScale=1}
+            [pscustomobject]@{Name='direction_threshold';Default=.7;DisplayScale=1}
+        )
+    }
     if($version -eq 1){return $specs}
-    if($version -in @(3,4,5)){
+    if($version -in @(3,4,5,6)){
         $main=@('reference_speed','event_window','reverse_time','minimum_angle','base_tau','mix_low','mix_high','rise_tau','strength_limit','correction_limit','max_gap')
         $experiment=@('peak_tau','brake_history','confirm','peak_min','peak_limit')
         $selected=@($specs|Where-Object {$_.Name -in ($main+$experiment)})
@@ -52,9 +63,14 @@ function Get-MapperFilterParameters($values,[int]$version=1) {
         if([double]::IsNaN($number) -or [double]::IsInfinity($number) -or $number -le 0){throw "Filter $($spec.Name) 必须是正有限值"}
         $result[$spec.Name]=$number
     }
-    if($version -in @(3,4,5)){
-        if($result.mix_low -ge $result.mix_high -or $result.mix_high -gt 1 -or $result.strength_limit -gt $(if($version -ge 5){.95}else{.35}) -or $result.correction_limit -gt $(if($version -ge 5){.95}else{.35}) -or
-           $result.observation_window -gt .1 -or $result.event_window -gt 1 -or [Math]::Ceiling($result.event_window/$result.reverse_time)+1 -gt 512 -or $result.brake_history -gt .1 -or $result.peak_limit -gt $(if($version -ge 5){.95}else{.15})){throw 'Filter v3 参数超出安全范围'}
+    if($version -eq 6){
+        if($result.wdp_version -notin @(1,2) -or $result.peak_version -notin @(1,2) -or
+           $result.sample_count -lt 4 -or $result.sample_count -gt 2048 -or [Math]::Floor($result.sample_count) -ne $result.sample_count -or
+           $result.base_alpha -gt 1 -or $result.confidence_delta -gt 1 -or $result.direction_threshold -gt 1){throw 'INVALID_SAMPLE_FILTER_PARAMETERS'}
+    }
+    if($version -in @(3,4,5,6)){
+        if($result.mix_low -ge $result.mix_high -or $result.mix_high -gt 1 -or $result.strength_limit -gt $(if($version -ge 6){.99}elseif($version -ge 5){.95}else{.35}) -or $result.correction_limit -gt $(if($version -ge 6){.99}elseif($version -ge 5){.95}else{.35}) -or
+           $result.observation_window -gt .1 -or $result.event_window -gt 1 -or [Math]::Ceiling($result.event_window/$result.reverse_time)+1 -gt 512 -or $result.brake_history -gt .1 -or $result.peak_limit -gt $(if($version -ge 6){.99}elseif($version -ge 5){.95}else{.15})){throw 'Filter v3 参数超出安全范围'}
         return [pscustomobject]$result
     }
     if($result.fade -gt $result.event_window -or $result.mix_low -ge $result.mix_high -or
@@ -72,7 +88,8 @@ function ConvertTo-MapperFilterDocument($gyro) {
        ($gyro.filter_mode -in @('peak','combined_experimental') -and !$gyro.filter_peak_stop))){throw '新模式不允许 PeakW 或未开启的 Peak Stop。请明确迁移旧配置。'}
     $result=Get-MapperFilterParameters $gyro.filter_parameters $version
     if($version -ge 2){$result | Add-Member parameter_version $version}
-    if($version -in @(3,4,5)){
+    if($version -eq 6){$result.wdp_version=[int]$result.wdp_version;$result.peak_version=[int]$result.peak_version}
+    if($version -in @(3,4,5,6)){
         $experiment=[ordered]@{enabled=[bool]$gyro.filter_peak_stop}
         foreach($field in 'peak_tau','brake_history','confirm','peak_min','peak_limit'){
             $experiment[$field]=$result.$field;$result.PSObject.Properties.Remove($field)
@@ -119,7 +136,7 @@ function Assert-MapperUiProfileBuild($profile,[string]$root,[string]$app) {
 function ConvertTo-MapperFrozenFilter($gyro) {
     $next=$gyro | ConvertTo-Json -Depth 30 | ConvertFrom-Json
     $version=if($gyro.filter_parameter_version){[int]$gyro.filter_parameter_version}else{1}
-    if($version -in @(3,4,5)){return $next}
+    if($version -in @(3,4,5,6)){return $next}
     $old=Get-MapperFilterParameters $gyro.filter_parameters $version
     $values=Get-MapperFilterParameters $null 3
     foreach($spec in Get-MapperFilterParameterSpecs 3){

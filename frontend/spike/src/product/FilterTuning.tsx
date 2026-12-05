@@ -1,24 +1,33 @@
 import {Choice,NumberField} from './controls';
 import type {Workspace} from './state';
-import {filterFields,filterKind,filterOptions,storedModes,families,levelValues,validGroup,type FilterFamily} from './filterModel';
+import {filterFields,independentFilters,independentMode,setIndependentLevel,validModules,type ModuleKind,type FilterModules} from './filterModel';
 export * from './filterModel';
 export function FilterTuning({ws,disabled}:{ws:Workspace;disabled:boolean}){
- const mode=ws.draft.gyro.filter,kind=filterKind(mode),t=ws.draft.filterTuning[kind];
- const none=mode==='Raw'||mode==='Observe',fields=filterFields.filter((_,i)=>kind==='combined'||i===15||(kind==='peak'?i>=10:i<10));
- const label=filterOptions[storedModes.indexOf(mode)]??'无';
- const setLevel=(n:number)=>ws.edit(d=>{d.filterTuning[kind]={...d.filterTuning[kind],level:Math.max(0,Math.min(100,Math.round(n))),curveVersion:2,custom:false,values:levelValues(n,kind,t.curveFamily==='joint'?'joint':'window')}});
- return <div className="filter-tuning">
- <Choice label="滤波类型" disabled={disabled} value={label} options={filterOptions} onChange={v=>ws.edit(d=>{d.gyro.filter=storedModes[filterOptions.indexOf(v)]})}/>
- {!none&&<>
- <Choice label="强度曲线" disabled={disabled} value={families[t.curveFamily==='joint'?'joint':'window']} options={Object.values(families)} onChange={v=>{const family=Object.entries(families).find(([,label])=>label===v)![0] as FilterFamily;ws.edit(d=>{d.filterTuning[kind]={...t,curveFamily:family,curveVersion:2,custom:false,values:levelValues(t.level,kind,family)}})}}/>
- <p className="hint">{t.curveFamily==='joint'?'多参数联动：同时调整观察窗口、记忆和运动识别参数。':'窗口联动：强度提高时扩大观察窗口与主运动时间尺度。'} 三条曲线在3%相同。</p>
-
- <label className="filter-advanced-toggle"><input type="checkbox" aria-label="滤波高级模式" checked={t.advanced} disabled={disabled} onChange={e=>ws.edit(d=>{d.filterTuning[kind].advanced=e.target.checked})}/>高级模式<span className="hint">直接调整{label}参数</span></label>
- {!t.advanced?<><NumberField label="滤波强度" value={t.level} min={0} max={100} step={1} unit="%" onChange={setLevel}/><div className="filter-scale"><span>0 · 最弱</span><span>100 · 更强</span></div><p className="hint">{t.custom?'当前为自定义参数；移动拖条将替换此类型的联动参数组。':''}0 为最弱，完全旁路请选择“无”。高强度可能削弱主动运动。</p><details className="filter-values"><summary>查看联动参数</summary><dl>{fields.map(([k,name,,,,,unit])=><div key={k}><dt>{name}</dt><dd>{Number(t.values[k].toPrecision(6))} {unit}</dd></div>)}</dl></details></>:
- <><p className="hint">手动编辑标为自定义；切换类型或关闭高级模式均保留当前参数。</p>
- <div className="filter-parameter-fields">{fields.map(([k,name,,min,max,step,unit])=><NumberField key={k} label={name} value={t.values[k]} min={min} max={max} step={step} unit={unit} onChange={v=>ws.edit(d=>{d.filterTuning[kind].values[k]=v;d.filterTuning[kind].custom=true})}/>)}</div>
- {!validGroup(t)&&<p role="alert">混合下限必须小于上限，且事件窗口／反向时间不能超过事件容量。</p>}
- <p className="hint">总修正上限随强度联动；不放大、不反向、零输入零输出；样本间隙 100ms。</p></>}
- </>}
- </div>;
+ const settings=independentFilters(ws.draft.filterTuning,ws.draft.gyro.filter);
+ const edit=(fn:(m:FilterModules)=>void)=>ws.edit(d=>{const m=structuredClone(independentFilters(d.filterTuning,d.gyro.filter));fn(m);delete m.retiredV2;d.filterTuning.modules=m;d.gyro.filter=independentMode(m)});
+ const shared=(key:keyof FilterModules['shared'],v:number)=>edit(m=>{m.shared[key]=v;for(const k of ['wdp','peak'] as const){m[k].v1.custom=true;m[k].v2.custom=true}});
+ return <fieldset className="filter-tuning" disabled={disabled}>
+ {settings.retiredV2?.length&&<p role="status" className="hint">旧版滤波已停用，已恢复配置中保存的现版参数；旧版参数仍保留在配置文件中供回顾。共用修正上限保持原值，可在下方调整。</p>}
+ {(['wdp','peak'] as ModuleKind[]).map(kind=>{
+  const item=settings[kind],title=kind==='wdp'?'WDP自适应意图判断':'PEAKSTOP减速停枪识别',t=item.v1;
+  const fields=filterFields.filter((_,i)=>kind==='wdp'?i<10:i>=10&&i<15);
+  return <section className="filter-module" key={kind}>
+   <Choice label={title} disabled={disabled} value={item.version?'开启':'关闭'} options={['关闭','开启']} onChange={v=>edit(m=>{m[kind].version=v==='关闭'?0:1})}/>
+   {!!item.version&&<>
+    <label className="filter-advanced-toggle"><input type="checkbox" aria-label={title+'高级模式'} checked={t.advanced} onChange={e=>edit(m=>{m[kind].v1.advanced=e.target.checked})}/>高级模式</label>
+    {!t.advanced?<>
+     <NumberField label={title+'强度'} value={Number(t.level.toPrecision(6))} min={0} max={100} step={.1} unit="%" onChange={n=>edit(m=>setIndependentLevel(m,kind,n))}/>
+     <div className="filter-scale"><span>0 · 最弱</span><span>100 · 更强</span></div>
+     <p className="hint">0 为最弱，完全旁路请选择关闭。</p>
+     {t.custom&&<p className="hint">包含自定义或共用参数调整；移动滑条将重新设置联动参数。</p>}
+     <details className="filter-values"><summary>查看联动参数</summary><dl>{fields.map(([k,label,,,,,unit])=><div key={k}><dt>{label}</dt><dd>{Number(t.values[k].toPrecision(6))} {unit}</dd></div>)}</dl></details>
+    </>:<div className="filter-parameter-fields">{fields.map(([k,label,,min,max,step,unit])=><NumberField key={k} label={label} value={t.values[k]} min={min} max={k==='reference_speed'?2000:['strength_limit','peak_limit'].includes(k)?.99:k==='base_tau'?500:max} step={step} unit={unit} onChange={v=>edit(m=>{const g=m[kind].v1;g.values[k]=v;g.custom=true})}/>)}</div>}
+   </>}
+  </section>;
+ })}
+ {(!!settings.wdp.version||!!settings.peak.version)&&<details className="filter-values"><summary>共用参数</summary>
+  <NumberField label="总修正上限（共用）" value={settings.shared.correction_limit} min={.001} max={.99} step={.001} onChange={v=>shared('correction_limit',v)}/>
+ </details>}
+ {!validModules(settings)&&<p role="alert">滤波参数无效</p>}
+ </fieldset>;
 }

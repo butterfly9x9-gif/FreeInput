@@ -1,4 +1,4 @@
-param([Parameter(Mandatory)][string]$App,[Parameter(Mandatory)][string]$DescriptorTool)
+﻿param([Parameter(Mandatory)][string]$App,[Parameter(Mandatory)][string]$DescriptorTool)
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot
 . "$root/tools/mapper-ui-profile.ps1"
@@ -14,7 +14,8 @@ function Verify($d){$r=Compile $d $device;$r.profile|ConvertTo-Json -Depth 80|Se
 try{
  $draft.buttons|Add-Member $pair @(@{id='pair';type='press';ms=200;target='pad:right-stick'})
  $r=Verify $draft;$b=@($r.profile.basic_controls.bindings)
- $x=@($fields|Where-Object semantic -eq 'axis_2')[0];$y=@($fields|Where-Object semantic -eq 'axis_1')[0]
+ $named=@(Get-MapperUiInputFields 'flydigi-hid' $fields)
+ $x=@($named|Where-Object semantic -eq 'axis_2')[0];$y=@($named|Where-Object semantic -eq 'axis_1')[0]
  if($b.Count -ne 2 -or $b[0].source.hid.usage -ne $x.usage -or $b[1].source.hid.usage -ne $y.usage -or $b[0].stick_processing.other_axis.hid.usage -ne $y.usage -or $b[1].stick_processing.other_axis.hid.usage -ne $x.usage){throw 'XY sources or counterpart were redirected'}
  $draft.buttons.$pair[0].target='pad:left-stick-y';$r=Verify $draft
  if($r.profile.basic_controls.bindings.Count -ne 1 -or $r.profile.basic_controls.bindings[0].source.hid.usage -ne $y.usage){throw 'Composite-to-scalar component mismatch'}
@@ -31,5 +32,12 @@ try{
   $draft.buttons=[pscustomobject]@{};$draft.buttons|Add-Member $bad @(@{id='bad';type='press';ms=200;target='pad:left-stick'})
   $rejected=$false;try{Compile $draft $device|Out-Null}catch{$rejected=$true};if(!$rejected){throw "Invalid composite accepted $bad"}
  }
+ $device=[pscustomobject]@{Driver='ps5-wired-dualsense-edge';Fields=@()}
+ $draft.buttons=[pscustomobject]@{};$draft.buttons|Add-Member 'Pair:LSY:RSX' @(@{id='raw-pair';type='press';ms=200;target='pad:right-stick'})
+ $r=Verify $draft
+ $rawFields=@(Get-MapperUiSourceFields $device.Driver @())
+ $expectedX=@($rawFields|Where-Object semantic -eq 'left_stick_y')[0].usage
+ $expectedY=@($rawFields|Where-Object semantic -eq 'right_stick_x')[0].usage
+ if($r.profile.basic_controls.bindings[0].source.hid.usage -ne $expectedX -or $r.profile.basic_controls.bindings[0].stick_processing.other_axis.hid.usage -ne $expectedY){throw 'Ungrouped known controller axes did not compile independently'}
  'PASS custom layout -> production Profile: reordered XY identity, paired processing, single-axis destination, Flick, direction, outer ring; invalid members rejected'
 }finally{Remove-Item -LiteralPath $temp -ErrorAction SilentlyContinue}

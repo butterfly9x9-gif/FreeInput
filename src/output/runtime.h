@@ -2,6 +2,8 @@
 #include "output/output.h"
 #include "output/digital_delivery.h"
 #include "output/sample_pacer.h"
+#include "output/cadence.h"
+#include "output/tick_timeline.h"
 #include "output/wait_signal.h"
 #include <chrono>
 #include <condition_variable>
@@ -46,7 +48,7 @@ struct DeliveryPolicy {
 };
 struct EventDecision { Status status{Status::Ok}; bool submit{true}; };
 struct EventStatistics {
-    std::uint64_t motion_accepted{}, motion_submitted{}, motion_expired{}, motion_suppressed{}, motion_failed{},motion_unfinished{};
+    std::uint64_t motion_accepted{}, motion_submitted{}, motion_expired{}, motion_suppressed{}, motion_failed{},motion_unfinished{},motion_coalesced{};
     double expired_net_x{},expired_net_y{},expired_abs_x{},expired_abs_y{};
     std::uint64_t digital_accepted{},digital_delivered{},digital_failed{},digital_suppressed{},digital_unfinished{};
     std::uint64_t down_accepted{},up_accepted{},down_delivered{},up_delivered{},down_failed{},up_failed{};
@@ -125,6 +127,10 @@ public:
     OutputRuntime(const OutputRuntime&)=delete;
     OutputRuntime& operator=(const OutputRuntime&)=delete;
     Status start(TargetProfile);
+    // A fixed output grid, independent of individual report/sample arrivals.
+    // Zero disables this opt-in scheduling policy between sessions only.
+    void set_tick_period(std::uint64_t period_ns);
+    std::uint64_t tick_period() const;
     Status inspect_candidate(const core::UnifiedOutputFrame&) const;
     const std::string& startup_diagnostic() const noexcept { return startup_diagnostic_; }
     EventOrigin capture_origin() const; // capture at source publication/event generation, preserve on retry
@@ -140,7 +146,7 @@ public:
     Status shutdown(ShutdownMode=ShutdownMode::Drain, std::chrono::milliseconds timeout=std::chrono::seconds(5));
     Stats stats() const;
 private:
-    struct Pending { Delivery delivery; FramePolicy policy{}; EventOrigin origin; };
+    struct Pending { Delivery delivery; FramePolicy policy{}; EventOrigin origin; std::uint64_t tick_allowance_ns{},ready_ns{}; };
     bool validate(const core::UnifiedOutputFrame&) const;
     bool consume_one();
     void worker();
@@ -168,6 +174,9 @@ private:
     std::map<TargetId,DigitalDelivery> digital_delivery_;
     core::UnifiedOutputFrame last_delivery_frame_;
     SamplePacer sample_pacer_;
+    bool fixed_tick_{};
+    FixedTickClock tick_clock_;
+    TickTimeline tick_timeline_;
     std::optional<std::uint64_t> next_delivery_deadline() const;
     std::optional<std::uint64_t> visibility_deadline() const;
     std::uint64_t synthetic_minimum_ns_;

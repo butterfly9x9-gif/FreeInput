@@ -7,6 +7,7 @@
 #include <hidpi.h>
 
 #include <algorithm>
+#include <bit>
 #include <cstdint>
 #include <vector>
 
@@ -25,17 +26,14 @@ std::wstring wide(const std::string& text)
     return result;
 }
 
-std::int64_t logical_value(std::uint32_t raw, const mapper::input::HidInputField& field)
+std::int64_t logical_value(std::uint64_t raw, const mapper::input::HidInputField& field)
 {
-    if (field.logical_min >= 0 || field.bit_size == 0 || field.bit_size > 32)
-        return raw;
-    if (field.bit_size == 32) return static_cast<std::int32_t>(raw);
-    const auto mask = (std::uint32_t{1} << field.bit_size) - 1U;
-    raw &= mask;
-    if (!(raw & (std::uint32_t{1} << (field.bit_size - 1U))))
-        return static_cast<std::int32_t>(raw);
-    return static_cast<std::int32_t>(static_cast<std::int64_t>(raw) -
-                                      (std::int64_t{1} << field.bit_size));
+    if(field.bit_size<64) {
+        const auto mask=(std::uint64_t{1}<<field.bit_size)-1;
+        raw&=mask;
+        if(field.logical_min<0 && (raw&(std::uint64_t{1}<<(field.bit_size-1))))raw|=~mask;
+    }
+    return std::bit_cast<std::int64_t>(raw);
 }
 
 class HidPValues final : public mapper::input::HidFieldValueSource {
@@ -47,39 +45,62 @@ public:
                  const mapper::input::HidInputDescription& description,
                  std::vector<mapper::input::HidFieldValue>& values) override
     {
-        values.clear();
-        if (report.empty() || report.size() != caps_.InputReportByteLength ||
-            description.input_report_bytes != caps_.InputReportByteLength ||
-            !caps_.NumberInputDataIndices || caps_.NumberInputDataIndices > 4096)
-            return false;
-        std::vector<HIDP_DATA> data(caps_.NumberInputDataIndices);
-        ULONG count = static_cast<ULONG>(data.size());
-        // HidP's signature is mutable, but its input report is not modified.
-        const auto status = HidP_GetData(HidP_Input, data.data(), &count, preparsed_,
-            reinterpret_cast<PCHAR>(const_cast<std::uint8_t*>(report.data())),
-            static_cast<ULONG>(report.size()));
-        if (status != HIDP_STATUS_SUCCESS || count > data.size()) return false;
-        const auto id = description.numbered_reports ? report[0] : 0;
-        for (ULONG n = 0; n < count; ++n) {
-            const auto& datum = data[n];
-            const auto it = std::find_if(description.fields.begin(), description.fields.end(),
-                [&](const mapper::input::HidInputField& field) {
-                    return field.report_id == id &&
-                           field.address == mapper::input::HidFieldAddress::DataIndex &&
-                           field.data_index == datum.DataIndex;
-                });
-            if (it == description.fields.end()) continue; // unsupported HID item
-            const auto index = static_cast<std::size_t>(it - description.fields.begin());
-            const auto raw = it->kind == mapper::input::HidFieldKind::Button
-                ? static_cast<std::uint32_t>(datum.On ? 1 : 0) : datum.RawValue;
-            values.push_back({index, logical_value(raw, *it), raw, true});
-        }
-        return true;
+        return extract_hidp_values(preparsed_,caps_,report,description,values);
     }
 private:
     PHIDP_PREPARSED_DATA preparsed_{};
     HIDP_CAPS caps_{};
 };
+}
+
+bool extract_hidp_values(PHIDP_PREPARSED_DATA preparsed,const HIDP_CAPS& caps,
+    std::span<const std::uint8_t> report,const mapper::input::HidInputDescription& description,
+    std::vector<mapper::input::HidFieldValue>& values,const HidPValueCalls& calls)
+{
+    values.clear();
+    if(report.empty() || report.size()!=caps.InputReportByteLength ||
+       description.input_report_bytes!=caps.InputReportByteLength ||
+       !caps.NumberInputDataIndices || caps.NumberInputDataIndices>4096)return false;
+    std::vector<mapper::input::HidFieldValue> decoded;
+    std::vector<HIDP_DATA> data(caps.NumberInputDataIndices);
+    ULONG count=static_cast<ULONG>(data.size());
+    auto* bytes=reinterpret_cast<PCHAR>(const_cast<std::uint8_t*>(report.data()));
+    if(calls.data(HidP_Input,data.data(),&count,preparsed,bytes,static_cast<ULONG>(report.size()))!=HIDP_STATUS_SUCCESS || count>data.size())return false;
+    const auto id=description.numbered_reports?report[0]:0;
+    for(ULONG n=0;n<count;++n) {
+        const auto& datum=data[n];
+        const auto it=std::find_if(description.fields.begin(),description.fields.end(),[&](const auto& field){
+            return !field.value_array && field.report_id==id &&
+                field.address==mapper::input::HidFieldAddress::DataIndex && field.data_index==datum.DataIndex;
+        });
+        if(it==description.fields.end())continue;
+        if(!it->bit_size || it->bit_size>32)return false;
+        const auto raw=it->bit_size==1 ? std::uint64_t(datum.On?1:0):std::uint64_t(datum.RawValue);
+        decoded.push_back({static_cast<std::size_t>(it-description.fields.begin()),logical_value(raw,*it),raw,true});
+    }
+    for(std::size_t index=0;index<description.fields.size();++index) {
+        const auto& field=description.fields[index];
+        if(!field.value_array || field.array_slot || field.report_id!=id)continue;
+        if(!field.bit_size || field.bit_size>64 || field.report_count<2 || field.report_count>4096)return false;
+        const auto size=(std::size_t(field.bit_size)*field.report_count+7)/8;
+        if(size>UINT16_MAX)return false;
+        std::vector<char> buffer(size);
+        if(calls.array(HidP_Input,field.usage_page,field.link_collection,field.usage,buffer.data(),
+            static_cast<USHORT>(size),preparsed,bytes,static_cast<ULONG>(report.size()))!=HIDP_STATUS_SUCCESS)return false;
+        for(std::size_t slot=0;slot<field.report_count;++slot) {
+            if(index+slot>=description.fields.size())return false;
+            const auto& member=description.fields[index+slot];
+            if(!member.value_array || member.array_slot!=slot || member.usage!=field.usage ||
+               member.report_id!=id || member.data_index!=field.data_index || member.link_collection!=field.link_collection)return false;
+            std::uint64_t raw=0;
+            for(unsigned bit=0;bit<field.bit_size;++bit) {
+                const auto pos=slot*field.bit_size+bit;
+                raw|=std::uint64_t((std::uint8_t(buffer[pos/8])>>(pos%8))&1)<<bit;
+            }
+            decoded.push_back({index+slot,logical_value(raw,member),raw,true});
+        }
+    }
+    values=std::move(decoded);return true;
 }
 
 std::unique_ptr<mapper::input::HidFieldValueSource> make_hidp_field_values(

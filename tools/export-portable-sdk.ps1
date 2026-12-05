@@ -12,9 +12,11 @@ $files=@('LICENSE','docs/SPATIAL_AIM.md','sdk/CMakeLists.txt','sdk/README.md','s
  'src/core/gyro/quaternion_motion/axis_projection.h')
 if(!$SpatialOnly){
  $files+='sdk/examples/standard_hid.cpp'
+ $files+='sdk/examples/translator_session.cpp'
  foreach($dir in 'src/input','src/contracts','third_party/controller_protocols'){
   $files+=@(Get-ChildItem -LiteralPath (Join-Path $root $dir) -File -Recurse | ForEach-Object {[IO.Path]::GetRelativePath($root,$_.FullName)})
  }
+ $files=@($files | Where-Object { $_.Replace('\','/') -ne 'src/input/sample_timeline.h' })
 }
 $manifest=@()
 foreach($relative in $files | Sort-Object -Unique){

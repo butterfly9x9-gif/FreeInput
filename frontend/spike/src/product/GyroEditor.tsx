@@ -8,7 +8,7 @@ import {GameCalibration} from './GameCalibration';
 import {GyroClutch} from './GyroClutch';
 import {useSyncExternalStore,useState} from 'react';
 import {realBackend} from './runtimeMode';
-import {FilterTuning,filterKind} from './FilterTuning';
+import {FilterTuning,independentSummary} from './FilterTuning';
 import {Section,Choice,NumberField} from './controls';
 import {devices,names} from './model';
 import {supportsImu,type AimSettings} from './AimSettings';
@@ -19,7 +19,7 @@ import type {Workspace} from './state';
 export function GyroEditor({ws}:{ws:Workspace}){
  const [focus,setFocus]=useState<'motion'|'processing'>('motion');
  const g=ws.draft.gyro,m=g.module,a=ws.draft.aim[m],target=ws.draft.routes[m];
- const tuning=ws.draft.filterTuning[filterKind(g.filter)];
+
  const posture=!!g.postureMode,imu=target==='imu:virtual',passthrough=!posture&&imu&&a.imuMode==='直接穿透';
  const definition=devices.find(d=>d.id===ws.draft.device);
  const capable=!!definition?.gyro;
@@ -50,7 +50,7 @@ export function GyroEditor({ws}:{ws:Workspace}){
  {imu&&<>{!passthrough&&<><Choice label="游戏内空间算法" disabled={!capable||mode==='关闭'} value={a.gameSpace} options={['Local Yaw','Local Roll','World','Player']} onChange={v=>set('gameSpace',v)}/><Choice label="水平方向" value={a.responseH<0?'反向':'正向'} options={['正向','反向']} onChange={v=>set('responseH',v==='反向'?-1:1)}/><Choice label="垂直方向" value={a.responseV<0?'反向':'正向'} options={['正向','反向']} onChange={v=>set('responseV',v==='反向'?-1:1)}/><p className="hint">freeinput 基础增益固定为 1，最终灵敏度在游戏内调整。滤波、死区、缩减及已启用的加速仍会处理运动；游戏内空间算法须与实际设置一致。</p></>}<p className="hint">{passthrough?'直接传递运动传感器，不进行二维瞄准映射；右侧处理不参与此模式。':'虚拟 Gyro 与 Accel 必须来自同一虚拟姿态。'} {realBackend?"由正式 Profile 编译器验证。":"此处仅保存原型设置。"}</p></>}
  </>}
  </fieldset></Section></details></div>
- <aside className="aim-processing"><details className="aim-focus-panel" open={focus==='processing'}><summary onClick={e=>{e.preventDefault();setFocus('processing')}}>二维响应与滤波<span>二维整形方式 · {a.shape}</span><span>水平死区 · {a.deadH}°/s · 垂直死区 · {a.deadV}°/s</span><span>水平缩减 · {a.endH}°/s · 垂直缩减 · {a.endV}°/s</span><span>加速 {a.curve==='Off'||a.accelGain===1?'关闭':`${a.accelMin}–${a.accelMax}°/s · ${a.accelGain}×`}</span><span>滤波 · {g.filter==='Raw'?'无滤波':`${g.filter.replace('（实验）','')} · ${tuning.custom?'自定义':tuning.level+'%'}`}</span></summary><Section heading={false} title="二维响应与滤波" description="调整死区与缩减形状、加速手感及滤波。">
+ <aside className="aim-processing"><details className="aim-focus-panel" open={focus==='processing'}><summary onClick={e=>{e.preventDefault();setFocus('processing')}}>二维响应与滤波<span>二维整形方式 · {a.shape}</span><span>水平死区 · {a.deadH}°/s · 垂直死区 · {a.deadV}°/s</span><span>水平缩减 · {a.endH}°/s · 垂直缩减 · {a.endV}°/s</span><span>加速 {a.curve==='Off'||a.accelGain===1?'关闭':`${a.accelMin}–${a.accelMax}°/s · ${a.accelGain}×`}</span><span>滤波 · {independentSummary(ws.draft.filterTuning,g.filter)}</span></summary><Section heading={false} title="二维响应与滤波" description="调整死区与缩减形状、加速手感及滤波。">
  {posture&&<p className="hint">姿态模式使用角度触发，以下二维响应与滤波不参与输出。</p>}
  {passthrough&&<p className="hint">直接穿透中：保留以下设置，但不应用。</p>}
  <fieldset disabled={posture||passthrough||!capable||mode==='关闭'}>

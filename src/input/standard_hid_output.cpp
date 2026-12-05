@@ -23,7 +23,7 @@ void item(std::vector<std::uint8_t>& bytes, std::uint8_t prefix,
 }
 
 std::shared_ptr<HidInputDescription> numbered_controls_description(std::size_t buttons,std::size_t axes_count,std::size_t hats) {
-    if(buttons>4096 || axes_count>9 || hats>16)return {};
+    if(buttons>4096 || axes_count>4096 || hats>16)return {};
     auto d=std::make_shared<HidInputDescription>();
     d->origin=HidInputDescription::Origin::ProtocolLogical;
     d->numbered_reports=true;
@@ -41,7 +41,7 @@ std::shared_ptr<HidInputDescription> numbered_controls_description(std::size_t b
         add(9,static_cast<std::uint16_t>(i+1),HidFieldKind::Button,1,0,1,i);
     constexpr std::array<std::uint16_t,9> axes{0x30,0x31,0x33,0x34,0x32,0x35,0x36,0x37,0x38};
     for(unsigned i=0;i<d->axes;++i)
-        add(1,axes[i],HidFieldKind::Axis,16,-32768,32767,i);
+        add(1,axes[i%axes.size()],HidFieldKind::Axis,16,-32768,32767,i);
     for(unsigned i=0;i<d->hats;++i) {
         add(1,0x39,HidFieldKind::Hat,4,0,7,i);
         d->fields.back().has_null=true;
@@ -135,6 +135,29 @@ bool StandardHidOutput::prepare(const UnifiedPhysicalInputFrame& first,std::stri
             break;
         }
     }
+    // Sensor Timestamp is an ordinary Sensor Page field (0x0529). Export only
+    // an actual device-clock measurement; absent/estimated time is HID Null.
+    // Microseconds wrap at 2^32-1 (the remaining code represents Null).
+    if(!legacy_ && effective_description_->origin==HidInputDescription::Origin::ProtocolLogical) {
+        auto expanded=std::make_shared<HidInputDescription>(*effective_description_);
+        const auto original_count=expanded->fields.size();
+        for(std::size_t i=0;i<original_count;++i) {
+            const auto f=expanded->fields[i];
+            if(f.usage_page!=0x20 || (f.usage!=0x457 && f.usage!=0x453))continue;
+            if(std::any_of(expanded->fields.begin(),expanded->fields.end(),[&](const auto& t){
+                return t.usage_page==0x20 && t.usage==0x529 && t.link_collection==f.link_collection && t.report_id==f.report_id;
+            }))continue;
+            HidInputField t;
+            t.address=HidFieldAddress::Logical;t.variable=true;t.has_null=true;
+            t.usage_page=0x20;t.usage=t.usage_min=t.usage_max=0x529;
+            t.link_collection=f.link_collection;t.report_id=f.report_id;
+            t.report_count=f.report_count;t.bit_size=32;t.logical_max=UINT32_MAX-1;
+            t.unit=0x1001;t.unit_exponent=-6;
+            timestamp_fields_.push_back(static_cast<std::uint32_t>(expanded->fields.size()));
+            expanded->fields.push_back(t);
+        }
+        effective_description_=std::move(expanded);
+    }
     capabilities_=first.capabilities;
     const auto& d=*effective_description_;
     bool zero_id=false,nonzero_id=false;
@@ -152,7 +175,7 @@ bool StandardHidOutput::prepare(const UnifiedPhysicalInputFrame& first,std::stri
             const auto& f=d.fields[field_index];
             if(f.link_collection!=index)continue;
             const unsigned count=f.address==HidFieldAddress::Logical?f.report_count:1;
-            if(!f.usage_page || !f.usage || !count || count>4096 ||
+            if(!f.usage_page || (f.variable && !f.usage) || !count || count>4096 ||
                !f.bit_size || f.bit_size>32 || f.logical_min>f.logical_max ||
                !representable(f.logical_min,f.bit_size,f.logical_min<0) ||
                !representable(f.logical_max,f.bit_size,f.logical_min<0) ||
@@ -173,7 +196,9 @@ bool StandardHidOutput::prepare(const UnifiedPhysicalInputFrame& first,std::stri
                 return fail(error,"HID Input report exceeds 8192-byte safety bound");
             bytes.push_back(0xa4); // Global Push: optional Unit/ranges must not leak.
             item(bytes,0x06,f.usage_page,2);
-            if(!f.variable && f.usage_min && f.usage_max>=f.usage_min) {
+            if(!f.variable && !f.array_usages.empty()){
+                for(auto usage:f.array_usages)item(bytes,0x0b,usage,4);
+            } else if(!f.variable && f.usage_max>=f.usage_min) {
                 item(bytes,0x1a,f.usage_min,2);item(bytes,0x2a,f.usage_max,2);
             } else item(bytes,0x0a,f.usage,2);
             item(bytes,0x17,static_cast<std::uint32_t>(f.logical_min),4);
@@ -223,7 +248,7 @@ bool StandardHidOutput::accepts(const UnifiedPhysicalInputFrame& f) const noexce
 }
 
 bool StandardHidOutput::encode(const UnifiedPhysicalInputFrame& frame,
-                               StandardHidInput& output,std::string* error) const {
+                               freehid::Report& output,std::string* error) const {
     if(!accepts(frame))return fail(error,"HID declaration or capabilities changed within session");
     const auto& d=*effective_description_;
     std::vector<HidReportFieldValue> legacy_values;
@@ -259,6 +284,30 @@ bool StandardHidOutput::encode(const UnifiedPhysicalInputFrame& frame,
         if(v.logical_value>f.logical_max)
             return fail(error,"active touch count exceeds declared fingers");
         expanded_values.push_back(v);values=&expanded_values;
+    }
+    if(!timestamp_fields_.empty() && !values->empty()) {
+        if(values!=&expanded_values)expanded_values=*values;
+        const auto report_id=values->front().report_id;
+        values=&expanded_values;
+        for(const auto index:timestamp_fields_) {
+            const auto& f=effective_description_->fields[index];
+            if(f.report_id!=report_id)continue;
+            for(std::uint16_t ordinal=0;ordinal<f.report_count;++ordinal) {
+                HidReportFieldValue v;
+                v.field_index=index;v.usage_page=f.usage_page;v.usage=f.usage;
+                v.usage_min=f.usage_min;v.usage_max=f.usage_max;v.report_id=f.report_id;
+                v.bit_size=f.bit_size;v.logical_min=f.logical_min;v.logical_max=f.logical_max;
+                v.variable=true;v.has_null=true;v.sample_ordinal=ordinal;
+                v.valid=false;
+                for(const auto& time:frame.hid_sensor_sample_times)
+                    if(time.collection_index==f.link_collection && time.sample_ordinal==ordinal &&
+                       time.timing==SensorTiming::DeviceClockAnchored && time.measurement_time) {
+                        v.logical_value=(time.measurement_time->timestamp_ns/1000)%UINT32_MAX;
+                        v.valid=true;break;
+                    }
+                expanded_values.push_back(v);
+            }
+        }
     }
     if(values->empty())return fail(error,"HID report contains no Input fields");
     const auto id=values->front().report_id;
@@ -304,15 +353,9 @@ bool StandardHidOutput::encode(const UnifiedPhysicalInputFrame& frame,
                 report[(numbered_?1:0)+(slot.bit_offset+bit)/8] |=
                     static_cast<std::uint8_t>(1U<<((slot.bit_offset+bit)%8));
     }
-    StandardHidInput result;
-    result.report_descriptor=descriptor_;
-    result.input_report=std::move(report);
-    result.description_origin=effective_description_->origin;
-    result.identity=frame.identity;result.sequence=frame.sequence;
-    result.host_arrival_ns=frame.timestamp_ns;result.provenance=frame.provenance;
-    result.sensor_samples=frame.sensor_samples;
-    result.sensor_sample_times=frame.hid_sensor_sample_times;
-    result.field_facts=*values;
+    freehid::Report result;
+    result.descriptor=descriptor_;
+    result.bytes=std::move(report);
     output=std::move(result);
     return true;
 }

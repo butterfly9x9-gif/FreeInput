@@ -504,20 +504,21 @@ bool DeviceRuntime::publish_source_frame(const UnifiedPhysicalInputFrame& input)
 void DeviceRuntime::publish_standard_hid(const UnifiedPhysicalInputFrame& frame)
 {
     if(!standard_hid_sink_)return;
+    // The host already owns standard descriptor fields for native HID. The
+    // translator byte bridge is exclusively needed for private/native APIs.
+    if(selected_driver()=="generic-hid")return;
 #if defined(__cpp_exceptions)
     try {
 #endif
         std::string reason;
         if(!standard_hid_output_)
             standard_hid_output_=StandardHidOutput::create(frame,&reason);
-        StandardHidInput encoded;
+        freehid::Report encoded;
         if(!standard_hid_output_ || !standard_hid_output_->encode(frame,encoded,&reason)) {
             ++standard_hid_failures_;
             standard_hid_diagnostic_=reason.empty()?"HID_STANDARD_OUTPUT_UNAVAILABLE":reason;
             return;
         }
-        encoded.physical_id=owned_physical_id_;
-        encoded.subdevice_id=owned_subdevice_id_;
         standard_hid_sink_(encoded);
 #if defined(__cpp_exceptions)
     } catch (const std::exception& e) {

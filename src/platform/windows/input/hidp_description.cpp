@@ -40,21 +40,29 @@ bool convert_hidp_input_description(
     if (collections.size() > UINT16_MAX) return fail("too many HID collections");
     for (std::size_t index = 0; index < collections.size(); ++index) {
         const auto& node = collections[index];
-        if (node.IsAlias || (index && node.Parent >= index))
-            return fail("aliased or invalid HID collection tree");
+        if (index && node.Parent >= collections.size())
+            return fail("invalid HID collection parent");
+        // HidP keeps aliases consecutively, preferred usage last. Preserve
+        // native collection indices, but give aliases the preferred meaning.
+        auto preferred=index;
+        while(preferred<collections.size() && collections[preferred].IsAlias)++preferred;
+        if(preferred==collections.size())return fail("unterminated collection aliases");
+        const auto& semantic=collections[preferred];
         const auto parent = index ? node.Parent : UINT16_MAX;
         std::uint16_t instance = 0;
         for (const auto& prior : parsed.collections)
             if (prior.parent == parent && prior.usage_page == node.LinkUsagePage &&
                 prior.usage == node.LinkUsage) ++instance;
-        parsed.collections.push_back({node.LinkUsagePage, node.LinkUsage, parent,
+        parsed.collections.push_back({semantic.LinkUsagePage, semantic.LinkUsage, parent,
             instance, static_cast<std::uint8_t>(node.CollectionType)});
     }
     std::uint8_t highest_id = 0;
     bool saw_zero = false, saw_nonzero = false;
     for (const auto& cap : buttons) {
-        if (cap.IsAlias || !record_report_id(cap.ReportID, saw_zero, saw_nonzero, highest_id))
-            return fail("alias or mixed report-ID metadata unsupported");
+        // Microsoft orders each alias group with the preferred usage last.
+        if(cap.IsAlias)continue;
+        if (!record_report_id(cap.ReportID, saw_zero, saw_nonzero, highest_id))
+            return fail("mixed report-ID metadata unsupported");
         const std::uint32_t first = cap.IsRange ? cap.Range.UsageMin : cap.NotRange.Usage;
         const std::uint32_t last = cap.IsRange ? cap.Range.UsageMax : cap.NotRange.Usage;
         const std::uint32_t first_data = cap.IsRange ? cap.Range.DataIndexMin : cap.NotRange.DataIndex;
@@ -75,7 +83,8 @@ bool convert_hidp_input_description(
             field.logical_min = 0;
             field.logical_max = 1;
             field.control_index = usage - 1;
-            field.variable = (cap.BitField & 0x02) != 0;
+            // HidP resolves Array selectors to individual Boolean usages.
+            field.variable = true;
             field.relative = !cap.IsAbsolute;
             field.address = mapper::input::HidFieldAddress::DataIndex;
             field.data_index = static_cast<std::uint16_t>(first_data + usage - first);
@@ -89,10 +98,14 @@ bool convert_hidp_input_description(
         }
     }
     for (const auto& cap : values) {
-        if (cap.IsAlias || !record_report_id(cap.ReportID, saw_zero, saw_nonzero, highest_id))
-            return fail("alias or mixed report-ID metadata unsupported");
-        if (!cap.BitSize || cap.BitSize > 32 || !cap.ReportCount ||
-            cap.LogicalMax < cap.LogicalMin)
+        // Microsoft orders each alias group with the preferred usage last.
+        if(cap.IsAlias)continue;
+        if (!record_report_id(cap.ReportID, saw_zero, saw_nonzero, highest_id))
+            return fail("mixed report-ID metadata unsupported");
+        const auto logical_max=cap.LogicalMin<0?std::int64_t(cap.LogicalMax):std::int64_t(std::uint32_t(cap.LogicalMax));
+        const bool array=!cap.IsRange && cap.ReportCount>1;
+        if (!cap.BitSize || cap.BitSize > (array?64:32) || !cap.ReportCount || cap.ReportCount>kMaxControls ||
+            logical_max < cap.LogicalMin)
             return fail("invalid value width/count/logical range");
         const std::uint32_t first = cap.IsRange ? cap.Range.UsageMin : cap.NotRange.Usage;
         const std::uint32_t last = cap.IsRange ? cap.Range.UsageMax : cap.NotRange.Usage;
@@ -102,7 +115,9 @@ bool convert_hidp_input_description(
             last_data < first_data || (cap.IsRange && last_data - first_data < last - first))
             return fail("invalid value usage/data-index range");
         for (std::uint32_t usage = first; usage <= last; ++usage) {
+          for(std::uint16_t slot=0;slot<(array?cap.ReportCount:1);++slot) {
             mapper::input::HidInputField field;
+            field.value_array=array;field.array_slot=slot;
             field.usage_page = cap.UsagePage;
             field.usage = static_cast<std::uint16_t>(usage);
             field.usage_min = static_cast<std::uint16_t>(first);
@@ -110,10 +125,10 @@ bool convert_hidp_input_description(
             field.report_id = cap.ReportID;
             field.bit_size = static_cast<std::uint8_t>(cap.BitSize);
             field.logical_min = cap.LogicalMin;
-            field.logical_max = cap.LogicalMax;
-            if (cap.PhysicalMax > cap.PhysicalMin) {
-                field.physical_min = cap.PhysicalMin;
-                field.physical_max = cap.PhysicalMax;
+            field.logical_max = logical_max;
+            const auto physical_max=cap.PhysicalMin<0?std::int64_t(cap.PhysicalMax):std::int64_t(std::uint32_t(cap.PhysicalMax));
+            if(cap.PhysicalMin || cap.PhysicalMax) {
+                field.physical_min=cap.PhysicalMin;field.physical_max=physical_max;
             }
             if (cap.Units || cap.UnitsExp) {
                 field.unit = cap.Units;
@@ -139,11 +154,20 @@ bool convert_hidp_input_description(
                     : static_cast<std::uint32_t>(parsed.axes++);
             }
             parsed.fields.push_back(field);
+            if(parsed.fields.size()>kMaxControls)return fail("too many HID fields");
+          }
         }
     }
     if (parsed.buttons > kMaxControls || parsed.axes > kMaxControls || parsed.hats > kMaxControls ||
         (parsed.fields.size() && parsed.input_report_bytes < 2))
         return fail("input capability exceeds safe report/control bounds");
+    for(std::size_t index=0;index<parsed.collections.size();++index) {
+        auto node=static_cast<std::uint16_t>(index);std::size_t depth=0;
+        while(node!=UINT16_MAX) {
+            if(node>=parsed.collections.size() || ++depth>parsed.collections.size())return fail("cyclic HID collection tree");
+            node=parsed.collections[node].parent;
+        }
+    }
     parsed.numbered_reports = saw_nonzero;
     // HidP_CAPS supplies only the collection-wide maximum input length. The
     // per-ID payload bit lengths and raw bit offsets are *not* in these caps.

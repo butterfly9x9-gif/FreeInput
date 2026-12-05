@@ -1,4 +1,5 @@
 #pragma once
+#include "contracts/hid_normalization.h"
 #include "core/profile/types.h"
 
 namespace mapper::core {
@@ -16,27 +17,8 @@ struct ChannelState {
 // Views derived from the same HID field stream used by Basic Mapping.
 // The collection index is a stable per-description sensor/contact instance;
 // it is never a device brand or a fixed gamepad channel.
-struct HidSensorReading {
-    enum class Kind : std::uint8_t { Gyro, Accel };
-    Kind kind{Kind::Gyro};
-    std::uint16_t collection_index{UINT16_MAX};
-    std::uint8_t report_id{};
-    std::uint16_t sample_ordinal{};
-    std::uint16_t occurrence{};
-    std::array<std::int64_t,3> logical{};
-    std::array<float,3> si{};
-    std::array<bool,3> present{};
-    std::uint64_t timestamp_ns{};
-    std::uint64_t source_arrival_timestamp_ns{};
-    input::SensorTiming timing{input::SensorTiming::Unspecified};
-    std::optional<input::SensorMeasurementTime> measurement_time;
-};
-struct HidTouchReading {
-    std::uint16_t collection_index{UINT16_MAX};
-    std::uint32_t contact_id{};
-    bool has_contact_id{}, active{};
-    std::optional<double> x, y; // normalized from declared ranges, never invented pressure
-};
+using input::HidSensorReading;
+using input::HidTouchReading;
 struct SourceState {
     input::UnifiedPhysicalInputFrame current;
     std::optional<input::UnifiedPhysicalInputFrame> previous;

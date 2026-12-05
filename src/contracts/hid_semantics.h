@@ -46,8 +46,24 @@ struct HidInputField {
     std::uint16_t link_collection{UINT16_MAX}; // index in collections when present
     std::uint16_t report_count{1};
     bool has_null{};
-    const char* editor_semantic{}; // optional static name assigned by the translating protocol
+    // Explicit array selector usages, in logical-index order. Empty uses the
+    // declared Usage Minimum/Maximum range. Values include the Usage Page.
+    std::vector<std::uint32_t> array_usages;
+    std::uint16_t array_slot{}; // ordinal within an Array Input or HidP value array
+    bool value_array{}; // repeated Variable values extracted with HidP_GetUsageValueArray
 };
+
+inline std::optional<std::uint32_t> hid_array_usage(const HidInputField& field,std::int64_t logical) noexcept {
+    if(field.variable||logical<field.logical_min||logical>field.logical_max)return {};
+    const auto index=static_cast<std::uint64_t>(logical)-static_cast<std::uint64_t>(field.logical_min);
+    if(!field.array_usages.empty())return index<field.array_usages.size()?std::optional(field.array_usages[index]):std::nullopt;
+    if(field.usage_max<field.usage_min||index>std::uint64_t(field.usage_max-field.usage_min))return {};
+    return (std::uint32_t(field.usage_page)<<16)|(field.usage_min+static_cast<std::uint32_t>(index));
+}
+inline bool hid_array_contains(const HidInputField& field,std::uint16_t page,std::uint16_t usage) noexcept {
+    if(!field.array_usages.empty())return std::find(field.array_usages.begin(),field.array_usages.end(),(std::uint32_t(page)<<16)|usage)!=field.array_usages.end();
+    return field.usage_page==page&&usage>=field.usage_min&&usage<=field.usage_max;
+}
 
 struct HidInputDescription {
     enum class Origin : std::uint8_t { DeviceDescriptor, PlatformDescriptor, ProtocolLogical };

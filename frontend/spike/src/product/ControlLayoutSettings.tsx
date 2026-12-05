@@ -2,19 +2,19 @@ import {InputReconnect} from './InputReconnect';
 import {translateText,verbatim} from './i18n';
 import {useState,useEffect} from 'react';
 import {devices} from './model';
-import {activeLayout,compatibleLayouts,changeLayout,deleteLayout,selectLayout,roleLabels,pairId,type ControlRole,type LayoutGroup} from './controlLayouts';
+import {layoutBaseControls,activeLayout,compatibleLayouts,changeLayout,deleteLayout,selectLayout,roleLabels,pairId,type ControlRole,type LayoutGroup} from './controlLayouts';
 import {useControlLayouts} from './useControlLayouts';
 
 export function ControlLayoutSettings({device,editing,setEditing}:{device:string;editing:boolean;setEditing:(v:boolean)=>void}){
  useControlLayouts();const d=devices.find(v=>v.id===device),[error,setError]=useState(''),[control,setControl]=useState(''),[type,setType]=useState<LayoutGroup['type']>('stick'),[members,setMembers]=useState<string[]>([]),[name,setName]=useState('');
  useEffect(()=>{const pick=(e:Event)=>{const v=(e as CustomEvent).detail;if(v?.device===device)setControl(v.id)},fail=(e:Event)=>setError((e as CustomEvent<string>).detail);window.addEventListener('freeinput:layout-select',pick);window.addEventListener('mapper:layout-error',fail);return()=>{window.removeEventListener('freeinput:layout-select',pick);window.removeEventListener('mapper:layout-error',fail)}},[device]);
  if(!d?.controls?.length)return <div className="layout-tools"><span>控件布局</span><button onClick={()=>setEditing(!editing)}>{editing?'完成布局':'调整布局'}</button><InputReconnect/></div>;
- const p=activeLayout(d),raw=d.controls,selected=raw.find(c=>c.id===control)??raw[0];
+ const p=activeLayout(d),raw=layoutBaseControls(d),selected=raw.find(c=>c.id===control)??raw[0];
  const run=(fn:()=>void)=>{try{fn();setError('')}catch(e){setError(e instanceof Error?e.message:String(e))}};
  const choices=raw.filter(c=>c.kind===(type==='stick'?'axis':'digital'));
  const slots=type==='stick'?['X 轴','Y 轴']:type==='dpad'?['上','右','下','左']:['上方','右侧','下方','左侧'];
  return <div className="layout-settings" onClick={e=>e.stopPropagation()}>
-  <div className="layout-tools"><label>选择布局 <select aria-label="选择布局" value={p?.id??''} onChange={e=>run(()=>selectLayout(d,e.target.value))}><option value="">此设备默认布局</option>{compatibleLayouts(d).map(v=><option key={v.id} value={v.id} translate="no">{v.name}</option>)}</select></label><button aria-pressed={editing} onClick={()=>setEditing(!editing)}>{editing?'完成布局':'调整布局'}</button><button onClick={()=>run(()=>{changeLayout(d,()=>{},true);setEditing(true)})}>另存布局</button><InputReconnect/></div>
+  <div className="layout-tools"><label>选择布局 <select aria-label="选择布局" value={p?.id??''} onChange={e=>run(()=>selectLayout(d,e.target.value))}><option value="">此设备默认布局</option>{compatibleLayouts(d).map(v=><option key={v.id} value={v.id} translate={v.id.startsWith('builtin:')?undefined:'no'}>{v.name}</option>)}</select></label><button aria-pressed={editing} onClick={()=>setEditing(!editing)}>{editing?'完成布局':'调整布局'}</button><button onClick={()=>run(()=>{changeLayout(d,()=>{},true);setEditing(true)})}>另存布局</button><InputReconnect/></div>
   {editing&&<div className="layout-customizer">
    <p className="hint">拖动下方控件调整位置。修改自动保存；分类和名称不改变真实轴／按键类型。相同控件结构的设备可共用布局。</p>
    <div className="layout-fields"><label>布局名称 <input key={p?.id??'default'} aria-label="布局名称" defaultValue={p?.name??'我的布局'} maxLength={60} onBlur={e=>{if(e.target.value!==p?.name)run(()=>changeLayout(d,v=>{v.name=e.target.value.trim()}))}}/></label><button onClick={()=>run(()=>changeLayout(d,v=>{v.offsets={}}))}>重置位置</button>{p&&<button onClick={()=>{if(confirm('删除这个布局？已有映射会保留原始输入绑定。'))run(()=>deleteLayout(d))}}>删除布局</button>}</div>

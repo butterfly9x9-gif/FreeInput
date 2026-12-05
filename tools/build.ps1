@@ -103,6 +103,8 @@ if(!$SkipTests){
  }
  Invoke-Checked 'powershell.exe' @('-NoProfile','-ExecutionPolicy','Bypass','-File',"$root/tests/frontend_control_layouts.ps1",'-App',"$work/windows/Release/mapper_pc_app.exe",'-DescriptorTool',"$work/windows/Release/contract_app_controller_family_tests.exe")
  Invoke-Checked $Node @("$root/tests/frontend-autosave.mjs")
+ Invoke-Checked $Node @("$root/tests/frontend-filter-modules.mjs","$work/filter-modules/cases.json")
+ Invoke-Checked 'powershell.exe' @('-NoProfile','-ExecutionPolicy','Bypass','-File',"$root/tests/frontend_filter_modules.ps1",'-App',"$work/windows/Release/mapper_pc_app.exe",'-Cases',"$work/filter-modules/cases.json")
  Invoke-Checked $Node @("$root/tests/frontend-autosave-workspace.mjs")
  Invoke-Checked $Dotnet @('run','--project',"$root/tests/frontend_diagnostics/test.csproj",'-c','Release')
  Invoke-Checked $Dotnet @('run','--project',"$root/tests/frontend_environment/test.csproj",'-c','Release')
@@ -130,11 +132,11 @@ Copy-Item "$($crt[0].FullName)/*.dll" "$stage/backend/build/v1-win/Release"
 Copy-Item "$($crt[0].FullName)/*.dll" $stage
 Copy-Item "$root/docs/profile-catalog" "$stage/backend/docs" -Recurse
 Copy-Item "$root/profiles" "$stage/backend" -Recurse
-foreach($name in 'mapper-ui-profile','mapper-ui-filter','mapper-ui-basic-advanced','mapper-ui-touch','mapper-ui-device-state','mapper-ui-input-model','mapper-ui-session','mapper-v1-output-routes'){
+foreach($name in 'mapper-ui-profile','mapper-ui-default-layouts','mapper-ui-filter','mapper-ui-basic-advanced','mapper-ui-touch','mapper-ui-device-state','mapper-ui-input-model','mapper-ui-session','mapper-v1-output-routes'){
  Copy-Item "$root/tools/$name.ps1" "$stage/backend/tools"
 }
 New-Item -ItemType Directory "$stage/service" | Out-Null
-foreach($name in 'adapter.ps1','profileCompiler.ps1','controlLayoutCompiler.ps1','stickRingCompiler.ps1','postureCompiler.ps1','filter-strength-families-v1.json','filter-strength-families-v2.json'){
+foreach($name in 'adapter.ps1','profileCompiler.ps1','controlLayoutCompiler.ps1','stickRingCompiler.ps1','postureCompiler.ps1','filter-strength-families-v1.json','filter-strength-families-v2.json','filter-strength-families-v3.json','independentFilterCompiler.ps1'){
  Copy-Item "$root/frontend/service/$name" "$stage/service"
 }
 Copy-Item "$root/frontend/run-mapper-frontend.ps1","$root/frontend/Start-freeinput.cmd" $stage

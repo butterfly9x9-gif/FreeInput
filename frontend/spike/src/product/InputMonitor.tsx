@@ -1,8 +1,10 @@
+import {activeLayout} from './controlLayouts';
 import {useControlLayouts} from './useControlLayouts';
 import {realBackend} from './runtimeMode';
 import {createContext,useContext,useSyncExternalStore,type ReactNode} from 'react';
 import {names,inputControls,type DeviceDefinition} from './model';
-export type InputSnapshot={accelRejected?:boolean;orientation?:[number,number,number,number];device:string;buttons:string[];pressCounts?:Record<string,number>;sticks:Record<string,[number,number]>;triggers:[number,number];gyro:[number,number,number];accel?:[number,number,number];touches?:{pad:string;contact:number;x:number;y:number}[];origin:'backend'|'demo'};
+export type CadenceStatus={state:'detecting'|'remembered'|'confirmed';hz?:number};
+export type InputSnapshot={cadence?:CadenceStatus;accelRejected?:boolean;orientation?:[number,number,number,number];device:string;buttons:string[];pressCounts?:Record<string,number>;sticks:Record<string,[number,number]>;triggers:[number,number];gyro:[number,number,number];accel?:[number,number,number];touches?:{pad:string;contact:number;x:number;y:number}[];origin:'backend'|'demo'};
 let snapshot:InputSnapshot|null=null;
 const listeners=new Set<()=>void>();
 // Future host adapter publishes normalized source snapshots; no device I/O here.
@@ -20,8 +22,9 @@ function Value({label,value,range=1}:{label:string;value?:number;range?:number})
 export function InputMonitor({device}:{device?:DeviceDefinition}){
  useControlLayouts();
  const s=useSyncExternalStore(subscribeInput,()=>snapshot),live=s?.device===device?.id?s:null;
- const generic=device?.layout==='generic';
+ const generic=device?.layout==='generic'||!!device&&activeLayout(device)?.mode==='raw';
  return <section className="input-monitor"><header><div><h3>输入监看</h3><p className="hint">{live?.origin==='demo'?'演示数据 · 非真实采集':live?'实时输入':device?'等待手柄输入':'尚未连接手柄'}</p></div>{!realBackend&&<div><button disabled={!device} onClick={()=>device&&publishInputSnapshot({device:device.id,origin:'demo',buttons:[generic?'HidButton1':'Cross'],sticks:generic?{HidAxis1:[.6,.3],HidAxis2:[-.2,.5],HidAxis3:[.1,-.3]}:{LS:[.6,.3],RS:[-.2,.5]},triggers:[.35,.7],gyro:[1.2,-.8,.3],accel:[.02,9.8,.12],touches:device.touch?[{pad:generic?'HidTouch1':'Touch',contact:0,x:.35,y:.64},...(generic?[{pad:'HidTouch2',contact:0,x:.7,y:.2}]:[])]:[]})}>演示输入</button><button onClick={()=>publishInputSnapshot(null)}>清除演示</button></div>}</header>
+ <div className="output-cadence"><span>输入报文频率</span><strong>{live?.cadence?.state==='detecting'?'检测中':live?.cadence?.hz?<>{Math.round(live.cadence.hz)} Hz · {live.cadence.state==='remembered'?'已记忆，核对中':'已确认'}</>:'接收输入后自动检测'}</strong></div>
  <div className="monitor-grid">
  <article><h4>按键 <small>数字量</small></h4><p className="pressed-values">{live?live.buttons.map(id=>(device?inputControls(device):[]).find(c=>c.id===id)?.label??names[id]??id).join(' · ')||'无按键按下':'—'}</p>{live?.origin==='backend'&&<small>本会话已记录 {Object.values(live.pressCounts??{}).reduce((sum,n)=>sum+n,0)} 次按下 · 当前亮起表示当前按住</small>}</article>
  <article><h4>{generic?'轴控件':'摇杆'} <small>−1…1</small></h4>{generic?(device?inputControls(device):[]).filter(c=>c.kind==='axis'||c.kind==='stick').map(c=><div key={c.id}>{(c.kind==='stick'?['X','Y']:['']).map((a,j)=><Value key={a} label={c.label+(a?' '+a:'')} value={live?.sticks[c.id]?.[j]}/>)}</div>):['LS','RS'].map((id,i)=><div key={id}>{['X','Y'].map((a,j)=><Value key={a} label={`${i===0?'左':'右'} ${a}`} value={live?.sticks[id]?.[j]}/>)}</div>)}</article>

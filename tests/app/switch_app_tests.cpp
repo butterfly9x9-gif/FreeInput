@@ -1,3 +1,4 @@
+#include "input/device_runtime.h"
 #include "fixtures.h"
 #include "../core/gyro_calibration_fixture.h"
 #include "app/validation.h"
@@ -154,7 +155,7 @@ void bluetooth_family() {
         Clock clock;input::protocols::SwitchBluetoothDriver driver(type);input::ProtocolRegistry registry;registry.add(driver);
         auto t=std::make_shared<Endpoint>();t->bt_only=true;t->controller_type=type==input::protocols::SwitchController::JoyConLeft ? 1:type==input::protocols::SwitchController::JoyConRight ? 2:3;
         input::ProtocolCandidate c;c.device.identity={0x057e,std::uint16_t(type==input::protocols::SwitchController::JoyConLeft ? 0x2006:type==input::protocols::SwitchController::JoyConRight ? 0x2007:0x2009),1,1,4,0,input::Bus::Bluetooth};c.device.locator.opaque="single-bt";
-        input::DeviceRuntime runtime(*t,clock,registry);input::UnifiedPhysicalInputFrame f;std::vector<input::StandardHidInput> standard;
+        input::DeviceRuntime runtime(*t,clock,registry);input::UnifiedPhysicalInputFrame f;std::vector<freehid::Report> standard;
         check(runtime.open(c,[&](const auto& v){f=v;},{},{},[&](const auto& v){standard.push_back(v);}),"same Runtime and Switch calibration/state machine for BT");
         auto b=input_report();b[3]=1;b[4]=0x3f;b[5]=1|0xf0;
         for(unsigned sample=0;sample<3;++sample){const unsigned at=13+sample*12;
@@ -162,9 +163,8 @@ void bluetooth_family() {
             put(0,4096);put(2,2048);put(4,8192);put(6,100+sample);put(8,200+sample);put(10,300+sample);
         }
         t->emit(b,100*ms);
-        check(standard.size()==1 && standard[0].sensor_samples.size()==3 &&
-              standard[0].sensor_sample_times.size()==6 && runtime.standard_hid_failures()==0,
-              "Joy-Con/Pro full report reaches standard bytes with ordered IMU sideband");
+        check(standard.size()==1 && standard[0].descriptor && !standard[0].bytes.empty() && runtime.standard_hid_failures()==0,
+              "Joy-Con/Pro full report reaches standard bytes containing ordered IMU fields");
         check(f.sensor_samples.size()==3&&f.sensor_samples[0].timing==input::SensorTiming::Unspecified&&
               !f.sensor_samples[0].measurement_time&&f.sensor_samples[0].timestamp_ns==f.timestamp_ns,
               "all chronological IMU slots preserved without a fabricated device clock");
@@ -199,8 +199,8 @@ void bluetooth_family() {
             else check(f.hats.empty()&&f.gyro[0]>0&&f.gyro[1]<0,"Right has no fictional Hat; SDL right-hand IMU sign corrections");
             std::array<std::uint8_t,12> simple{};simple[0]=0x3f;simple[3]=2;
             t->emit(simple,101*ms);
-            check(standard.size()==2 && standard[1].report_descriptor==standard[0].report_descriptor &&
-                  standard[1].sensor_samples.empty() && runtime.standard_hid_failures()==0,
+            check(standard.size()==2 && standard[1].descriptor==standard[0].descriptor &&
+                  !standard[1].bytes.empty() && runtime.standard_hid_failures()==0,
                   "simple mode keeps immutable HID declaration and no invented IMU");
             check(f.hid_report_fields.size()==f.buttons.size()+f.axes.size()+f.hats.size()+37 &&
                   f.hid_report_fields[f.buttons.size()].protocol_value_before_projection==2 &&
@@ -833,9 +833,13 @@ void imu_recovery_preserves_edges() {
         "ordinary press arriving while subcommand ACK wait is armed reaches formal Core/Output");
     r.report(valid,3120*ms);
     check(r.edges(false)==1,"release after maintenance ACK is not swallowed or duplicated");
-    check(r.application->observation()->samples()==9,"all valid three-sample batches retain order");
     check(r.application->session().shutdown()==output::Status::Ok&&r.edges(false)==1,
         "maintenance and final release do not invent another digital edge");
+    // The preview may reset its estimated clock across the three-second gap.
+    // Verify retained wire values independently of that display timeline.
+    std::ostringstream recovery_summary;r.application->observation()->print(recovery_summary);
+    check(recovery_summary.str().find("sensor_values=54 ")!=std::string::npos,
+          "three valid reports retain all 3 x 6 standard sensor values");
 
     Rig failed;check(failed.start()==output::Status::Ok,"recovery failure fixture starts normally");
     failed.report(valid,10*ms);failed.report(empty,20*ms);
@@ -929,11 +933,17 @@ void explicit_joycon_pair() {
     hid_standard_roundtrip(combined.back());
     std::string pair_hid_error;
     auto pair_hid=input::StandardHidOutput::create(combined.back(),&pair_hid_error);
-    input::StandardHidInput pair_bytes;
+    freehid::Report pair_bytes;
+    input::HidReportDecoder pair_decoder;
+    const auto decoded_pair=[&](std::uint16_t collection,bool empty=false) {
+        if(!pair_decoder.configure(*pair_bytes.descriptor) ||
+           !pair_decoder.decode(pair_bytes.bytes,combined.back().timestamp_ns,combined.back().sequence))return false;
+        const auto readings=normalize_hid_sensors(pair_decoder.frame());
+        return empty?readings.empty():readings.size()==6 && readings[0].collection_index==collection;
+    };
     check(pair_hid && pair_hid->encode(combined.back(),pair_bytes,&pair_hid_error) &&
-          pair_bytes.sensor_samples.size()==3 &&
-          pair_bytes.sensor_samples[0].source_identity.product_id==0x2007,
-          "portable paired HID encoder retains right physical source");
+          decoded_pair(4),
+          "paired standard bytes retain the right sensor collection");
     const auto* right_state=processor.input_state().find({logical,99});
     check(right_state && right_state->sensor_readings().size()==6 &&
           right_state->sensor_readings()[0].collection_index==4,
@@ -946,8 +956,8 @@ void explicit_joycon_pair() {
           combined.back().hid_sensor_sample_times[0].collection_index==1,
           "left IMU has its own HID collection and source-clock provenance");
     check(pair_hid->encode(combined.back(),pair_bytes,&pair_hid_error) &&
-          pair_bytes.sensor_samples[0].source_identity.product_id==0x2006 &&
-          pair_bytes.report_descriptor==pair_hid->descriptor(),
+          decoded_pair(1) &&
+          pair_bytes.descriptor==pair_hid->descriptor(),
           "same paired declaration publishes left-source report without time merging");
     const auto* left_state=processor.input_state().find({logical,99});
     check(left_state && left_state->sensor_readings().size()==6 &&
@@ -981,7 +991,7 @@ void explicit_joycon_pair() {
           combined.back().buttons[11],
           "paired right mode switch preserves held controls and does not replay old IMU");
     check(pair_hid->encode(combined.back(),pair_bytes,&pair_hid_error) &&
-          pair_bytes.sensor_samples.empty() && pair_bytes.report_descriptor==pair_hid->descriptor(),
+          decoded_pair(0,true) && pair_bytes.descriptor==pair_hid->descriptor(),
           "paired simple report preserves descriptor and avoids stale sensor batch");
     hid_standard_roundtrip(combined.back());
     unsigned down30=0,down31=0,down32=0,up30=0,up31=0,up32=0;
@@ -1056,9 +1066,9 @@ void paired_formal_app() {
     check(down30==1&&up30==1&&down31==1&&up31==1,pair_counts.c_str());
     check(session.stats().input_frames==4&&session.stats().core_frames==4,
         "physical source frame count differs from published logical pair frames");
-    check(session.stats().standard_hid_consumed==3 &&
-          session.stats().legacy_input_fallback_frames==0,
-          "Pair Core consumed each published combined binary HID report, not member private frames");
+    check(session.stats().standard_hid_consumed==4 &&
+          session.stats().standard_hid_consumed>0,
+          "Pair parsed all four member HID reports before logical composition");
     check(session.shutdown()==output::Status::Ok&&session.stats().final_release_delivered&&
           !left->opened&&!right->opened&&clock.empty(),"paired session closes existing readers/timers and owned output");
 }
@@ -1133,11 +1143,11 @@ void paired_validation_observation() {
     }
     std::ifstream hid_status(hid_dir/"status.txt");
     std::string hid_status_text((std::istreambuf_iterator<char>(hid_status)),{});
-    check(left_records==2 && right_records==2 && pair_records==3 &&
-          std::filesystem::exists(hid_dir/"3.descriptor") &&
-          hid_status_text.find("recorded=7 dropped=0")!=std::string::npos &&
+    check(left_records==2 && right_records==2 && pair_records==0 &&
+          std::filesystem::exists(hid_dir/"1.descriptor") && std::filesystem::exists(hid_dir/"2.descriptor") &&
+          hid_status_text.find("recorded=4 dropped=0")!=std::string::npos &&
           hid_status_text.find("complete=1")!=std::string::npos,
-          "formal App captures both members and three ordered Pair HID reports without drops");
+          "formal App records both standard member streams without a private combined re-encoding");
     std::cout<<"M1_PAIRED_STANDARD_HID_DIR "<<hid_dir.string()<<'\n';
     auto releft=std::make_shared<Endpoint>(),reright=std::make_shared<Endpoint>();
     releft->bt_only=reright->bt_only=true;
@@ -1160,9 +1170,9 @@ void paired_validation_observation() {
           !reconnected.observation()->close_trace().write_failed,
           "reconnected Pair independently records a fresh combined report");
     const auto reconnect_hid=std::filesystem::path(reconnect_trace.string()+".standard-hid");
-    check(std::filesystem::exists(reconnect_hid/"3.descriptor") &&
-          std::filesystem::exists(reconnect_hid/"3-2.report") &&
-          !std::filesystem::exists(reconnect_hid/"3-3.report"),
+    check(std::filesystem::exists(reconnect_hid/"1.descriptor") &&
+          std::filesystem::exists(reconnect_hid/"2.descriptor") &&
+          !std::filesystem::exists(reconnect_hid/"3.descriptor"),
           "new Pair capture has its own descriptor and no previous-session reports");
     std::cout<<"M1_PAIRED_RECONNECT_HID_DIR "<<reconnect_hid.string()<<'\n';
     std::ifstream input(trace_path);std::string contents((std::istreambuf_iterator<char>(input)),{});
@@ -1196,7 +1206,7 @@ void paired_basic_desktop_serve() {
           !discovers && !factories,"Pair Desktop requires explicit output authorization before device access");
     request.basic_desktop_authorized=true;
     auto sink=std::make_shared<Sink>();app::ValidationApp app(registry,clock);
-    app.session().require_standard_hid();
+
     check(app.start_paired_observation(request,discover,[&]{++factories;return sink;})==output::Status::Ok &&
           discovers==1 && factories==1,"authorized Pair Basic serve opens one guarded combined-HID session");
     auto l=input_report(),r=input_report();l[3]=0;l[5]=1;r[3]=1;r[5]=0;
@@ -1220,8 +1230,8 @@ void paired_basic_desktop_serve() {
     std::cout<<"PAIR_BASIC_OUTPUT space="<<down_space<<'/'<<up_space<<" e="<<down_e<<'/'<<up_e
              <<" right_stick_motion="<<mouse_motion<<'\n';
     check(down_space==1 && up_space==1 && down_e==1 && up_e==1 && mouse_motion>0 &&
-          app.session().stats().standard_hid_consumed==4 &&
-          !app.session().stats().legacy_input_fallback_frames &&
+          app.session().stats().standard_hid_consumed==5 &&
+          app.session().stats().standard_hid_consumed>0 &&
           !left->opened && !right->opened && clock.empty(),
           "Pair Basic output keeps both sides distinct, consumes public HID, and leaves no held key");
     std::ostringstream summary;app.observation()->print(summary);

@@ -15,7 +15,6 @@ output::Status finish_session(ValidationApp& app,const char* reason,std::ostream
     out<<"runtime_accepted="<<a.runtime_accepted<<" runtime_decode_failures="<<a.runtime_decode_failures
        <<" runtime_native_accepted="<<a.runtime_native_accepted
        <<" core_frames="<<a.core_frames<<" standard_hid_consumed="<<a.standard_hid_consumed
-       <<" legacy_input_fallback_frames="<<a.legacy_input_fallback_frames
        <<" mailbox_max="<<a.max_pending<<" retries="<<a.retries
        <<" cancelled_events="<<a.cancelled_events<<" input_errors="<<a.input_errors
        <<" output_accepted="<<o.accepted<<" delivered="<<o.delivered<<" backpressure="<<o.backpressure
@@ -30,6 +29,14 @@ output::Status finish_session(ValidationApp& app,const char* reason,std::ostream
        <<" core_shutdown_called="<<a.core_shutdown_called
        <<" core_sources_after_shutdown="<<a.core_sources_after_shutdown
        <<" core_release_evidence=PHYSICAL_STATE_AND_CONFIGURED_DIGITAL_EVENTS_DISTINCT\n"<<std::flush;
+    const auto& m=a.motion;
+    out<<"motion_pipeline clutch_checks="<<m.clutch_checks<<" clutch_invalid="<<m.clutch_invalid
+       <<" clutch_pressed="<<m.clutch_pressed<<" clutch_blocked="<<m.clutch_blocked
+       <<" aim_samples="<<m.aim_samples<<" filter_changed_samples="<<m.filter_changed_samples
+       <<" shaping_changed_samples="<<m.shaping_changed_samples
+       <<" gyro_mouse_abs_counts="<<m.gyro_mouse_counts
+       <<" blocked_gyro_mouse_abs_counts="<<m.blocked_gyro_mouse_counts
+       <<" flick_mouse_abs_counts="<<m.flick_mouse_counts<<'\n';
     return closed;
 }
 const char* session_stop_reason(StopRequest request,bool terminal,DesktopStopState desktop,

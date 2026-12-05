@@ -104,3 +104,6 @@
 .revision21 .mouse-visual .mouse-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;max-width:none}
 .revision21 .mouse-visual .mouse-actions>button{height:auto;min-height:44px;white-space:normal;font-size:14px;padding:10px}
 @container (max-width:480px){.revision21 .mouse-visual{grid-template-columns:minmax(0,1fr)}.revision21 .mouse-visual .mouse-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.output-cadence{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:8px 0 16px;font-size:13px;color:var(--muted)}
+.output-cadence strong{font-size:13px;font-weight:500;color:var(--text)}

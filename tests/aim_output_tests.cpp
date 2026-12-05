@@ -1,3 +1,4 @@
+#include "app/ordered_input.h"
 #include "core/core.h"
 #include "output/runtime.h"
 #include <algorithm>
@@ -20,7 +21,7 @@ std::shared_ptr<input::HidInputDescription> description(){
  for(int kind=0;kind<2;++kind)for(int axis=0;axis<3;++axis){
   input::HidInputField f{};f.usage_page=0x20;f.usage=(kind?0x453:0x457)+axis;
   f.report_id=1;f.bit_size=32;f.bit_offset=(kind*3+axis)*32;f.logical_min=-1'000'000'000;
-  f.logical_max=1'000'000'000;f.unit=kind?0xE011:0xF012;f.unit_exponent=-6;
+  f.logical_max=1'000'000'000;f.unit=kind?0xE011:0xF012;f.unit_exponent=kind?-4:-6;
   f.variable=true;f.link_collection=0;d->fields.push_back(f);
  }
  d->report_bits.resize(2);d->report_bits[1]=192;d->input_report_bytes=25;return d;
@@ -48,7 +49,7 @@ input::UnifiedPhysicalInputFrame frame(std::shared_ptr<input::HidInputDescriptio
 // A single real Core report can contain multiple measured IMU samples. Use
 // distinct device times to complete calibration without sleeping or changing
 // the motion trajectory subsequently tested.
-void prepare_calibrated(core::CoreProcessor& core,
+void prepare_calibrated(app::OrderedInputProcessor& core,
                         const std::shared_ptr<input::HidInputDescription>& d,
                         std::uint64_t instance=0) {
  auto quiet=frame(d,0,0,0,{}, {0,g,0},99);
@@ -104,7 +105,7 @@ void compare_outputs(std::optional<qm::RayStrategy> strategy,gyro_motion::AimMod
         g.joystick_y_target=TargetReference{TargetKind::Axis,0,y};
         profile.bindings.push_back(b);
     }
-    CoreProcessor mapper(profile),imu(reference);
+    app::OrderedInputProcessor mapper(profile),imu(reference);
     prepare_calibrated(mapper,d);if(strategy)prepare_calibrated(imu,d);
     auto baseline=frame(d,1,11'000'000'000ULL,10'010'000'000ULL,{}, {0,g,0},99);
     mapper.process(baseline);imu.process(baseline);
@@ -200,7 +201,7 @@ void matched_matrix(unsigned version=3,gyro_filter::Mode filter_mode=gyro_filter
             q.laser_pointer->strategy=source==1?qm::RayStrategy::Legacy:source==2?qm::RayStrategy::LocalPitch:qm::RayStrategy::UsbLatitude;
             p.quaternion_motions.push_back(q);
         }
-        CoreProcessor processor(p);prepare_calibrated(processor,desc);
+        app::OrderedInputProcessor processor(p);prepare_calibrated(processor,desc);
         std::uint64_t ns=11000000000ULL;
         // New device-clock segment: establish a neutral start, independent of calibration samples.
         processor.process(frame(desc,1,ns,ns,{}, {0,g,0},100));
@@ -269,7 +270,7 @@ void legacy_scalar_targets() {
             gyro.joystick_y_target={TargetKind::Axis,1};
             if(mouse)gyro.joystick_x_target=TargetReference{TargetKind::Axis,0};
         }
-        BasicProfile p;p.bindings.push_back(b);CoreProcessor core(p);
+        BasicProfile p;p.bindings.push_back(b);app::OrderedInputProcessor core(p);
         const auto d=description();prepare_calibrated(core,d);
         core.process(frame(d,1,11000000000,10010000000,{}, {0,g,0},99));
         const auto out=core.process(frame(d,2,11010000000,10020000000,{0,pi/180,0},{0,g,0},99));
@@ -293,7 +294,7 @@ void filter_integration(unsigned version=3){
   aim.common.acceleration_max_multiplier=2;aim.deadzone={.003,.006};aim.end={.02,.04};cfg.aim_shaping=aim;
   cfg.joystick_mapping=gyro_motion::JoystickMapping{};
   cfg.joystick_x_target=TargetReference{TargetKind::Axis,0};cfg.joystick_y_target=TargetReference{TargetKind::Axis,1};
-  p.bindings.push_back(b);CoreProcessor core(p),other(p);prepare_calibrated(core,d);prepare_calibrated(other,d);
+  p.bindings.push_back(b);app::OrderedInputProcessor core(p),other(p);prepare_calibrated(core,d);prepare_calibrated(other,d);
   auto ref=std::make_unique<gyro_filter::Engine>();double mouse[2]{};long counts[2]{};
   uint64_t ns=11'000'000'000ULL;
   core.process(frame(d,1,ns,ns,{}, {0,g,0},100));other.process(frame(d,1,ns,ns,{}, {0,g,0},100));
@@ -331,7 +332,7 @@ void universal_filter_matrix(unsigned version=3){
    q.aim_shaping->sensitivity={1.3,.7};q.aim_shaping->common.deadzone_rad_s=.001;
    q.aim_shaping->common.reduction_end_rad_s=.02;q.aim_shaping->deadzone={.001,.002};q.aim_shaping->end={.02,.03};
    q.mouse_mapping=gyro_motion::MouseMapping{12000,1};q.joystick_mapping=gyro_motion::JoystickMapping{0,1,0,1};
-   BasicProfile p;p.quaternion_motions.push_back(q);CoreProcessor core(p);prepare_calibrated(core,d);
+   BasicProfile p;p.quaternion_motions.push_back(q);app::OrderedInputProcessor core(p);prepare_calibrated(core,d);
    auto engine=std::make_unique<gyro_filter::Engine>();std::uint64_t ns=11000000000ULL;
    core.process(frame(d,1,ns,ns,{}, {0,g,0},100));double counts[2]{},expected_counts[2]{};
    for(unsigned i=1;i<=500;++i){
@@ -365,7 +366,7 @@ void universal_filter_matrix(unsigned version=3){
 
 void legacy_and_lifecycle_filter(){
  const auto d=description();BasicProfile input_profile;auto input_motion=config();input_motion.mouse_counts_per_radian=1;
- input_profile.quaternion_motions.push_back(input_motion);CoreProcessor input_core(input_profile);prepare_calibrated(input_core,d);
+ input_profile.quaternion_motions.push_back(input_motion);app::OrderedInputProcessor input_core(input_profile);prepare_calibrated(input_core,d);
  std::uint64_t ns=11000000000ULL;unsigned sequence=1;
  auto pipeline=std::make_unique<qm::Pipeline>(),fresh=std::make_unique<qm::Pipeline>();
  for(int path=0;path<5;++path)for(auto mode:{gyro_filter::Mode::Raw,gyro_filter::Mode::Observe,gyro_filter::Mode::Wdp}){
@@ -429,7 +430,7 @@ void raw_transport_test() {
         {0,{0x20,0x457,0,0,{{0x20,0x76,0}}}}}};
     p.raw_imu.push_back(r);auto plan=compile_profile(p);
     check(target_requirement_frame(plan).hid_fields.size()==6,"raw target requirements");
-    CoreProcessor core(plan);
+    app::OrderedInputProcessor core(plan);
     auto f=frame(d,1,100000000,123000,{1,-2,3},{4,5,6},9);
     auto out=core.process(f,42);
     check(out.hid_sensor_samples.size()==6,"raw first sample without calibration");
@@ -469,7 +470,7 @@ void clutch_tests() {
         p.raw_imu.push_back({77,q.gyro_field,q.accel_field,{
             {0,{0x20,0x453,0,0,{{0x20,0x73,0}}}}, {0,{0x20,0x457,0,0,{{0x20,0x76,0}}}}}});
         BasicBinding button{99,{SourceKind::Button,0},{TargetKind::Button,0}};p.bindings.push_back(button);
-        CoreProcessor core(p);
+        app::OrderedInputProcessor core(p);
         const auto send=[&](unsigned n,bool down,std::uint64_t instance=42) {
             auto f=frame(d,n,100000000+n*1000000,100000000+n*1000000,{1,2,3},{4,5,6},9);
             f.capabilities.button_count=1;f.buttons={down};
@@ -500,7 +501,7 @@ void clutch_tests() {
         else{BasicBinding b{1,{SourceKind::Gyro,0},{TargetKind::MouseMotion,0}};b.source.hid=config().gyro_field;b.gyro=GyroConfig{};
             b.gyro->mouse_mapping=gyro_motion::MouseMapping{360000,1};b.gyro->joystick_mapping=gyro_motion::JoystickMapping{0,1,0,1};
             b.gyro->joystick_x_target=TargetReference{TargetKind::Axis,0};p.bindings.push_back(b);}
-        CoreProcessor core(p);prepare_calibrated(core,d);
+        app::OrderedInputProcessor core(p);prepare_calibrated(core,d);
         const auto send=[&](unsigned n,bool held){auto f=frame(d,n,11'000'000'000ULL+n*1000000,10'010'000'000ULL+n*1000000,{0,.5,0},{0,g,0},99);
             f.capabilities.button_count=1;f.buttons={held};return core.process(f);};
         send(1,false);auto moving=send(2,false);check(!moving.events.empty(),"open gyro mouse output");
@@ -510,6 +511,25 @@ void clutch_tests() {
         for(const auto& e:resumed.events)check(std::abs(e.x)<100&&std::abs(e.y)<100,"resume no accumulated jump");
     }
     std::cout<<"gyro clutch: modes, hysteresis, Simple/Quaternion mouse+axes, raw IMU, source/lifecycle passed\n";
+}
+void standard_clutch_tests() {
+ auto d=description();input::HidInputField button{};button.usage_page=9;button.usage=10;button.logical_max=1;button.report_id=1;button.variable=true;button.link_collection=0;d->fields.push_back(button);
+ for(bool quaternion:{false,true})for(auto mode:{gyro_clutch::Mode::HoldOff,gyro_clutch::Mode::HoldOn,gyro_clutch::Mode::Toggle}){
+  BasicProfile p;p.gyro_clutch=GyroClutchConfig{{SourceKind::Button,0},{}};p.gyro_clutch->settings.mode=mode;
+  p.gyro_clutch->source.hid=HidFieldSelector{9,10,1,0,{{0x20,0x76,0}}};
+  if(quaternion){auto c=config();c.mouse_mapping=gyro_motion::MouseMapping{360000,1};p.quaternion_motions.push_back(c);}
+  else{BasicBinding b{1,{SourceKind::Gyro,0},{TargetKind::MouseMotion,0}};b.source.hid=config().gyro_field;b.gyro=GyroConfig{};b.gyro->mouse_mapping=gyro_motion::MouseMapping{360000,1};p.bindings.push_back(b);}
+  app::OrderedInputProcessor core(p);
+  const auto send=[&](unsigned n,bool held){auto f=frame(d,n,1'000'000'000ULL+n*1'000'000,1'000'000'000ULL+n*1'000'000,{0,.5,0},{0,g,0});
+   input::HidReportFieldValue value{};value.field_index=6;value.usage_page=9;value.usage=10;value.report_id=1;value.variable=true;value.valid=true;value.logical_max=1;value.logical_value=held;f.hid_report_fields.push_back(value);
+   return core.process_ordered(f);};
+  send(1,false);auto open=send(2,false);check(open.events.empty()==(mode==gyro_clutch::Mode::HoldOn),"standard clutch initial");
+  for(unsigned n=3;n<20;++n){auto out=send(n,true);check(out.events.empty()==(mode!=gyro_clutch::Mode::HoldOn),"standard HID clutch suppresses mouse");}
+  auto released=send(20,false);check(released.events.empty()==(mode!=gyro_clutch::Mode::HoldOff),"standard clutch release");
+  const auto& evidence=core.motion_diagnostics();
+  check(evidence.clutch_checks==20 && evidence.clutch_pressed==17 && evidence.clutch_invalid==0,"runtime evidence counts actual HID clutch input");
+  check(evidence.clutch_blocked>0 && evidence.blocked_gyro_mouse_counts>0,"runtime evidence distinguishes discarded gyro motion from published motion");
+ }
 }
 void ordered_batch_delivery() {
  auto d=description();for(auto& field:d->fields)field.report_count=3;
@@ -537,7 +557,7 @@ void ordered_batch_delivery() {
    if(path>2){c.aim_shaping=gyro_motion::AimShaping{};c.virtual_imu->aim_match=qm::AimMatch{qm::GameSpace::LocalYaw,1,1};c.laser_pointer=qm::Config::LaserConfig{qm::Config::LaserConfig::Target::Imu,pi/3,0,1,1};c.laser_pointer->gravity_ray_mouse=true;c.laser_pointer->strategy=path==3?qm::RayStrategy::UsbLatitude:qm::RayStrategy::LocalPitch;}
    profile.quaternion_motions.push_back(c);
   }
-  CoreProcessor core(profile);if(path!=1)prepare_calibrated(core,d);
+  app::OrderedInputProcessor core(profile);if(path!=1)prepare_calibrated(core,d);
   const auto batch=[&](unsigned sequence,std::uint64_t host,std::uint64_t measured,bool moving) {
    auto f=frame(d,sequence,host,measured,{}, {0,g,0},99);
    f.hid_report_fields.clear();f.hid_sensor_sample_times.clear();
@@ -580,7 +600,7 @@ void high_rate_startup() {
  const qm::Config::VirtualImuTargets targets{
   {0,{0x20,0x453,0,0,{{0x20,0x73,0}}}}, {0,{0x20,0x457,0,0,{{0x20,0x76,0}}}}};
  profile.raw_imu.push_back({1,config().gyro_field,config().accel_field,targets});
- CoreProcessor core(profile);
+ app::OrderedInputProcessor core(profile);
  std::uint64_t previous=0;unsigned delivered=0;
  for(unsigned packet=0;packet<12;++packet){
   const auto host=11'000'000'000ULL+packet*125'000ULL;
@@ -608,7 +628,7 @@ void high_rate_startup() {
 int main() try {
     high_rate_startup();
     ordered_batch_delivery();
-    clutch_tests();
+    clutch_tests();standard_clutch_tests();
     raw_transport_test();
     legacy_and_lifecycle_filter();
     universal_filter_matrix();universal_filter_matrix(4);

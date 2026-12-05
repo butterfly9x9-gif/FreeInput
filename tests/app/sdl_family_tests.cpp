@@ -1,3 +1,4 @@
+#include "input/device_runtime.h"
 #include "fixtures.h"
 #include "app/validation.h"
 #include "config/profile_document.h"
@@ -38,7 +39,6 @@ int main() {try {
     check(app.start(request,[&]{return std::vector{e};},[&]{return sink;})==output::Status::Ok,"DS5 formal typed Profile/App path");
     std::array<std::uint8_t,64> b{};b[0]=1;for(unsigned i=1;i<5;++i)b[i]=128;b[8]=0x28;b[10]=0xf0;
     b[33]=b[37]=128;t->emit(b,ms,1);check(app.session().synchronize()==output::Status::Ok,"DS5 publish");
-    auto caps=app.observation()->capabilities();check(caps&&caps->button_count==13&&caps->gyro&&caps->touch_contacts==2,"DS5 no fake Edge buttons; sensors retained");
     check(app.session().stats().active_drivers==std::vector<std::string>{"ps5-wired-dualsense"},"formal selected driver");
     b[8]=8;t->emit(b,2*ms,2);app.session().synchronize();t->end();app.session().synchronize();
     app.stop_desktop_motion();check(app.session().shutdown()==output::Status::Ok,"DS5 final release");

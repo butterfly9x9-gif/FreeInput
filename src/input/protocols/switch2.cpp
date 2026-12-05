@@ -82,11 +82,6 @@ std::shared_ptr<const HidInputDescription> logical_description(std::uint16_t pro
             add(9,static_cast<std::uint16_t>(i+1),0,HidFieldKind::Button,1,0,1,i);
         constexpr std::array<std::uint16_t,6> axes{0x30,0x31,0x33,0x34,0x32,0x35};
         for(unsigned i=0;i<d->axes;++i)add(1,axes[i],0,HidFieldKind::Axis,16,-32768,32767,i);
-        constexpr const char* axes_names[]{"left_stick_x","left_stick_y","right_stick_x","right_stick_y","ZL_axis","ZR_axis"};
-        for(auto& field:d->fields)if(field.kind==HidFieldKind::Axis){
-            const auto index=field.control_index+(model==0x2066 ? 2u:0u);
-            field.editor_semantic=axes_names[index];
-        }
         if(d->hats) {
             for(const auto usage:{0x90,0x91,0x92,0x93})
                 add(1,usage,0,HidFieldKind::Button,1,0,1);
@@ -98,7 +93,7 @@ std::shared_ptr<const HidInputDescription> logical_description(std::uint16_t pro
                 static_cast<std::uint16_t>(kind+1),HidFieldKind::Unsupported,32,
                 -2147483647,2147483647);
             auto& f=d->fields.back();f.has_null=true;f.unit=gyro?0xF012:0xE011;
-            f.unit_exponent=-6;f.physical_min=-2147483647;f.physical_max=2147483647;
+            f.unit_exponent=gyro?-6:-4;f.physical_min=-2147483647;f.physical_max=2147483647;
         }
         for(unsigned kind=0;kind<2;++kind)for(unsigned axis=0;axis<3;++axis) {
             add(0xff00,static_cast<std::uint16_t>(0x100+kind*3+axis),

@@ -19,7 +19,7 @@ inline std::vector<std::string> input_field_rows(
     std::map<std::tuple<unsigned,unsigned,unsigned,std::string>,unsigned> occurrences;
     for(std::size_t index=0;index<description.fields.size();++index){
         const auto& field=description.fields[index];
-        if(!field.variable || field.relative || !field.usage ||
+        if((!field.variable && field.array_slot!=0) || field.relative || (field.variable && !field.usage) ||
            field.logical_max<=field.logical_min || field.link_collection==UINT16_MAX ||
            field.link_collection>=description.collections.size())continue;
         const char* kind=nullptr;
@@ -28,8 +28,8 @@ inline std::vector<std::string> input_field_rows(
         case input::HidFieldKind::Axis:kind="axis";break;
         case input::HidFieldKind::Hat:kind="hat";break;
         default:
-            if(description.origin!=input::HidInputDescription::Origin::ProtocolLogical ||
-               field.usage_page!=0x20 || !((field.usage>=0x453 && field.usage<=0x455) ||
+            if(field.usage_page==7 || field.usage_page==9){kind="button";break;}
+            if(field.usage_page!=0x20 || !((field.usage>=0x453 && field.usage<=0x455) ||
                                             (field.usage>=0x457 && field.usage<=0x459)))continue;
             kind="sensor";break;
         }
@@ -45,17 +45,29 @@ inline std::vector<std::string> input_field_rows(
         std::reverse(parts.begin(),parts.end());
         std::string path;
         for(const auto& part:parts)path+=(path.empty()?"":"/")+part;
-        const auto key=std::make_tuple(field.usage_page,field.usage,field.report_id,path);
-        const auto occurrence=occurrences[key]++;
-        std::ostringstream out;
-        out<<"logical_field="<<logical_id<<" kind="<<kind
-           <<" page="<<field.usage_page<<" usage="<<field.usage
-           <<" report="<<unsigned(field.report_id)<<" occurrence="<<occurrence
-           <<" collection="<<path<<" min="<<field.logical_min
-           <<" max="<<field.logical_max<<" null="<<field.has_null
-           <<" index="<<index<<" channel="<<field.control_index;
-        if(field.editor_semantic)out<<" semantic="<<field.editor_semantic;
-        rows.push_back(out.str());
+        std::vector<std::uint32_t> usages;
+        if(field.variable)usages.push_back((std::uint32_t(field.usage_page)<<16)|field.usage);
+        else if(!field.array_usages.empty())usages=field.array_usages;
+        else for(unsigned usage=field.usage_min;usage<=field.usage_max;++usage)
+            usages.push_back((std::uint32_t(field.usage_page)<<16)|usage);
+        std::sort(usages.begin(),usages.end());
+        usages.erase(std::unique(usages.begin(),usages.end()),usages.end());
+        for(auto qualified:usages) {
+            const auto page=qualified>>16,usage=qualified&65535;
+            if(!usage || (!field.variable && page!=7 && page!=9))continue;
+            const auto key=std::make_tuple(page,usage,field.report_id,path);
+            const auto occurrence=occurrences[key];
+            occurrences[key]+=field.variable?1:field.report_count;
+            std::ostringstream out;
+            out<<"logical_field="<<logical_id<<" kind="<<kind
+               <<" page="<<page<<" usage="<<usage
+               <<" report="<<unsigned(field.report_id)<<" occurrence="<<occurrence
+               <<" collection="<<path<<" min="<<(field.variable?field.logical_min:0)
+               <<" max="<<(field.variable?field.logical_max:1)<<" null="<<field.has_null
+               <<" index="<<index<<" channel="<<(field.variable?field.control_index:usage-1);
+            if(!field.variable)out<<" array=1";
+            rows.push_back(out.str());
+        }
     }
     return rows;
 }

@@ -29,8 +29,8 @@ public:
     // The caller owns that dispatcher and must quiesce its queued calls before
     // destroying/reopening this Runtime. close cancels waits and joins in-flight
     // protocol execution via operation_mutex_, not an external task scheduler.
-    // At least one of FrameSink (public parsed view) or StandardHidSink
-    // (descriptor, binary reports and sideband) must be supplied.
+    // At least one of FrameSink (internal protocol diagnostics) or StandardHidSink
+    // (standard descriptor and binary report only) must be supplied.
     bool open(const ProtocolCandidate&, FrameSink, std::function<void()> protocol_terminal = {},
               std::function<void()> work_ready = {}, StandardHidSink standard_hid_sink = {});
     bool process_input();

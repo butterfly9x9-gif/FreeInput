@@ -7,11 +7,41 @@ if((Test-Path -LiteralPath $dest) -or $dest -eq $root -or $dest.StartsWith($root
 $files=@{
  'LICENSE'='LICENSE'; 'sdk/hid/CMakeLists.txt'='CMakeLists.txt'; 'sdk/hid/README.md'='README.md';
  'sdk/hid/README.zh-CN.md'='README.zh-CN.md';
- 'sdk/examples/standard_hid.cpp'='examples/standard_hid.cpp';
- 'tests/owner_input_tests.cpp'='tests/owner_input_tests.cpp';
+ 'sdk/examples/translator_session.cpp'='examples/translator_session.cpp';
+ 'sdk/hid/implementation/CMakeLists.txt'='sdk/hid/implementation/CMakeLists.txt';
+ 'src/input/freehid.cmake'='src/input/freehid.cmake';
  'docs/CONTROLLER_FAMILIES.md'='docs/CONTROLLER_FAMILIES.md'
 }
-foreach($dir in 'src/input','src/contracts','third_party/controller_protocols'){
+# Include the translator's exact translation units and their local include
+# closure. Adding a consumer module under src/input no longer exports it.
+$pending=[Collections.Generic.Queue[string]]::new()
+$build=Get-Content -LiteralPath (Join-Path $root 'src/input/freehid.cmake') -Raw
+foreach($match in [regex]::Matches($build,'\$\{CMAKE_CURRENT_LIST_DIR\}/([\w/]+\.cpp)')){
+ $pending.Enqueue('src/input/'+$match.Groups[1].Value)
+}
+$pending.Enqueue('src/input/translator.h')
+while($pending.Count){
+ $relative=$pending.Dequeue()
+ if($files.ContainsKey($relative)){continue}
+ if($relative -match '^src/(app|core|output|platform|timing)/' -or $relative -match '^src/input/(generic_hid|hid_report_decoder|standard_input_session|input_description|sample_timeline|native_state|logical_devices|joycon_pair)'){
+  throw "Non-translator dependency in FreeHid export: $relative"
+ }
+ $file=Get-Item -LiteralPath (Join-Path $root $relative)
+ if($file.Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Linked files are not exportable'}
+ $files[$relative]=$relative
+ foreach($include in [regex]::Matches((Get-Content -LiteralPath $file.FullName -Raw),'(?m)^\s*#\s*include\s*"([^"]+)"')){
+  $name=$include.Groups[1].Value
+  if($name.StartsWith("pico/")){continue} # Optional external Pico SDK, not a bundled dependency.
+  $path=Join-Path (Split-Path $file.FullName) $name
+  if(!(Test-Path -LiteralPath $path)){$path=Join-Path (Join-Path $root 'src') $name}
+  if(!(Test-Path -LiteralPath $path)){throw "Unresolved translation include: $name"}
+  $resolved=[IO.Path]::GetFullPath($path)
+  if(!$resolved.StartsWith($root+[IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase)){throw 'Include escaped source root'}
+  $pending.Enqueue([IO.Path]::GetRelativePath($root,$resolved).Replace('\','/'))
+ }
+}
+# Preserve protocol provenance/licensing alongside exactly the compiled code.
+foreach($dir in 'third_party/controller_protocols'){
  foreach($file in Get-ChildItem -LiteralPath (Join-Path $root $dir) -File -Recurse){
   if($file.Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Linked files are not exportable'}
   $relative=[IO.Path]::GetRelativePath($root,$file.FullName).Replace('\','/')

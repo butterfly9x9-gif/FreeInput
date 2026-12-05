@@ -1,3 +1,5 @@
+#include "input/device_runtime.h"
+#include "input/hid_report_decoder.h"
 #include "fixtures.h"
 #include "../core/gyro_calibration_fixture.h"
 #include "hid_standard_roundtrip.h"
@@ -72,7 +74,7 @@ void wire_and_families() {
     c=candidate(0x054c,0x0df2);check(r.select(c).driver==&edge,"DSE unchanged");
     const std::array<std::uint8_t,9> known{'1','2','3','4','5','6','7','8','9'};check(input::protocols::wire::crc32(known)==0xcbf43926,"IEEE CRC oracle");
     for(bool bt:{false,true})for(bool calibration:{false,true}) {
-        Transport t;t.calibrated=calibration;input::DeviceRuntime runtime(t,clock,r);input::UnifiedPhysicalInputFrame f;input::StandardHidInput binary;unsigned binary_count{};auto c=candidate(0x054c,bt ? 0x09cc:0x05c4,bt ? input::Bus::Bluetooth:input::Bus::Usb);
+        Transport t;t.calibrated=calibration;input::DeviceRuntime runtime(t,clock,r);input::UnifiedPhysicalInputFrame f;freehid::Report binary;unsigned binary_count{};auto c=candidate(0x054c,bt ? 0x09cc:0x05c4,bt ? input::Bus::Bluetooth:input::Bus::Usb);
         check(runtime.open(c,[&](const auto& v){f=v;},{},{},[&](const auto& v){binary=v;++binary_count;}),"same Runtime/init");
         check(t.requests== (bt&&calibration ? std::vector<unsigned>{2,5}:std::vector<unsigned>{2}),"SDL calibration reads / BT mode request");
         auto b=packet(bt);const unsigned at=bt ? 3:1;b[at]=0;b[at+1]=255;b[at+4]=0xf2;b[at+5]=0xfc;b[at+6]=3;b[at+7]=0;b[at+8]=128;
@@ -83,13 +85,12 @@ void wire_and_families() {
               f.hid_description->fields[19].usage_page==0x20 &&
               f.hid_description->fields[19].unit==0xF012,
               "DS4 enhanced report publishes protocol-derived standard controls and SI sensors");
-        check(binary_count==1 && binary.report_descriptor && !binary.input_report.empty() &&
-              runtime.standard_hid_failures()==0 && binary.sequence==f.sequence &&
-              binary.physical_id==c.physical_id,
-              "formal DeviceRuntime publishes standard HID bytes beside canonical frame");
-        check(binary.sensor_samples.size()==1 && binary.sensor_samples[0].raw_device_tick==65500 &&
-              binary.sensor_samples[0].raw_device_tick_bits==16,
-              "DS4 raw device tick survives as explicit non-HID sideband");
+        check(binary_count==1 && binary.descriptor && !binary.bytes.empty() &&
+              runtime.standard_hid_failures()==0,"runtime publishes bytes-only standard HID");
+        input::HidReportDecoder consumer;
+        check(consumer.configure(*binary.descriptor) && consumer.decode(binary.bytes,f.timestamp_ns,f.sequence) &&
+              !consumer.frame().hid_sensor_sample_times.empty(),
+              "DS4 measurement clock is encoded as a standard HID Timestamp, without sideband");
         hid_standard_roundtrip(f);
         core::InputState hid_state;
         const auto& hid_source=hid_state.update({f.identity,0},f);
@@ -107,7 +108,7 @@ void wire_and_families() {
             const auto& value=f.hid_report_fields[19+i];
             const double source=i<3 ? f.gyro[i]:f.accel[i-3];
             check(!value.engineering_value && value.engineering_unit==input::HidReportFieldValue::EngineeringUnit::None &&
-                  f.hid_description->fields[19+i].unit_exponent==-7 &&
+                  f.hid_description->fields[19+i].unit_exponent==(i<3?-7:-5) &&
                   std::abs(double(value.logical_value)*1e-7-source)<=5.1e-8,
                   "DS4 standard SI field alone retains calibrated value within fixed-point half-step");
         }
@@ -370,7 +371,7 @@ void sensor_time_diagnostics() {
         check(d.find("converted_timestamp_repeated=3 advancing_tick_repeated_timestamp=0 clock_segments=1 ahead_reanchors=0 changed_examples=2")!=std::string::npos,"converted timestamps are not fake-advanced");
         check(d.find("example0=3,100,100,4000000,0,100,0,0,8192,0,0,110,0,0,8192,0,0")!=std::string::npos,"bounded raw evidence includes original tick and six IMU values");
         check(d.find("source_span_ns=16000000 positive_tick_deltas=1 accepted_tick_delta_sum=750 tick_delta_gcd=750 tick_delta_min=750 tick_delta_max=750 measurement_resets=0 repeated_gyro_abs_raw_delta=20,0,0 repeated_gyro_max_raw_delta=10,0,0")!=std::string::npos,"raw tick steps and all repeated-rate change magnitudes observed, never retimed");
-        std::ostringstream out;app.observation()->print(out);check(out.str().find("duplicate_timestamps=3")!=std::string::npos,"published duplicate count unchanged");
+        std::ostringstream out;app.observation()->print(out);check(app.session().stats().standard_hid_consumed==5,"all source reports reach standard HID consumption; repeated device timestamps remain in protocol diagnostics");
         check(!t->writes&&!t->active&&clock.empty(),"no diagnostic writes or extra reader/timer");
     }
 }

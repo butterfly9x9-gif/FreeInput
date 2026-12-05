@@ -47,7 +47,7 @@ int main(int argc,char** argv){
   fixture::Clock clock;auto transport=std::make_shared<fixture::Transport>();input::protocols::Ps5DseDriver driver;input::ProtocolRegistry registry;registry.add(driver);
   app::InputEndpoint endpoint;endpoint.instance=26;endpoint.transport=transport;endpoint.services=&clock;endpoint.candidate.device.identity={0x054c,0x0df2,0x0100,1,5,0,input::Bus::Usb};endpoint.candidate.device.locator.opaque="controlled-original-source-report";endpoint.candidate.physical_id="container-3ea36ecc-48fc-11f0-8e25f020ff80b447";
   auto trace=std::make_shared<Trace>();app::Options options;options.observation=trace;
-  app::Orchestrator app(registry,clock,options);app.require_standard_hid();require(app.start_compiled(doc.plan(),{{{1,output::family(output::Family::HidFields),adapter}}},{endpoint})==output::Status::Ok,"App start");
+  app::Orchestrator app(registry,clock,options);require(app.start_compiled(doc.plan(),{{{1,output::family(output::Family::HidFields),adapter}}},{endpoint})==output::Status::Ok,"App start");
   DWORD slot=0;unsigned count=0;for(DWORD i=0;i<4;++i){XINPUT_STATE s{};if(XInputGetState(i,&s)==ERROR_SUCCESS){slot=i;++count;}}require(count==1,"virtual identity");
   reader=std::jthread([&]{unsigned previous=99;while(!stop){XINPUT_STATE s{};unsigned v=XInputGetState(slot,&s)==ERROR_SUCCESS?((s.Gamepad.wButtons&XINPUT_GAMEPAD_A)?1:0)|((s.Gamepad.wButtons&XINPUT_GAMEPAD_B)?2:0):4;if(v!=previous){if(observed.size()<32768)observed.push_back({ns(),v});previous=v;}std::this_thread::sleep_for(std::chrono::microseconds(200));}});
   std::uint64_t t=ms,seq=0;const auto wait=[](unsigned d){std::this_thread::sleep_for(std::chrono::milliseconds(d));};

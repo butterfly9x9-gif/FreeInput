@@ -64,10 +64,6 @@ std::vector<std::uint8_t> v1() {
     std::vector<std::uint8_t> r(32);r[0]=4;r[1]=0xfe;
     for(unsigned i:{17,19,21,22,23,24})r[i]=127;return r;
 }
-unsigned button(const UnifiedPhysicalInputFrame& f,const char* name) {
-    for(const auto& a:f.hid_description->fields)if(a.editor_semantic && std::string_view(a.editor_semantic)==name)return a.control_index;
-    throw std::runtime_error(std::string("missing button ")+name);
-}
 void old_models() {
     protocols::FlydigiDriver d;
     for(unsigned model:{19,20,21,22,23,24,26,28,29,80,81,84,85,91,105})for(auto pid:{0x2410,0x2411,0x2412}) {
@@ -80,10 +76,10 @@ void old_models() {
         check(f.axes[0]==0&&f.axes[3]==0,"exact neutral");hid_standard_roundtrip(f);
         if(model==19) {
             check(f.buttons.size()==23 && !f.capabilities.gyro && f.axes[4]==0 && f.axes[5]==0,"Apex2 wheel not triggers, air mouse not SI");
-            for(const auto name:{"C","Z","M5","M6","pair","return","LT_digital","RT_digital"})check(f.buttons[button(f,name)],"Apex2 extras independent");
+            for(unsigned channel=15;channel<23;++channel)check(f.buttons[channel],"Apex2 extras independent");
             check(io.writes.size()==2 && io.writes[1][1]==0xe1,"Apex2 independent wheel request");
             r[23]=255;r[24]=0;r[10]=0;check(p->consume({r,io.now+8'000'000,2},f),"wheel move");
-            check(f.axes[4]==32767 && f.axes[5]==-32768&&!f.buttons[button(f,"LT_digital")],"wheel cannot press trigger");
+            check(f.axes[4]==32767 && f.axes[5]==-32768&&!f.buttons[21],"wheel cannot press trigger");
         }
         if(f.capabilities.gyro){check(f.sensor_samples.size()==1 && f.sensor_samples[0].timing==SensorTiming::ArrivalEstimated && !f.sensor_samples[0].raw_device_tick,"honest sensor timing");
             const auto first=f.sensor_samples[0].measurement_time;check(p->consume({r,io.now+22'000'000,3},f),"variable arrival");
@@ -102,7 +98,7 @@ void new_models() {
         r[4]=0xff;r[5]=0x7f;r[6]=0;r[7]=0x80;r[14]=0xff;r[15]=9;r[16]=255;r[29]=0x10;r[18]=0x00;r[19]=0x10;
         UnifiedPhysicalInputFrame f;check(p->consume({r,io.now+1'000'000,1},f),"v2 input");
         check(f.axes[0]==32767 && f.axes[1]==32767 && f.axes[4]==32767,"signed sticks and trigger boundaries");
-        check(f.buttons[button(f,"LM")]&&f.buttons[button(f,"RM")],"v2 top buttons");
+        check(f.buttons[m==130?17:15]&&f.buttons[m==130?18:16],"v2 top buttons");
         check(std::abs(f.accel[1]-9.80665f)<0.0001 && std::abs(f.gyro[0]-4.363323f)<0.001,"v2 sensor axis unit oracle");hid_standard_roundtrip(f);
         std::move(r.begin()+1,r.end(),r.begin());r.back()=0;check(p->consume({r,io.now+2'000'000,2},f),"unnumbered v2 input");
         r[2]=0x10;r[9]=0;check(p->is_auxiliary_report({r,io.now,3}),"status is not input");
@@ -143,7 +139,7 @@ void failures() {
     auto raw=v1();raw[7]=0xff;raw[10]=0x30;UnifiedPhysicalInputFrame decoded;
     check(generic->consume({raw,2'000'000'000,1},decoded),"generic legacy report");
     check(decoded.buttons.size()==23 && decoded.axes.size()==6 && !decoded.capabilities.gyro,"generic channels, no invented motion scale");
-    check(decoded.buttons[button(decoded,"button_23")] && decoded.hid_description->fields[0].editor_semantic==std::string_view("button_1"),"generic numbered channels");
+    check(decoded.buttons[22] && decoded.hid_description->fields[0].usage_page==9 && decoded.hid_description->fields[0].usage==1,"generic numbered channels");
     hid_standard_roundtrip(decoded);generic->shutdown(receiver);
 }
 }

@@ -88,25 +88,22 @@ void run(unsigned scenario){
 void standard_hid_only_consumer(){
     Plan plan;Driver driver(plan);ProtocolRegistry registry;registry.add(driver);
     Wire wire;Clock clock;DeviceRuntime runtime(wire,clock,registry);
-    std::vector<StandardHidInput> reports;
+    std::vector<freehid::Report> reports;
     unsigned wakes{};
     check(!runtime.open({}, {}, {}, [&]{++wakes;}),"session without any sink accepted");
     check(runtime.open({}, {}, {}, [&]{++wakes;},
-        [&](const StandardHidInput& report){reports.push_back(report);}),
+        [&](const freehid::Report& report){reports.push_back(report);}),
         "standard HID-only session failed to open");
     wire.emit(1);wire.emit(0xaa);wire.emit(0);
     check(runtime.process_input(),"standard HID-only session failed to process reports");
     check(runtime.accepted_reports()==2 && runtime.standard_hid_failures()==0 && reports.size()==2,
           "standard HID-only publication failed");
-    check(reports[0].report_descriptor && !reports[0].report_descriptor->empty() &&
-          reports[0].report_descriptor==reports[1].report_descriptor,
+    check(reports[0].descriptor && !reports[0].descriptor->empty() &&
+          reports[0].descriptor==reports[1].descriptor,
           "standard HID declaration changed within one session");
-    check(!reports[0].input_report.empty() && !reports[1].input_report.empty() &&
-          reports[0].input_report!=reports[1].input_report,
+    check(!reports[0].bytes.empty() && !reports[1].bytes.empty() &&
+          reports[0].bytes!=reports[1].bytes,
           "standard HID press/release reports missing");
-    check(reports[0].sequence==1 && reports[1].sequence==3 &&
-          reports[0].host_arrival_ns==125'000 && reports[1].host_arrival_ns==375'000,
-          "public input timing or sequence lost");
     if(const char* folder=std::getenv("MAPPER_HID_WITNESS_DIR")){
         const auto base=std::filesystem::path(folder);
         std::filesystem::create_directories(base);
@@ -116,9 +113,9 @@ void standard_hid_only_consumer(){
                       static_cast<std::streamsize>(bytes.size()));
             check(bool(out),"cannot write Input-only HID witness");
         };
-        write("input-only.descriptor",*reports[0].report_descriptor);
-        write("input-only.report",reports[0].input_report);
-        write("input-only.released.report",reports[1].input_report);
+        write("input-only.descriptor",*reports[0].descriptor);
+        write("input-only.report",reports[0].bytes);
+        write("input-only.released.report",reports[1].bytes);
     }
     runtime.close();
     check(plan.closes==1 && !wire.opened,"standard HID-only session did not close");

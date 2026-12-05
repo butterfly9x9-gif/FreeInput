@@ -113,8 +113,8 @@ std::shared_ptr<const HidInputDescription> dse_description(bool edge, bool bluet
     for(std::uint16_t i=0;i<3;++i) {
         add(0x20,static_cast<std::uint16_t>(0x453+i),accel,HidFieldKind::Unsupported,32,
             -2147483647,2147483647);
-        description->fields.back().unit=0xE011; // metres/second²
-        description->fields.back().unit_exponent=-6;
+        description->fields.back().unit=0xE011; // centimetres/second²; micro m/s² payload
+        description->fields.back().unit_exponent=-4;
         description->fields.back().physical_min=-2147483647;
         description->fields.back().physical_max=2147483647;
     }

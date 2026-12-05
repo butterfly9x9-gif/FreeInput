@@ -2,6 +2,7 @@
 #include "app/orchestrator.h"
 #include "config/profile_document.h"
 #include "app/input_trace.h"
+#include "app/standard_motion_preview.h"
 #include "app/quaternion_diagnostic_trace.h"
 #include <array>
 #include "core/gyro/quaternion_motion/pipeline.h"
@@ -75,7 +76,7 @@ public:
     void enable_quaternion_trace(const std::filesystem::path& path,bool anomaly_only=false);
     QuaternionDiagnosticTrace::Statistics close_quaternion_trace() noexcept;
     void unified(const input::UnifiedPhysicalInputFrame&) noexcept override;
-    void standard_hid(std::uint64_t,const input::StandardHidInput&) noexcept override;
+    void standard_hid(std::uint64_t,const freehid::Report&,const input::HidReceipt&) noexcept override;
     bool accept_frame(const input::UnifiedPhysicalInputFrame&) noexcept override;
     bool accept_frame(std::uint64_t,const input::UnifiedPhysicalInputFrame&) noexcept override;
     void require_sensor_batch(bool value) noexcept {require_sensor_batch_=value;} // before readers start
@@ -115,6 +116,7 @@ public:
     std::pair<double,double> motion() const;
     MotionStatistics motion_statistics() const;
     void require_controls(const core::BasicProfile&);
+    bool profile_inputs_available(const core::BasicProfile&) const;
     void allow_multi_source(bool enabled) noexcept {std::lock_guard lock(mutex_);multi_source_=enabled;}
     std::optional<input::DeviceCapabilities> capabilities() const;
 private:
@@ -156,10 +158,13 @@ private:
     bool multi_source_{};
     bool require_sensor_batch_{};
     input::DeviceCapabilities required_;
+    core::BasicProfile required_profile_;
+    std::map<core::SourceKey,std::pair<std::shared_ptr<const input::HidInputDescription>,bool>> validated_descriptions_;
     std::map<std::uint64_t,input::DeviceCapabilities> required_by_instance_;
     std::optional<input::DeviceCapabilities> capabilities_;
     std::uint64_t ui_instance_{},ui_sequence_{},ui_timestamp_{};
     std::shared_ptr<const input::HidInputDescription> ui_input_description_;
+    StandardMotionPreview ui_motion_;
     core::quaternion_motion::Attitude ui_attitude_;
     std::uint64_t ui_attitude_time_{},ui_attitude_segment_{};
     input::SensorTiming ui_attitude_timing_{};

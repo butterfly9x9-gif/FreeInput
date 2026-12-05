@@ -1,4 +1,5 @@
 #include "output/runtime.h"
+#include "output/tick_merge.h"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -108,6 +109,15 @@ OutputRuntime::OutputRuntime(std::size_t capacity,WorkerMode mode,std::function<
     if(!monotonic_clock_) monotonic_clock_=[] {return static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count());};
 }
 OutputRuntime::~OutputRuntime() { shutdown(ShutdownMode::Cancel); }
+void OutputRuntime::set_tick_period(std::uint64_t period) {
+    if(period && (period<40'000 || period>100'000'000))throw std::invalid_argument("invalid output tick period");
+    std::lock_guard lock(mutex_);
+    if(!period){if(active_)throw std::logic_error("cannot disable active tick");fixed_tick_=false;return;}
+    if(!fixed_tick_)tick_clock_.reset(monotonic_clock_(),period);
+    else tick_clock_.set_period(period);
+    fixed_tick_=true;notify_waiters();
+}
+std::uint64_t OutputRuntime::tick_period() const {std::lock_guard lock(mutex_);return fixed_tick_?tick_clock_.period():0;}
 Status OutputRuntime::start(TargetProfile profile) {
     // Lifecycle calls belong to a single orchestration owner, never concurrent
     // with start/shutdown. enqueue/stats/cancel are worker-safe.
@@ -163,6 +173,8 @@ Status OutputRuntime::start(TargetProfile profile) {
         policy_state_=std::make_shared<PolicyState>();policy_state_->clock=monotonic_clock_;++epoch_;
         delivery_receipt_=std::make_shared<DeliveryReceipt>();
         { std::lock_guard lock(mutex_); stats_={};stats_.lease_trace.reserve(4096); queue_.clear(); next_id_=1;
+          tick_timeline_.clear();
+          if(fixed_tick_)tick_clock_.reset(monotonic_clock_(),tick_clock_.period());
           active_=accepting_=true; stop_=busy_=cancelled_=false; }
         if(mode_==WorkerMode::Threaded) thread_=std::thread(&OutputRuntime::worker,this);
     } catch(...) {
@@ -195,7 +207,7 @@ bool OutputRuntime::validate(const core::UnifiedOutputFrame& f) const {
         else if(target.kind==core::DigitalDeliveryTarget::Kind::MouseButton)needed|=family(Family::MouseButton);
         else return false;
     }
-    if(f.hid_sensor_samples.size()>96 || f.quaternion_motion_samples.size()>96) return false;
+    if(f.hid_sensor_samples.size()>tick_history_limit || f.quaternion_motion_samples.size()>tick_history_limit) return false;
     for(const auto& sample:f.quaternion_motion_samples)
         if(!sample.motion_id || !sample.clock_segment || !sample.trajectory_segment || !std::isfinite(sample.virtual_rotation.w) || !std::isfinite(sample.virtual_rotation.x) ||
            !std::isfinite(sample.virtual_rotation.y) || !std::isfinite(sample.virtual_rotation.z) ||
@@ -253,7 +265,7 @@ Admission OutputRuntime::enqueue(const core::UnifiedOutputFrame& f,FramePolicy p
     if(f.deferred)return {Status::Invalid,0};
     // Enforce sample ownership here too, including callers outside App.
     if(f.ordered_sensor_step||f.sensor_delivery_time)policy=FramePolicy::Barrier;
-    if(f.sensor_delivery_time && (!f.ordered_sensor_step || !f.sensor_delivery_time->stream || !f.sensor_delivery_time->segment || !f.sensor_delivery_time->interval_ns || f.sensor_delivery_time->interval_ns>250'000'000 || f.sensor_delivery_time->batch_offset_ns>250'000'000))return {Status::Invalid,0};
+    if(f.sensor_delivery_time && (!f.ordered_sensor_step || !f.sensor_delivery_time->stream || !f.sensor_delivery_time->segment || !f.sensor_delivery_time->interval_ns || f.sensor_delivery_time->interval_ns>250'000'000 || f.sensor_delivery_time->batch_offset_ns>250'000'000 || (f.sensor_delivery_time->receipt_offset_ns && *f.sensor_delivery_time->receipt_offset_ns>f.sensor_delivery_time->batch_offset_ns)))return {Status::Invalid,0};
     std::lock_guard lock(mutex_);
     if(!accepting_) return {stats_.failure.status==Status::Ok ? Status::Closed : stats_.failure.status,0};
     if(!origin.owner) {
@@ -262,6 +274,46 @@ Admission OutputRuntime::enqueue(const core::UnifiedOutputFrame& f,FramePolicy p
     }
     if(origin.owner!=this || origin.epoch!=epoch_ || origin.time_ns>monotonic_clock_() || (policy!=FramePolicy::Normal && policy!=FramePolicy::Barrier) || !validate(f) || next_id_==std::numeric_limits<std::uint64_t>::max()) {
         ++stats_.invalid; return {Status::Invalid,0};
+    }
+    if(fixed_tick_){
+        const auto now=monotonic_clock_();
+        if(queue_.empty()&&now>tick_clock_.deadline())tick_clock_.advance(now-1);
+        const auto sample_due=f.sensor_delivery_time?tick_timeline_.due(*f.sensor_delivery_time,origin.time_ns):origin.time_ns;
+        // Preserve complete-state ordering across streams and digital edges.
+        // Half-open bins: a sample exactly on a boundary belongs to the next
+        // interval, not to the interval that just ended.
+        const auto ready=queue_.empty()?sample_due+1:std::max(sample_due+1,queue_.back().ready_ns);
+        const auto slot=tick_clock_.at_or_after(ready);
+        const auto allowance=(ready>origin.time_ns?ready-origin.time_ns:0)+tick_clock_.period();
+        auto frame=f;frame.sensor_delivery_time.reset();frame.ordered_sensor_step=false;
+        const auto count_motion=[](const auto& events){return std::count_if(events.begin(),events.end(),moving);};
+        compact_tick_events(frame.events);
+        if(!validate(frame)){++stats_.invalid;return {Status::Invalid,0};}
+        std::uint64_t coalesced_motion=count_motion(f.events)-count_motion(frame.events);
+        if(!queue_.empty() && tick_clock_.at_or_after(queue_.back().ready_ns)==slot && tick_mergeable(queue_.back().delivery.frame,frame)){
+            auto& prior=queue_.back();
+            auto combined=merge_tick(prior.delivery.frame,frame);
+            if(!validate(combined)){++stats_.invalid;return {Status::Invalid,0};}
+            coalesced_motion+=count_motion(prior.delivery.frame.events)+count_motion(frame.events)-count_motion(combined.events);
+            prior.delivery.frame=std::move(combined);prior.delivery.id=next_id_;
+            // Preserve the oldest arrival for stale-work protection.
+            prior.ready_ns=ready;
+            prior.tick_allowance_ns=std::max(prior.tick_allowance_ns,allowance);
+            ++stats_.coalesced;
+        }else{
+            if(queue_.size()==capacity_){++stats_.backpressure;return {Status::Backpressure,0};}
+            queue_.push_back({{next_id_,std::move(frame),{},origin.time_ns,now},policy,origin,allowance,ready});
+        }
+        if(f.sensor_delivery_time)tick_timeline_.commit(*f.sensor_delivery_time,sample_due);
+        {std::lock_guard p(policy_state_->mutex);
+         for(const auto& r:profile_.routes)if(r.policy.relative_motion_budget_ns || r.policy.digital_edge_budget_ns){
+            if(r.families&family(Family::MouseMotion))policy_state_->stats.motion_coalesced+=coalesced_motion;
+            for(const auto& e:f.events)if(r.families&event_family(e.kind)){
+                if(moving(e))++policy_state_->stats.motion_accepted;
+                else if(digital(e)){++policy_state_->stats.digital_accepted;++(e.pressed?policy_state_->stats.down_accepted:policy_state_->stats.up_accepted);}
+            }
+         }}
+        const auto id=next_id_++;++stats_.accepted;stats_.max_depth=std::max(stats_.max_depth,queue_.size());notify_waiters();return {Status::Ok,id};
     }
     if(f.sensor_expiry_barrier) {
         if(policy!=FramePolicy::Barrier) {++stats_.invalid;return {Status::Invalid,0};}
@@ -323,7 +375,7 @@ bool OutputRuntime::consume_one() {
     Pending next;
     { std::lock_guard lock(mutex_);
       const auto now=monotonic_clock_();
-      const auto scheduled=queue_.empty()||!queue_.front().delivery.frame.sensor_delivery_time?now:sample_pacer_.deadline(*queue_.front().delivery.frame.sensor_delivery_time,now);
+      const auto scheduled=fixed_tick_?tick_clock_.at_or_after(queue_.empty()?now:queue_.front().ready_ns):queue_.empty()||!queue_.front().delivery.frame.sensor_delivery_time?now:sample_pacer_.deadline(*queue_.front().delivery.frame.sensor_delivery_time,now,queue_.front().origin.time_ns);
       if(queue_.empty() || now<scheduled) {
           const auto deadline=visibility_deadline();if(!deadline||monotonic_clock_()<*deadline)return false;
           next.delivery.frame=last_delivery_frame_;next.delivery.frame.events.clear();
@@ -334,14 +386,36 @@ bool OutputRuntime::consume_one() {
           next.delivery.frame.reset_digital_leases=false;
           next.origin={monotonic_clock_(),epoch_,this};
       }else {
-          next=std::move(queue_.front());queue_.pop_front();last_delivery_frame_=next.delivery.frame;
-          if(next.delivery.frame.sensor_delivery_time){
-              sample_pacer_.commit(*next.delivery.frame.sensor_delivery_time,scheduled,now);
-              ++stats_.paced_samples;stats_.pacing_lateness_max_ns=std::max(stats_.pacing_lateness_max_ns,now-scheduled);
+          next=std::move(queue_.front());queue_.pop_front();
+          if(fixed_tick_){
+              // A late worker consumes compatible results only through the
+              // current grid boundary. Future samples remain queued. Missed
+              // slots never cause back-to-back native calls or repeated motion.
+              const auto cutoff=tick_clock_.latest_due(now);
+              while(!queue_.empty() && queue_.front().ready_ns<=cutoff && tick_mergeable(next.delivery.frame,queue_.front().delivery.frame)){
+                  const auto& following=queue_.front();
+                  const auto motions=[](const auto& f){return std::count_if(f.events.begin(),f.events.end(),moving);};
+                  auto merged=merge_tick(next.delivery.frame,following.delivery.frame);
+                  const auto count=motions(next.delivery.frame)+motions(following.delivery.frame)-motions(merged);
+                  {std::lock_guard p(policy_state_->mutex);
+                   for(const auto& r:profile_.routes)if((r.families&family(Family::MouseMotion))&&(r.policy.relative_motion_budget_ns||r.policy.digital_edge_budget_ns))policy_state_->stats.motion_coalesced+=count;}
+                  next.delivery.frame=std::move(merged);next.delivery.id=following.delivery.id;
+                  next.tick_allowance_ns=std::max(next.tick_allowance_ns,following.tick_allowance_ns);
+                  queue_.pop_front();++stats_.coalesced;
+              }
           }
+          last_delivery_frame_=next.delivery.frame;
+          if(fixed_tick_){tick_clock_.advance(now);++stats_.paced_samples;stats_.pacing_lateness_max_ns=std::max(stats_.pacing_lateness_max_ns,now-scheduled);}
       }
       busy_=true;
-      next.delivery.dequeued_ns=monotonic_clock_(); }
+      next.delivery.dequeued_ns=monotonic_clock_();
+      if(next.delivery.frame.sensor_delivery_time){
+          // Queue preparation can itself be preempted. Recovery spacing must
+          // start at the actual handoff boundary, not the earlier readiness
+          // check, or the next sample can be released immediately afterwards.
+          sample_pacer_.commit(*next.delivery.frame.sensor_delivery_time,scheduled,next.delivery.dequeued_ns);
+          ++stats_.paced_samples;stats_.pacing_lateness_max_ns=std::max(stats_.pacing_lateness_max_ns,next.delivery.dequeued_ns-scheduled);
+      } }
     bool delivered=true;
     for(const auto& r:profile_.routes) {
         { std::lock_guard lock(mutex_); if(cancelled_) { delivered=false; break; } }
@@ -362,7 +436,8 @@ bool OutputRuntime::consume_one() {
             const bool native_receipt=r.adapter->capabilities().guarded_events;
             if(native_receipt){delivery_receipt_->count=0;delivery_receipt_->overflow=false;control.receipt_=delivery_receipt_;}
             if(r.policy.relative_motion_budget_ns || r.policy.digital_edge_budget_ns) {control.state_=policy_state_;control.policy_=r.policy;control.origin_ns_=next.origin.time_ns;
-                if(next.delivery.frame.sensor_delivery_time)control.pacing_allowance_ns_=next.delivery.frame.sensor_delivery_time->batch_offset_ns;
+                control.pacing_allowance_ns_=next.tick_allowance_ns;
+                if(next.delivery.frame.sensor_delivery_time){const auto& time=*next.delivery.frame.sensor_delivery_time;control.pacing_allowance_ns_=time.receipt_offset_ns.value_or(time.batch_offset_ns);}
                 // Queue-exit check avoids passing expired deltas into platform safety budgets.
                 // Same control is checked again immediately before each native operation.
                 std::erase_if(f.events,[&](const auto& e) {if(!moving(e)) return false;auto decision=control.before(e,false);if(decision.status!=Status::Ok) throw std::runtime_error("output clock regressed");return !decision.submit;});
@@ -411,7 +486,7 @@ std::optional<std::uint64_t> OutputRuntime::next_delivery_deadline() const {
     auto due=visibility_deadline();
     if(!queue_.empty()){
         const auto now=monotonic_clock_();const auto& frame=queue_.front().delivery.frame;
-        const auto sample=frame.sensor_delivery_time?sample_pacer_.deadline(*frame.sensor_delivery_time,now):now;
+        const auto sample=fixed_tick_?tick_clock_.at_or_after(queue_.front().ready_ns):frame.sensor_delivery_time?sample_pacer_.deadline(*frame.sensor_delivery_time,now,queue_.front().origin.time_ns):now;
         if(!due||sample<*due)due=sample;
     }
     return due;
@@ -500,7 +575,7 @@ Stats OutputRuntime::stats() const {
         std::sort(values.begin(),values.begin()+e.age_retained);
         if(e.age_retained) {const auto q=[&](unsigned n){return values[(e.age_retained*n+99)/100-1];};e.age_p50_ns=q(50);e.age_p95_ns=q(95);e.age_p99_ns=q(99);}
         e.digital_unfinished=e.digital_accepted-e.digital_delivered-e.digital_failed-e.digital_suppressed;
-        e.motion_unfinished=e.motion_accepted-e.motion_submitted-e.motion_expired-e.motion_suppressed-e.motion_failed;
+        e.motion_unfinished=e.motion_accepted-e.motion_submitted-e.motion_expired-e.motion_suppressed-e.motion_failed-e.motion_coalesced;
     }
     return s;
 }

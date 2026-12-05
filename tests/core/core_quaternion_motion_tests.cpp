@@ -20,7 +20,7 @@ std::shared_ptr<input::HidInputDescription> description(){
  for(int kind=0;kind<2;++kind)for(int axis=0;axis<3;++axis){
   input::HidInputField f{};f.usage_page=0x20;f.usage=(kind?0x453:0x457)+axis;
   f.report_id=1;f.bit_size=32;f.bit_offset=(kind*3+axis)*32;f.logical_min=-1'000'000'000;
-  f.logical_max=1'000'000'000;f.unit=kind?0xE011:0xF012;f.unit_exponent=-6;
+  f.logical_max=1'000'000'000;f.unit=kind?0xE011:0xF012;f.unit_exponent=kind?-4:-6;
   f.variable=true;f.link_collection=0;d->fields.push_back(f);
  }
  d->report_bits.resize(2);d->report_bits[1]=192;d->input_report_bytes=25;return d;

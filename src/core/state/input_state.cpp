@@ -1,3 +1,4 @@
+#include "contracts/hid_units.h"
 #include <algorithm>
 #include "core/raw_imu.h"
 #include "core/state/input_state.h"
@@ -115,9 +116,8 @@ std::optional<std::size_t> SourceState::field_index(const HidFieldSelector& sele
     std::uint16_t occurrence = 0;
     for (std::size_t i = 0; i < description.fields.size(); ++i) {
         const auto& field = description.fields[i];
-        if (field.usage_page != selector.usage_page ||
-            (field.variable ? field.usage != selector.usage :
-             selector.usage < field.usage_min || selector.usage > field.usage_max) ||
+        if ((field.variable ? field.usage_page!=selector.usage_page || field.usage != selector.usage :
+             !input::hid_array_contains(field,selector.usage_page,selector.usage)) ||
             field.report_id != selector.report_id) continue;
         auto node = field.link_collection;
         bool path_matches = true;
@@ -134,7 +134,7 @@ std::optional<std::size_t> SourceState::field_index(const HidFieldSelector& sele
     }
     return {};
 }
-namespace { std::optional<float> sensor_si(const input::HidInputField&,const input::HidReportFieldValue&,bool); }
+
 ChannelState SourceState::digital_channel(const SourceReference& ref) const {
     auto v=channel(ref);
     if(ref.kind==SourceKind::Hat) {
@@ -148,8 +148,9 @@ ChannelState SourceState::channel(const SourceReference& ref) const {
     if (!ref.hid) return channel(ref.kind, ref.channel);
     ChannelState result;
     const auto index = field_index(*ref.hid);
-    if (!index || *index >= hid_values.size() || !hid_values[*index]) return result;
+    if (!index || *index >= hid_values.size()) return result;
     const auto& field = current.hid_description->fields[*index];
+    if(field.variable && !hid_values[*index])return result;
     if (ref.kind == SourceKind::Sensor) {
         if (!field.variable || field.relative || field.usage_page != 0x20 ||
             !((field.usage >= 0x453 && field.usage <= 0x455) ||
@@ -159,7 +160,7 @@ ChannelState SourceState::channel(const SourceReference& ref) const {
         const auto gyro = field.usage >= 0x457;
         input::HidReportFieldValue value{};
         value.logical_value=*hid_values[*index];
-        const auto si=sensor_si(field,value,gyro);
+        const auto si=input::hid_quantity_si(field,value.logical_value,gyro?input::HidQuantity::AngularVelocity:input::HidQuantity::Acceleration);
         if(!si) return result;
         const double micro=std::round(double(*si)*1'000'000.0);
         if(!std::isfinite(micro) || micro<INT32_MIN || micro>INT32_MAX) return result;
@@ -172,20 +173,20 @@ ChannelState SourceState::channel(const SourceReference& ref) const {
     if (!field.variable) {
         if (ref.kind != SourceKind::Button) return result;
         // HID array items select a Usage by *value*. Any slot in this one
-        // declared array can hold the selected Usage; zero is its release.
+        // declared array can hold the selected Usage; the descriptor defines the selector values.
         const auto span=std::min<std::size_t>(field.report_count,
             current.hid_description->fields.size()-*index);
         bool updated{};
         for(std::size_t slot=0;slot<span;++slot) {
             const auto at=*index+slot;
             const auto& item=current.hid_description->fields[at];
-            if(item.variable || item.usage_page!=field.usage_page ||
-               item.usage_min!=field.usage_min || item.usage_max!=field.usage_max ||
+            if(item.variable || item.array_slot!=field.array_slot+slot || item.usage_page!=field.usage_page ||
+               item.usage_min!=field.usage_min || item.usage_max!=field.usage_max || item.array_usages!=field.array_usages ||
                item.report_id!=field.report_id || item.link_collection!=field.link_collection) break;
             result.held |= at<hid_values.size() && hid_values[at] &&
-                *hid_values[at]==ref.hid->usage;
-            result.previous |= at<hid_previous_values.size() &&
-                hid_previous_values[at]==ref.hid->usage;
+                input::hid_array_usage(item,*hid_values[at])==std::optional((std::uint32_t(ref.hid->usage_page)<<16)|ref.hid->usage);
+            result.previous |= previous.has_value() && at<hid_previous_values.size() &&
+                input::hid_array_usage(item,hid_previous_values[at])==std::optional((std::uint32_t(ref.hid->usage_page)<<16)|ref.hid->usage);
             updated |= at<hid_updated_sequence.size() &&
                 hid_updated_sequence[at]==current.sequence;
         }
@@ -216,101 +217,10 @@ ChannelState SourceState::channel(const SourceReference& ref) const {
     return result;
 }
 
-namespace {
-std::optional<float> sensor_si(const input::HidInputField& field,
-                               const input::HidReportFieldValue& value, bool gyro) {
-    // Standard HID logical/physical range and unit are authoritative. An
-    // optional private engineering companion must not override them.
-    if (field.physical_min.has_value()!=field.physical_max.has_value()) return {};
-    double physical=static_cast<double>(value.logical_value);
-    if (field.physical_min) {
-        if (field.logical_min==field.logical_max) return {};
-        physical=double(*field.physical_min)+
-            (physical-field.logical_min)*(double(*field.physical_max)-double(*field.physical_min))/
-            (double(field.logical_max)-double(field.logical_min));
-    }
-    physical*=std::pow(10.0,field.unit_exponent.value_or(0));
-    // USB HID Sensor Page defaults: angular velocity in degrees/s and
-    // acceleration in g. Explicit supported units override those defaults.
-    if (gyro) {
-        if (field.unit && *field.unit==0xF012) return static_cast<float>(physical);
-        if (field.unit && *field.unit!=0xF014) return {};
-        physical*=std::numbers::pi/180.0;
-    } else {
-        if (field.unit && *field.unit==0xE011) return static_cast<float>(physical);
-        if (field.unit) return {};
-        physical*=9.80665;
-    }
-    return std::isfinite(physical) && std::abs(physical)<=std::numeric_limits<float>::max()
-        ? std::optional(static_cast<float>(physical)) : std::nullopt;
-}
-
-std::uint16_t finger_collection(const input::HidInputDescription& description,
-                                std::uint16_t node) noexcept {
-    while(node<description.collections.size()) {
-        const auto& collection=description.collections[node];
-        if(collection.usage_page==0x0d && collection.usage==0x22) return node;
-        node=collection.parent;
-    }
-    return UINT16_MAX;
-}
-}
-
 std::vector<HidSensorReading> SourceState::sensor_readings(
     std::optional<std::uint16_t> gyro_occurrence,
     std::optional<std::uint16_t> accel_occurrence) const {
-    std::vector<HidSensorReading> readings;
-    if(!current.hid_description) return readings;
-    readings.reserve(4); // ordinary gyro+accel pairs need one allocation
-    const auto& description=*current.hid_description;
-    for(const auto& value:current.hid_report_fields) {
-        if(!value.valid || value.usage_page!=0x20) continue;
-        const bool gyro=value.usage>=0x457 && value.usage<=0x459;
-        const bool accel=value.usage>=0x453 && value.usage<=0x455;
-        if(!gyro && !accel) continue;
-        const auto& field=description.fields[value.field_index];
-        if(field.relative || !field.variable) continue;
-        const auto converted=sensor_si(field,value,gyro);
-        if(!converted || !std::isfinite(*converted)) continue;
-        const auto kind=gyro?HidSensorReading::Kind::Gyro:HidSensorReading::Kind::Accel;
-        std::uint16_t occurrence=0;
-        for(std::size_t i=0;i<value.field_index;++i) {
-            const auto& earlier=description.fields[i];
-            if(earlier.usage_page==field.usage_page && earlier.usage==field.usage &&
-               earlier.link_collection==field.link_collection && earlier.report_id==field.report_id)
-                ++occurrence;
-        }
-        if(const auto selected=gyro?gyro_occurrence:accel_occurrence;
-           selected && occurrence!=*selected)continue;
-        auto found=std::find_if(readings.begin(),readings.end(),[&](const auto& r){
-            return r.kind==kind && r.collection_index==field.link_collection &&
-                r.report_id==field.report_id && r.sample_ordinal==value.sample_ordinal &&
-                r.occurrence==occurrence;
-        });
-        if(found==readings.end()) {
-            HidSensorReading reading{};
-            reading.kind=kind;reading.collection_index=field.link_collection;
-            reading.report_id=field.report_id;reading.sample_ordinal=value.sample_ordinal;
-            reading.occurrence=occurrence;
-            reading.timestamp_ns=current.timestamp_ns;
-            reading.source_arrival_timestamp_ns=current.timestamp_ns;
-            for(const auto& stamp:current.hid_sensor_sample_times)
-                if(stamp.collection_index==field.link_collection &&
-                   stamp.sample_ordinal==value.sample_ordinal) {
-                    reading.timestamp_ns=stamp.timestamp_ns;
-                    reading.source_arrival_timestamp_ns=stamp.source_arrival_timestamp_ns;
-                    reading.timing=stamp.timing;
-                    reading.measurement_time=stamp.measurement_time;
-                    break;
-                }
-            readings.push_back(reading);found=std::prev(readings.end());
-        }
-        const auto axis=static_cast<unsigned>(value.usage-(gyro?0x457:0x453));
-        found->logical[axis]=value.logical_value;
-        found->si[axis]=*converted;
-        found->present[axis]=true;
-    }
-    return readings;
+    return input::normalize_hid_sensors(current,gyro_occurrence,accel_occurrence);
 }
 
 std::vector<HidSensorReading> SourceState::processed_sensor_readings(
@@ -325,42 +235,7 @@ std::vector<HidSensorReading> SourceState::processed_sensor_readings(
     return readings;
 }
 std::vector<HidTouchReading> SourceState::touch_readings() const {
-    std::vector<HidTouchReading> readings;
-    if(!current.hid_description) return readings;
-    const auto& description=*current.hid_description;
-    for(const auto& value:current.hid_report_fields) {
-        if(!value.valid) continue;
-        const auto& field=description.fields[value.field_index];
-        const auto collection=finger_collection(description,field.link_collection);
-        if(collection==UINT16_MAX || field.relative) continue;
-        if(!((value.usage_page==0x0d && (value.usage==0x42 || value.usage==0x51)) ||
-             (value.usage_page==0x01 && (value.usage==0x30 || value.usage==0x31)))) continue;
-        auto found=std::find_if(readings.begin(),readings.end(),[&](const auto& r){
-            return r.collection_index==collection;
-        });
-        if(found==readings.end()) {
-            readings.push_back({});found=std::prev(readings.end());
-            found->collection_index=collection;
-        }
-        if(value.usage_page==0x0d && value.usage==0x42) found->active=value.logical_value!=0;
-        else if(value.usage_page==0x0d && value.usage==0x51) {
-            found->has_contact_id=true;found->contact_id=static_cast<std::uint32_t>(value.logical_value);
-        } else if(value.usage_page==0x01 && (value.usage==0x30 || value.usage==0x31)) {
-            std::optional<double> coordinate;
-            // Digitizer X/Y are standard HID logical coordinates. Physical
-            // bounds (when supplied) describe real-world extent, not a
-            // second normalization range. Private normalized companions must
-            // not override the declared Input item.
-            if(field.logical_max>field.logical_min)
-                coordinate=double(value.logical_value-field.logical_min)/
-                    double(field.logical_max-field.logical_min);
-            if(coordinate) {
-                coordinate=std::clamp(*coordinate,0.0,1.0);
-                (value.usage==0x30?found->x:found->y)=coordinate;
-            }
-        }
-    }
-    return readings;
+    return input::normalize_hid_touch(current);
 }
 SourceState& InputState::update(const SourceKey& key, const input::UnifiedPhysicalInputFrame& f, bool continuation, bool consumer_timing) {
     static_assert(std::is_nothrow_move_assignable_v<SourceState>);

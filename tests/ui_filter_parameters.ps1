@@ -93,7 +93,7 @@ Write-Output 'LEGACY_DEFAULTS_AND_STRICT_SCHEMA_OK'
 # Version fields are strict and incompatible old windows cannot be silently lost.
 $c=New-MapperUiConfiguration;$c.output_persona='none';$c.gyro.mode='gravity_ray';$c.gyro.mouse=$true;$c.gyro.game_counts_per_360=12000
 $v2=ConvertTo-MapperUiProfile $c 'ps5-wired-dualsense-edge'
-foreach($badVersion in 6,4294967297){
+foreach($badVersion in 7,4294967297){
     $v2.basic_controls.quaternion_motions[0].filter.parameter_version=$badVersion
     $path=Join-Path $script:testDirectory 'bad-version.json'
     $v2|ConvertTo-Json -Depth 50|Set-Content -LiteralPath $path -Encoding UTF8

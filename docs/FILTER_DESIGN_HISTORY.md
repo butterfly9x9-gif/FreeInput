@@ -2,9 +2,9 @@
 
 [中文](FILTER_DESIGN_HISTORY.zh-CN.md) · Recorded: 2026-12-05
 
-This records the locally regression-tested development implementation. This
-GitHub update publishes documentation only; the program changes and an installer
-are not released with it. Reference paths describe the development source tree.
+This records the regression-tested development implementation synchronized to
+the repository. Installers are released separately; an installed version may
+not yet include the latest changes described here.
 
 ## Scope and decision
 

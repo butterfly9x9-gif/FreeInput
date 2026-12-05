@@ -1,3 +1,4 @@
+#include "input/device_runtime.h"
 #include "fixtures.h"
 #include "app/validation.h"
 #include "input/protocols/sdl_reports.h"
@@ -44,7 +45,7 @@ void parse(Family f,input::Bus bus,bool fw11=false) {
     Clock clock;Wire wire;input::protocols::SdlReportDriver driver(f);input::GenericHidDriver generic;
     input::ProtocolRegistry registry;registry.add(generic);registry.add(driver);auto c=candidate(f,bus);
     check(registry.select(c).driver==&driver,"generated identity selects specialized path before generic");
-    input::DeviceRuntime runtime(wire,clock,registry);std::vector<input::UnifiedPhysicalInputFrame> frames;std::vector<input::StandardHidInput> binary;
+    input::DeviceRuntime runtime(wire,clock,registry);std::vector<input::UnifiedPhysicalInputFrame> frames;std::vector<freehid::Report> binary;
     check(runtime.open(c,[&](const auto& v){frames.push_back(v);},{},{},[&](const auto& v){binary.push_back(v);}),"real sliced functions in DeviceRuntime");
     check(wire.starts==1,"one reader");
     check(wire.writes==(f==Family::Stadia ? 1u:0u),"protocol init probe, no artificial Luna init");
@@ -54,7 +55,7 @@ void parse(Family f,input::Bus bus,bool fw11=false) {
     else if(bus==input::Bus::Usb){b[1]=1;b[3]=0;b[4]=255;b[8]=255;}
     else {b[13]=1;b[14]=1;b[2]=255;b[9]=255;b[10]=3;}
     wire.emit(b,ms,1);check(frames.size()==1,"one source report one canonical frame");
-    check(binary.size()==1 && binary.front().report_descriptor && !binary.front().input_report.empty() &&
+    check(binary.size()==1 && binary.front().descriptor && !binary.front().bytes.empty() &&
           runtime.standard_hid_failures()==0,"SDL-derived numbered source publishes standard HID bytes");
     if(const char* directory=std::getenv("MAPPER_HID_WITNESS_DIR")) {
         const auto stem=std::string(directory)+"/legacy-"+std::to_string(int(f))+"-"+
@@ -65,8 +66,8 @@ void parse(Family f,input::Bus bus,bool fw11=false) {
                       static_cast<std::streamsize>(bytes.size()));
             if(!out)throw std::runtime_error("cannot write legacy standard HID witness");
         };
-        write(".descriptor",*binary.front().report_descriptor);
-        write(".report",binary.front().input_report);
+        write(".descriptor",*binary.front().descriptor);
+        write(".report",binary.front().bytes);
     }
     auto frame=frames.back();check(frame.buttons[0]&&frame.hats[0]==1,"first snapshot includes zero-coded hat/up");
     check(frame.axes[0]==32767&&frame.axes[4]==32767&&frame.axes[5]==-32768,"original scaling, independent trigger endpoints");
@@ -83,13 +84,13 @@ void parse(Family f,input::Bus bus,bool fw11=false) {
     if(frames.back().buttons[0]||frames.back().axes[0]!=0||frames.back().axes[4]!=-32768)
         std::cerr<<"release family="<<int(f)<<" bus="<<int(bus)<<" button="<<frames.back().buttons[0]<<" axis="<<frames.back().axes[0]<<" trigger="<<frames.back().axes[4]<<'\n';
     check(!frames.back().buttons[0]&&frames.back().axes[0]==0&&frames.back().axes[4]==-32768,"release and center normalized");
-    check(binary.size()==frames.size() && binary.back().report_descriptor==binary.front().report_descriptor &&
+    check(binary.size()==frames.size() && binary.back().descriptor==binary.front().descriptor &&
           runtime.standard_hid_failures()==0,"released state uses the immutable standard HID declaration");
     if(const char* directory=std::getenv("MAPPER_HID_WITNESS_DIR")) {
         const auto path=std::string(directory)+"/legacy-"+std::to_string(int(f))+"-"+
                         std::to_string(int(bus))+".released.report";
         std::ofstream out(path,std::ios::binary);
-        const auto& bytes=binary.back().input_report;
+        const auto& bytes=binary.back().bytes;
         out.write(reinterpret_cast<const char*>(bytes.data()),
                   static_cast<std::streamsize>(bytes.size()));
         if(!out)throw std::runtime_error("cannot write released standard HID witness");

@@ -46,7 +46,18 @@ unsafe class Program {
   Check(BitConverter.ToInt16(wire,49)==4096&&BitConverter.ToInt16(wire,51)==-12288&&BitConverter.ToInt16(wire,53)==8192,"acceleration units and X/-Z/Y order");
   Check(BitConverter.ToInt16(wire,55)==164&&BitConverter.ToInt16(wire,57)==-493&&BitConverter.ToInt16(wire,59)==329,"one gyro sample with X/-Z/Y encoding");
   engine.SetStateBlock(Bridge.BuildSwitch2Data(default,0x20));engine.Peek(5,wire);Check(BitConverter.ToUInt32(wire,43)==0x20,"32-bit sensor clock rollover");
-  Clock();SonyClock(false);SonyClock(true);SwitchOrdinals();
+  Clock();SonyClock(false);SonyClock(true);SwitchOrdinals();RawTickAggregate();
+ }
+ static void RawTickAggregate(){
+  var values=new Bridge.SensorSample[18];
+  for(int n=0;n<3;n++)for(int axis=0;axis<6;axis++)values[n*6+axis]=new(){Page=32,Usage=(ushort)(axis<3?0x453+axis:0x457+axis-3),TimestampNs=(ulong)(n+1)*1_000_000,SourceInstance=3,Segment=1,Basis=1,ReportSequence=(ulong)n,MicroSi=axis==3?(n==0?1:n==1?2:-3)*1_000_000:0};
+  fixed(Bridge.SensorSample* ptr=values){
+   var aggregate=Bridge.RawTickMotion(ptr,values.Length,true,0,(0,0,3,0,1,0,1));
+   Check(Math.Abs(aggregate[3])<1e-6,"raw passthrough sums all three signed increments, not the last rate");
+   values[12+3].MicroSi=6_000_000;
+   aggregate=Bridge.RawTickMotion(ptr,values.Length,true,0,(0,0,3,0,1,0,1));
+   Check(Math.Abs(aggregate[3]-3)<1e-6,"raw passthrough encodes accumulated angle over represented duration");
+  }
  }
  static void SonyClock(bool ds4){
   var t=typeof(Bridge).GetNestedType("Session",BindingFlags.NonPublic)!;
@@ -99,5 +110,10 @@ unsafe class Program {
   Check(rejected,"duplicate/missing sensor axes remain rejected");
   a=Invoke(Sample(2_000_000_000,4,.005));b=Invoke(Sample(2_002_000_000,5,.002));
   Check(b-a==2000,"aim-matched output uses represented motion interval");
+  var moving=Sample(2_003_000_000,6,.001);var stopped=Sample(2_004_000_000,7,.001);
+  foreach(ref var v in stopped.AsSpan())v.MatchedSi=0;
+  c=Invoke(moving.Concat(stopped).ToArray());
+  Check(c-b==2000&&encoded.GyroDpsX>28&&encoded.GyroDpsX<30,"virtual IMU tick ending stationary retains preceding movement");
+
  }
 }

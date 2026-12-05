@@ -64,6 +64,9 @@ struct HidOutputSensorSample {
 struct SensorDeliveryTime {
     std::uint64_t stream{}, segment{}, sample_ns{}, interval_ns{};
     std::uint64_t batch_offset_ns{}; // intentional replay wait, not queue backlog
+    // Offset from this delivery's captured report receipt, not from the last
+    // worker wake-up. Empty only for older/direct producer contracts.
+    std::optional<std::uint64_t> receipt_offset_ns;
 };
 // Portable desired output, not a HIDMaestro or virtual-DS4 packet.
 struct UnifiedOutputFrame {

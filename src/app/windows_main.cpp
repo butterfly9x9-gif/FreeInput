@@ -1,3 +1,5 @@
+#include "input/input_description.h"
+#include "input/translator_catalog.h"
 #include "platform/windows/output/hid_mouse_api.h"
 #include "app/validation.h"
 #include "app/input_descriptor_telemetry.h"
@@ -34,6 +36,7 @@
 #include "input/generic_hid.h"
 #include "platform/windows/hidhide/hidhide_host.h"
 #include "platform/windows/logical_identity.h"
+#include "platform/windows/cadence_cache.h"
 #include <atomic>
 #include <algorithm>
 #include <csignal>
@@ -663,25 +666,13 @@ int main(int argc,char** argv) {
             throw std::runtime_error("Console stop handler registration failed");
         auto api=platform::windows::input::make_win32_hid_api();
         platform::windows::SteadyDeadlineServices clock;
-        input::GenericHidDriver generic;input::protocols::Ps5DseDriver ps5;input::protocols::Ps5WiredDriver ds5;input::protocols::SwitchProDriver sw;
+        input::TranslatorCatalog translators;
+        input::GenericHidDriver generic;
         input::NativeStateDriver native;
-        input::protocols::XboxBluetoothDriver xbox;
-        input::protocols::Xbox360UsbDriver xbox360;
-        input::protocols::XboxGipUsbDriver gip;
-        input::protocols::Ps4Driver ps4;
-        input::protocols::SdlReportDriver luna(input::protocols::SdlReportFamily::Luna),stadia(input::protocols::SdlReportFamily::Stadia);
-        input::protocols::SwitchBluetoothDriver joy_l(input::protocols::SwitchController::JoyConLeft),joy_r(input::protocols::SwitchController::JoyConRight),pro_bt(input::protocols::SwitchController::Pro);
-        input::protocols::Ps5BluetoothDriver ds5_bt,dse_bt(true);
-        input::ProtocolRegistry registry;registry.add(luna);registry.add(stadia);registry.add(ps4);registry.add(ps5);registry.add(ds5);registry.add(sw);registry.add(generic);registry.add(native);registry.add(xbox);
-        registry.add(joy_l);registry.add(joy_r);registry.add(pro_bt);
-        input::protocols::SwitchGripDriver grip;registry.add(grip);
-        registry.add(ds5_bt);registry.add(dse_bt);
-        registry.add(xbox360);
-        input::protocols::Xbox360WirelessDriver receiver360;registry.add(receiver360);
-        registry.add(gip);
-        input::protocols::Switch2UsbDriver switch2;registry.add(switch2);
-        input::protocols::FlydigiDriver flydigi;registry.add(flydigi);
-        input::protocols::GameSirDriver gamesir;registry.add(gamesir);
+        input::ProtocolRegistry registry;
+        translators.register_with(registry);
+        registry.add(generic);
+        registry.add(native);
         auto print_devices=[&registry](const app::LogicalSources& sources) {
             struct PairCandidate {
                 std::string id, physical;
@@ -698,17 +689,21 @@ int main(int argc,char** argv) {
                 if(d.primary) {
                     const auto match=registry.select(sources.endpoints[*d.primary].candidate);
                     if(match.driver) {
-                        const auto probe=match.driver->create(sources.endpoints[*d.primary].candidate);
-                        if(probe) {
-                            logical=probe->declared_hid_description();
-                            if(logical || d.driver_id!="flydigi-hid")declared=probe->capabilities();
-                            const auto& endpoint=sources.endpoints[*d.primary];
-                            const auto role=match.driver->pair_role(endpoint.candidate);
-                            if(logical && !d.physical_id.empty() && d.identity.bus==input::Bus::Bluetooth &&
-                               (role==input::ProtocolDriver::PairRole::JoyCon1Left ||
-                                role==input::ProtocolDriver::PairRole::JoyCon1Right))
-                                pair_members.push_back({d.id,d.physical_id,role,logical,!app::hidhide_interface(endpoint).empty(),declared->feedback_low_high});
+                        const auto& endpoint=sources.endpoints[*d.primary];
+                        const auto snapshot=input::inspect_input(registry,endpoint.candidate);
+                        logical=snapshot.hid;
+                        if(logical) {
+                            declared=snapshot.capabilities;
+                            declared->feedback_low_high=input::input_supports_feedback(registry,endpoint.candidate);
+                        } else if(endpoint.candidate.source_kind==input::InputSourceKind::NativeState) {
+                            // Native API capability query belongs to the host adapter.
+                            declared=endpoint.candidate.device.capabilities;
                         }
+                        const auto role=match.driver->pair_role(endpoint.candidate);
+                        if(logical && !d.physical_id.empty() && d.identity.bus==input::Bus::Bluetooth &&
+                           (role==input::ProtocolDriver::PairRole::JoyCon1Left ||
+                            role==input::ProtocolDriver::PairRole::JoyCon1Right))
+                            pair_members.push_back({d.id,d.physical_id,role,logical,!app::hidhide_interface(endpoint).empty(),declared->feedback_low_high});
                     }
                 }
                 std::cout<<"logical_device="<<(d.id.empty()?"UNIDENTIFIED":d.id)
@@ -719,7 +714,7 @@ int main(int argc,char** argv) {
                 <<" physical_device="<<d.physical_id<<" subdevice="<<(d.subdevice_id.empty()?"WHOLE_DEVICE":d.subdevice_id)
                 <<" driver_kind=STATIC_CANDIDATE initialization=NOT_RUN"
                 <<" selectable="<<d.primary.has_value()<<" reason="<<(d.rejection.empty()?"STATIC_REGISTRY_MATCH_RUNTIME_INIT_REQUIRED":d.rejection)
-                <<" capabilities="<<(declared?"PROTOCOL_DECLARED":"UNKNOWN");
+                <<" capabilities="<<(logical?"STANDARD_HID_DECLARED":declared?"HOST_API_DECLARED":"UNKNOWN");
                 if(declared) std::cout<<" buttons="<<declared->button_count<<" axes="<<declared->axis_count
                     <<" hats="<<declared->hat_count<<" gyro="<<declared->gyro<<" accel="<<declared->accel
                     <<" touch_contacts="<<declared->touch_contacts
@@ -733,7 +728,7 @@ int main(int argc,char** argv) {
                 std::cout<<'\n';
                 if(d.primary) {
                     const auto& candidate=sources.endpoints[*d.primary].candidate;
-                    const auto* fields=d.driver_id=="generic-hid" ? candidate.hid_description : logical.get();
+                    const auto* fields=logical.get();
                     if(fields)
                         for(const auto& row:app::input_field_rows(d.id,*fields))
                             std::cout<<row<<'\n';
@@ -746,7 +741,7 @@ int main(int argc,char** argv) {
                 const auto id="pair-"+std::to_string(left.id.size())+"-"+left.id+right.id;
                 std::cout<<"logical_pair="<<id<<" pair_left="<<left.id<<" pair_right="<<right.id
                          <<" driver=joycon-pair physical_device="<<id<<" subdevice=PAIR selectable=1"
-                         <<" bus=BLUETOOTH capabilities=PROTOCOL_DECLARED buttons="<<fields->buttons
+                         <<" bus=BLUETOOTH capabilities=STANDARD_HID_DECLARED buttons="<<fields->buttons
                          <<" axes="<<fields->axes<<" hats="<<fields->hats<<" gyro=1 accel=1 touch_contacts=0"
                          <<" feedback_low_high="<<(left.feedback && right.feedback)<<" hidhide_candidate="<<(left.hide && right.hide)<<'\n';
                 for(const auto& row:app::input_field_rows(id,*fields))std::cout<<row<<'\n';
@@ -776,6 +771,9 @@ int main(int argc,char** argv) {
         session_stage("STARTING_INPUT_OUTPUT");
         HidHideLease hidhide_lease;
         app::ValidationApp validation(registry,clock,{},platform::windows::make_output_precision_wait());
+        platform::windows::CadenceCache cadence_cache;
+        bool cadence_cache_error_logged=false;
+        if(ui_telemetry)validation.session().enable_automatic_cadence(cadence_cache.values());
         std::uint64_t feedback_source{};
         std::vector<std::pair<int,std::uint64_t>> feedback_bindings;
         const bool feedback_diag=feedback_selected && std::getenv("MAPPER_FEEDBACK_DIAG")!=nullptr;
@@ -793,7 +791,7 @@ int main(int argc,char** argv) {
         });
         // The user-facing Windows session must consume its public HID report;
         // legacy synthetic sessions can opt to keep their explicit fallback.
-        validation.session().require_standard_hid();
+
         auto hid_diagnostics = hid_read_diagnostic_path ?
             std::make_shared<platform::windows::input::HidReadDiagnostics>() : nullptr;
         if(trace_path)validation.observation()->enable_trace(*trace_path,trace_stage,trace_kind);
@@ -929,9 +927,7 @@ int main(int argc,char** argv) {
                 if(feedback_selected)for(const auto& route:request.user_profile->feedback_routes()) {
                     const auto it=std::find_if(selected.begin(),selected.end(),
                         [&](const auto& e){return e.instance==route.source_instance;});
-                    const auto match=it==selected.end() ? input::DriverSelection{} : registry.select(it->candidate);
-                    const auto protocol=it!=selected.end() && match.driver ? match.driver->create(it->candidate) : nullptr;
-                    if(it==selected.end() || !protocol || !protocol->capabilities().feedback_low_high)
+                    if(it==selected.end() || !input::input_supports_feedback(registry,it->candidate))
                         throw std::invalid_argument("feedback route source lacks the selected physical low/high motor executor");
                     feedback_bindings.emplace_back(route.slot,route.source_instance);
                 }
@@ -956,9 +952,7 @@ int main(int argc,char** argv) {
                 std::vector<app::InputEndpoint> selected;
                 selected.push_back(std::move(discovered.endpoints[*logical.primary]));
                 if(feedback_selected) {
-                    const auto match=registry.select(selected.front().candidate);
-                    const auto protocol=match.driver ? match.driver->create(selected.front().candidate) : nullptr;
-                    if(!protocol || !protocol->capabilities().feedback_low_high)
+                    if(!input::input_supports_feedback(registry,selected.front().candidate))
                         throw std::invalid_argument("selected physical source lacks the low/high motor executor");
                     feedback_source=selected.front().instance;
                 }
@@ -1131,6 +1125,20 @@ int main(int argc,char** argv) {
                         ui_announced_description=u.input_description;
                     }
                     line<<"UI_STATE {\"v\":1,\"instance\":"<<u.instance<<",\"sequence\":"<<u.sequence<<",\"timestampNs\":"<<u.timestamp_ns;
+                    const auto cadence=validation.session().cadence_status();
+                    if(!cadence.empty()){
+                        bool confirmed=true,remembered=true;std::uint64_t period=UINT64_MAX;unsigned sample_count=1;
+                        for(const auto& state:cadence){
+                            confirmed&=state.confirmed;remembered&=state.confirmed||state.remembered;
+                            if(state.report_period_ns&&state.report_period_ns<period){period=state.report_period_ns;sample_count=state.samples;}
+                            if(state.confirmed&&!state.cache_key.empty()&&!cadence_cache_error_logged&&!cadence_cache.remember(state.cache_key,state.report_period_ns)){
+                                cadence_cache_error_logged=true;std::cerr<<"CADENCE_CACHE_WRITE_FAILED\n";
+                            }
+                        }
+                        line<<",\"cadence\":{\"state\":\""<<(confirmed?"confirmed":remembered?"remembered":"detecting")<<'"';
+                        if((confirmed||remembered)&&period!=UINT64_MAX)line<<",\"hz\":"<<1e9/double(period)<<",\"reportHz\":"<<1e9/double(period)<<",\"samples\":"<<sample_count;
+                        line<<'}';
+                    }
                     auto array=[&](const char* name,const auto& data,std::size_t n){line<<",\""<<name<<"\":[";for(std::size_t i=0;i<n;++i){if(i)line<<',';line<<data[i];}line<<']';};
                     array("buttons",u.buttons,u.button_count);array("presses",u.presses,u.button_count);array("axes",u.axes,u.axis_count);array("hats",u.hats,u.hat_count);array("gyro",u.gyro,3);array("accel",u.accel,3);
                     line<<",\"accelRejected\":"<<(u.accel_rejected?"true":"false")
@@ -1405,7 +1413,7 @@ int main(int argc,char** argv) {
             <<" relative_motion_budget_ns="<<request.desktop_delivery_policy.relative_motion_budget_ns
             <<" digital_edge_budget_ns="<<request.desktop_delivery_policy.digital_edge_budget_ns
             <<" motion_accepted="<<e.motion_accepted<<" motion_submitted="<<e.motion_submitted<<" motion_expired="<<e.motion_expired
-            <<" motion_suppressed="<<e.motion_suppressed<<" motion_failed="<<e.motion_failed<<" motion_unfinished="<<e.motion_unfinished
+            <<" motion_suppressed="<<e.motion_suppressed<<" motion_failed="<<e.motion_failed<<" motion_unfinished="<<e.motion_unfinished<<" motion_coalesced="<<e.motion_coalesced
             <<" expired_net_x="<<e.expired_net_x<<" expired_net_y="<<e.expired_net_y
             <<" expired_abs_x="<<e.expired_abs_x<<" expired_abs_y="<<e.expired_abs_y
             <<" motion_age_p50_ns="<<e.age_p50_ns<<" motion_age_p95_ns="<<e.age_p95_ns<<" motion_age_p99_ns="<<e.age_p99_ns

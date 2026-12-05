@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cmath>
 #include <limits>
 
@@ -20,19 +21,38 @@ struct GlobalState {
     std::uint8_t report_id{};
 };
 struct LocalState {
-    std::vector<std::uint32_t> usages;
-    std::uint32_t usage_min{};
-    std::uint32_t usage_max{};
-    bool has_range{};
-    void clear() { usages.clear(); usage_min = usage_max = 0; has_range = false; }
-    std::uint32_t at(std::uint32_t index) const
-    {
-        if (index < usages.size()) return usages[index];
-        if (has_range && usage_min <= usage_max) {
-            const auto value = static_cast<std::uint32_t>(usage_min) + index;
-            if (value <= usage_max) return value;
-        }
-        return usages.empty() ? 0 : usages.back();
+    // Keep local declarations in order; short usages inherit the Usage Page
+    // at the Main item, extended usages carry their own page (including zero).
+    std::vector<std::uint64_t> usages;
+    std::optional<std::uint64_t> minimum;
+    bool delimiter_open{}, delimiter_preferred{};
+    void clear() {usages.clear();minimum.reset();delimiter_open=delimiter_preferred=false;}
+    bool add(std::uint32_t value,unsigned size) {
+        if(delimiter_open && delimiter_preferred)return true;
+        if(usages.size()>=65536)return false;
+        usages.push_back(std::uint64_t(value)|(size==4?1ULL<<32:0));
+        if(delimiter_open)delimiter_preferred=true;
+        return true;
+    }
+    bool range_end(std::uint32_t value,unsigned size) {
+        if(!minimum)return false;
+        const auto high=std::uint64_t(value)|(size==4?1ULL<<32:0);
+        const auto low=*minimum;minimum.reset();
+        if((low>>16)!=(high>>16) || low>high || usages.size()+high-low+1>65536)return false;
+        if(delimiter_open && delimiter_preferred)return true;
+        for(auto v=low;v<=high;++v)usages.push_back(v);
+        if(delimiter_open)delimiter_preferred=true;
+        return true;
+    }
+    std::uint32_t at(std::uint32_t index,std::uint16_t page) const {
+        if(usages.empty())return std::uint32_t(page)<<16;
+        const auto v=usages[std::min<std::size_t>(index,usages.size()-1)];
+        return (v>>32)?std::uint32_t(v):(std::uint32_t(page)<<16)|std::uint32_t(v);
+    }
+    std::vector<std::uint32_t> resolved(std::uint16_t page) const {
+        std::vector<std::uint32_t> out;out.reserve(usages.size());
+        for(std::size_t i=0;i<usages.size();++i)out.push_back(at(i,page));
+        return out;
     }
 };
 struct BitCursor { std::uint32_t bits{}; };
@@ -67,33 +87,35 @@ std::int32_t signed_item(std::uint32_t value, unsigned size)
     return sign_extend(value, size * 8U);
 }
 
-std::uint32_t extract_bits(std::span<const std::uint8_t> report, std::uint32_t offset,
+std::uint64_t extract_bits(std::span<const std::uint8_t> report, std::uint32_t offset,
                            std::uint8_t width, bool& valid)
 {
-    std::uint32_t value = 0;
-    valid = width > 0 && width <= 32 &&
+    std::uint64_t value = 0;
+    valid = width > 0 && width <= 64 &&
             static_cast<std::uint64_t>(offset) + width <= report.size() * 8ULL;
     if (!valid) return 0;
     for (std::uint8_t bit = 0; bit < width; ++bit) {
         const auto source = offset + bit;
-        value |= static_cast<std::uint32_t>((report[source / 8U] >> (source % 8U)) & 1U) << bit;
+        value |= static_cast<std::uint64_t>((report[source / 8U] >> (source % 8U)) & 1U) << bit;
     }
     return value;
 }
 
-std::int64_t decode_logical(std::uint32_t raw, const HidInputField& field)
+std::int64_t decode_logical(std::uint64_t raw, const HidInputField& field)
 {
-    if (field.logical_min < 0) return sign_extend(raw, field.bit_size);
-    return raw;
+    if(field.logical_min<0 && field.bit_size<64 && (raw&(1ULL<<(field.bit_size-1))))
+        raw|=(~0ULL)<<field.bit_size;
+    return std::bit_cast<std::int64_t>(raw);
 }
 
 HidReportFieldValue report_value(const HidInputField& field, std::uint32_t index,
-                                 std::int64_t logical, std::uint32_t raw, bool has_raw)
+                                 std::int64_t logical, std::uint64_t raw, bool has_raw)
 {
     auto value=HidReportFieldValue{index, field.usage_page, field.usage, field.usage_min, field.usage_max, field.report_id,
             field.bit_size, field.logical_min, field.logical_max,
             logical, raw, has_raw, field.relative, field.variable, field.has_null};
     value.valid=logical>=field.logical_min && logical<=field.logical_max;
+    if(field.value_array)value.sample_ordinal=field.array_slot;
     return value;
 }
 
@@ -159,18 +181,24 @@ bool GenericHidLayout::parse(std::span<const std::uint8_t> descriptor,
             }
         } else if (type == 2) { // Local
             switch (tag) {
-            case 0: local.usages.push_back(value); break;
-            case 1: local.usage_min = value; local.has_range = true; break;
-            case 2: local.usage_max = value; local.has_range = true; break;
+            case 0: if(!local.add(value,size))return fail("too many usages"); break;
+            case 1: local.minimum=std::uint64_t(value)|(size==4?1ULL<<32:0);break;
+            case 2: if(!local.range_end(value,size))return fail("invalid usage range");break;
+            case 10:
+                if(value==1 && !local.delimiter_open){local.delimiter_open=true;local.delimiter_preferred=false;}
+                else if(value==0 && local.delimiter_open){local.delimiter_open=false;}
+                else return fail("unbalanced usage delimiter");
+                break;
             default: break;
             }
         } else if (type == 0) { // Main
+            if(local.delimiter_open || local.minimum)return fail("unfinished local usage declaration");
             if (tag == 10) { // Collection
-                const auto usage = local.at(0);
+                const auto usage = local.at(0,global.usage_page);
                 collection_gamepad_stack.push_back(game_controller_collection);
-                const auto page = static_cast<std::uint16_t>(usage >> 16U ? usage >> 16U : global.usage_page);
+                const auto page = static_cast<std::uint16_t>(usage >> 16U);
                 const auto short_usage = static_cast<std::uint16_t>(usage);
-                if (value == 1 && page == 0x01 && (short_usage == 0x04 || short_usage == 0x05))
+                if (value == 1 && page == 0x01 && (short_usage == 0x04 || short_usage == 0x05 || short_usage == 0x08))
                     game_controller_collection = true;
                 if (parsed.collections_.size() >= UINT16_MAX) return fail("too many HID collections");
                 const std::uint16_t parent = collection_stack.empty() ? UINT16_MAX : collection_stack.back();
@@ -191,21 +219,24 @@ bool GenericHidLayout::parse(std::span<const std::uint8_t> descriptor,
                 }
                 local.clear();
             } else if (tag == 8) { // Input
-                if (global.report_size == 0 || global.report_size > 32 || global.report_count == 0 ||
-                    global.report_count > 4096 || global.logical_max < global.logical_min)
-                    return fail("invalid input field declaration");
-                const bool constant = (value & 1U) != 0;
-                const bool variable = (value & 2U) != 0;
-                const std::uint32_t total_bits = global.report_size * global.report_count;
-                auto& cursor = cursors[global.report_id];
-                if (!constant && !collection_stack.empty()) {
+                const bool constant=(value&1U)!=0;
+                const bool variable=(value&2U)!=0;
+                const bool padding=constant||local.usages.empty();
+                const auto total=std::uint64_t(global.report_size)*global.report_count;
+                auto& cursor=cursors[global.report_id];
+                if(!global.report_size || !global.report_count || total>524272 ||
+                   std::uint64_t(cursor.bits)+total>524272 ||
+                   (!padding && (global.report_size>64 || global.report_count>4096 || global.logical_max<global.logical_min)))
+                    return fail("input declaration exceeds supported report bounds");
+                const auto total_bits=static_cast<std::uint32_t>(total);
+                if (!padding && !collection_stack.empty()) {
                     for (std::uint32_t element = 0; element < global.report_count; ++element) {
-                        const auto usage = local.at(element);
+                        const auto usage = local.at(variable ? element : 0,global.usage_page);
                         HidInputField field{};
-                        field.usage_page = static_cast<std::uint16_t>(usage >> 16U ? usage >> 16U : global.usage_page);
+                        field.usage_page = static_cast<std::uint16_t>(usage >> 16U);
                         field.usage = static_cast<std::uint16_t>(usage);
-                        field.usage_min = static_cast<std::uint16_t>(local.has_range ? local.usage_min : usage);
-                        field.usage_max = static_cast<std::uint16_t>(local.has_range ? local.usage_max : usage);
+                        field.usage_min = static_cast<std::uint16_t>(usage);
+                        field.usage_max = static_cast<std::uint16_t>(usage);
                         field.report_id = global.report_id;
                         field.bit_size = static_cast<std::uint8_t>(global.report_size);
                         field.bit_offset = cursor.bits + element * global.report_size;
@@ -213,6 +244,9 @@ bool GenericHidLayout::parse(std::span<const std::uint8_t> descriptor,
                         field.logical_max = global.logical_max;
                         field.physical_min = global.physical_min;
                         field.physical_max = global.physical_max;
+                        if(field.physical_min || field.physical_max) {
+                            field.physical_min=field.physical_min.value_or(0);field.physical_max=field.physical_max.value_or(0);
+                        }
                         field.unit_exponent = global.unit_exponent;
                         field.unit = global.unit;
                         field.link_collection = collection_stack.back();
@@ -220,13 +254,15 @@ bool GenericHidLayout::parse(std::span<const std::uint8_t> descriptor,
                         field.variable = variable;
                         field.relative = (value & 4U) != 0;
                         field.has_null = (value & 0x40U) != 0;
+                        if(!variable) { field.array_slot=static_cast<std::uint16_t>(element); field.array_usages=local.resolved(global.usage_page); }
                         if (game_controller_collection && field.usage_page == 0x09) {
                             field.kind = HidFieldKind::Button;
-                            field.control_index = usage ? static_cast<std::uint16_t>(usage - 1U) : 0;
-                            if (variable && usage) button_index = std::max(button_index,
+                            field.control_index = field.usage ? static_cast<std::uint16_t>(field.usage - 1U) : 0;
+                            if (variable && field.usage) button_index = std::max(button_index,
                                 static_cast<std::uint32_t>(field.control_index) + 1U);
-                            else if (!variable && local.has_range && local.usage_max)
-                                button_index = std::max(button_index, static_cast<std::uint32_t>(local.usage_max));
+                            else if (!variable) {
+                                for(auto named:field.array_usages)if((named>>16)==field.usage_page)button_index=std::max(button_index,named&65535);
+                            }
                         } else if (game_controller_collection && field.usage_page == 0x01 && field.usage == 0x39) {
                             field.kind = HidFieldKind::Hat;
                             field.control_index = static_cast<std::uint16_t>(hat_index++);
@@ -237,6 +273,7 @@ bool GenericHidLayout::parse(std::span<const std::uint8_t> descriptor,
                         } else {
                             field.kind = HidFieldKind::Unsupported;
                         }
+                        if(parsed.fields_.size()>=4096)return fail("too many input fields");
                         if (field.kind != HidFieldKind::Unsupported || field.usage_page != 0x01 || field.usage != 0)
                             parsed.fields_.push_back(field);
                     }
@@ -248,7 +285,7 @@ bool GenericHidLayout::parse(std::span<const std::uint8_t> descriptor,
             }
         }
     }
-    if (!collection_stack.empty() || !global_stack.empty()) return fail("unclosed HID collection/global state");
+    if (local.delimiter_open || local.minimum || !collection_stack.empty() || !global_stack.empty()) return fail("unclosed HID collection/global state");
     if (parsed.fields_.empty()) return fail("no physical input fields");
     parsed.button_capacity_ = button_index;
     parsed.axis_capacity_ = axis_index;
@@ -299,7 +336,7 @@ bool GenericHidLayout::from_description(const HidInputDescription& source, Gener
         source.fields.size() > 4096) return false;
     for (const auto& field : source.fields) {
         if (field.address != HidFieldAddress::BitOffset ||
-            field.bit_size == 0 || field.bit_size > 32 ||
+            field.bit_size == 0 || field.bit_size > 64 ||
             field.report_id >= source.report_bits.size() ||
             static_cast<std::uint64_t>(field.bit_offset) + field.bit_size >
                 source.report_bits[field.report_id] ||
@@ -319,6 +356,17 @@ bool GenericHidLayout::from_description(const HidInputDescription& source, Gener
     parsed.collections_ = source.collections;
     parsed.raw_report_descriptor_ = source.raw_report_descriptor;
     parsed.sample_ordinals_.resize(source.fields.size());
+    for(std::size_t i=0;i<source.fields.size();++i) {
+        const auto& field=source.fields[i];
+        if(field.report_count<=1)continue;
+        std::uint16_t earlier{};
+        for(std::size_t j=0;j<i;++j) {
+            const auto& prior=source.fields[j];
+            if(prior.report_id==field.report_id && prior.link_collection==field.link_collection &&
+               prior.usage_page==field.usage_page && prior.usage==field.usage)++earlier;
+        }
+        parsed.sample_ordinals_[i]=earlier%field.report_count;
+    }
     parsed.max_report_id_ = source.numbered_reports ?
         static_cast<std::uint8_t>(source.report_bits.size() - 1) : 0;
     result = std::move(parsed);
@@ -347,10 +395,11 @@ bool GenericHidLayout::decode(std::span<const std::uint8_t> report, UnifiedPhysi
                 if (field.control_index >= output.buttons.size()) return false;
                 output.buttons[field.control_index] = false;
             } else {
-                for (unsigned usage = field.usage_min; usage <= field.usage_max && usage > 0; ++usage) {
+                for (unsigned usage = std::max<unsigned>(1,field.usage_min); usage <= field.usage_max; ++usage) {
                     if (usage - 1 >= output.buttons.size()) return false;
                     output.buttons[usage - 1] = false;
                 }
+                for(auto usage:field.array_usages)if((usage>>16)==field.usage_page&&(usage&65535)>0&&(usage&65535)<=output.buttons.size())output.buttons[(usage&65535)-1]=false;
             }
         }
         else if (field.kind == HidFieldKind::Axis && !field.relative &&
@@ -369,13 +418,14 @@ bool GenericHidLayout::decode(std::span<const std::uint8_t> report, UnifiedPhysi
         auto value=report_value(field,static_cast<std::uint32_t>(index),logical,raw,true);
         value.sample_ordinal=sample_ordinals_[index];
         output.hid_report_fields.push_back(std::move(value));
+        if(!output.hid_report_fields.back().valid)continue;
         switch (field.kind) {
         case HidFieldKind::Button:
             if (field.variable) {
                 if (field.control_index >= output.buttons.size()) return false;
                 output.buttons[field.control_index] = logical != 0;
-            } else if (logical > 0 && logical >= field.usage_min && logical <= field.usage_max) {
-                const auto index = static_cast<unsigned>(logical - 1);
+            } else if (const auto selected=hid_array_usage(field,logical); selected && (*selected&65535)>0 && (*selected>>16)==field.usage_page) {
+                const auto index = static_cast<unsigned>((*selected&65535) - 1);
                 if (index >= output.buttons.size()) return false;
                 output.buttons[index] = true;
             }
@@ -474,6 +524,7 @@ public:
                 static_cast<std::uint32_t>(value.field_index), value.logical_value,
                 value.raw_bits, value.has_raw_bits));
             if (field.kind == HidFieldKind::Unsupported) continue;
+            if (!next.hid_report_fields.back().valid && field.has_null && field.kind!=HidFieldKind::Hat) continue;
             if (field.kind == HidFieldKind::Hat && field.has_null &&
                 (value.logical_value < field.logical_min ||
                  value.logical_value > field.logical_max)) {
@@ -533,9 +584,18 @@ private:
 
 bool GenericHidDriver::matches(const ProtocolCandidate& candidate) const noexcept
 {
-    const auto& id = candidate.device.identity;
-    return id.usage_page == 1 && (id.usage == 4 || id.usage == 5) &&
-           candidate.hid_description && !candidate.hid_description->fields.empty();
+    if(!candidate.hid_description)return false;
+    const auto& identity=candidate.device.identity;
+    // Controller enumeration must not accidentally choose an auxiliary mouse
+    // interface as the controller's primary publisher.
+    if(identity.usage_page==1 && identity.usage!=4 && identity.usage!=5 && identity.usage!=8)return false;
+    // Capability discovery is descriptor-based, including separate sensor and
+    // digitizer collections. A familiar gamepad top-level Usage is unnecessary.
+    return std::any_of(candidate.hid_description->fields.begin(),candidate.hid_description->fields.end(),[](const auto& f){
+        return f.kind!=HidFieldKind::Unsupported ||
+            (f.usage_page==0x20 && ((f.usage>=0x453 && f.usage<=0x455)||(f.usage>=0x457 && f.usage<=0x459))) ||
+            (f.usage_page==0x0d && (f.usage==0x42 || f.usage==0x51));
+    });
 }
 
 std::unique_ptr<ProtocolDevice> GenericHidDriver::create(const ProtocolCandidate& candidate) const

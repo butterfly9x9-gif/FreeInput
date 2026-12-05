@@ -73,6 +73,18 @@ void verify(const std::vector<output::Delivery>& ds,unsigned expected_motion,uns
     }
     check(motions==expected_motion && digital==edges && !held && sum==counts,"motion/edge count or integrated displacement");
 }
+void automatic_fixed_tick_session() {
+    Clock clock;input::GenericHidDriver driver;input::ProtocolRegistry registry;registry.add(driver);
+    auto transport=std::make_shared<Transport>();auto desc=description();auto metrics=std::make_shared<Observation>();auto sink=std::make_shared<MeasuredSink>(metrics);
+    app::Orchestrator session(registry,clock,{64,32,std::chrono::milliseconds(1000),metrics});
+    session.enable_automatic_cadence();
+    check(session.start(profile(100),{{{1,output::all_families,sink,{8*ms,100*ms}}}},{endpoint(transport,clock,&desc)})==output::Status::Ok,"automatic tick App starts");
+    check(session.output_tick_period()==0,"normal source input does not start a provisional output grid");
+    for(unsigned i=0;i<180;++i){transport->emit(report(false,32767),(100+i*5)*ms,i+1);check(session.synchronize()==output::Status::Ok,"automatic tick App drains");}
+    const auto status=session.cadence_status();
+    check(status.size()==1&&status[0].confirmed&&status[0].report_period_ns==5*ms&&session.output_tick_period()==0,"200 Hz arrival telemetry never imposes a global output tick");
+    check(session.shutdown()==output::Status::Ok&&session.stats().final_release_delivered,"automatic tick final release");
+}
 void frequency(unsigned hz,char scenario) {
     Clock clock;input::GenericHidDriver driver;input::ProtocolRegistry registry;registry.add(driver);
     auto t=std::make_shared<Transport>();auto desc=description();auto metrics=std::make_shared<Observation>();auto sink=std::make_shared<MeasuredSink>(metrics);
@@ -155,7 +167,7 @@ void slow_backend(bool failure,bool cancel,bool timeout=false) {
         <<" digital_delivered="<<o.events.digital_delivered<<" digital_failed="<<o.events.digital_failed<<'\n';
 }
 }
-int main() {try {for(auto hz:{250U,1000U,8000U}) for(auto scenario:{'A','B','C','D'}) frequency(hz,scenario);
+int main() {try {automatic_fixed_tick_session();for(auto hz:{250U,1000U,8000U}) for(auto scenario:{'A','B','C','D'}) frequency(hz,scenario);
     burst_throughput();slow_backend(false,false);slow_backend(true,false);slow_backend(false,true);slow_backend(false,false,true);
     std::cout<<"Source follow fixtures PASS; hardware/native injection NOT RUN\n";return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

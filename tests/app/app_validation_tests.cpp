@@ -1,5 +1,9 @@
+#include "input/device_runtime.h"
 #include "fixtures.h"
+#include "dse_capture_fixture.h"
+#include "app/ordered_input.h"
 #include "app/validation.h"
+#include "input/hid_report_decoder.h"
 #include "app/input_descriptor_telemetry.h"
 #include "input/protocols/translated_gamepad.h"
 #include <sstream>
@@ -300,6 +304,64 @@ void quaternion_trace_fixture() {
     captured.close();std::filesystem::remove(anomaly);
 }
 }
+void replay_profile(const char* path) {
+ const auto saved=config::ProfileDocument::load(path).plan().configuration();
+ for(unsigned scenario=0;scenario<9;++scenario){
+  auto profile=saved;
+  if(scenario<2 || scenario>=4)profile.bindings.clear(); // isolate gyro from ordinary mouse routes
+  else {profile.quaternion_motions.clear();profile.raw_imu.clear();std::erase_if(profile.bindings,[](const auto& b){return !b.flick;});}
+  if(scenario==4)for(auto& q:profile.quaternion_motions){if(q.aim_shaping){q.aim_shaping->deadzone={10,10};q.aim_shaping->end={11,11};}q.shaping.deadzone_rad_s=10;q.shaping.reduction_end_rad_s=11;}
+  if(scenario==5 || scenario==8)for(auto& q:profile.quaternion_motions){q.filter.mode=core::gyro_filter::Mode::Raw;q.filter.peak_stop=false;}
+  if(scenario==6)for(auto& q:profile.quaternion_motions)if(q.aim_shaping)for(auto& gain:q.aim_shaping->sensitivity)gain*=2;
+  app::OrderedInputProcessor core(profile);
+  Clock clock;input::protocols::Ps5DseDriver driver;input::ProtocolRegistry registry;registry.add(driver);
+  auto transport=std::make_shared<Transport>();transport->has_calibration=true;transport->calibration=dse::bytes(dse::calibration_hex);
+  input::StandardInputSession runtime(*transport,clock,registry);
+  double dx=0,dy=0,absolute=0;std::uint64_t fingerprint=0;unsigned callbacks=0;
+  auto consume=[&](const core::UnifiedOutputFrame& f){for(const auto& e:f.events)if(e.kind==core::EventKind::MouseMotion){dx+=e.x;dy+=e.y;absolute+=std::abs(e.x)+std::abs(e.y);fingerprint=fingerprint*131+std::llround(e.x*100+e.y);}};
+  check(runtime.open(dse::endpoint(transport,clock).candidate,[&](const auto& frame){
+   auto out=core.process_ordered(frame);for(const auto& prefix:out.ordered_prefix)consume(prefix);consume(out);++callbacks;
+  }),"replay opens fixture");
+  for(unsigned n=1;n<=400;++n){auto bytes=dse::bytes(dse::capture[0].hex);
+   bytes[1]=bytes[2]=bytes[3]=bytes[4]=128;bytes[5]=bytes[6]=0;bytes[8]=8;bytes[9]=scenario==1?1:0;bytes[10]=0;bytes[33]=bytes[37]=0x80;
+   for(unsigned at=16;at<=26;at+=2)dse::put16(bytes,at,0);
+   dse::put16(bytes,24,8192);if(scenario<2 || scenario>=4)dse::put16(bytes,18,scenario>=7 ? (n<250 ? (n%16<8?1000:-700):0) : 1000);
+   if((scenario==2 || scenario==3) && n>20 && n<200){bytes[3]=scenario==2?255:128;bytes[4]=scenario==2?128:255;}
+   dse::put_tick(bytes,n*3000);transport->emit(bytes,1'000'000'000ULL+n*1'000'000,n);
+  }
+  std::cout<<"profile replay scenario="<<scenario<<" reports="<<callbacks<<" dx="<<dx<<" dy="<<dy<<" absolute="<<absolute<<" signature="<<fingerprint<<'\n';
+ }
+}
+void standard_hid_preview() {
+ for(unsigned count:{1u,3u})for(bool device_time:{false,true}) {
+  // Handwritten HID: degrees/s and cm/s^2, not FreeHid's fixed SI encoding.
+  std::vector<std::uint8_t> descriptor;
+  for(unsigned kind=0;kind<2;++kind) {
+   const std::uint8_t head[]{0x05,0x20,0x09,static_cast<std::uint8_t>(kind?0x73:0x76),0xa1,1,
+       0x16,0,0x80,0x26,0xff,0x7f,0x75,16,0x95,static_cast<std::uint8_t>(count),
+       0x55,0,0x67,static_cast<std::uint8_t>(kind?0x11:0x14),static_cast<std::uint8_t>(kind?0xe0:0xf0),0,0};
+   descriptor.insert(descriptor.end(),std::begin(head),std::end(head));
+   for(unsigned axis=0;axis<3;++axis)descriptor.insert(descriptor.end(),{0x0a,static_cast<std::uint8_t>((kind?0x53:0x57)+axis),4,0x81,2});
+   if(device_time && !kind)descriptor.insert(descriptor.end(),{0x15,0,0x26,0xff,0x7f,0x55,0x0d,0x67,1,0x10,0,0,0x0a,0x29,5,0x81,2});
+   descriptor.push_back(0xc0);
+  }
+  input::HidReportDecoder decoder;check(decoder.configure(descriptor),"preview standard descriptor");
+  app::ValidationObservation observation;observation.require_sensor_batch(true);
+  for(unsigned n=1;n<=12;++n){
+   std::vector<std::uint8_t> bytes;
+   auto put=[&](unsigned v){bytes.push_back(v&255);bytes.push_back((v>>8)&255);};
+   for(unsigned axis=0;axis<3;++axis)for(unsigned i=0;i<count;++i)put(axis==1?90:0);
+   if(device_time)for(unsigned i=0;i<count;++i)put((n*count+i)*5);
+   for(unsigned axis=0;axis<3;++axis)for(unsigned i=0;i<count;++i)put(axis==1?981:0);
+   check(decoder.decode(bytes,1'000'000'000+n*count*5'000'000ULL,n),"preview decode bytes");
+   const auto& frame=decoder.frame();check(frame.sensor_samples.empty(),"standard ingress has no legacy samples");
+   check(observation.accept_frame(42,frame),"standard HID satisfies sensor gate");observation.unified(frame);
+  }
+  const auto ui=observation.ui_snapshot();
+  check(ui && ui->orientation_valid && std::abs(ui->orientation[2])>.02,"standard HID preview must rotate with gyro");
+  check(std::abs(ui->gyro[1]-std::numbers::pi/2)<1e-5 && std::abs(ui->accel[1]-9.81)<1e-4,"preview uses declared units");
+ }
+}
 void input_health_preview() {
  mapper::app::ValidationObservation observation;
  mapper::input::UnifiedPhysicalInputFrame f;f.valid=true;f.capabilities.gyro=f.capabilities.accel=true;
@@ -332,15 +394,13 @@ void output_ui_snapshot() {
  observation.submitted(d,5,6,output::Status::Ok);s=observation.ui_snapshot();check(s->output.fields[0][5]==0&&!s->output.keys[65],"output release clears held monitor");
 }
 int main(int argc,char** argv) {try {
+    if(argc==3 && std::string_view(argv[1])=="--replay-profile"){replay_profile(argv[2]);return 0;}
     if(argc==2 && std::string_view(argv[1])=="--descriptor-telemetry") {
-        std::array<std::string,23> labels;std::array<const char*,23> buttons;
-        for(unsigned i=0;i<23;++i){labels[i]="button_"+std::to_string(i+1);buttons[i]=labels[i].c_str();}
-        const char* axes[]={"axis_1","axis_2","axis_3","axis_4","axis_5","axis_6"};
-        auto d=input::protocols::translated::description(buttons,axes,false,32);
+        auto d=input::protocols::translated::description(23,6,false,32);
         const auto line=app::input_descriptor_telemetry(*d);
         check(line.find_first_of("\r\n")==std::string::npos,"descriptor must occupy one stdout record");
         const auto parsed=config::json::parse(line.substr(14));
         check(std::get<config::json::Value::Array>(parsed.data).size()==30,"descriptor must preserve all declared editor fields");
         std::cout<<line<<'\n';return 0;
     }
-output_ui_snapshot();input_health_preview();bounded_trace_fixture();sensitivity_validation_and_statistics();gates_and_generic();batches_and_real_protocol();writes_fail_closed();quaternion_diagnostic_backend_isolation();quaternion_trace_fixture();std::cout<<"validation bootstrap PASS; hardware NOT RUN\n";return 0;}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}
+standard_hid_preview();output_ui_snapshot();input_health_preview();bounded_trace_fixture();sensitivity_validation_and_statistics();gates_and_generic();batches_and_real_protocol();writes_fail_closed();quaternion_diagnostic_backend_isolation();quaternion_trace_fixture();std::cout<<"validation bootstrap PASS; hardware NOT RUN\n";return 0;}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

@@ -1,3 +1,4 @@
+#include "input/device_runtime.h"
 #include "fixtures.h"
 #include "hid_standard_roundtrip.h"
 #include "app/validation.h"

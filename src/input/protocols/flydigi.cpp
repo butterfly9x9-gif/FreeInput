@@ -80,18 +80,10 @@ class Device final:public ProtocolDevice {
             // The legacy wire format exposes these independent control channels.
             // Keep their identities generic: shared receivers cannot prove a
             // model, physical key labels, trigger domain or IMU scale.
-            constexpr const char* names[]{"button_1","button_2","button_3","button_4","button_5","button_6","button_7","button_8","button_9","button_10","button_11","button_12","button_13","button_14","button_15","button_16","button_17","button_18","button_19","button_20","button_21","button_22","button_23"};
-            constexpr const char* axes[]{"axis_1","axis_2","axis_3","axis_4","axis_5","axis_6"};
-            description_=translated::description(names,axes,false,32);return;
+            description_=translated::description(23,6,false,32);return;
         }
-        std::vector<const char*> buttons{"face_a","face_b","face_x","face_y","L1","R1","back","start","left_stick_click","right_stick_click","guide","M1","M2","M3","M4"};
-        if(model_.cz){buttons.push_back("C");buttons.push_back("Z");}
-        if(model_.top){buttons.push_back(model_.apex2?"M5":"LM");buttons.push_back(model_.apex2?"M6":"RM");}
-        if(model_.circle)buttons.push_back("circle_button");
-        if(model_.apex2){buttons.push_back("pair");buttons.push_back("return");buttons.push_back("LT_digital");buttons.push_back("RT_digital");}
-        std::vector<const char*> axes(std::begin(translated::axes),std::end(translated::axes));
-        if(model_.apex2){axes[4]="wheel_x";axes[5]="wheel_y";}
-        description_=translated::description(buttons,axes,model_.imu,32);
+        const unsigned buttons=15+2*model_.cz+2*model_.top+model_.circle+4*model_.apex2;
+        description_=translated::description(buttons,6,model_.imu,32);
     }
 public:
     explicit Device(const DeviceCandidate& c):identity_(c.identity),v2_(c.identity.vendor_id==0x37d7),output_bytes_(c.hid.output_report_bytes){}

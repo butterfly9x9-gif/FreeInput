@@ -396,7 +396,7 @@ public static unsafe class Bridge
         Q rotation=Q.Identity;
         V force=default;
         double seconds=0;
-        stopped=false;fresh=false;
+        stopped=true;fresh=false;
         for(int i=0;i<count;i++) {
             var first=samples[i];
             if(first.MatchedInterval==0) continue;
@@ -417,14 +417,14 @@ public static unsafe class Bridge
                 }
                 ResetMatched(ref m);
                 m.MatchedStream=Stream(first);
-                rotation=Q.Identity;seconds=0;
+                rotation=Q.Identity;seconds=0;stopped=true;
             }
             if(first.TimestampNs>m.LastMatchedTime) {
                 double dt=first.MatchedInterval;
                 force=new(first.MatchedSi,samples[i+1].MatchedSi,samples[i+2].MatchedSi);
                 var rate=new V(samples[i+3].MatchedSi,samples[i+4].MatchedSi,samples[i+5].MatchedSi);
                 rotation=rotation*Q.Exp(rate*dt);
-                stopped=rate==default;
+                stopped&=rate==default;
                 seconds+=dt;
                 m.LastMatchedTime=first.TimestampNs;
             }
@@ -449,6 +449,37 @@ public static unsafe class Bridge
         return unchecked((uint)(long)(tick*tickUnit));
     }
 
+    // Raw passthrough also represents every measurement consumed in this tick.
+    // Keep the latest force and compose measured rotation increments; sending
+    // only the last rate with the whole batch duration loses turns/reversals.
+    internal static float[] RawTickMotion(SensorSample* samples,int count,bool hasPrevious,
+        ulong previousTime,(ulong,ulong,ulong,ulong,ulong,ulong,byte) previousStream)
+    {
+        if(count==0 || count%6!=0)throw new InvalidOperationException("incomplete physical IMU history");
+        var values=new float[6];Q rotation=Q.Identity;double seconds=0;
+        for(int start=0;start<count;start+=6){
+            var first=samples[start];byte present=0;
+            for(int j=0;j<6;j++){
+                var a=samples[start+j];
+                int axis=a.Usage is >=0x453 and <=0x455?a.Usage-0x453:a.Usage is >=0x457 and <=0x459?a.Usage-0x457+3:-1;
+                if(a.Page!=0x20 || axis<0 || Stream(a)!=Stream(first) || a.TimestampNs!=first.TimestampNs ||
+                   a.ReportSequence!=first.ReportSequence || a.Ordinal!=first.Ordinal || (present&(1<<axis))!=0)
+                    throw new InvalidOperationException("inconsistent physical IMU history");
+                present|=(byte)(1<<axis);values[axis]=a.MicroSi/1_000_000f;
+            }
+            if(present!=63 || first.Basis>2 || (first.Basis==1 && first.Segment==0))
+                throw new InvalidOperationException("incomplete physical IMU sample");
+            if(!hasPrevious || previousStream!=Stream(first) || first.TimestampNs<previousTime){rotation=Q.Identity;seconds=0;}
+            else if(first.TimestampNs>previousTime){
+                double dt=(first.TimestampNs-previousTime)/1e9;
+                rotation=rotation*Q.Exp(new V(values[3],values[4],values[5])*dt);seconds+=dt;
+            }
+            hasPrevious=true;previousTime=first.TimestampNs;previousStream=Stream(first);
+        }
+        if(seconds>0){var rate=rotation.Unit().Log()*(1/seconds);values[3]=(float)rate.X;values[4]=(float)rate.Y;values[5]=(float)rate.Z;}
+        return values;
+    }
+
     private static uint PrepareSonyMotion(Session session,ref MatchedState m,ref HMGamepadState state,
         SensorSample* samples,int count,bool ds4)
     {
@@ -457,19 +488,9 @@ public static unsafe class Bridge
         // by the microseconds spent making these three SDK calls.
         bool matched=m.LastMatchedTime!=0 || (count>0 && samples[0].MatchedInterval>0);
         if(!matched && count>=6) {
-            var last=samples[count-1];byte present=0;
-            for(int i=count-6;i<count;i++) {
-                var field=samples[i];
-                int axis=field.Usage is >=0x453 and <=0x455?field.Usage-0x453:field.Usage is >=0x457 and <=0x459?field.Usage-0x457+3:-1;
-                if(field.Page!=0x20 || axis<0 || Stream(field)!=Stream(last) ||
-                   field.TimestampNs!=last.TimestampNs || field.ReportSequence!=last.ReportSequence ||
-                   field.Ordinal!=last.Ordinal || (present&(1<<axis))!=0)
-                    throw new InvalidOperationException("inconsistent Sony physical IMU sample");
-                present|=(byte)(1<<axis);
-                state=SetDseSensor(state,field.Usage,field.MicroSi/1_000_000f);
-            }
-            if(present!=63 || last.Basis>2 || (last.Basis==1 && last.Segment==0))
-                throw new InvalidOperationException("incomplete Sony physical IMU sample");
+            var last=samples[count-1];
+            var aggregate=RawTickMotion(samples,count,session.SonyHasSourceTime,session.SonySourceTime,session.SonyStream);
+            for(int axis=0;axis<6;axis++)state=SetDseSensor(state,(ushort)(axis<3?0x453+axis:0x457+axis-3),aggregate[axis]);
             if(session.SonyHasSourceTime && session.SonyStream==Stream(last) && last.TimestampNs>=session.SonySourceTime)
                 m.MatchedTicks+=(last.TimestampNs-session.SonySourceTime)*.003;
             else if(m.ClockHost==0)m.MatchedTicks=session.DseTicks;
@@ -561,7 +582,11 @@ public static unsafe class Bridge
             session.SwitchHistory.Add(motion);
             added=true;
             session.SwitchLastFreshTicks=Stopwatch.GetTimestamp();
-            if(session.SwitchHistory.Count>32) session.SwitchHistory.RemoveAt(0);
+            // Retain the protocol's 15 ms window even with 8 kHz input.
+            int expired=0;
+            while(expired<session.SwitchHistory.Count && motion.Time-session.SwitchHistory[expired].Time>15_000_000)expired++;
+            if(expired!=0)session.SwitchHistory.RemoveRange(0,expired);
+            if(session.SwitchHistory.Count>4096)throw new InvalidOperationException("unbounded Switch sensor history");
         }
         return added;
     }
@@ -595,6 +620,28 @@ public static unsafe class Bridge
                 slots[slot] = history[best];
                 index = best - 1;
             }
+        }
+        // Each wire position represents a 5 ms interval. When higher-rate
+        // input has several measurements inside it, integrate all of them;
+        // nearest-point selection alone would discard the intervening turn.
+        for(int slot=0;slot<3;slot++){
+            ulong offset=(ulong)(2-slot)*5_000_000;
+            if(newest<offset+5_000_000 || slots[slot]==null)continue;
+            ulong end=newest-offset,start=end-5_000_000;
+            if(history[0].Time>start)continue; // insufficient history: existing partial-report policy
+            Q rotation=Q.Identity;ulong covered=0;
+            for(int i=1;i<history.Count;i++){
+                var a=history[i-1];var b=history[i];
+                ulong lo=Math.Max(start,a.Time),hi=Math.Min(end,b.Time);
+                if(hi<=lo)continue;
+                rotation=rotation*Q.Exp(new V(b.Si[3],b.Si[4],b.Si[5])*((hi-lo)/1e9));covered+=hi-lo;
+            }
+            if(covered!=5_000_000)continue;
+            var original=slots[slot];var averaged=new SwitchMotion{Time=end,SourceLo=original.SourceLo,SourceHi=original.SourceHi,
+                Instance=original.Instance,Sequence=original.Sequence,Ordinal=original.Ordinal,Basis=original.Basis,Present=original.Present,Moving=original.Moving};
+            Array.Copy(original.Si,averaged.Si,6);
+            var rate=rotation.Unit().Log()*200;
+            averaged.Si[3]=(float)rate.X;averaged.Si[4]=(float)rate.Y;averaged.Si[5]=(float)rate.Z;slots[slot]=averaged;
         }
         return slots;
     }
@@ -700,30 +747,14 @@ public static unsafe class Bridge
             state.AccelGX=(float)(m.MatchedForce.X/9.80665);state.AccelGY=(float)(m.MatchedForce.Y/9.80665);state.AccelGZ=(float)(m.MatchedForce.Z/9.80665);
             state.GyroDpsX=(float)(m.MatchedRate.X*180/Math.PI);state.GyroDpsY=(float)(m.MatchedRate.Y*180/Math.PI);state.GyroDpsZ=(float)(m.MatchedRate.Z*180/Math.PI);
         }else if(count>=6){
-            // Only a complete final physical sample may own the packet. Do not
-            // stamp old coalesced samples with the newest report's time.
-            var last=samples[count-1];byte present=0;
-            for(int i=count-6;i<count;i++){
-                var a=samples[i];
-                int axis=a.Usage is >=0x453 and <=0x455?a.Usage-0x453:a.Usage is >=0x457 and <=0x459?a.Usage-0x457+3:-1;
-                if(a.Page!=0x20 || axis<0 || Stream(a)!=Stream(last) || a.TimestampNs!=last.TimestampNs || a.ReportSequence!=last.ReportSequence || a.Ordinal!=last.Ordinal || (present&(1<<axis))!=0)
-                    throw new InvalidOperationException("inconsistent Switch 2 physical IMU sample");
-                present|=(byte)(1<<axis);
-            }
-            // Device measurement segments start at zero, including after reconnect/reset.
-            // Presence must be explicit: zero is a valid timestamp even for nonzero motion.
-            if(present!=63 || last.Basis>2 || (last.Basis==1 && last.Segment==0))throw new InvalidOperationException("incomplete Switch 2 physical IMU sample");
+            var last=samples[count-1];
+            var aggregate=RawTickMotion(samples,count,s.Switch2HasSourceTime,s.Switch2SourceTime,s.Switch2Stream);
             if(s.Switch2HasSourceTime && s.Switch2Stream==Stream(last) && last.TimestampNs>=s.Switch2SourceTime)
                 s.Switch2Micros+=(last.TimestampNs-s.Switch2SourceTime)/1000.0;
             else if(s.Switch2Host!=0)s.Switch2Micros+=Stopwatch.GetElapsedTime(s.Switch2Host,now).TotalSeconds*1_000_000;
             s.Switch2Stream=Stream(last);s.Switch2SourceTime=last.TimestampNs;s.Switch2HasSourceTime=true;
-            for(int i=count-6;i<count;i++){
-                var a=samples[i];float si=a.MicroSi/1_000_000f;
-                switch(a.Usage){
-                    case 0x453:state.AccelGX=si/9.80665f;break;case 0x454:state.AccelGY=si/9.80665f;break;case 0x455:state.AccelGZ=si/9.80665f;break;
-                    case 0x457:state.GyroDpsX=si*180/MathF.PI;break;case 0x458:state.GyroDpsY=si*180/MathF.PI;break;case 0x459:state.GyroDpsZ=si*180/MathF.PI;break;
-                }
-            }
+            state.AccelGX=aggregate[0]/9.80665f;state.AccelGY=aggregate[1]/9.80665f;state.AccelGZ=aggregate[2]/9.80665f;
+            state.GyroDpsX=aggregate[3]*180/MathF.PI;state.GyroDpsY=aggregate[4]*180/MathF.PI;state.GyroDpsZ=aggregate[5]*180/MathF.PI;
         }else if(!s.Switch2HasSourceTime){
             if(s.Switch2Host!=0)s.Switch2Micros+=Stopwatch.GetElapsedTime(s.Switch2Host,now).TotalSeconds*1_000_000;
         }
@@ -1035,7 +1066,7 @@ public static unsafe class Bridge
     public static int Submit(int slot, Field* fields, int count, SensorSample* samples, int sampleCount, int resetHistory)
     {
         if (count < 0 || count > 4096 || (count != 0 && fields == null) ||
-            sampleCount < 0 || sampleCount > 96 || (sampleCount != 0 && samples == null)) return -2;
+            sampleCount < 0 || sampleCount > 4096 || (sampleCount != 0 && samples == null)) return -2;
         lock (Gate) {
             if (!Sessions.TryGetValue(slot, out var session)) return -3;
             try {

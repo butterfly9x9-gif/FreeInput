@@ -66,42 +66,6 @@ UnifiedOutputFrame CoreProcessor::process(const input::UnifiedPhysicalInputFrame
 UnifiedOutputFrame CoreProcessor::process(const input::UnifiedPhysicalInputFrame& f, std::uint64_t instance) {
     return process_step(f,instance,false,false);
 }
-UnifiedOutputFrame CoreProcessor::process_ordered(const input::UnifiedPhysicalInputFrame& f, std::uint64_t instance) {
-    if(stopped_)throw std::logic_error("Core is shut down; reset before reuse");
-    if(!valid_physical_frame(f))throw std::invalid_argument("invalid physical input frame");
-    const SourceKey key{f.identity,instance};
-    if(const auto* prior=state_.find(key);prior && (f.sequence<=prior->current.sequence || f.timestamp_ns<prior->current.timestamp_ns))
-        throw std::invalid_argument("source report order regression");
-    const auto& profile=plan_.configuration();
-    const bool sensor_mapping=!profile.raw_imu.empty()||!profile.quaternion_motions.empty()||
-        std::any_of(profile.bindings.begin(),profile.bindings.end(),[](const auto& b){return b.enabled&&(b.source.kind==SourceKind::Gyro||b.source.kind==SourceKind::Sensor||b.target.kind==TargetKind::Sensor);});
-    if(!sensor_mapping)return process(f,instance);
-    auto reports=sample_stream_.ready_reports(f,key);
-    if(reports.empty()){UnifiedOutputFrame pending;pending.valid=true;pending.deferred=true;return pending;}
-    std::vector<UnifiedOutputFrame> outputs;
-    for(const auto& report:reports){
-        auto parts=sample_stream_.split(report,key);
-        if(parts.empty()){outputs.push_back(process(report,instance));continue;}
-        std::optional<std::uint64_t> batch_start;
-        for(std::size_t i=0;i<parts.size();++i) {
-            auto output=process_step(parts[i],instance,i!=0,true);
-            output.ordered_sensor_step=true;
-            output.sensor_delivery_time=sample_stream_.delivery_time(parts[i],key,parts.size()>1);
-            if(output.sensor_delivery_time){
-                auto& timing=*output.sensor_delivery_time;
-                if(!batch_start)batch_start=timing.sample_ns;
-                if(timing.sample_ns>=*batch_start)timing.batch_offset_ns=sample_stream_.startup_delay(key)+timing.sample_ns-*batch_start;
-                if(i>0&&outputs.back().sensor_delivery_time&&timing.sample_ns>outputs.back().sensor_delivery_time->sample_ns)
-                    timing.interval_ns=timing.sample_ns-outputs.back().sensor_delivery_time->sample_ns;
-            }
-            for(auto& prefix:output.ordered_prefix)outputs.push_back(std::move(prefix));
-            output.ordered_prefix.clear();outputs.push_back(std::move(output));
-        }
-    }
-    auto final=std::move(outputs.back());outputs.pop_back();
-    final.ordered_prefix=std::move(outputs);
-    return final;
-}
 UnifiedOutputFrame CoreProcessor::process_step(const input::UnifiedPhysicalInputFrame& f, std::uint64_t instance,
                                               bool continuation, bool consumer_timing) {
     if (stopped_) throw std::logic_error("Core is shut down; reset before reuse");
@@ -310,6 +274,14 @@ UnifiedOutputFrame CoreProcessor::process_step(const input::UnifiedPhysicalInput
     // this source's own observed report time, not the global high-water mark.
     temporal_.update(profile,state_,{f.identity,instance},f.timestamp_ns);
     update_gyro_clutch(incoming);
+    const bool allow_gyro=gyro_allowed(incoming);
+    if(profile.gyro_clutch) {
+        const auto c=updated.channel(profile.gyro_clutch->source);
+        ++motion_diagnostics_.clutch_checks;
+        motion_diagnostics_.clutch_invalid+=!c.valid;
+        motion_diagnostics_.clutch_pressed+=c.valid&&c.held;
+        motion_diagnostics_.clutch_blocked+=!allow_gyro;
+    }
     gyro_.reconcile(profile,state_,temporal_);
     std::vector<quaternion_motion::Result> quaternion_samples;
     const auto motion = gyro_.consume(profile,{f.identity,instance},*state_.find({f.identity,instance}),temporal_,quaternion_samples);
@@ -338,6 +310,13 @@ UnifiedOutputFrame CoreProcessor::process_step(const input::UnifiedPhysicalInput
     for(const auto& config:profile.quaternion_motions) {
         auto samples=quaternion_motion_.consume(config,incoming,*state_.find(incoming),false,quaternion_trace_enabled_);
         for(auto& sample:samples) {
+            if(sample.gravity_ray_motion.valid) {
+                ++motion_diagnostics_.aim_samples;
+                const auto& before=sample.aim_filter_input;const auto& after=sample.aim_filter_output;
+                motion_diagnostics_.filter_changed_samples+=std::hypot(before[0]-after[0],before[1]-after[1])>1e-9;
+                const auto shaped=sample.gravity_ray_motion.rate();
+                motion_diagnostics_.shaping_changed_samples+=std::hypot(shaped[0]-after[0],shaped[1]-after[1])>1e-9;
+            }
             if(config.laser_pointer && config.laser_pointer->target==quaternion_motion::Config::LaserConfig::Target::Mouse) {
                 const auto factor=config.laser_pointer->gravity_ray_mouse
                     ? gyro_motion::counts_per_radian({config.mouse_mapping->game_counts_per_360,1})
@@ -440,7 +419,14 @@ UnifiedOutputFrame CoreProcessor::process_step(const input::UnifiedPhysicalInput
     for(const auto slot:expired_slots)
         if(std::find(out.reset_sensor_history_slots.begin(),out.reset_sensor_history_slots.end(),slot)==out.reset_sensor_history_slots.end())
             out.reset_sensor_history_slots.push_back(slot);
-    if(gyro_allowed(incoming))composer_.append_motion(out,quaternion_mouse);
+    auto record_gyro=[&](const auto& contributions) {
+        for(const auto& c:contributions)
+            (allow_gyro?motion_diagnostics_.gyro_mouse_counts:motion_diagnostics_.blocked_gyro_mouse_counts)+=std::abs(c.x)+std::abs(c.y);
+    };
+    record_gyro(quaternion_mouse);record_gyro(motion);
+    for(const auto& c:basic_motion)if(std::any_of(profile.bindings.begin(),profile.bindings.end(),[&](const auto& b){return b.id==c.binding&&b.flick.has_value();}))
+        motion_diagnostics_.flick_mouse_counts+=std::abs(c.x)+std::abs(c.y);
+    if(allow_gyro)composer_.append_motion(out,quaternion_mouse);
     out.quaternion_motion_samples=std::move(quaternion_samples);
     for(const auto& sample:out.quaternion_motion_samples) {
         const auto config=profile.compiled_imu.find(sample.motion_id);
@@ -721,7 +707,7 @@ UnifiedOutputFrame CoreProcessor::publish() {
     return out;
 }
 UnifiedOutputFrame CoreProcessor::disconnect(const SourceKey& key) {
-    sample_stream_.erase(key);
+
     // Callers may pass a key borrowed from InputState; erasing it invalidates that reference.
     const SourceKey owned=key;
     gyro_clutch_.erase(owned);
@@ -916,8 +902,8 @@ UnifiedOutputFrame CoreProcessor::replace_profile(CompiledPlan plan) {
     basic_motion_.swap(candidate.basic_motion_); quaternion_motion_.swap(candidate.quaternion_motion_);
     return out;
 }
-UnifiedOutputFrame CoreProcessor::reset() { sample_stream_.clear(); gyro_clutch_.clear(); state_.clear(); temporal_.clear(); gyro_.clear(); calibration_.clear(); basic_motion_.clear(); camera_actions_.clear(); quaternion_motion_.clear(); quaternion_axes_.clear();quaternion_mouse_residual_.clear();virtual_imu_.clear();stopped_ = false; return publish(); }
-UnifiedOutputFrame CoreProcessor::shutdown() { sample_stream_.clear(); gyro_clutch_.clear(); state_.clear(); temporal_.clear(); gyro_.clear(); calibration_.clear(); basic_motion_.clear(); camera_actions_.clear(); quaternion_motion_.clear(); quaternion_axes_.clear();quaternion_mouse_residual_.clear();virtual_imu_.clear();stopped_ = true; return publish(); }
+UnifiedOutputFrame CoreProcessor::reset() { gyro_clutch_.clear(); state_.clear(); temporal_.clear(); gyro_.clear(); calibration_.clear(); basic_motion_.clear(); camera_actions_.clear(); quaternion_motion_.clear(); quaternion_axes_.clear();quaternion_mouse_residual_.clear();virtual_imu_.clear();stopped_ = false; return publish(); }
+UnifiedOutputFrame CoreProcessor::shutdown() { gyro_clutch_.clear(); state_.clear(); temporal_.clear(); gyro_.clear(); calibration_.clear(); basic_motion_.clear(); camera_actions_.clear(); quaternion_motion_.clear(); quaternion_axes_.clear();quaternion_mouse_residual_.clear();virtual_imu_.clear();stopped_ = true; return publish(); }
 void CoreProcessor::confirm_source_liveness(const SourceKey& key,std::uint64_t now) {
     if(stopped_ || now<logical_time_ || !state_.find(key))return;
     basic_motion_.confirm_liveness(plan_.configuration(),key,now);

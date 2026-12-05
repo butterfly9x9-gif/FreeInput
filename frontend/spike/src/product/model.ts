@@ -1,4 +1,4 @@
-import {layoutControls,pairMembers} from './controlLayouts';
+import {layoutControls,pairMembers,migrateLegacyInputDraft} from './controlLayouts';
 import type {InputControl} from './inputPresentation';
 import {validatePosture,type PostureSettings} from './postureModel';
 import {repairLegacyConversions} from './legacyConversion';
@@ -353,7 +353,8 @@ export function parseDraft(text: string): Draft {
   repairLegacyConversions(d);
   const errors = validate(d);
   if (errors.length) throw Error(errors.join("；"));
-  return d;
+  const device=devices.find(device=>device.id===d.device);
+  return device?migrateLegacyInputDraft(d,device):d;
 }
 
 // Shared input catalog for the list and diagram; live capabilities take precedence.

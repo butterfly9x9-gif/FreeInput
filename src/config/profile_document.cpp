@@ -221,13 +221,22 @@ core::quaternion_motion::Config::VirtualImuTargets imu_targets(const J& j,const 
         return targets;
 }
 core::gyro_filter::Config filter_config(const J& j,const std::string& p) {
-    const auto& o=object(j,p,{"peak_stop_experiment","parameter_version","observation_window","mode","peak_w","peak_stop","amplitude_window","direction_window","event_window","fade","reverse_time","reverse_ratio","opposition","lobe_age","minimum_angle","reference_cap","reference_speed","base_tau","rise_tau","strength_limit","mix_low","mix_high","peak_tau","brake_history","confirm","peak_min","peak_limit","correction_limit","max_gap"});
+    const auto& o=object(j,p,{"wdp_version","peak_version","sample_count","sample_reference","base_alpha","confidence_delta","direction_threshold","peak_stop_experiment","parameter_version","observation_window","mode","peak_w","peak_stop","amplitude_window","direction_window","event_window","fade","reverse_time","reverse_ratio","opposition","lobe_age","minimum_angle","reference_cap","reference_speed","base_tau","rise_tau","strength_limit","mix_low","mix_high","peak_tau","brake_history","confirm","peak_min","peak_limit","correction_limit","max_gap"});
     core::gyro_filter::Config c;
     if(o.contains("parameter_version")){
         const auto version=integer(o.at("parameter_version"),p+".parameter_version");
-        if(version!=1 && version!=2 && version!=3 && version!=4 && version!=5)error(p+": unsupported Filter parameter_version");
+        if(version!=1 && version!=2 && version!=3 && version!=4 && version!=5 && version!=6)error(p+": unsupported Filter parameter_version");
         c.parameter_version=static_cast<unsigned>(version);
     }
+    for(const char* key:{"wdp_version","peak_version","sample_count","sample_reference","base_alpha","confidence_delta","direction_threshold"})
+        if(o.contains(key) && c.parameter_version<6)error(p+": independent algorithms require parameter_version 6");
+    if(o.contains("wdp_version"))c.wdp_version=static_cast<unsigned>(integer(o.at("wdp_version"),p));
+    if(o.contains("peak_version"))c.peak_version=static_cast<unsigned>(integer(o.at("peak_version"),p));
+    if(o.contains("sample_count"))c.sample_count=numeric(o.at("sample_count"),p);
+    if(o.contains("sample_reference"))c.sample_reference=numeric(o.at("sample_reference"),p);
+    if(o.contains("base_alpha"))c.base_alpha=numeric(o.at("base_alpha"),p);
+    if(o.contains("confidence_delta"))c.confidence_delta=numeric(o.at("confidence_delta"),p);
+    if(o.contains("direction_threshold"))c.direction_threshold=numeric(o.at("direction_threshold"),p);
     if(c.parameter_version>=2){
         if(o.contains("amplitude_window")||o.contains("direction_window"))error(p+": v2 uses observation_window; legacy windows require parameter_version 1");
         if(o.contains("observation_window"))c.observation_window=numeric(o.at("observation_window"),p+".observation_window");

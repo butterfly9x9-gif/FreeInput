@@ -19,6 +19,7 @@ public sealed class ApplicationService {
  internal Func<string,string,CancellationToken,bool>? ConfirmStart;
  internal Func<string,string,CancellationToken,string?>? ChooseMouseStart;
  readonly SemaphoreSlim gate=new(1,1);
+ readonly DeviceInventoryCache deviceInventory=new();
  Process? session;
  FreeInput.Shared.OutputLease? outputLease;
  string? appliedRevision,sessionId,deviceKey;
@@ -75,6 +76,14 @@ public sealed class ApplicationService {
  async Task<JsonNode> Adapter(object request,CancellationToken token){
  var path=Path.Combine(store,"request-"+Guid.NewGuid().ToString("N")+".tmp");
  try{var data=JsonSerializer.SerializeToNode(request)!;
+ if(data["method"]?.ToString() is "devices" or "compile" or "preview" or "plan") {
+  var rows=await deviceInventory.Read(async ct=>{
+   var result=await Run(App,new[]{"--list-devices","--authorize-input-read"},ct);
+   if(result.Item1!=0)throw new IOException("DEVICE_ENUMERATION_FAILED: "+result.Item3);
+   return result.Item2.Split(new[]{'\r','\n'},StringSplitOptions.RemoveEmptyEntries);
+  },token);
+  data["deviceRows"]=JsonSerializer.SerializeToNode(rows);
+ }
  lock(log){var descriptions=new JsonObject();foreach(var entry in observedInputFields)descriptions[entry.Key]=entry.Value.DeepClone();data["observedInputFields"]=descriptions;}
  await File.WriteAllTextAsync(path,data.ToJsonString(),token);
  var result=await Run("powershell.exe",new[]{"-NoProfile","-NonInteractive","-ExecutionPolicy","Bypass","-File",Path.Combine(root,"service","adapter.ps1"),"-RequestPath",path,"-BackendRoot",Backend},token);
@@ -257,7 +266,7 @@ public sealed class ApplicationService {
  var plan=await Adapter(new{method="plan",deviceKey=doc["deviceKey"]!.ToString(),profilePath=snapshot,feedback=p.TryGetProperty("feedback",out var fb)&&fb.GetBoolean()},token);
  Launch(MouseOutputChoice.Arguments(plan["Arguments"]!.AsArray().Select(x=>x!.ToString()),mouseOutput,Backend).Concat(hiddenConsent).Append("--ui-telemetry"),false);activeRawPassthrough=passthrough;outputName=draft["output"]?.ToString();appliedRevision=Str(p,"revision");return Status();
  }
- case "service.stop":await Stop();return Status(true);
+ case "service.stop":await Stop();deviceInventory.Invalidate();return Status(true);
  default:throw new InvalidDataException("METHOD_NOT_ALLOWED");
  }
  }finally{gate.Release();}
@@ -275,5 +284,3 @@ public sealed class ApplicationService {
  }
  public async Task Stop(){if(session==null||session.HasExited)return;await session.StandardInput.WriteLineAsync(preview?"QUIT":"Q");await session.StandardInput.FlushAsync();using var timeout=new CancellationTokenSource(TimeSpan.FromSeconds(15));try{await session.WaitForExitAsync(timeout.Token);}catch(OperationCanceledException){throw new InvalidOperationException("STOP_TIMEOUT: App cleanup pending; UI will remain open. Do not force terminate.");}}
 }
-
-

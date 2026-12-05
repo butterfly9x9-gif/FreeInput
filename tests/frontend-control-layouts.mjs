@@ -19,11 +19,25 @@ const profile=m.blankProfile(device.id,'Xbox One');profile.buttons[id]=[{id:'bin
 assert.deepEqual(m.inputConversionRows(profile,device),[]);
 m.selectLayout(device,'');assert.deepEqual(m.layoutControls(device,raw),raw);assert.deepEqual(m.inputConversionRows(profile,device),[],'existing pair survives default layout');
 m.selectLayout(device,preset.id);assert.deepEqual(m.activeLayout(device).offsets.dpad,[30,-20]);
-const second={...device,id:'second-device'};assert.equal(m.compatibleLayouts(second).length,1);assert.equal(m.activeLayout(second),undefined);m.selectLayout(second,preset.id);assert.equal(m.activeLayout(second).name,'八爪鱼 2');
-const different={...device,id:'different',controls:raw.slice(0,-1)};assert.equal(m.compatibleLayouts(different).length,0);assert.throws(()=>m.selectLayout(different,preset.id));
+const second={...device,id:'second-device'};assert.equal(m.compatibleLayouts(second).length,2);assert.equal(m.activeLayout(second),undefined);m.selectLayout(second,preset.id);assert.equal(m.activeLayout(second).name,'八爪鱼 2');
+const different={...device,id:'different',controls:raw.slice(0,-1)};assert.equal(m.compatibleLayouts(different).length,1);assert.throws(()=>m.selectLayout(different,preset.id));
 for(const members of [['axis_1','axis_1'],['button_1','axis_1'],['axis_1','unknown']])assert.throws(()=>m.changeLayout(device,p=>{p.groups=[{id:m.pairId(...members),type:'stick',label:'bad',members}]}));
 assert.throws(()=>m.changeLayout(device,p=>p.groups.push({id:'duplicate',type:'face',label:'重复',members:['button_1','button_5','button_6','button_7']})));
 assert.equal(m.activeLayout(device).groups.length,2,'failed edit is atomic');
-m.changeLayout(device,p=>{p.name='备用'},true);assert.equal(m.compatibleLayouts(device).length,2);m.deleteLayout(device);assert.equal(m.activeLayout(device),undefined);assert.equal(m.compatibleLayouts(device).length,1);
+m.changeLayout(device,p=>{p.name='备用'},true);assert.equal(m.compatibleLayouts(device).length,3);m.deleteLayout(device);assert.equal(m.activeLayout(device),undefined);assert.equal(m.compatibleLayouts(device).length,2);
 assert.deepEqual(m.inputConversionRows(profile,device),[],'deleted visual layout never rebinds a saved pair');
 console.log('PASS named layouts: auto-save, reload, device defaults, compatible-device sharing, categories, immutable source IDs, live composite XY, duplicate/type rejection, preset deletion retains mapping identity');
+
+const known={...device,id:'known',family:'sony',layout:'sony',controls:[
+ {id:'LS',kind:'stick',label:'L',source:'axis',channel:0,channelY:1},
+ {id:'L2',kind:'trigger',label:'L2',source:'axis',channel:4},
+ {id:'L3',kind:'digital',label:'L3',source:'button',channel:7}]};
+m.selectLayout(known,'builtin:raw-hid');
+const base=m.layoutBaseControls(known),shown=m.layoutControls(known,known.controls);
+assert.deepEqual(shown.map(c=>[c.id,c.kind,c.channel]),[['LSX','axis',0],['LSY','axis',1],['L2','axis',4],['L3','digital',7]]);
+assert.deepEqual(m.presentInput(known.id,shown,{axes:[16384,-16384,0,0,32767],buttons:Array(8).fill(1),presses:[],hats:[],gyro:[],accel:[],touches:[]}).sticks.LSY,[-.5,0]);
+m.changeLayout(known,p=>{p.name='Raw customized';p.controls.LSY={label:'Vertical'};p.groups.push({id:m.pairId('LSY','LSX'),type:'stick',label:'Reversed',members:['LSY','LSX']});});
+assert.equal(m.activeLayout(known).mode,'raw');assert.equal(m.layoutControls(known,known.controls).at(-1).channel,1);
+m.selectLayout(known,'');assert.deepEqual(m.layoutControls(known,known.controls),known.controls);
+assert.equal(m.resolvePair(m.pairId('LSY','LSX'),known.controls).channelY,0);
+console.log('PASS raw HID preset, independent channels/live values, persistent customization, original layout restoration');

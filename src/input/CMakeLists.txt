@@ -1,22 +1,11 @@
-add_library(mapper_input_portable STATIC
-    input.cpp
-    native_state.cpp
-    logical_devices.cpp
-    joycon_pair.cpp
-    report_router.cpp
-    device_runtime.cpp
-    generic_hid.cpp
-    standard_hid_output.cpp
-    protocols/ps4.cpp
-    protocols/flydigi.cpp
-    protocols/gamesir.cpp
-    protocols/sdl_reports.cpp
-    protocols/ps5_dse.cpp
-    protocols/switch_pro.cpp
-    protocols/switch2.cpp
-    protocols/xbox_bluetooth.cpp)
-target_sources(mapper_input_portable PRIVATE protocols/xbox360_usb.cpp)
-target_sources(mapper_input_portable PRIVATE protocols/xbox360_wireless.cpp)
-target_sources(mapper_input_portable PRIVATE protocols/xbox_gip_usb.cpp)
-target_sources(mapper_input_portable PRIVATE protocols/xbox_native_basic.cpp)
-target_link_libraries(mapper_input_portable PUBLIC mapper_contracts)
+include(${CMAKE_CURRENT_LIST_DIR}/freehid.cmake)
+
+# A native HID consumer can link this target without any private translator.
+add_library(mapper_hid_standard STATIC generic_hid.cpp)
+target_link_libraries(mapper_hid_standard PUBLIC mapper_contracts)
+add_library(FreeInput::StandardHid ALIAS mapper_hid_standard)
+
+# Host-side discovery, native APIs and multi-device composition.
+add_library(mapper_input_portable STATIC native_state.cpp logical_devices.cpp
+    joycon_pair.cpp protocols/xbox_native_basic.cpp standard_input_session.cpp input_description.cpp)
+target_link_libraries(mapper_input_portable PUBLIC freehid_translator mapper_hid_standard)

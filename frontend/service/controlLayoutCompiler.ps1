@@ -1,7 +1,11 @@
 ﻿# Composite controls resolve to the selected descriptor, not preset labels or
 # mutable global UI state. The resulting Profile contains ordinary HID selectors.
 function Register-MapperLayoutPairs($draft,$device,$config) {
- $controls=@(Get-MapperDeviceControls $device.Driver @($device.Fields))
+ $controls=@(foreach($c in @(Get-MapperDeviceControls $device.Driver @($device.Fields))){
+  if($c.kind -eq 'stick'){
+   foreach($axis in 'X','Y'){[pscustomobject]@{id=$c.id+$axis;kind='axis';semantic=$c.semantic+'_'+$axis.ToLowerInvariant()}}
+  }elseif($c.source -eq 'axis'){[pscustomobject]@{id=$c.id;kind='axis';semantic=$c.semantic}}else{$c}
+ })
  $keys=@($draft.buttons.PSObject.Properties.Name)+@($draft.stickDirections.PSObject.Properties.Name)+@($draft.stickRings.PSObject.Properties.Name)
  $pairs=@();$index=0
  foreach($key in @($keys|Where-Object {$_ -like 'Pair:*'}|Select-Object -Unique)){

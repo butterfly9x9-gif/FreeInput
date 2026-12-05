@@ -1,3 +1,4 @@
+#include "input/device_runtime.h"
 #include "fixtures.h"
 #include <iostream>
 using namespace mapper;
@@ -19,7 +20,7 @@ struct Rig {
     Rig() {registry.add(generic);registry.add(dse);registry.add(sensor);}
     void start(core::BasicProfile profile,app::Options options={},std::vector<app::InputEndpoint> endpoints={},bool strict_hid=false) {
         session=std::make_unique<app::Orchestrator>(registry,clock,options);
-        if(strict_hid)session->require_standard_hid();
+
         if(endpoints.empty()) endpoints.push_back(endpoint(transport,clock,&layout));
         check(session->start(std::move(profile),{{{1,output::all_families,sink}}},std::move(endpoints))==Status::Ok,"App start");
     }
@@ -165,18 +166,16 @@ void standard_hid_to_output_closure() {
     raw[8]=0x01;
     r.transport->emit(raw,2*ms,2);r.flush();
     check(r.session->stats().standard_hid_consumed==2 &&
-          r.session->stats().legacy_input_fallback_frames==0 &&
           r.last().events.size()==1 && !r.last().events[0].pressed,
           "binary HID release reaches existing Output submit");
     r.close();
     Rig legacy;
     legacy.start({}, {}, {}, true);
     legacy.transport->emit(report(true),ms,1);
-    check(legacy.session->synchronize()!=Status::Ok &&
-          legacy.session->stats().standard_hid_consumed==0 &&
-          legacy.session->stats().legacy_input_fallback_frames==0,
-          "strict product session rejects a missing standard HID report without internal-frame fallback");
-    check(legacy.session->shutdown()!=Status::Ok,"strict HID failure remains visible at shutdown");
+    check(legacy.session->synchronize()==Status::Ok &&
+          legacy.session->stats().standard_hid_consumed==1,
+          "native standard HID goes directly through the common decoder without FreeHid");
+    check(legacy.session->shutdown()==Status::Ok,"native HID closes normally");
 }
 void backpressure_recovery() {
     Rig r;r.sink->block=true;

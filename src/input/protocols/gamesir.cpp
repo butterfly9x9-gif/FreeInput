@@ -20,10 +20,7 @@ class Device final:public ProtocolDevice {
     std::string error_;
 public:
     explicit Device(const DeviceCandidate& c):identity_(c.identity),tarantula_(c.identity.product_id==0x103c),output_bytes_(c.hid.output_report_bytes) {
-        std::vector<const char*> names{"face_a","face_b","face_x","face_y","L1","R1","back","start","left_stick_click","right_stick_click","guide","capture","L4","R4","L5","R5"};
-        if(tarantula_)for(const char* n:{"L6","R6","L7","R7","L8"})names.push_back(n);
-        names.push_back("LT_digital");names.push_back("RT_digital");
-        description_=translated::description(names,translated::axes,true,26);
+        description_=translated::description(tarantula_?23:18,6,true,26);
     }
     std::shared_ptr<const HidInputDescription> declared_hid_description() const override{return description_;}
     DeviceCapabilities capabilities() const override{return {description_->buttons,6,1,true,true};}

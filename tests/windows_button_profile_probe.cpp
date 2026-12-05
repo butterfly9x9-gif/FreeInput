@@ -70,7 +70,7 @@ int main(int argc,char** argv){
   endpoint.candidate.device.identity={0x054c,0x0df2,0x0100,1,5,0,input::Bus::Usb};
   endpoint.candidate.device.locator.opaque="controlled-original-session-report-replay";
   endpoint.candidate.physical_id="container-3ea36ecc-48fc-11f0-8e25f020ff80b447";
-  app::Orchestrator session(registry,clock);session.require_standard_hid();
+  app::Orchestrator session(registry,clock);
   check(session.start_compiled(plan,{{{1,family?desktop::desktop_families:output::family(output::Family::HidFields),recorded}}},{endpoint})==output::Status::Ok,"production App start");
   DWORD slot=0;if(!family){unsigned count=0;for(DWORD i=0;i<4;++i){XINPUT_STATE s{};if(XInputGetState(i,&s)==ERROR_SUCCESS){slot=i;++count;}}check(count==1,"created virtual target identity");}
   struct Observed{std::uint64_t time;unsigned state;};std::vector<Observed> observed;observed.reserve(4096);std::atomic<bool> stop{};

@@ -50,7 +50,7 @@ std::shared_ptr<const HidInputDescription> ps4_description(bool sensors,bool tou
         add(0x20,static_cast<std::uint16_t>((gyro?0x457:0x453)+axis),
             static_cast<std::uint16_t>(kind+1),HidFieldKind::Unsupported,32,
             -2147483647,2147483647);
-        auto& f=d->fields.back();f.unit=gyro?0xF012:0xE011;f.unit_exponent=-7;
+        auto& f=d->fields.back();f.unit=gyro?0xF012:0xE011;f.unit_exponent=gyro?-7:-5;
         f.physical_min=-2147483647;f.physical_max=2147483647;f.has_null=true;
     }
     if(touch)for(unsigned finger=0;finger<2;++finger) {

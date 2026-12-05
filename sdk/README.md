@@ -1,7 +1,7 @@
 # FreeInput portable components
 
 By SHUxBUTTERFLY and FreeInput contributors.
-Source: https://github.com/butterfly9x9-gif/FreeInput (currently private).
+Source: https://github.com/butterfly9x9-gif/FreeInput.
 
 These components build without FreeInput's UI, mapping engine, Windows backend,
 SDL runtime, HidHide or HIDMaestro. They use the same files as the application.
@@ -14,7 +14,8 @@ ctest --test-dir build/sdk -C Release --output-on-failure
 ```
 
 For spatial aiming only, add `-DFREEINPUT_BUILD_HID=OFF`. Consumers link
-`FreeInput::SpatialAim` or `FreeInput::HidTranslator` from this CMake project.
+`FreeInput::SpatialAim`, `FreeHid::Translator`, or the independent
+`FreeInput::StandardHid` parser from this CMake project.
 Do not add the SDK and application CMake roots to the same parent project:
 the application already defines the translator target.
 
@@ -27,39 +28,42 @@ deadzone, acceleration, filtering, bias calibration or output delivery.
 
 ## HID translation
 
-The `src/input` library consumes transport input and produces a physical frame.
-`StandardHidOutput::create(first_frame)` fixes the descriptor for a session;
-`encode(frame, report, error)` produces standard HID Input Report bytes.
-Check both return values, do not use a failed report, and recreate the encoder
-after a capability/descriptor change. A not-yet-initialized controller is not a
-valid first frame. A descriptor produced by translation is explicitly marked as
-protocol-derived, not falsely attributed to the physical controller.
+The public entry point is `input/translator.h`; link `FreeHid::Translator`.
+The host enumerates devices and provides `DeviceTransport` and `PlatformServices`.
+Create a `freehid::Session`, call `query(candidate)`, and open a supported device
+with a report callback. Every callback receives only an owning standard HID
+Report Descriptor and Input Report byte vector. No FreeInput layout, mapping
+configuration, private sample metadata or UI is required to interpret them.
 
-To use a real controller, implement `DeviceTransport` and `PlatformServices`,
-select/register the required `ProtocolDriver` implementations, and run
-`DeviceRuntime`. Its transport callbacks own raw buffers only during the callback;
-copy data if processing asynchronously. Honor initialization, disconnection,
-bounded waits, allowed output requests and source timing. Do not turn host polling
-into fictitious sensor samples. Platform USB/HID I/O intentionally remains outside
-the portable translator.
+`Unsupported` leaves the transport unopened. It means no private translator
+matches; the host can still use its ordinary standard-HID path. `Ambiguous`,
+initialization failures, malformed input and disconnection have distinct results
+or health counters. Do not confuse successful opening with receipt of live input.
 
-Basic controls can be discovered through the standard descriptor without model
-names. Sensors/touch also require the consumer to support the relevant HID usage
-pages and units. Timestamp provenance and diagnostic companions in `StandardHidInput`
-are sideband information, not invented standard HID fields. A consumer accepting
-only OS-enumerated devices needs a separate virtual-HID bridge; this library does
-not register a Windows device by itself.
+Transport/services must outlive the session. Callbacks run on the owner/source
+context; queue owner work and invoke `process_input()` from the host dispatcher.
+Do not close or pump recursively from a callback. Stop queued work, call `close()`,
+then release the session and transport. The library creates neither a background
+service nor an operating-system virtual HID device.
 
-The example roundtrips synthetic controls through the production serializer and
-parser without accessing hardware. Product protocol tests remain in the main
-repository. This does not claim all firmware/connection modes are hardware-verified.
+Device measurement timestamps, when actually available, are encoded as standard
+Sensor Timestamp fields with explicit units. Missing timestamps are HID Null;
+arrival estimates are not advertised as device measurements. Arrival time and
+physical device identity belong to the receiving host, outside the functional
+HID descriptor/report contract.
+
+See `sdk/examples/translator_session.cpp` for a complete public-API replay using
+an in-memory Luna transport, including unsupported input and failure handling.
+It is an offline integration test, not a claim of a hardware test. The independent
+handwritten-descriptor test additionally verifies standard units and timestamps
+without relying on the translator's descriptor generator.
 
 ## Distribution
 
 For the HID translator alone, use `tools/export-hid-translator.ps1 -Destination
 <new-empty-directory>`. The resulting **FreeHid** repository has a root CMake
 project, MIT license, upstream notices, an example and offline lifecycle tests.
-Repository: https://github.com/butterfly9x9-gif/FreeHid (currently private).
+Repository: https://github.com/butterfly9x9-gif/FreeHid.
 This export excludes the mapping engine, spatial algorithms and platform backends.
 
 `tools/export-portable-sdk.ps1 -Destination <new-empty-directory>` exports the

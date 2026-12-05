@@ -35,7 +35,44 @@ Config parameters(const J& row,const std::string& mode,unsigned version){
  }
  c.validate();return c;
 }
+
+int extension(const J& table) {
+ const auto& modes=at(at(table,"families"),"joint");
+ int regressions=0;
+ std::cout<<"mode,scene,hz,level,error_rms,output_roughness\n";
+ for(const char* mode:{"wdp","peak"}) {
+  const auto& rows=std::get<J::Array>(at(modes,mode).data);
+  for(int scene=0;scene<5;++scene)for(int hz:{125,200,1000}) {
+   double prior_error=1e30,prior_roughness=1e30;
+   for(int level:{60,70,80,90,100}) {
+    auto c=parameters(rows[level],mode,6);auto engine=std::make_unique<Engine>();
+    double error=0,roughness=0;Vec2 previous{};bool previous_measured=false;
+    for(int i=0;i<2*hz;++i){double t=double(i)/hz;
+     Vec2 desired{},x{};
+     if(scene==0)x={.1*std::sin(t*2*std::numbers::pi*10),0};
+     if(scene==1){desired={1,0};x=desired+Vec2{.08*std::sin(t*2*std::numbers::pi*10),.1*std::sin(t*2*std::numbers::pi*13)};}
+     if(scene==2)x={.1*std::sin(t*2*std::numbers::pi*7)+.03*std::sin(t*2*std::numbers::pi*23),.1*std::sin(t*2*std::numbers::pi*11)};
+     if(scene==3){double phase=std::fmod(t,.5);double v=phase<.1?5.:phase<.15?5.*(.15-phase)/.05:.05*std::exp(-(phase-.15)*20);x={v,0};desired=phase<.15?x:Vec2{};}
+     if(scene==4){desired={.3,0};x=desired;}
+     auto y=engine->process(x,1./hz,c);check(finite(y),"extension produced nonfinite output");
+     // Peak is evaluated on the unwanted post-stop tail, not on the
+     // intentionally attenuated deceleration before the stop.
+     const bool measured=i>hz && (std::string(mode)!="peak" || scene!=3 || std::fmod(t,.5)>=.15);
+     if(measured){error+=dot(y-desired,y-desired);if(previous_measured)roughness+=dot(y-previous,y-previous);}
+     previous=y;previous_measured=measured;
+    }
+    error=std::sqrt(error/hz);roughness=std::sqrt(roughness/hz);
+    std::cout<<mode<<','<<scene<<','<<hz<<','<<level<<','<<error<<','<<roughness<<'\n';
+    if(error>prior_error*1.01+1e-8 || roughness>prior_roughness*1.01+1e-8)++regressions;
+    prior_error=error;prior_roughness=roughness;
+   }
+  }
+ }
+ std::cerr<<"extension_regressions="<<regressions<<'\n';
+ return regressions?1:0;
+}
 int main(int argc,char** argv)try{
+ if(argc==3 && std::string(argv[2])=="--extension")return extension(load(argv[1]));
  check(argc==3,"expected v2 and v1 tables");const auto next=load(argv[1]),old=load(argv[2]);
  size_t groups=0,samples=0;auto started=std::chrono::steady_clock::now();
  std::cout<<"family,mode,level,hz,retained_energy,correction_energy\n";

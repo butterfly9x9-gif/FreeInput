@@ -3,11 +3,15 @@
 #include "core/composition.h"
 #include "core/gyro/simple_pipeline.h"
 #include "core/touch/actions.h"
-#include "core/gyro/sample_stream.h"
 
 namespace mapper::core {
 // Source-driven orchestration. Caller delivers all returned frames, including
 // lifecycle releases, through its Output Adapter.
+struct MotionDiagnostics {
+    std::uint64_t clutch_checks{},clutch_invalid{},clutch_pressed{},clutch_blocked{};
+    std::uint64_t aim_samples{},filter_changed_samples{},shaping_changed_samples{};
+    double gyro_mouse_counts{},blocked_gyro_mouse_counts{},flick_mouse_counts{};
+};
 class CoreProcessor {
 public:
     explicit CoreProcessor(std::vector<ButtonEventBinding> bindings = {});
@@ -15,9 +19,17 @@ public:
     explicit CoreProcessor(CompiledPlan);
     UnifiedOutputFrame process(const input::UnifiedPhysicalInputFrame& frame);
     UnifiedOutputFrame process(const input::UnifiedPhysicalInputFrame&, std::uint64_t instance);
-    // Production delivery entry. Emit every ordered_prefix before the final
-    // frame; these sample states must not be coalesced by Output.
-    UnifiedOutputFrame process_ordered(const input::UnifiedPhysicalInputFrame&, std::uint64_t instance = 0);
+    // Input has already prepared one ordered sample. Continuation retains the
+    // original report generation so digital edges are not repeated.
+    UnifiedOutputFrame process_prepared(const input::UnifiedPhysicalInputFrame& f,std::uint64_t instance=0,bool continuation=false) {
+        return process_step(f,instance,continuation,true);
+    }
+    bool requires_sensor_samples() const {
+        const auto& p=plan_.configuration();
+        return !p.raw_imu.empty() || !p.quaternion_motions.empty() ||
+            std::any_of(p.bindings.begin(),p.bindings.end(),[](const auto& b){return b.enabled &&
+                (b.source.kind==SourceKind::Gyro || b.source.kind==SourceKind::Sensor || b.target.kind==TargetKind::Sensor);});
+    }
     UnifiedOutputFrame disconnect(const SourceKey&);
     UnifiedOutputFrame set_binding_enabled(BindingId, bool);
     UnifiedOutputFrame replace_profile(BasicProfile);
@@ -31,6 +43,8 @@ public:
     std::optional<std::uint64_t> next_deadline() const noexcept;
     std::uint64_t logical_time_ns() const noexcept { return logical_time_; }
     const InputState& input_state() const noexcept { return state_; }
+    const MotionDiagnostics& motion_diagnostics() const noexcept {return motion_diagnostics_;}
+    bool stopped() const noexcept {return stopped_;}
     void set_quaternion_diagnostic(quaternion_motion::Config candidate) {
         quaternion_motion::Pipeline::validate_candidate(candidate);
         if(candidate.sensor_frame_verified || !plan_.configuration().bindings.empty() ||
@@ -41,7 +55,6 @@ public:
     void enable_quaternion_trace() noexcept {quaternion_trace_enabled_=true;}
 private:
     UnifiedOutputFrame process_step(const input::UnifiedPhysicalInputFrame&, std::uint64_t, bool, bool);
-    SensorSampleStream sample_stream_;
     UnifiedOutputFrame publish();
     bool gyro_allowed(const SourceKey&) const;
     void update_gyro_clutch(const SourceKey&);
@@ -52,6 +65,7 @@ private:
     // of the key so unrelated pass-through buttons never share an owner.
     std::map<std::tuple<SourceKey,BindingId,std::uint64_t>,DeliveryOwnerState> delivery_owners_;
     std::uint64_t next_delivery_token_{1};
+    MotionDiagnostics motion_diagnostics_; // lifetime totals; no I/O or timing policy
     CompiledPlan plan_;
     InputState state_;
     OutputComposition composer_;

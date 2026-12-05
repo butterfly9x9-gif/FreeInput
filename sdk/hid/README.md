@@ -93,7 +93,6 @@ flowchart LR
     B --> C[FreeHid protocol parser / 协议解析]
     C --> D[HID descriptor + reports / 描述符与报告]
     D --> E[Consumer / 使用这些输入的软件]
-    D -. optional / 可选 .-> F[OS virtual device bridge / 系统虚拟设备桥接]
 ```
 
 
@@ -107,9 +106,12 @@ Current outputs include:
 - Input reports corresponding to the descriptor;
 - Sensor-unit declarations where enough information is known;
 - Raw vendor fields whose semantics are not yet established;
-- Timing provenance and diagnostics through the relevant interfaces.
+- Real measurement clocks, when available, expressed as standard Sensor Timestamp fields.
 
-Metadata such as timing provenance may be delivered separately rather than entirely within the HID report.
+The functional output is only the descriptor and its report bytes. No layout,
+button names, estimated clocks or FreeInput-specific companion data are needed.
+Host receipt times are recorded by the consumer. Lifecycle errors and counters
+are API diagnostics, not an additional input protocol.
 
 ## Implementation principles
 
@@ -133,7 +135,7 @@ A connected receiver does not mean its controller is ready. Capability changes c
 
 ### Preserve timing and lifecycle information
 
-Motion data needs meaningful timing. Host polling counts must not be treated as sensor sample counts; when no device clock exists, estimated timing must be identified as such.
+Motion data needs meaningful timing. Host polling counts must not be treated as sensor sample counts. FreeHid does not invent a device clock: when the protocol has none, any reconstruction is the consumer's responsibility.
 
 Disconnections, initialization failures, and capability changes also need explicit handling.
 
@@ -154,7 +156,11 @@ The source currently includes these protocol families:
 | Xbox | Implemented USB, wireless, and Bluetooth input paths |
 | GameSir | Specific enhanced interfaces for G7 Pro 8K and Tarantula 8K |
 | Flydigi | Implemented legacy/current protocols and selected USB/receiver paths, including Apex 2 input |
-| Other | Luna, Stadia, generic HID |
+| Other | Luna, Stadia |
+
+Native standard HID needs no translation. FreeHid includes no consumer HID parser,
+layout presets, device-pair composition, or inferred sample timelines. Consumers
+use their own standard HID parser, including FreeInput's independently linked parser.
 
 This lists code coverage, not hardware verification of every model, firmware version, or transport. See the [GameSir/Flydigi compatibility notes](docs/CONTROLLER_FAMILIES.md) for those families' specific limits.
 
@@ -193,23 +199,32 @@ ctest --test-dir build -C Release --output-on-failure
 Basic integration:
 
 1. Implement `DeviceTransport` and `PlatformServices` for your platform.
-2. Select/register a `ProtocolDriver` and manage the device through `DeviceRuntime`.
-3. Receive descriptors and input reports through `StandardHidSink`.
-4. Handle initialization, disconnection, and capability changes.
+2. Create `freehid::Session` and call `query(candidate)` before opening.
+3. If supported, `open(candidate, callback)` delivers owning `freehid::Report` values.
+4. Pump requested owner work with `process_input()`; close on termination.
+5. Pass each descriptor/report to your own standard HID parser. If unsupported,
+   retain your native HID path or report that the private protocol is unsupported.
 
-You can also create a `StandardHidOutput` from a valid, initialized physical frame and call `encode` to generate reports.
+`DeviceRuntime` and physical-frame types are private implementation details.
+The old sideband report type has been removed. `freehid::Report` contains only
+`descriptor` and `bytes`; the host owns receive timestamps and device identity.
 
-For a CMake integration, use `add_subdirectory`, disable `FREEINPUT_HID_BUILD_TESTS`, and link:
+For a CMake integration, use `add_subdirectory`, disable `FREEHID_BUILD_TESTS`, and link:
 
 ```cmake
-FreeInput::HidTranslator
+FreeHid::Translator
 ```
 
-An example is provided in `examples/standard_hid.cpp`.
+The recommended example is `examples/translator_session.cpp`.
+The legacy `FreeInput::HidTranslator` alias has been removed; link the translator
+explicitly as `FreeHid::Translator`. The standalone example builds without FreeInput.
 
 The API is currently source-level; a stable binary ABI is not promised. The standalone library and the FreeInput parent project define the same production targets and should not both be added to the same build.
 
-Callback buffers are borrowed only for the callback's duration. Copy them for asynchronous processing.
+`freehid::Report` owns its bytes and shares immutable descriptor storage; it can
+be retained after the callback. Transport and platform services must outlive the
+session. Callbacks notify the owner; do not close or pump owner work recursively
+from them.
 
 ## References and verification
 
@@ -245,3 +260,32 @@ Suggested acknowledgment in your project's credits or third-party component list
 > https://github.com/butterfly9x9-gif/FreeHid
 
 This acknowledgment does not replace the full license. Third-party code retains its own license and source notices.
+
+## Library integration
+
+Link `FreeHid::Translator` and include `input/translator.h`. Your application
+owns enumeration and platform I/O. `Session::query()` checks support without
+opening the device; `Session::open()` delivers `freehid::Report` containing only
+`descriptor` and `bytes`. Use any standard HID parser to consume them.
+
+An unsupported private protocol is returned as `Unsupported`; native standard
+HID remains usable directly through your application. No FreeInput dependency,
+independent process or virtual device is required. See
+[the executable integration example](examples/translator_session.cpp) for lifetime,
+owner-work dispatch, failures and a deterministic offline replay.
+
+These changes are under local integration verification; offline replay does not
+replace hardware validation for every device or firmware.
+
+### Optional descriptor discovery
+
+`freehid::describe_input(candidate)` returns standard HID descriptor bytes when
+that protocol can declare its inputs before initialization. It does not open the
+device. A null result means the host must wait for the descriptor in a live
+`Report`; it must not interpret null as a device with no controls. Both paths use
+the same descriptor encoder. There is also a registry overload for embedders.
+
+The report still contains only `descriptor` and `bytes`. Host timestamps,
+identity, field normalization and layouts are not translator output. Optional
+motor-control availability queries belong to the separate device-control API,
+not to the input descriptor or input semantics.

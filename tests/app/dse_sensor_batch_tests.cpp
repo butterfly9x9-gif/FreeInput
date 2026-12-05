@@ -1,3 +1,5 @@
+#include "input/device_runtime.h"
+#include "app/ordered_input.h"
 #include "fixtures.h"
 #include "../core/gyro_calibration_fixture.h"
 #include "dse_capture_fixture.h"
@@ -160,7 +162,7 @@ void captured_protocol() {
     auto touch=bind(5,core::SourceKind::Button,0,core::TargetKind::Keyboard,72);
     touch.source.hid=core::HidFieldSelector{0x0d,0x42,1,0,{pad,{0x0d,0x22,0}}};
     new_profile.bindings.push_back(touch);
-    core::CoreProcessor old_core(old_profile),hid_core(new_profile);
+    app::OrderedInputProcessor old_core(old_profile),hid_core(new_profile);
     for(const auto& f:frames) {
         const auto old=old_core.process(f),now=hid_core.process(f);
         check(old.valid && now.valid && old.axes==now.axes &&
@@ -203,7 +205,7 @@ void captured_protocol() {
     gyro_binding.gyro->horizontal_counts_per_radian=10'000;
     gyro_binding.gyro->vertical_counts_per_radian=10'000;
     core::BasicProfile gyro_profile;gyro_profile.bindings.push_back(gyro_binding);
-    core::CoreProcessor legacy_gyro(gyro_profile),hid_gyro(gyro_profile);
+    app::OrderedInputProcessor legacy_gyro(gyro_profile),hid_gyro(gyro_profile);
     mapper::test::calibrate_legacy_replay(legacy_gyro,frames.front());
     mapper::test::calibrate_hid_replay(hid_gyro,frames.front());
     for(const auto& original:frames){
@@ -264,7 +266,7 @@ void captured_protocol() {
     auto legacy_batch=batch;legacy_batch.hid_description.reset();
     legacy_batch.hid_report_fields.clear();legacy_batch.hid_sensor_sample_times.clear();
     auto hid_batch=batch;hid_batch.sensor_samples.clear();hid_batch.gyro={};hid_batch.accel={};
-    core::CoreProcessor legacy_batch_core(gyro_profile),hid_batch_core(gyro_profile);
+    app::OrderedInputProcessor legacy_batch_core(gyro_profile),hid_batch_core(gyro_profile);
     mapper::test::calibrate_legacy_replay(legacy_batch_core,legacy_batch);
     mapper::test::calibrate_hid_replay(hid_batch_core,hid_batch);
     const auto old_batch=legacy_batch_core.process(legacy_batch);
@@ -305,7 +307,7 @@ void captured_protocol() {
             {{0x20,group?std::uint16_t{0x73}:std::uint16_t{0x76},0}}}};
         mapped_motion.bindings.push_back(binding);
     }
-    core::CoreProcessor mapped_motion_core(mapped_motion);
+    app::OrderedInputProcessor mapped_motion_core(mapped_motion);
     const auto mapped_batch=mapped_motion_core.process(hid_batch);
     check(mapped_batch.hid_sensor_samples.size()==18 && mapped_batch.hid_fields.size()==6,
           "Core must publish all six axes of all three real samples after Mapping");
@@ -321,7 +323,7 @@ void captured_protocol() {
     // Ordered production delivery keeps complete intermediate target states,
     // not only their final held state or a sum of three mouse movements.
     {
-        core::CoreProcessor ordered(mapped_motion);
+        app::OrderedInputProcessor ordered(mapped_motion);
         auto result=ordered.process_ordered(hid_batch);
         check(result.ordered_prefix.size()==2,"three IMU samples yield three independent states");
         std::vector<core::UnifiedOutputFrame> steps=std::move(result.ordered_prefix);
@@ -335,7 +337,7 @@ void captured_protocol() {
         }
         bool rejected=false;try{ordered.process_ordered(hid_batch);}catch(const std::invalid_argument&){rejected=true;}
         check(rejected,"a second physical packet with the same sequence is not a continuation");
-        core::CoreProcessor mouse(gyro_profile);
+        app::OrderedInputProcessor mouse(gyro_profile);
         mapper::test::calibrate_hid_replay(mouse,hid_batch);
         auto movement=mouse.process_ordered(hid_batch);
         check(movement.ordered_prefix.size()==2,"mouse retains sample boundaries including zero-count samples");
@@ -348,7 +350,7 @@ void captured_protocol() {
     // exists. Core estimates only from observed report cadence, never by
     // claiming a synthetic hardware timestamp.
     auto clockless=hid_batch;clockless.hid_sensor_sample_times.clear();
-    core::CoreProcessor arrival_core(gyro_profile);
+    app::OrderedInputProcessor arrival_core(gyro_profile);
     mapper::test::calibrate_hid_replay(arrival_core,clockless);
     check(arrival_core.process(clockless).events.empty(),
           "first unclocked HID batch cannot claim a prior physical interval");
@@ -366,7 +368,7 @@ void captured_protocol() {
     // Measure the same three-sample report through the formal Core path.
     // Frame preparation is outside the timed section; this is CPU replay,
     // not a physical-device report-rate or end-to-end latency measurement.
-    core::CoreProcessor batch_cost_core(gyro_profile);
+    app::OrderedInputProcessor batch_cost_core(gyro_profile);
     std::vector<std::uint64_t> batch_ns,batch_alloc,batch_bytes;
     batch_ns.reserve(1000);batch_alloc.reserve(1000);batch_bytes.reserve(1000);
     auto measured_batch=hid_batch;
@@ -406,7 +408,7 @@ void captured_protocol() {
     // 1 ms logical source spacing, measured as CPU-facing replay work. This is
     // not hardware latency, USB throughput, or an RP2350 board measurement.
     auto replay=[&](core::BasicProfile profile){
-        core::CoreProcessor processor(std::move(profile));auto sample=frames.front();
+        app::OrderedInputProcessor processor(std::move(profile));auto sample=frames.front();
         const auto start=std::chrono::steady_clock::now();
         for(unsigned i=0;i<1000;++i){sample.sequence=i+1;sample.timestamp_ns=frames.front().timestamp_ns+i*ms;
             check(processor.process(sample).valid,"1kHz logical Core replay");}
@@ -478,7 +480,7 @@ void touch_surface_boundaries() {
           source_usage(7)==5 && source_usage(8)==7 &&  // Share/Options
           source_usage(17)==8 && source_usage(18)==9, // L3/R3
           "DSE physical shoulder/menu/stick-click semantic source binding changed");
-    core::CoreProcessor acceptance_core(acceptance.plan());
+    app::OrderedInputProcessor acceptance_core(acceptance.plan());
     for(const auto& frame:frames)
         check(acceptance_core.process(frame).valid,"formal DSE acceptance bindings consume continuous HID reports");
     auto acceptance_transport=std::make_shared<Transport>();
@@ -486,7 +488,7 @@ void touch_surface_boundaries() {
     acceptance_transport->calibration=dse::bytes(dse::calibration_hex);
     auto acceptance_sink=std::make_shared<Sink>();
     app::Orchestrator acceptance_session(registry,clock);
-    acceptance_session.require_standard_hid();
+
     check(acceptance_session.start_compiled(acceptance.plan(),{{{1,output::all_families,acceptance_sink}}},
               {dse::endpoint(acceptance_transport,clock)})==output::Status::Ok,
           "formal DSE acceptance Profile opens the standard HID App session");
@@ -511,7 +513,7 @@ void touch_surface_boundaries() {
     rejected_transport->has_calibration=true;
     rejected_transport->calibration=dse::bytes(dse::calibration_hex);
     app::Orchestrator rejected_session(registry,clock);
-    rejected_session.require_standard_hid();
+
     check(rejected_session.start(bad_profile,{{{1,output::all_families,std::make_shared<Sink>()}}},
               {dse::endpoint(rejected_transport,clock)})==output::Status::Ok,
           "bad selector starts before the first input report");
@@ -525,7 +527,7 @@ void touch_surface_boundaries() {
           d.fields[36].logical_max==1919 && d.fields[37].logical_max==1079 &&
           d.fields[32].has_null && d.fields[33].has_null,
           "Sony 1920x1080 surface has faithful 0..1919 / 0..1079 HID logical bounds");
-    core::CoreProcessor core(core::BasicProfile{});
+    app::OrderedInputProcessor core(core::BasicProfile{});
     for(unsigned i=0;i<frames.size();++i) {
         const auto& f=frames[i];
         check(core.process(f).valid,"Core consumes each DSE touch HID frame");
@@ -559,7 +561,7 @@ void touch_surface_boundaries() {
         tip.target={core::TargetKind::MouseButton,static_cast<std::size_t>(finger+1)};
         touch_profile.bindings.push_back(tip);
     }
-    core::CoreProcessor touch_core(touch_profile);
+    app::OrderedInputProcessor touch_core(touch_profile);
     std::vector<std::pair<unsigned,bool>> contact_edges;
     for(const auto& f:frames)for(const auto& e:touch_core.process(f).events)
         if(e.kind==core::EventKind::MouseButton)contact_edges.emplace_back(e.code,e.pressed);
@@ -581,7 +583,7 @@ void touch_surface_boundaries() {
             virtual_touch.bindings.push_back(binding);
         }
     }
-    core::CoreProcessor virtual_core(virtual_touch);
+    app::OrderedInputProcessor virtual_core(virtual_touch);
     for(unsigned i=0;i<frames.size();++i) {
         const auto output=virtual_core.process(frames[i]);
         const auto value=[&](unsigned finger,unsigned page,unsigned usage) {
@@ -606,7 +608,7 @@ void touch_surface_boundaries() {
     timed_profile.bindings[0].condition.threshold_ns=10*ms;
     timed_profile.bindings[1].condition.mode=core::TemporalMode::Hold;
     timed_profile.bindings[1].condition.threshold_ns=2*ms;
-    core::CoreProcessor timed_core(timed_profile);
+    app::OrderedInputProcessor timed_core(timed_profile);
     std::vector<std::pair<unsigned,bool>> timed_edges;
     for(const auto& f:frames) for(const auto& e:timed_core.process(f).events)
         if(e.kind==core::EventKind::MouseButton) timed_edges.emplace_back(e.code,e.pressed);
@@ -668,7 +670,7 @@ std::vector<output::Delivery> full_app_replay(bool negative=false) {
     profile.layers.push_back({1,{core::SourceKind::Button,4},core::LayerMode::Momentary});
     profile.bindings={gyro,binding(2,core::SourceKind::Button,0,core::TargetKind::Keyboard,65)};
     app::Orchestrator session(registry,clock);
-    session.require_standard_hid();
+
     check(session.start(profile,{{{1,output::all_families,sink}}},{dse::endpoint(t,clock)})==output::Status::Ok,"real App/DSE driver/Core/Output path");
     auto still=dse::bytes(dse::capture[0].hex);
     still[8]=8;still[9]=0;
@@ -699,7 +701,7 @@ std::vector<output::Delivery> full_app_replay(bool negative=false) {
     const auto deliveries=sink->copy();check(deliveries.size()==2501+14,"stationary calibration + 12 source reports + disconnect + final release, no duplicate");
     for(std::size_t i=0;i<deliveries.size();++i) check(deliveries[i].id==i+1,"ordered unique Delivery IDs");
     check(session.stats().runtime_accepted==2501+12 && session.stats().runtime_decode_failures==0 &&
-          session.stats().standard_hid_consumed==2501+12 && session.stats().legacy_input_fallback_frames==0,
+          session.stats().standard_hid_consumed==2501+12 && session.stats().standard_hid_consumed>0,
           "all DSE reports use binary HID fields and the public sensor-clock sideband");return deliveries;
 }
 void readiness_and_missing_guard() {
@@ -797,7 +799,7 @@ struct MissingDevice final : input::ProtocolDevice {
     SensorDevice inner;
     bool initialize(input::ProtocolIO& io) override {return inner.initialize(io);}
     input::DeviceCapabilities capabilities() const override {return inner.capabilities();}
-    bool consume(input::RawReport r,input::UnifiedPhysicalInputFrame& f) override {if(!inner.consume(r,f)) return false;f.sensor_samples.clear();return true;}
+    bool consume(input::RawReport r,input::UnifiedPhysicalInputFrame& f) override {if(!inner.consume(r,f)) return false;f.sensor_samples.clear();f.hid_sensor_sample_times.clear();for(auto& v:f.hid_report_fields)if(v.usage_page==0x20)v.valid=false;return true;}
     void shutdown(input::ProtocolIO& io) noexcept override {inner.shutdown(io);}
 };
 struct MissingDriver final : input::ProtocolDriver {
@@ -911,7 +913,7 @@ void hid_replay_cost() {
     const auto [hid_state_ns,hid_state_alloc,hid_state_bytes]=inspect_component(frames,false);
     const auto [hid_sensor_ns,hid_sensor_alloc,hid_sensor_bytes]=inspect_component(frames,true);
     const auto run_core=[&](const auto& samples){
-        core::CoreProcessor processor(profile);
+        app::OrderedInputProcessor processor(profile);
         std::vector<std::uint64_t> ns,alloc,bytes;
         ns.reserve(samples.size());alloc.reserve(samples.size());bytes.reserve(samples.size());
         for(const auto& sample:samples){

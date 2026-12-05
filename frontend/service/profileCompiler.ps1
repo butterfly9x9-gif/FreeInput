@@ -134,6 +134,10 @@ function Compile($d,$device){
  $g.horizontal_sensitivity=1;$g.vertical_sensitivity=1
  $g.imu_response_h=if([double]$a.responseH -lt 0){-1}else{1}
  $g.imu_response_v=if([double]$a.responseV -lt 0){-1}else{1}}
+ if($d.filterTuning.modules){
+ . (Join-Path $PSScriptRoot 'independentFilterCompiler.ps1')
+ Set-MapperIndependentFilters $g $d.filterTuning.modules
+ }else{
  $g.filter_mode=@{Raw='raw';Observe='observe';WDP='wdp';'Peak Stop（实验）'='peak';'WDP + Peak Stop（实验）'='combined_experimental'}[[string]$d.gyro.filter]
  $g.filter_peak_stop=$g.filter_mode -in 'peak','combined_experimental'
  if($g.filter_mode -ne 'raw' -and $g.mode -ne 'passthrough'){
@@ -148,6 +152,7 @@ function Compile($d,$device){
  }
  $g.filter_parameter_version=if($t.curveVersion -eq 2){5}else{4}
  foreach($spec in @(Get-MapperFilterParameterSpecs $g.filter_parameter_version)){if($null -ne $t.values.($spec.Name)){$g.filter_parameters.($spec.Name)=[double]$t.values.($spec.Name)/[double]$spec.DisplayScale}}
+ }
  }
  }
  if($d.touch -and !$d.touchPassthrough -and $null -ne $d.touchRegions){

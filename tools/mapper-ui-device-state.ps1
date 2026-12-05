@@ -13,7 +13,7 @@ function ConvertFrom-MapperUiDeviceRow([string]$row) {
     return [pscustomobject]@{Key=$key;Id=$id;PhysicalId=$physical;Driver=$driver;Subdevice=$subdevice;Raw=$row;Online=$true;AccelRejected=$false;Display=$row;Fields=@()}
 }
 function ConvertFrom-MapperUiFieldRow([string]$row) {
-    if($row -notmatch '^logical_field=(\S+) kind=(button|axis|hat|sensor) page=(\d+) usage=(\d+) report=(\d+) occurrence=(\d+) collection=([\d:/]+) min=(-?\d+) max=(-?\d+) null=([01]) index=(\d+)(?: channel=(\d+))?(?: semantic=([A-Za-z0-9_]+))?$'){return $null}
+    if($row -notmatch '^logical_field=(\S+) kind=(button|axis|hat|sensor) page=(\d+) usage=(\d+) report=(\d+) occurrence=(\d+) collection=([\d:/]+) min=(-?\d+) max=(-?\d+) null=([01]) index=(\d+)(?: channel=(\d+))?(?: semantic=([A-Za-z0-9_]+))?(?: array=(1))?$'){return $null}
     $parts=$Matches
     $path=@()
     foreach($node in $parts[7].Split('/')){
@@ -27,6 +27,7 @@ function ConvertFrom-MapperUiFieldRow([string]$row) {
     $neutral=if($kind -eq 'button'){0}elseif($kind -eq 'hat'){$null}else{($minimum+$maximum)/2}
     $semantic="generic_${kind}_$index"
     if($parts[13]){$semantic=$parts[13]}
+    if($parts[14]){$semantic="generic_${kind}_${index}_usage_$($parts[3])_$($parts[4])"}
     if($semantic -in @('ZL_axis','ZR_axis','LT_analog','RT_analog')){$neutral=$minimum}
     if($kind -eq 'sensor'){
         $semantic=@{0x453='accel_x';0x454='accel_y';0x455='accel_z';0x457='gyro_x';0x458='gyro_y';0x459='gyro_z'}[[int]$parts[4]]

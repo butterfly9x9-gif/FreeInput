@@ -1,4 +1,5 @@
 #include "core/core.h"
+#include "app/input_field_listing.h"
 #include "input/device_runtime.h"
 #include "input/generic_hid.h"
 #include "input/hid_sensor_encoding.h"
@@ -352,12 +353,12 @@ bool lossless_generic_hid_fixture()
     frame.capabilities.hat_count=info.hats;
     std::string hid_error;
     auto standard=input::StandardHidOutput::create(frame,&hid_error);
-    input::StandardHidInput movement_binary;
+    freehid::Report movement_binary;
     if(!standard || !standard->encode(frame,movement_binary,&hid_error) ||
-       !movement_binary.report_descriptor || movement_binary.input_report.empty())return false;
+       !movement_binary.descriptor || movement_binary.bytes.empty())return false;
     const auto original_value=frame.hid_report_fields[0].logical_value;
     frame.hid_report_fields[0].logical_value=0x100000;
-    input::StandardHidInput rejected;
+    freehid::Report rejected;
     if(standard->encode(frame,rejected,&hid_error) || hid_error.empty())return false;
     frame.hid_report_fields[0].logical_value=original_value;
     const std::array<std::uint8_t, 4> button_vendor_hat{2,1,0xab,2};
@@ -379,9 +380,9 @@ bool lossless_generic_hid_fixture()
         frame.hid_report_fields[1].usage_page != 0xff00 ||
         frame.hid_report_fields[1].logical_value != 0xab ||
         frame.hid_report_fields[1].report_id != 2) return false;
-    input::StandardHidInput button_binary;
+    freehid::Report button_binary;
     if(!standard->encode(frame,button_binary,&hid_error) ||
-       button_binary.report_descriptor!=movement_binary.report_descriptor)return false;
+       button_binary.descriptor!=movement_binary.descriptor)return false;
     if(const char* directory=std::getenv("MAPPER_HID_WITNESS_DIR")) {
         const auto stem=std::string(directory)+"/generic-production";
         const auto write=[&](const char* suffix,const auto& bytes){
@@ -390,9 +391,9 @@ bool lossless_generic_hid_fixture()
                       static_cast<std::streamsize>(bytes.size()));
             if(!out)throw std::runtime_error("cannot write production Generic HID witness");
         };
-        write(".descriptor",*movement_binary.report_descriptor);
-        write("-1.report",movement_binary.input_report);
-        write("-2.report",button_binary.input_report);
+        write(".descriptor",*movement_binary.descriptor);
+        write("-1.report",movement_binary.bytes);
+        write("-2.report",button_binary.bytes);
     }
     if (layout.decode(std::span(button_vendor_hat).first(2), frame, 3'000, 3)) return false;
     const std::array<std::uint8_t, 4> released{2,0,0,8};
@@ -548,17 +549,22 @@ bool hid_core_consumer_fixture()
     if(!rejected) return false;
     return processor.shutdown().events.empty();
 }
-bool hid_array_usage_fixture()
+bool hid_array_usage_fixture(bool sparse=false)
 {
-    const std::vector<std::uint8_t> descriptor{
+    std::vector<std::uint8_t> descriptor{
         0x05,0x01,0x09,0x04,0xa1,0x01,
-        0x05,0x07,0x19,0x04,0x29,0x05,0x15,0x00,0x25,0x05,
+        0x05,0x07,0x19,0x00,0x29,0x05,0x15,0x00,0x25,0x05,
         0x75,0x08,0x95,0x02,0x81,0x00,0xc0};
+    if(sparse)descriptor={0x05,1,0x09,4,0xa1,1,
+        0x05,7,0x09,0,0x09,2,0x09,5,0x15,10,0x25,12,
+        0x75,8,0x95,2,0x81,0x40,0xc0};
     input::GenericHidLayout layout;
     if(!input::GenericHidLayout::parse(descriptor,layout))return false;
     auto desc=std::make_shared<const input::HidInputDescription>(layout.description());
     if(desc->fields.size()!=2 || desc->fields[0].variable ||
        desc->fields[0].report_count!=2)return false;
+    const auto listed=app::input_field_rows("array",*desc);
+    if(listed.size()!=(sparse?2:5) || std::none_of(listed.begin(),listed.end(),[](const auto& row){return row.find("usage=5 ")!=std::string::npos;}))return false;
     core::BasicBinding binding{};binding.id=1;binding.source.kind=core::SourceKind::Button;
     binding.source.hid=core::HidFieldSelector{7,5,0,0,{{1,4,0}}};
     binding.target={core::TargetKind::Keyboard,70};
@@ -570,7 +576,9 @@ bool hid_array_usage_fixture()
         if(!layout.decode(report,f,sequence*1'000'000,sequence))return core::UnifiedOutputFrame{};
         return processor.process(f);
     };
-    const auto down=step({0,5},1),hold=step({5,0},2),up=step({0,0},3);
+    const auto down=sparse?step({255,12},1):step({0,5},1);
+    const auto hold=sparse?step({12,10},2):step({5,0},2);
+    const auto up=sparse?step({10,10},3):step({0,0},3);
     return down.valid && down.events.size()==1 && down.events[0].pressed &&
         hold.valid && hold.events.empty() && up.valid && up.events.size()==1 &&
         !up.events[0].pressed;
@@ -668,7 +676,7 @@ bool hid_non_gamepad_sensor_touch_fixture()
         const bool angular=value.target.field.usage>=0x457;
         const auto axis=value.target.field.usage-(angular?0x457:0x453);
         if(value.kind!=core::HidOutputKind::Sensor || axis>=3 ||
-           value.value!=(angular?-1:1)*static_cast<int>(axis+1)*1'000'000)return false;
+           value.value!=static_cast<int>(axis+1)*(angular?-1'000'000:10'000))return false;
     }
     // A private normalized companion must not override the standard HID
     // Digitizers logical X range, even when both are present.
@@ -732,7 +740,7 @@ int main()
        input::hid_sensor_micro_units(std::numeric_limits<double>::quiet_NaN()))return 104;
     if (!lossless_generic_hid_fixture()) return 100;
     if (!hid_core_consumer_fixture()) return 101;
-    if (!hid_array_usage_fixture()) return 102;
+    if (!hid_array_usage_fixture() || !hid_array_usage_fixture(true)) return 102;
     if (!hid_non_gamepad_sensor_touch_fixture()) return 103;
     // Fixture adapted from old project's generic_hid_tests.cpp; synthetic HID
     // joystick descriptor, not a physical-device validation.

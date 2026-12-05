@@ -25,12 +25,12 @@ inline void hid_standard_roundtrip(const input::UnifiedPhysicalInputFrame& sourc
     std::string standard_error;
     auto standard=input::StandardHidOutput::create(source,&standard_error);
     if(!standard)throw std::runtime_error("production HID declaration: "+standard_error);
-    input::StandardHidInput standard_report;
+    freehid::Report standard_report;
     if(!standard->encode(source,standard_report,&standard_error))
         throw std::runtime_error("production HID Input Report: "+standard_error);
     input::GenericHidLayout standard_decoder;
     const char* standard_parse_error{};
-    if(!input::GenericHidLayout::parse(*standard_report.report_descriptor,
+    if(!input::GenericHidLayout::parse(*standard_report.descriptor,
                                       standard_decoder,&standard_parse_error))
         throw std::runtime_error(standard_parse_error?standard_parse_error:
                                  "production HID descriptor rejected");
@@ -38,7 +38,7 @@ inline void hid_standard_roundtrip(const input::UnifiedPhysicalInputFrame& sourc
     standard_decoded.buttons.resize(standard_decoder.description().buttons);
     standard_decoded.axes.resize(standard_decoder.description().axes);
     standard_decoded.hats.resize(standard_decoder.description().hats);
-    if(!standard_decoder.decode(standard_report.input_report,standard_decoded,
+    if(!standard_decoder.decode(standard_report.bytes,standard_decoded,
                                 source.timestamp_ns,source.sequence))
         throw std::runtime_error("production HID report rejected");
     const auto& declared=*source.hid_description;
@@ -141,10 +141,10 @@ inline void hid_standard_roundtrip(const input::UnifiedPhysicalInputFrame& sourc
         std::ofstream production_descriptor(production_stem+".descriptor",std::ios::binary);
         std::ofstream production_report(production_stem+".report",std::ios::binary);
         std::ofstream production_expected(production_stem+".expected");
-        production_descriptor.write(reinterpret_cast<const char*>(standard_report.report_descriptor->data()),
-                                    static_cast<std::streamsize>(standard_report.report_descriptor->size()));
-        production_report.write(reinterpret_cast<const char*>(standard_report.input_report.data()),
-                                static_cast<std::streamsize>(standard_report.input_report.size()));
+        production_descriptor.write(reinterpret_cast<const char*>(standard_report.descriptor->data()),
+                                    static_cast<std::streamsize>(standard_report.descriptor->size()));
+        production_report.write(reinterpret_cast<const char*>(standard_report.bytes.data()),
+                                static_cast<std::streamsize>(standard_report.bytes.size()));
         bool count_written=false;
         for(const auto& item:expected) {
             const auto& f=declared.fields[item.source_index];

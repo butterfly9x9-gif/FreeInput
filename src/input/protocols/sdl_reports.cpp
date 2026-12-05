@@ -19,14 +19,6 @@ public:
     std::shared_ptr<const HidInputDescription> declared_hid_description() const override {
         const auto caps=capabilities();
         auto description=numbered_controls_description(caps.button_count,caps.axis_count,caps.hat_count);
-        constexpr const char* buttons[]{"face_a","face_b","face_x","face_y","L1","R1","back","start",
-                                        "left_stick_click","right_stick_click","guide"};
-        constexpr const char* axes[]{"left_stick_x","left_stick_y","right_stick_x","right_stick_y","LT_analog","RT_analog"};
-        for(auto& field:description->fields){
-            if(field.kind==HidFieldKind::Button && field.control_index<std::size(buttons))field.editor_semantic=buttons[field.control_index];
-            if(field.kind==HidFieldKind::Axis)field.editor_semantic=axes[field.control_index];
-            if(field.kind==HidFieldKind::Hat)field.editor_semantic="dpad_hat";
-        }
         return description;
     }
     DeviceCapabilities capabilities() const override {

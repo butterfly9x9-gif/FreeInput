@@ -3,7 +3,10 @@ $ErrorActionPreference='Stop'
 [Console]::OutputEncoding=[Text.UTF8Encoding]::new($false)
 $app="$BackendRoot/build/v1-win/Release/mapper_pc_app.exe"
 function Discover {
- $rows=@(& $app --list-devices --authorize-input-read);if($LASTEXITCODE){throw 'DEVICE_ENUMERATION_FAILED'}
+ # The application host owns the passive-topology discovery cache. Standalone
+ # adapter calls still discover once; UI polling/compilation reuse the catalog.
+ if($null -ne $q.deviceRows){$rows=@($q.deviceRows)}
+ else{$rows=@(& $app --list-devices --authorize-input-read);if($LASTEXITCODE){throw 'DEVICE_ENUMERATION_FAILED'}}
  $s=New-MapperUiDeviceState;Update-MapperUiDeviceState $s $rows $true
  foreach($d in @($s.Records.Values)){
  # A receiver's model is only known after the selected session initializes.

@@ -11,8 +11,8 @@ SRC = ROOT / 'src'
 errors = []
 edges = {}
 allowed = {
-    'contracts': {'contracts'}, 'input': {'input', 'contracts'},
-    'core': {'core', 'contracts'}, 'output': {'output', 'contracts'},
+    'timing': {'timing', 'contracts'}, 'contracts': {'contracts'}, 'input': {'input', 'contracts', 'timing'},
+    'core': {'core', 'contracts', 'timing'}, 'output': {'output', 'contracts'},
     'config': {'config', 'core', 'contracts'},
     'app': {'app', 'config', 'input', 'core', 'output', 'contracts'},
 }
@@ -52,6 +52,32 @@ for name in edges:visit(name)
 for name in edges:
     if name.startswith(('core/state/', 'core/mapping/', 'core/touch/', 'core/gyro/')) and 'core/core.h' in edges[name]:
         errors.append(f'{name} imports Core orchestration facade')
+# Keep the standalone translator closure independent from its consumer, even
+# when both implementations happen to live under src/input.
+manifest=(SRC/'input/freehid.cmake').read_text(encoding='utf-8')
+seeds=['input/'+p for p in re.findall(r'\$\{CMAKE_CURRENT_LIST_DIR\}/([\w/]+\.cpp)',manifest)]
+seeds+=['input/translator.h']
+translator_files=set()
+def translator_visit(name):
+    if name in translator_files:return
+    translator_files.add(name)
+    if not name.startswith(('input/','contracts/')) or name.startswith((
+        'input/generic_hid','input/hid_report_decoder','input/standard_input_session',
+        'input/input_description','input/sample_timeline','input/native_state','input/logical_devices','input/joycon_pair')):
+        errors.append(f'FreeHid exports consumer dependency: {name}')
+    for dependency in edges.get(name,[]):translator_visit(dependency)
+for name in seeds:translator_visit(name)
+# Production orchestration must use the HID ingress, never the implementation
+# protocol-frame callback or an optional legacy-frame fallback.
+for name in ('app/orchestrator.h','app/orchestrator.cpp'):
+    contents=(SRC/name).read_text(encoding='utf-8')
+    for forbidden in ('input::DeviceRuntime','StandardHidInput','legacy_input_fallback','require_standard_hid'):
+        if forbidden in contents:errors.append(f'{name} reintroduces {forbidden}')
+for path in (SRC/'app').glob('*.cpp'):
+    contents=path.read_text(encoding='utf-8')
+    if 'declared_hid_description' in contents or re.search(r'\b(?:probe|protocol)->capabilities\(',contents):
+        errors.append(f'{path.name} consumes private input declarations outside standard HID ingress')
+print(f'FreeHid: {len(translator_files)} translator/contract files; App uses standard ingress')
 if errors:
     print('\n'.join(errors), file=sys.stderr);sys.exit(1)
 print(f'Architecture: {len(edges)} native files; {sum(map(len,edges.values()))} include edges; no cycles or prohibited layer imports')

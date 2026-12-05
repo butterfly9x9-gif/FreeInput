@@ -1,4 +1,6 @@
 #include "app/validation.h"
+#include "app/profile_input_validation.h"
+#include "input/input_description.h"
 #include "app/basic_profile.h"
 #include <set>
 #include <algorithm>
@@ -304,12 +306,12 @@ void ValidationObservation::enable_trace(const std::filesystem::path& path,std::
     std::filesystem::create_directory(raw_capture_dir_);
     input_trace_=std::make_unique<InputTrace>(path,std::move(stage),kind);
 }
-void ValidationObservation::standard_hid(std::uint64_t instance,const input::StandardHidInput& item) noexcept {
+void ValidationObservation::standard_hid(std::uint64_t instance,const freehid::Report& item,const input::HidReceipt& receipt) noexcept {
     std::lock_guard l(mutex_);
     if(hid_capture_dir_.empty() || hid_capture_closed_)return;
     if(hid_capture_.size()>=32768){++hid_capture_dropped_;return;}
-    try {hid_capture_.push_back({instance,item.sequence,item.identity.vendor_id,item.identity.product_id,
-        item.identity.bus,item.report_descriptor,item.input_report});}
+    try {hid_capture_.push_back({instance,receipt.sequence,receipt.identity.vendor_id,receipt.identity.product_id,
+        receipt.identity.bus,item.descriptor,item.bytes});}
     catch(...){++hid_capture_dropped_;}
 }
 bool ValidationObservation::set_trace_stage(std::string stage,InputTrace::Kind kind) {
@@ -385,7 +387,15 @@ void ValidationObservation::Range::add(double v) noexcept {
     if(!seen){seen=true;low=high=v;}else{low=std::min(low,v);high=std::max(high,v);}last=v;
 }
 void ValidationObservation::unified(const input::UnifiedPhysicalInputFrame& f) noexcept {
-    std::lock_guard l(mutex_);++frames_;imu_+=f.sensor_samples.size();
+    std::lock_guard l(mutex_);++frames_;
+    std::vector<input::SensorSample> standard_samples;
+    const bool standard=f.sensor_samples.empty() && f.hid_description && !f.hid_report_fields.empty();
+    if(standard && f.valid && !multi_source_) {
+        try {standard_samples=ui_motion_.consume(f);}
+        catch(...) {ui_motion_.reset();ui_attitude_.reset();ui_attitude_valid_=false;ui_attitude_time_=0;}
+    }
+    const auto& samples=standard?standard_samples:f.sensor_samples;
+    imu_+=samples.size();
     if(input_trace_)input_trace_->record(f);
     if(f.hid_description){
         ui_input_description_=f.hid_description;
@@ -410,7 +420,7 @@ void ValidationObservation::unified(const input::UnifiedPhysicalInputFrame& f) n
         }
     }
     capabilities_=f.capabilities;
-    if(f.capabilities.gyro && f.sensor_samples.empty()) ++missing_sensor_batches_;
+    if(f.capabilities.gyro && !(standard?has_standard_gyro(f):!samples.empty())) ++missing_sensor_batches_;
     if(!f.valid)return;
     ui_sequence_=f.sequence;ui_timestamp_=f.timestamp_ns;
     for(std::size_t i=0;i<std::min(f.hats.size(),ui_hats_.size());++i)ui_hats_[i]=f.hats[i];
@@ -429,12 +439,12 @@ void ValidationObservation::unified(const input::UnifiedPhysicalInputFrame& f) n
         if(t.active){range(s.x,t.x);range(s.y,t.y);range(s.pressure,t.pressure);}
         if(t.has_contact_id){if(!s.id_seen){s.id_seen=true;s.first_id=t.contact_id;}else if(s.last_id!=t.contact_id)++s.id_changes;s.last_id=t.contact_id;}
     }
-    if(!f.sensor_samples.empty()){
-        if(!sensor_batches_)batch_min_=f.sensor_samples.size();else batch_min_=std::min<std::uint64_t>(batch_min_,f.sensor_samples.size());
-        batch_max_=std::max<std::uint64_t>(batch_max_,f.sensor_samples.size());++sensor_batches_;
-        for(const auto& s:f.sensor_samples){
+    if(!samples.empty()){
+        if(!sensor_batches_)batch_min_=samples.size();else batch_min_=std::min<std::uint64_t>(batch_min_,samples.size());
+        batch_max_=std::max<std::uint64_t>(batch_max_,samples.size());++sensor_batches_;
+        for(const auto& s:samples){
             if(std::size_t(s.timing)<sample_timing_.size())++sample_timing_[std::size_t(s.timing)];
-            if(s.source_report_sequence!=f.sequence||s.source_arrival_timestamp_ns!=f.timestamp_ns)++sample_provenance_mismatch_;
+            if(!standard && (s.source_report_sequence!=f.sequence||s.source_arrival_timestamp_ns!=f.timestamp_ns))++sample_provenance_mismatch_;
             const auto prior=sample_timing_[0]+sample_timing_[1]+sample_timing_[2];
             if(prior==1)sample_first_=s.timestamp_ns;
             const auto same_source=[&](const input::DeviceIdentity& a){
@@ -503,20 +513,26 @@ std::optional<ValidationObservation::UiSnapshot> ValidationObservation::ui_snaps
 }
 
 bool ValidationObservation::accept_frame(const input::UnifiedPhysicalInputFrame& f) noexcept {
-    std::lock_guard l(mutex_);
-    return (!require_sensor_batch_ || (f.capabilities.gyro && !f.sensor_samples.empty())) &&
-        (multi_source_ || (f.capabilities.button_count>=required_.button_count &&
-         f.capabilities.axis_count>=required_.axis_count && f.capabilities.hat_count>=required_.hat_count));
+    return accept_frame(0,f);
 }
 bool ValidationObservation::accept_frame(std::uint64_t instance,const input::UnifiedPhysicalInputFrame& f) noexcept {
     std::lock_guard lock(mutex_);
-    if(ui_instance_!=instance){ui_gravity_evidence_={};ui_accel_rejected_=false;ui_attitude_.reset();ui_attitude_valid_=false;ui_attitude_time_=0;}
+    const core::SourceKey key{f.identity,instance};
+    if(f.hid_description) {
+        auto& cached=validated_descriptions_[key];
+        if(cached.first!=f.hid_description) {
+            cached.first=f.hid_description;
+            cached.second=profile_input_error(required_profile_,key,f.hid_description)==nullptr;
+        }
+        if(!cached.second)return false;
+    }
+    if(ui_instance_!=instance){ui_motion_.reset();ui_gravity_evidence_={};ui_accel_rejected_=false;ui_attitude_.reset();ui_attitude_valid_=false;ui_attitude_time_=0;}
     ui_instance_=instance;
     if(!multi_source_)
-        return (!require_sensor_batch_ || (f.capabilities.gyro && !f.sensor_samples.empty())) &&
+        return (!require_sensor_batch_ || (f.capabilities.gyro && (has_standard_gyro(f)||!f.sensor_samples.empty()))) &&
             f.capabilities.button_count>=required_.button_count &&
             f.capabilities.axis_count>=required_.axis_count && f.capabilities.hat_count>=required_.hat_count;
-    if(require_sensor_batch_ && (!f.capabilities.gyro || f.sensor_samples.empty()))return false;
+    if(require_sensor_batch_ && (!f.capabilities.gyro || (!has_standard_gyro(f)&&f.sensor_samples.empty())))return false;
     const auto it=required_by_instance_.find(instance);
     if(it==required_by_instance_.end())return true;
     return f.capabilities.button_count>=it->second.button_count &&
@@ -533,12 +549,22 @@ void ValidationObservation::require_controls(const core::BasicProfile& p) {
             s.kind==core::SourceKind::Hat?&caps->hat_count:nullptr;
         if(count && !s.hid)*count=std::max(*count,s.channel+1);
     };
-    for(const auto& b:p.bindings){add(b.source);for(auto c:b.condition.chord_buttons){
+    if(p.gyro_clutch)add(p.gyro_clutch->source);
+    for(const auto& b:p.bindings){if(!b.enabled)continue;add(b.source);
+        if(b.stick_processing)add(b.stick_processing->other_axis);
+        if(b.button_behavior)for(const auto& member:b.button_behavior->chord)add(member);
+        for(auto c:b.condition.chord_buttons){
         auto* caps=b.source.instance?&by_instance[*b.source.instance]:&r;
         caps->button_count=std::max(caps->button_count,c+1);
     }}
     for(const auto& l:p.layers)add(l.button);
-    std::lock_guard lock(mutex_);required_=r;required_by_instance_=std::move(by_instance);
+    std::lock_guard lock(mutex_);required_=r;required_by_instance_=std::move(by_instance);required_profile_=p;validated_descriptions_.clear();
+}
+bool ValidationObservation::profile_inputs_available(const core::BasicProfile& profile) const {
+    std::lock_guard lock(mutex_);
+    for(const auto& [key,cached]:validated_descriptions_)
+        if(profile_input_error(profile,key,cached.first))return false;
+    return true;
 }
 std::optional<input::DeviceCapabilities> ValidationObservation::capabilities() const {std::lock_guard l(mutex_);return capabilities_;}
 void ValidationObservation::core_duration(std::uint64_t wait,std::uint64_t work) noexcept {
@@ -791,65 +817,14 @@ Status ValidationApp::start(ValidationRequest request,Discover discover,DesktopF
         if(!endpoint.transport)return Status::Invalid;
         const auto selected=registry_.select(endpoint.candidate);
         if(request.input_initialization_authorized && selected.status!=input::MatchStatus::Matched) return Status::Invalid;
-        // Validate against the protocol's complete logical declaration, never
-        // against the fields present in one particular input report.
-        bool supports_feedback=false;
-        if (selected.driver) {
-            auto probe=selected.driver->create(endpoint.candidate);
-            supports_feedback=probe && probe->capabilities().feedback_low_high;
-            auto description=probe ? probe->declared_hid_description() : nullptr;
-            if (description) {
-                core::SourceState source{};
-                source.current.hid_description=std::move(description);
-                const core::SourceKey key{endpoint.candidate.device.identity,endpoint.instance};
-                bool missing=false;
-                if(profile.gyro_clutch && profile.gyro_clutch->source.matches(key) && profile.gyro_clutch->source.hid) {
-                    const auto index=source.field_index(*profile.gyro_clutch->source.hid);
-                    if(!index || source.current.hid_description->fields[*index].relative) {
-                        missing=true;std::cerr<<"PROFILE_INPUT_UNAVAILABLE reason=gyro_clutch_input\n";
-                    }
-                }
-
-                for (const auto& binding:profile.bindings) {
-                    if(binding.enabled && (binding.source.kind==core::SourceKind::TouchRegion ||
-                       binding.source.kind==core::SourceKind::TouchClickRegion) &&
-                       binding.source.matches(key)) {
-                        const auto& fields=source.current.hid_description->fields;
-                        const bool contact=std::any_of(fields.begin(),fields.end(),[](const auto& f){
-                            return f.usage_page==0x0d && f.usage==0x42;
-                        });
-                        const auto& collections=source.current.hid_description->collections;
-                        const auto touch_axis=[&](std::uint16_t usage){return std::any_of(fields.begin(),fields.end(),[&](const auto& f){
-                            if(f.usage_page!=1 || f.usage!=usage)return false;
-                            auto node=f.link_collection;
-                            while(node<collections.size()){
-                                const auto& collection=collections[node];
-                                if(collection.usage_page==0x0d && collection.usage==0x22)return true;
-                                node=collection.parent;
-                            }
-                            return false;
-                        });};
-                        if(!contact || (binding.source.touch_zone!=core::TouchZone::Any && !touch_axis(0x30)) ||
-                           (binding.touch_action && (!touch_axis(0x30)||!touch_axis(0x31)))){
-                            missing=true;
-                            std::cerr<<"PROFILE_INPUT_UNAVAILABLE instance="<<endpoint.instance
-                                <<" driver="<<selected.driver->id()<<" binding="<<binding.id
-                                <<" reason=touch_region_not_declared\n";
-                        }
-                    }
-                    if (!binding.enabled || !binding.source.hid || !binding.source.matches(key)) continue;
-                    const auto& field=*binding.source.hid;
-                    const auto index=source.field_index(field);
-                    if (index && source.current.hid_description->fields[*index].relative == binding.hid_relative_motion.has_value()) continue;
-                    missing=true;
-                    std::cerr<<"PROFILE_INPUT_UNAVAILABLE instance="<<endpoint.instance
-                        <<" driver="<<selected.driver->id()<<" binding="<<binding.id
-                        <<" usage_page="<<field.usage_page<<" usage="<<field.usage
-                        <<" report_id="<<unsigned(field.report_id)<<" occurrence="<<field.occurrence
-                        <<" reason="<<(index ? "relative_mismatch" : "field_not_declared")<<'\n';
-                }
-                if (missing) return Status::Invalid;
-            }
+        // Static and initialized reports are checked against the same standard
+        // descriptor contract. Unknown declarations are checked on first input.
+        const bool supports_feedback=input::input_supports_feedback(registry_,endpoint.candidate);
+        const auto declaration=input::inspect_input(registry_,endpoint.candidate);
+        if(const auto error=profile_input_error(profile,
+            {endpoint.candidate.device.identity,endpoint.instance},declaration.hid)) {
+            std::cerr<<"PROFILE_INPUT_UNAVAILABLE instance="<<endpoint.instance<<" reason="<<error<<'\n';
+            return Status::Invalid;
         }
         const auto required=selected.driver ? selected.driver->required_capabilities():0;
         if((required & input::capability(input::TransportCapability::UsbBulkIo)) &&
@@ -944,6 +919,7 @@ Status ValidationApp::start_paired_observation(ValidationRequest request,Discove
             output::family(output::Family::MouseMotion);
         routes.routes.push_back({2,families,guarded,request.desktop_delivery_policy});
     }
+    observation_->require_controls(request.user_profile->plan().configuration());
     const auto status=session_.start_paired(request.user_profile->plan(),std::move(routes),
         std::move(endpoints),logical,logical_instance);
     if(status==Status::Ok){applied_basic_=true;applied_user_=*request.user_profile;}
@@ -953,6 +929,8 @@ void ValidationApp::apply_user_profile(const config::ProfileDocument& d) {
     if(!applied_basic_)throw std::invalid_argument("User Basic Profile requires Basic Controls session");
     const auto caps=observation_->capabilities();if(!caps)throw std::invalid_argument("Device capabilities not yet available; retry after first input frame");
     d.validate_capabilities(*caps);
+    if(!observation_->profile_inputs_available(d.plan().configuration()))
+        throw std::invalid_argument("PROFILE_INPUT_UNAVAILABLE: replacement references fields absent from the active HID descriptor");
     if(session_.inspect_profile_routes(d.plan())!=Status::Ok)
         throw std::invalid_argument("replacement Profile requires an unavailable or unwritable output target; stop and restart with authorized routes");
     auto candidate=d; // allocate metadata before applying

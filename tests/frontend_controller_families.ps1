@@ -1,4 +1,4 @@
-param([Parameter(Mandatory)][string]$App,[Parameter(Mandatory)][string]$DescriptorTool)
+﻿param([Parameter(Mandatory)][string]$App,[Parameter(Mandatory)][string]$DescriptorTool)
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot
 . "$root/tools/mapper-ui-profile.ps1"
@@ -26,7 +26,7 @@ try{
   $file=Join-Path $temp "$model.json";$compiled.profile|ConvertTo-Json -Depth 80|Set-Content $file -Encoding UTF8
   & $App --check-profile $file|Out-Null;if($LASTEXITCODE){throw "Production parser rejected model $model"}
   if($model -eq 19){
-   foreach($key in 'wheel_x','wheel_y','M1','M2','M3','M4','M5','M6','C','Z','LT_digital','RT_digital'){if($key -notin $controls.semantic){throw "Apex2 missing $key"}}
+   foreach($key in @((1..23 | ForEach-Object {'button_'+$_})+(1..6 | ForEach-Object {'axis_'+$_}))){if($key -notin $controls.semantic){throw "Legacy receiver lost a channel $key"}}
   }
   if($model -in 0,19 -and @($actual|Where-Object source_kind -eq 'sensor').Count){throw 'Unknown-scale air motion mislabeled as IMU'}
  }

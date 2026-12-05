@@ -137,7 +137,7 @@ struct HidReportFieldValue {
     std::int64_t logical_min{};
     std::int64_t logical_max{};
     std::int64_t logical_value{};
-    std::uint32_t raw_bits{};
+    std::uint64_t raw_bits{};
     bool has_raw_bits{};
     bool relative{};
     bool variable{};

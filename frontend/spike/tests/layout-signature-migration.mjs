@@ -1,0 +1,55 @@
+import {readFile} from 'node:fs/promises';
+import ts from 'typescript';
+import assert from 'node:assert/strict';
+const source=await readFile(new URL('../src/product/controlLayouts.ts',import.meta.url),'utf8');
+const js=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText;
+const m=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
+const memory=new Map();
+globalThis.localStorage={getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,v)};
+globalThis.window={dispatchEvent(){}};
+const controls=[{id:'axis1',kind:'axis',source:'axis',semantic:'old_x',channel:0,label:'X'},
+ {id:'axis2',kind:'axis',source:'axis',semantic:'old_y',channel:1,label:'Y'}];
+const d={id:'physical-1',family:'generic',controls};
+const signature=JSON.stringify([d.family,controls.map(c=>[c.id,c.kind,c.source,c.semantic,c.channel,c.channelY,c.mask])]);
+const preset={id:'saved',name:'Personal',signature,controls:{axis1:{label:'Custom X'}},
+ groups:[{id:m.pairId('axis1','axis2'),type:'stick',label:'My stick',members:['axis1','axis2']}],offsets:{axis1:[23,42]}};
+localStorage.setItem(m.layoutStorageKey,JSON.stringify({version:1,presets:[preset],selected:{[d.id]:'saved'}}));
+const before=localStorage.getItem(m.layoutStorageKey);
+const renamed={...d,controls:controls.map(c=>({...c,semantic:'new_'+c.channel,label:'New'}))};
+assert.equal(m.activeLayout(renamed)?.name,'Personal');
+assert.deepEqual(m.activeLayout(renamed)?.offsets,preset.offsets);
+assert.deepEqual(m.activeLayout(renamed)?.groups,preset.groups);
+assert.equal(localStorage.getItem(m.layoutStorageKey),before,'reading must not rewrite the stored preset');
+assert.equal(m.compatibleLayouts(renamed).length,2);
+assert.equal(m.activeLayout({...renamed,controls:renamed.controls.map(c=>({...c,channel:c.channel+1}))}),undefined);
+assert.equal(m.activeLayout({...renamed,family:'different'}),undefined);
+assert.equal(m.layoutSignatureMatches('not-json',d),false);
+m.changeLayout(renamed,p=>{p.name='Edited';});
+assert.equal(m.activeLayout(renamed)?.signature,m.layoutSignature(renamed));
+assert.deepEqual(m.activeLayout(renamed)?.groups,preset.groups);
+console.log('layout migration: names, groups, positions preserved; changed sources rejected');
+const newIds={...renamed,controls:renamed.controls.map(c=>({...c,id:'raw_'+c.channel}))};
+const migrated=m.activeLayout(newIds);
+assert.equal(migrated.controls.raw_0.label,'Custom X');
+assert.deepEqual(migrated.groups[0].members,['raw_0','raw_1']);
+assert.deepEqual(migrated.offsets.raw_0,[23,42]);
+const fly={id:'physical|flydigi-hid|receiver',family:'generic',controls:[
+ ...Array.from({length:23},(_,i)=>({id:'button_'+(i+1),kind:'digital',source:'button',channel:i,label:'Button'})),
+ ...Array.from({length:6},(_,i)=>({id:'axis_'+(i+1),kind:'axis',source:'axis',channel:i,label:'Axis'}))]};
+assert.equal(m.activeLayout(fly),undefined,'an unknown receiver model must not be guessed');
+assert.equal(m.compatibleLayouts(fly).some(p=>p.id==='builtin:flydigi-apex2'),true);
+m.selectLayout(fly,'builtin:flydigi-apex2');
+assert.equal(m.activeLayout(fly).groups.filter(g=>g.type==='stick').length,2);
+m.changeLayout(fly,p=>{p.name='My custom Apex';});
+assert.equal(m.activeLayout(fly).id.startsWith('builtin:'),false,'editing copies the built-in template');
+const oldDraft={device:fly.id,gyroClutch:{mode:'hold_on',input:'M1'},buttons:{Cross:[{id:'a',type:'chord',chord:'M1 + LT_digital',target:'key:Q'}],LS:[{id:'b',type:'press',target:'mouse:move'}],wheel_x:[{id:'c',type:'press',target:'pad:left-stick-x'}]},exclusive:{Cross:true},stickDirections:{LS:{enabled:true}},stickRings:{}};
+const next=m.migrateLegacyInputDraft(oldDraft,fly);
+assert.equal(next.buttons.button_1[0].chord,'button_12 + button_22');
+assert.equal(next.buttons[m.pairId('axis_1','axis_2')][0].target,'mouse:move');
+assert.equal(next.buttons.axis_5[0].target,'pad:left-stick-x');
+assert.equal(next.exclusive.button_1,true);
+assert.equal(next.gyroClutch.input,'button_12');
+assert.equal(m.migrateLegacyInputDraft(next,fly),next,'migration is idempotent');
+assert.equal(m.migrateLegacyInputDraft(oldDraft,{...fly,id:'different'}),oldDraft,'never migrate a different physical source');
+assert.equal(oldDraft.buttons.Cross[0].chord,'M1 + LT_digital','source draft unchanged');
+console.log('legacy channel IDs, chord members, stick pairs and optional Apex layout passed');

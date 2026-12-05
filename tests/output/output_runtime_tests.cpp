@@ -1,4 +1,6 @@
+#include "app/ordered_input.h"
 #include "output/runtime.h"
+#include "app/source_cadence.h"
 #include "core/core.h"
 #include "../core/gyro_calibration_fixture.h"
 #include <algorithm>
@@ -64,7 +66,7 @@ void core_integration() {
     BasicProfile p{{},{},{button(1,42,TargetKind::Button,4),{2,{SourceKind::Axis,9},{TargetKind::Axis,2}},
         button(3,42,TargetKind::Keyboard,30),button(4,7,TargetKind::Keyboard,30),
         button(5,7,TargetKind::MouseButton,1),{6,{SourceKind::Hat,2},{TargetKind::Hat,0}}}};
-    CoreProcessor c(p);
+    app::OrderedInputProcessor c(p);
     send(r,c.process(input_frame(1,0),1));
     auto f=input_frame(2,ms); f.buttons[42]=false; send(r,c.process(f,1));
     f=input_frame(3,2*ms,false); send(r,c.process(f,1));
@@ -82,7 +84,7 @@ void lifecycle_core_frames() {
     auto a=std::make_shared<Fake>(); OutputRuntime r(16,WorkerMode::External); r.start(target(a));
     auto gated=button(1,42,TargetKind::Keyboard,20); gated.condition.layer=1;
     BasicProfile p{{},{},{gated,button(2,42,TargetKind::Button,0)},false,{{1,{SourceKind::Button,7},LayerMode::Momentary}}};
-    CoreProcessor c(p); send(r,c.process(input_frame(1,0),1));
+    app::OrderedInputProcessor c(p); send(r,c.process(input_frame(1,0),1));
     auto f=input_frame(2,ms); f.buttons[7]=false; send(r,c.process(f,1));
     send(r,c.set_binding_enabled(2,false),FramePolicy::Barrier);
     send(r,c.replace_profile({{},{},{button(3,42,TargetKind::Keyboard,21)}}),FramePolicy::Barrier);
@@ -98,7 +100,7 @@ void temporal_gyro() {
     auto tap=button(1,3,TargetKind::Keyboard,10); tap.condition.mode=TemporalMode::Tap;
     auto hold=button(2,3,TargetKind::Keyboard,11); hold.condition.mode=TemporalMode::Hold;
     BasicBinding g{3,{SourceKind::Gyro,0},{TargetKind::MouseMotion,0}}; g.gyro=GyroConfig{{},{},0,1,1,1,100,100,100*ms};
-    CoreProcessor c(BasicProfile{{},{},{tap,hold,g}});
+    app::OrderedInputProcessor c(BasicProfile{{},{},{tap,hold,g}});
     mapper::test::calibrate_stationary(c,[](auto seq,auto time){
         auto still=input_frame(seq,time,false);still.sensor_samples[0].gyro={};return still;
     },1,0,10*ms,1);
@@ -341,12 +343,12 @@ void paced_age_policy() {
     OutputRuntime runtime(6,WorkerMode::External,[&]{return now;});
     check(runtime.start({{{1,all_families,sink,{8*ms,100*ms}}}})==Status::Ok,"paced motion budget starts");
     for(unsigned i=0;i<3;++i){UnifiedOutputFrame f;f.valid=true;f.sequence=i+1;f.ordered_sensor_step=true;
-        f.sensor_delivery_time=SensorDeliveryTime{1,1,i*50'000'000ULL/9,50'000'000/9,i*50'000'000ULL/9};f.events.push_back({EventKind::MouseMotion,0,false,1,0});
+        f.sensor_delivery_time=SensorDeliveryTime{1,1,i*50'000'000ULL/9,50'000'000/9,i*50'000'000ULL/9,i*50'000'000ULL/9};f.events.push_back({EventKind::MouseMotion,0,false,1,0});
         check(runtime.enqueue(f,FramePolicy::Normal,runtime.capture_origin()).status==Status::Ok,"paced motion admitted with real origin");}
     for(unsigned i=0;i<3;++i){now=1'000'000'000+i*50'000'000ULL/9;check(runtime.pump_one(),"paced motion deadline");}
     check(sink->moves==3&&runtime.stats().events.motion_expired==0,"intentional 11 ms batch wait does not expire third mouse sample");
     UnifiedOutputFrame late;late.valid=true;late.sequence=4;late.ordered_sensor_step=true;
-    late.sensor_delivery_time=SensorDeliveryTime{1,1,50'000'000/3,50'000'000/9,0};late.events.push_back({EventKind::MouseMotion,0,false,1,0});
+    late.sensor_delivery_time=SensorDeliveryTime{1,1,50'000'000/3,50'000'000/9,0,0};late.events.push_back({EventKind::MouseMotion,0,false,1,0});
     now=1'000'000'000+50'000'000/3;check(runtime.enqueue(late,FramePolicy::Normal,runtime.capture_origin()).status==Status::Ok,"late fixture admitted");
     now+=30*ms;check(runtime.pump_one()&&sink->moves==3&&runtime.stats().events.motion_expired==1,"real excess queue delay still expires stale motion");
     check(runtime.shutdown()==Status::Ok,"paced budget drains");
@@ -381,8 +383,212 @@ void paced_samples() {
     check(minimum>=2'777'777,"real worker never drains queued samples in an immediate burst");
     std::cout<<"paced_worker target_hz=180 min_gap_ns="<<minimum<<" max_gap_ns="<<maximum<<" real_hardware=NOT_RUN\n";
 }
+void anchored_sample_clock() {
+    for(const auto period:{16'666'667ULL,8'125'000ULL,1'000'000ULL,125'000ULL}) {
+        SamplePacer pacer;
+        const std::uint64_t base=1'000'000'000;
+        std::uint64_t prior{};
+        for(unsigned report=0;report<20;++report)for(unsigned ordinal=0;ordinal<3;++ordinal){
+            const auto stamp=report*period+ordinal*period/3;
+            SensorDeliveryTime sample{1,1,stamp,period/3,ordinal*period/3,ordinal*period/3};
+            const auto receipt=base+report*period;
+            const auto due=pacer.deadline(sample,receipt,receipt);
+            check(due==base+stamp,"receipt anchored clock preserves uniform three-sample spacing across reports");
+            if(prior)check(due-prior>=period/3&&due-prior<=period/3+1,"fractional periods do not accumulate drift");
+            pacer.commit(sample,due,due);prior=due;
+        }
+    }
+}
+void irregular_sensor_reports(bool long_stall=false,bool fixed=false,bool regular=false) {
+    struct Guarded final:SessionAdapter {
+        unsigned delivered{},mouse{},flick{},gyro{};double x{},y{};std::vector<std::uint64_t> times;
+        Status open() override{return Status::Ok;}
+        Capabilities capabilities() const override{auto c=Capabilities{all_families,64,16,4};c.guarded_events=true;return c;}
+        Status submit_delivery(const Delivery& d) override {
+            ++delivered;times.push_back(d.dequeued_ns);
+            for(const auto& e:d.frame.events){auto decision=d.control.before(e);if(decision.status!=Status::Ok)return decision.status;
+                if(decision.submit){++mouse;flick+=e.x!=0;gyro+=e.y!=0;x+=e.x;y+=e.y;d.control.complete(e,Status::Ok);}}
+            return Status::Ok;
+        }
+        Status drain(std::chrono::milliseconds) override{return Status::Ok;}
+        void cancel() noexcept override{} void close() noexcept override{}
+    };
+    BasicBinding gyro{1,{SourceKind::Gyro,0},{TargetKind::MouseMotion,0}};
+    gyro.gyro=GyroConfig{};gyro.gyro->horizontal_axis=1;gyro.gyro->vertical_axis=0;
+    gyro.gyro->horizontal_counts_per_radian=0;gyro.gyro->vertical_counts_per_radian=1000;
+    BasicBinding flick{2,{SourceKind::Axis,0},{TargetKind::MouseMotion,0}};
+    flick.stick_processing=StickProcessingConfig{};flick.stick_processing->other_axis={SourceKind::Axis,1};
+    flick.flick=FlickConfig{{},600};
+    app::OrderedInputProcessor core(BasicProfile{{},{},{gyro,flick}});
+    mapper::test::calibrate_stationary(core,[](auto seq,auto time){auto f=input_frame(seq,time,false);f.sensor_samples[0].gyro={};return f;},1,0,10*ms);
+    auto sink=std::make_shared<Guarded>();std::uint64_t now=100'000'000'000,arrival=now;
+    OutputRuntime runtime(64,WorkerMode::External,[&]{return now;});
+    if(fixed)runtime.set_tick_period(regular?2'666'667:2*ms);
+    check(runtime.start({{{1,all_families,sink,{8*ms,100*ms}}}})==Status::Ok,"irregular report runtime starts");
+    // Timer wake-ups are delayed for 3 ms every 50 ms; new input can also wake
+    // the worker. The optional 30 ms stall blocks both wake-up paths.
+    // This is a deterministic stress pattern, not a captured hardware trace.
+    const auto advance=[&](std::uint64_t end){while(now<end){now=std::min(end,now+50'000);if((regular||now%50'000'000>=3'000'000)&&!(long_stall&&now>=102'000'000'000&&now<102'030'000'000))while(runtime.pump_one()){};}};
+    unsigned samples{};double expected_x{},expected_y{};std::uint64_t expired_before_tail{};
+    for(unsigned packet=0;packet<1200;++packet){
+        // Similar cadence ranges to the reported third-party Switch session:
+        // 8.125 ms normally, occasional 16/24/65 ms arrivals. Equal values
+        // remain valid samples; no device identity or report-rate guess.
+        if(packet)arrival+=regular?8'000'001:packet%120==40?16'250'000:packet%120==70?24'375'000:packet%120==100?65'000'000:8'125'000;
+        advance(arrival);
+        auto f=input_frame(packet+1,arrival,false);
+        f.axes[0]=std::int16_t(30000*std::sin(packet*.025));f.axes[1]=std::int16_t(-30000*std::cos(packet*.025));
+        if(packet==0)f.axes[0]=f.axes[1]=0;
+        f.sensor_samples.resize(3,f.sensor_samples.front());
+        auto result=core.process_ordered(f);
+        if(result.deferred)continue;
+        auto steps=std::move(result.ordered_prefix);result.ordered_prefix.clear();steps.push_back(std::move(result));
+        const auto origin=runtime.capture_origin();
+        for(const auto& step:steps){for(const auto& e:step.events){expected_x+=e.x;expected_y+=e.y;}check(runtime.enqueue(step,FramePolicy::Barrier,origin).status==Status::Ok,"irregular cadence queue stays bounded");++samples;}
+        while(!(long_stall&&now>=102'000'000'000&&now<102'030'000'000)&&runtime.pump_one()){}
+        if(packet==900)expired_before_tail=runtime.stats().events.motion_expired;
+    }
+    advance(now+250*ms);
+    auto stats=runtime.stats();
+    std::cout<<"irregular_switch fixed="<<fixed<<" regular="<<regular<<" long_stall="<<long_stall<<" samples="<<samples<<" delivered="<<sink->delivered<<" expired="<<stats.events.motion_expired<<" queue_peak="<<stats.max_depth<<" gyro="<<sink->gyro<<" flick="<<sink->flick<<'\n';
+    check(samples==3600&&((fixed&&!regular)?sink->delivered<samples:sink->delivered==samples),"sample-time delivery count");
+    if(regular)for(unsigned i=1;i<sink->times.size();++i){const auto gap=sink->times[i]-sink->times[i-1];check(gap>=2'600'000&&gap<=2'750'000,"Core -> output 125-to-375 Hz regressed to report-rate or burst output");}
+    if(long_stall){
+        check(stats.events.motion_expired>0,"genuine long stall still discards stale relative motion");
+        check(stats.events.motion_expired==expired_before_tail,"long stall cannot leave permanent expiry debt");
+    }else{
+        check(stats.events.motion_expired==0,"ordinary report jitter must not cause permanent pacing debt and expired mouse motion");
+        if(fixed){
+            check(std::abs(sink->x-expected_x)<.01&&std::abs(sink->y-expected_y)<.01,"tick aggregation changed gyro or Flick Stick total movement");
+            check(stats.max_depth<=12&&stats.events.motion_unfinished==0,"tick pipeline accumulated stale work");
+        }else check(sink->gyro==3599&&sink->flick==1199,"gyro and Flick Stick both remain active");
+    }
+    check(runtime.shutdown()==Status::Ok,"irregular replay shuts down");
+}
+void fixed_tick_output() {
+    auto a=std::make_shared<Fake>();std::uint64_t now=1'000'000'000;
+    OutputRuntime r(32,WorkerMode::External,[&]{return now;});r.set_tick_period(2*ms);r.start(target(a));
+    UnifiedOutputFrame f;f.valid=true;f.axes={0};
+    // 24 ksample/s during 500 Hz startup, including fractional mouse deltas.
+    for(int tick=0;tick<10;++tick){
+        for(int sample=0;sample<48;++sample){
+            now=1'000'000'000+tick*2*ms+sample*2*ms/48;
+            f.sequence++;f.axes[0]=sample;f.events={{EventKind::MouseMotion,0,false,.125f,0}};
+            f.ordered_sensor_step=true;f.sensor_delivery_time=SensorDeliveryTime{1,1,f.sequence*41667,41667,0};
+            check(r.enqueue(f).status==Status::Ok,"24k sample admission");check(!r.pump_one(),"input arrival bypassed tick");
+        }
+        now=1'000'000'000+(tick+1)*2*ms;
+        check(r.pump_one()&&!r.pump_one(),"one aggregate per tick");
+        check(a->deliveries.back().frame.axes[0]==47,"absolute stick uses latest state");
+    }
+    check(a->deliveries.size()==10&&motion_x(a->deliveries)==60,"all 480 mouse increments retained in 10 ticks");
+    check(r.stats().max_depth==1,"high-rate input does not build sample queue");
+    now+=10*ms;check(!r.pump_one(),"empty tick repeated motion");
+    r.set_tick_period(ms);
+    f.events={{EventKind::Keyboard,30,true}};send(r,f);
+    f.events={{EventKind::Keyboard,30,false}};send(r,f);
+    now+=ms;check(r.pump_one(),"press missing");now+=ms;check(r.pump_one(),"release missing");
+    check(event(a->deliveries[a->deliveries.size()-2].frame,EventKind::Keyboard,30,true)&&event(a->deliveries.back().frame,EventKind::Keyboard,30,false),"short press lost between ticks");
+    check(r.shutdown()==Status::Ok,"fixed tick shutdown");
+}
+void automatic_cadence() {
+    for(auto period:{16'666'667ull,5'000'000ull,2'000'000ull,1'000'000ull,125'000ull}){
+        CadenceDetector d;std::uint64_t t=10'000'000'000;
+        for(int i=0;i<30000&&!d.confirmed();++i){d.observe(t);t+=period+(i%2?period/50:-static_cast<std::int64_t>(period/50));}
+        check(d.confirmed()&&std::abs(double(d.report_period())-period)<period*.01,"stable rate confirmation");
+        auto locked=d.report_period();for(int i=0;i<100;++i){t+=period*2;d.observe(t);}check(d.report_period()==locked,"confirmed clock follows arrival jitter");
+    }
+    CadenceDetector noisy;std::uint64_t t=1;
+    for(int i=0;i<10000;++i){t+=i%2?100'000:4'000'000;noisy.observe(t);}check(!noisy.confirmed(),"bursts falsely confirmed");
+    CadenceDetector delayed;std::uint64_t arrival=0;
+    for(int i=0;i<500&&!delayed.confirmed();++i){delayed.observe(arrival);arrival+=i%32==10?32'500'000:8'125'000;}
+    check(delayed.confirmed()&&delayed.report_period()==8'125'000,"occasional delayed reads permanently lower clock");
+    CadenceDetector batched;
+    for(int i=0;i<30000;++i)batched.observe(static_cast<std::uint64_t>(i/2)*250'000);
+    check(!batched.confirmed(),"equal-timestamp batched reads falsely confirm half rate");
+    CadenceDetector remembered(ms);check(remembered.remembered()&&remembered.report_period()==ms,"cache start");
+    for(int i=0;i<1000;++i)remembered.observe(1'000'000'000ull+i*2*ms);
+    check(remembered.confirmed()&&remembered.report_period()==2*ms,"fresh evidence replaces old cache");
+    app::SourceCadence source;source.add(1,"device-a",{{"device-a",ms}});source.add(2,"device-b",{});
+    check(source.tick_period()==2*ms,"one device cannot lend cache to another");
+    auto f=input_frame(1,0);f.provenance.origin=input::InputOrigin::PolledSnapshot;
+    for(int i=0;i<1000;++i){f.timestamp_ns=1'000'000'000ull+i*ms;source.observe(2,f);}
+    check(!source.statuses()[1].confirmed,"snapshot polling falsely identifies hardware rate");
+    f.provenance.origin=input::InputOrigin::RawReport;f.sensor_samples.resize(3);
+    for(int i=0;i<200;++i){f.timestamp_ns=5'000'000'000ull+i*5*ms;source.observe(2,f);}
+    check(source.statuses()[1].confirmed&&source.statuses()[1].samples==3&&source.statuses()[1].report_period_ns==5*ms,"three-sample report cadence measured separately from sample count");
+    check(source.tick_period()==ms,"paired independent device rates are not summed");
+
+    app::SourceCadence native;native.add(1,"gameinput-unit",{});
+    f.sensor_samples.clear();f.provenance.origin=input::InputOrigin::NativeUpdate;
+    // Idle/irregular state changes are not sufficient evidence of a cadence.
+    for(unsigned i=0;i<30;++i){f.timestamp_ns=10'000'000'000ull+i*300*ms;native.observe(1,f);}
+    check(!native.statuses()[0].confirmed,"sporadic GameInput changes confirmed a false cadence");
+    for(unsigned i=0;i<220;++i){f.timestamp_ns=20'000'000'000ull+i*5*ms;native.observe(1,f);}
+    check(native.statuses()[0].confirmed&&native.tick_period()==5*ms,"provider-timestamped GameInput updates never confirm");
+    app::SourceCadence remembered_native;remembered_native.add(1,"gameinput-unit",{{"gameinput-unit",5*ms}});
+    check(remembered_native.tick_period()==5*ms&&remembered_native.statuses()[0].remembered,"native cadence not remembered per device");
+
+    input::ProtocolCandidate c;c.physical_id="unit-a";auto key=app::cadence_cache_key(c,"driver","");c.physical_id="unit-b";
+    check(key!=app::cadence_cache_key(c,"driver",""),"same model different units share cache");
+    check(app::cadence_cache_key(c,"driver","receiver-slot").empty(),"receiver slot treated as physical identity");
+}
+void fixed_sample_time_bins() {
+    for(const auto period:{2'666'666ULL,5'555'555ULL,333'333ULL,41'666ULL}){
+        auto sink=std::make_shared<Fake>();const std::uint64_t base=1'000'000'000;std::uint64_t now=base;
+        OutputRuntime r(32,WorkerMode::External,[&]{return now;});r.set_tick_period(period);
+        check(r.start(target(sink))==Status::Ok,"sample-bin runtime starts");
+        const HidOutputSelector sensor{0,{0x20,0x457,0,0,{{0x20,0x76,0}}}};
+        for(unsigned report=0;report<20;++report){
+            now=base+report*3*period;
+            const auto origin=r.capture_origin();
+            for(unsigned ordinal=0;ordinal<3;++ordinal){
+                const unsigned index=report*3+ordinal;
+                UnifiedOutputFrame f;f.valid=true;f.sequence=index+1;f.axes={std::int16_t(index)};
+                f.events={{EventKind::MouseMotion,0,false,.25f,-.5f}};
+                f.ordered_sensor_step=true;
+                f.sensor_delivery_time=SensorDeliveryTime{1,1,index*period,period,ordinal*period,ordinal*period};
+                f.hid_fields={{sensor,HidOutputKind::Sensor,int(index)}};
+                HidOutputSensorSample raw{};raw.target=sensor;raw.micro_si=index;raw.timestamp_ns=index*period;
+                f.hid_sensor_samples={raw};
+                quaternion_motion::Result q{};q.timestamp_ns=raw.timestamp_ns;q.clock_segment=1;q.trajectory_segment=1;q.motion_id=1;q.imu.gyro_rad_s.x=index;
+                f.quaternion_motion_samples={q};
+                check(r.enqueue(f,FramePolicy::Barrier,origin).status==Status::Ok,"batched sample admission");
+            }
+            for(unsigned ordinal=0;ordinal<3;++ordinal){
+                now=base+(report*3+ordinal+1)*period-1;
+                check(!r.pump_one(),"future sample escaped its tick");
+                ++now;check(r.pump_one()&&!r.pump_one(),"missing sample or same-wake burst");
+                const auto& d=sink->deliveries.back();const auto index=report*3+ordinal;
+                check(d.frame.axes[0]==index&&d.frame.hid_fields[0].value==index,"stick/raw IMU skipped a time slot");
+                check(d.frame.hid_sensor_samples.size()==1&&d.frame.hid_sensor_samples[0].timestamp_ns==index*period&&
+                    d.frame.quaternion_motion_samples.size()==1&&d.frame.quaternion_motion_samples[0].timestamp_ns==index*period,"sensor history merged across future ticks");
+            }
+        }
+        check(sink->deliveries.size()==60&&motion_x(sink->deliveries)==15,"three samples became one report-rate output");
+        for(unsigned i=1;i<sink->deliveries.size();++i)check(sink->deliveries[i].dequeued_ns-sink->deliveries[i-1].dequeued_ns==period,"fixed output grid lost phase");
+        now+=10*period;check(!r.pump_one(),"idle repeated previous movement");
+        check(r.shutdown()==Status::Ok,"sample-bin shutdown");
+        std::cout<<"fixed_sample_bins period_ns="<<period<<" input_reports=20 output_samples=60 totals=PASS\n";
+    }
+}
+void preempted_sample_handoff() {
+    auto sink=std::make_shared<Fake>();std::uint64_t now=100*ms;unsigned until_stall=0;
+    OutputRuntime runtime(8,WorkerMode::External,[&]{if(until_stall&&!--until_stall)now+=20*ms;return now;});
+    check(runtime.start(target(sink))==Status::Ok,"handoff runtime starts");
+    const auto receipt=runtime.capture_origin();
+    for(unsigned i=0;i<2;++i){UnifiedOutputFrame f;f.valid=true;f.ordered_sensor_step=true;
+        f.sensor_delivery_time=SensorDeliveryTime{1,1,i*5*ms,5*ms,i*5*ms,i*5*ms};
+        check(runtime.enqueue(f,FramePolicy::Barrier,receipt).status==Status::Ok,"handoff sample admitted");}
+    // Simulate a scheduling interruption after readiness but before dequeue.
+    until_stall=2;check(runtime.pump_one(),"first delayed handoff");
+    check(!runtime.pump_one(),"preemption must not cause an immediate second sample");
+    now+=5*ms/2;check(runtime.pump_one(),"recovery spacing uses actual handoff");
+    check(sink->deliveries[1].dequeued_ns-sink->deliveries[0].dequeued_ns>=5*ms/2,"handoff recovery minimum interval");
+    check(runtime.shutdown()==Status::Ok,"handoff shutdown");
+}
 int main() {
-    try { paced_age_policy(); paced_samples(); core_integration(); lifecycle_core_frames(); temporal_gyro(); queue_policy(); routing_capabilities(); backend_errors(); deterministic_delivery(); real_worker(); hid_field_queue(); timed_sensor_history_queue();
+    try { preempted_sample_handoff(); fixed_sample_time_bins(); fixed_tick_output(); automatic_cadence(); irregular_sensor_reports(false,true,true); irregular_sensor_reports(false,true); irregular_sensor_reports(true,true); anchored_sample_clock(); irregular_sensor_reports(); irregular_sensor_reports(true); paced_age_policy(); paced_samples(); core_integration(); lifecycle_core_frames(); temporal_gyro(); queue_policy(); routing_capabilities(); backend_errors(); deterministic_delivery(); real_worker(); hid_field_queue(); timed_sensor_history_queue();
         std::cout<<"Output Foundation PASS: Core -> bounded Runtime -> Session Adapter, order/events/drain/cancel\n"; return 0;
     } catch(const std::exception& e) { std::cerr<<e.what()<<'\n'; return 1; }
 }

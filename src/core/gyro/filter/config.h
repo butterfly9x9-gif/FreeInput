@@ -4,7 +4,10 @@ namespace mapper::core::gyro_filter {
 enum class Mode {Raw,Observe,Wdp,Peak,Combined};
 struct Config {
     Mode mode{Mode::Raw};
-    unsigned parameter_version{1}; // omitted legacy Profiles retain both original windows
+    unsigned parameter_version{1};
+    unsigned wdp_version{1},peak_version{1}; // Serialized algorithm IDs; current product accepts only ID 1.
+    double direction_threshold{.7}; // Retained schema field for old draft decoding; unused by the current algorithm.
+    double sample_count{128},sample_reference{1.0471975511965976},base_alpha{.04},confidence_delta{.1}; // omitted legacy Profiles retain both original windows
     double observation_window{.020}; // v2: one time measure for amplitude and direction
     bool peak_w{},peak_stop{};
     double amplitude_window{.012},direction_window{.020},event_window{.190},fade{.020};
@@ -19,14 +22,22 @@ struct Config {
     double stop_brake_low{.15},stop_brake_high{.50},stop_direction_cos{.3};
     auto operator<=>(const Config&) const = default;
     void validate() const {
-        if(parameter_version!=1 && parameter_version!=2 && parameter_version!=3 && parameter_version!=4 && parameter_version!=5)throw std::invalid_argument("unsupported Filter parameter version");
+        if(parameter_version!=1 && parameter_version!=2 && parameter_version!=3 && parameter_version!=4 && parameter_version!=5 && parameter_version!=6)throw std::invalid_argument("unsupported Filter parameter version");
+        if(parameter_version<6 && (wdp_version!=1 || peak_version!=1))throw std::invalid_argument("algorithm selection requires schema 6");
+        if(parameter_version==6) {
+            if(wdp_version!=1 || peak_version!=1)throw std::invalid_argument("Retired filter algorithm: reopen the Profile in FreeInput to migrate to the current filter");
+            if(!std::isfinite(sample_count)||sample_count<4||sample_count>2048||std::floor(sample_count)!=sample_count ||
+               !std::isfinite(sample_reference)||sample_reference<=0 || !std::isfinite(base_alpha)||base_alpha<=0||base_alpha>1 ||
+               !std::isfinite(confidence_delta)||confidence_delta<=0||confidence_delta>1 ||
+               !std::isfinite(direction_threshold)||direction_threshold<=0||direction_threshold>1)throw std::invalid_argument("invalid sample filter settings");
+        }
         if(parameter_version>=2 && (!std::isfinite(observation_window)||observation_window<=0||observation_window>.1))
             throw std::invalid_argument("invalid Filter observation window");
         if(parameter_version>=3) {
             for(double value:{reference_speed,event_window,reverse_time,minimum_angle,base_tau,
                 mix_low,mix_high,rise_tau,strength_limit,correction_limit,max_gap})
                 if(!std::isfinite(value)||value<=0)throw std::invalid_argument("invalid frozen Filter parameter");
-            if(mix_low>=mix_high || mix_high>1 || strength_limit>(parameter_version>=5?.95:.35) || correction_limit>(parameter_version>=5?.95:.35) || event_window>1 ||
+            if(mix_low>=mix_high || mix_high>1 || strength_limit>(parameter_version>=6?.99:parameter_version>=5?.95:.35) || correction_limit>(parameter_version>=6?.99:parameter_version>=5?.95:.35) || event_window>1 ||
                std::ceil(event_window/reverse_time)+1>512)
                 throw std::invalid_argument("frozen Filter parameter outside safe bounds");
             if(peak_stop) {
@@ -37,7 +48,7 @@ struct Config {
                     throw std::invalid_argument("invalid offline Stop shape");
                 for(double value:{peak_tau,brake_history,confirm,peak_min,peak_limit})
                     if(!std::isfinite(value)||value<=0)throw std::invalid_argument("invalid experimental Stop parameter");
-                if(brake_history>.1 || peak_limit>(parameter_version>=5?.95:.15))throw std::invalid_argument("Stop experiment outside safe bounds");
+                if(brake_history>.1 || peak_limit>(parameter_version>=6?.99:parameter_version>=5?.95:.15))throw std::invalid_argument("Stop experiment outside safe bounds");
             }
             if(parameter_version>=4 && (peak_w || (mode==Mode::Wdp && peak_stop) ||
                ((mode==Mode::Peak || mode==Mode::Combined) && !peak_stop)))
