@@ -19,6 +19,7 @@ export function Choice({
   onChange,
   help,
   disabled = false,
+  unavailable = {},
 }: {
   label: string;
   value: string;
@@ -26,6 +27,7 @@ export function Choice({
   onChange: (v: string) => void;
   help?: string;
   disabled?: boolean;
+  unavailable?: Record<string,string>;
 }) {
   const id = useId();
   return (
@@ -38,8 +40,8 @@ export function Choice({
         <SelectContent position="popper">
           <SelectGroup>
             {options.map((o) => (
-              <SelectItem value={o} key={o}>
-                {o}
+                <SelectItem value={o} key={o} disabled={!!unavailable[o]} title={unavailable[o]}>
+                  <span>{o}</span>{unavailable[o]&&<span className="ml-3 rounded border border-border bg-muted px-2 py-0.5 text-xs text-muted-foreground">{unavailable[o]}</span>}
               </SelectItem>
             ))}
           </SelectGroup>

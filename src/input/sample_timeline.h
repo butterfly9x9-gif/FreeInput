@@ -31,13 +31,19 @@ class SensorSampleStream {
     std::map<Group, Clock> clocks_;
     // Collections with the same report/count share a window observation only
     // when their combined exact values show the same coherent overlap.
-    using WindowKey=std::tuple<SourceKey,std::uint8_t,std::size_t>;
+    using WindowKey=std::tuple<SourceKey,std::uint8_t,std::size_t,std::vector<std::pair<std::uint16_t,std::uint8_t>>>;
     std::map<WindowKey,timing::BatchWindow> windows_;
     std::map<Group,std::uint64_t> delivery_streams_;
     std::map<SourceKey,std::vector<input::UnifiedPhysicalInputFrame>> startup_;
     std::map<SourceKey,std::uint64_t> initial_periods_;
     std::uint64_t next_stream_{1};
 public:
+    bool confirmed(const SourceKey& key) const {
+        return std::all_of(windows_.begin(),windows_.end(),[&](const auto& entry){
+            const auto& source=std::get<0>(entry.first);
+            return source<key||key<source||entry.second.confirmed();
+        });
+    }
     void clear() { windows_.clear(); clocks_.clear(); delivery_streams_.clear(); startup_.clear(); initial_periods_.clear(); }
     void erase(const SourceKey& key) {
         startup_.erase(key); initial_periods_.erase(key);
@@ -91,9 +97,10 @@ public:
         // samples. A slow stream does not pace the intervening ordinary controls.
         const bool faster=inferred&&observed_faster;
         if(!batch&&!faster)return {};
-        // All groups keep independent measurement clocks. Delivery merges
-        // their relative offsets on one source receipt clock only.
-        const Group group{key,UINT16_MAX,0};
+        // A logical device can multiplex independent physical collections.
+        // Their delivery phases must not advance or delay one another.
+        const Group group{key,readings.empty()?UINT16_MAX:readings.front().collection_index,
+            readings.empty()?std::uint8_t{0}:readings.front().report_id};
         auto stream=delivery_streams_.find(group);
         if(stream==delivery_streams_.end()) {
             if(next_stream_==UINT64_MAX)throw std::overflow_error("sample stream identity overflow");
@@ -210,7 +217,10 @@ public:
                     for(unsigned axis=0;axis<3;++axis){token.push_back(r.present[axis]);token.push_back(r.logical[axis]);}
                 }
             }
-            const auto selected=windows_[{source,cluster.first,cluster.second}].observe(tokens,frame.timestamp_ns);
+            // Equal report IDs/counts do not establish a shared sensor. Keep
+            // the participating standard HID collections in the window key.
+            const auto arrival=groups.at(members.front()).front().source_arrival_timestamp_ns;
+            const auto selected=windows_[{source,cluster.first,cluster.second,members}].observe(tokens,arrival);
             for(const auto& group:members)selections.emplace(group,selected);
         }
         for(auto& [group,batch]:groups) {
@@ -226,7 +236,12 @@ public:
                 group_clock.window_faster=chosen->second.faster;
                 std::vector<HidSensorReading> retained;
                 for(const auto i:chosen->second.indices)retained.push_back(batch.at(i));
-                batch=std::move(retained);inferred=chosen->second.period_ns;changed=chosen->second.changed;
+                batch=std::move(retained);
+                // Independent samples divide the measured report interval with
+                // its integer remainder. Rounding an inferred per-sample mean
+                // first would introduce a discontinuity at every batch boundary.
+                inferred=group_clock.window_learned?chosen->second.period_ns:0;
+                changed=chosen->second.changed;
                 std::set<std::uint16_t> keep;for(const auto& r:batch)keep.insert(r.sample_ordinal);
                 std::erase_if(prepared.hid_report_fields,[&](const auto& v){
                     if(v.field_index>=prepared.hid_description->fields.size())return false;

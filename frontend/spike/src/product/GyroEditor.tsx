@@ -16,6 +16,7 @@ import {padTargets} from './capabilities';
 import {Calibration360} from './Calibration360';
 import {MotionPreview} from './MotionPreview';
 import type {Workspace} from './state';
+import {gyroModes,unavailableGyroModes,gyroOutputIssue} from './gyroAvailability';
 export function GyroEditor({ws}:{ws:Workspace}){
  const [focus,setFocus]=useState<'motion'|'processing'>('motion');
  const g=ws.draft.gyro,m=g.module,a=ws.draft.aim[m],target=ws.draft.routes[m];
@@ -25,7 +26,10 @@ export function GyroEditor({ws}:{ws:Workspace}){
  const capable=!!definition?.gyro;
  const live=useSyncExternalStore(subscribeInput,getInputSnapshot);
  const accelRejected=(live?.device===ws.draft.device&&live.accelRejected)||('session' in ws&&ws.session.deviceKey===ws.draft.device&&ws.session.accelRejected);
+ const accelVerified=!realBackend||(live?.device===ws.draft.device&&live.accelVerified)||(ws.session.deviceKey===ws.draft.device&&ws.session.accelVerified);
  const mode=!ws.draft.gyroEnabled?'关闭':posture?'姿态':passthrough?'穿透':m==='simple'?'简单':'四元数';
+ const unavailable=unavailableGyroModes({gyro:capable,accelSupported:definition?.accel!==false,accelRejected:!!accelRejected,accelVerified:!!accelVerified,imuSupported:supportsImu(ws.draft.output)});
+ const outputIssue=!posture?gyroOutputIssue(m,target,passthrough):'';
  const targets=passthrough?(supportsImu(ws.draft.output)?[{id:'imu:virtual',label:'虚拟 IMU'}]:[]):[{id:'mouse:move',label:'鼠标'},...padTargets(ws.draft.output).filter(t=>t.kind==='stick'),...(m==='quaternion'&&supportsImu(ws.draft.output)?[{id:'imu:virtual',label:'虚拟 IMU'}]:[])];
  const set=(key:keyof AimSettings,value:number|string)=>ws.edit(d=>{Object.assign(d.aim[m],{[key]:value})});
  const number=(key:keyof AimSettings,label:string,min=0,max=2000,unit='°/s',step=1)=><NumberField key={key} label={label} value={a[key] as number} min={min} max={max} unit={unit} step={step} onChange={v=>set(key,v)}/>;
@@ -34,14 +38,16 @@ export function GyroEditor({ws}:{ws:Workspace}){
  <div className="aim-preview-top"><MotionPreview device={ws.draft.device} calibration={capable&&ws.draft.gyroEnabled?<GyroCalibrationStatus ws={ws} passthrough={passthrough}/>:undefined}/></div>
 
  <div className="aim-workspace" data-focus={focus}><div className="aim-main"><details className="aim-focus-panel" open={focus==='motion'}><summary onClick={e=>{e.preventDefault();setFocus('motion')}}>运动与输出<span>模式 · {mode}</span>{!posture&&<><span>空间算法 · {g.module==='simple'?'Simple Gyro':g.quaternion.algorithm} → {targets.find(t=>t.id===target)?.label??target}</span></>}<span>启停 · {names[ws.draft.gyroClutch?.input??""]??ws.draft.gyroClutch?.input??'未选择'} · {({none:'关闭',hold_off:'按下关闭',hold_on:'按下打开',toggle:'按下切换'} as Record<string,string>)[ws.draft.gyroClutch?.mode??'none']}</span>{!posture&&<><span>{target==='mouse:move'?`自然灵敏度 ${g[m].sensitivity}× · 垂直 ${a.gainV}×` : imu?'IMU · '+a.imuMode:`角速度 ${a.minSpeed}–${a.maxSpeed}°/s`}</span><span>{target==='mouse:move'?`${ws.draft.counts360} counts / 360°`:imu?(passthrough?'原始传感器直通':`游戏内 · ${a.gameSpace} Space · 单位增益 · 水平${a.responseH<0?'反向':'正向'} / 垂直${a.responseV<0?'反向':'正向'}`):`摇杆半径 ${a.inner}–${a.outer}%`}</span></>}</summary>
- <Section heading={false} title="运动与输出"><label className="aim-select">陀螺仪模式<select aria-label="陀螺仪模式" value={mode} onChange={e=>ws.edit(d=>{const v=e.target.value;d.gyroConfigured=true;d.gyroEnabled=v!=='关闭';d.gyro.postureMode=v==='姿态';if(v==='姿态')d.posture??=defaultPosture();if(v==='简单'||v==='四元数')d.gyro.module=v==='简单'?'simple':'quaternion';const module=d.gyro.module;d.aim[module].imuMode=v==='穿透'?'直接穿透':'匹配游戏空间';if(v==='穿透')d.routes[module]='imu:virtual';})}>{['关闭','穿透','简单','四元数','姿态'].map(v=><option key={v} value={v} disabled={v!=='关闭'&&(!capable||(v==='穿透'&&!supportsImu(ws.draft.output))||((accelRejected||definition?.accel===false)&&(v==='穿透'||v==='四元数')))}>{v}</option>)}</select></label>
+ <Section heading={false} title="运动与输出"><Choice label="陀螺仪模式" value={mode} options={gyroModes} unavailable={unavailable} onChange={v=>ws.edit(d=>{d.gyroConfigured=true;d.gyroEnabled=v!=='关闭';d.gyro.postureMode=v==='姿态';if(v==='姿态')d.posture??=defaultPosture();if(v==='简单'||v==='四元数')d.gyro.module=v==='简单'?'simple':'quaternion';const module=d.gyro.module;d.aim[module].imuMode=v==='穿透'?'直接穿透':'匹配游戏空间';if(v==='穿透')d.routes[module]='imu:virtual';})}/>
  {accelRejected&&<p role="alert">加速度计异常：可使用简单或姿态模式，请切换模式后保存。重新连接后可重新检测。</p>}
+ {accelRejected&&live?.device===ws.draft.device&&live.accelIssue==='fixed_axis'&&<p role="status">疑似固定轴：某一轴连续三秒数值不变，而另外两轴持续变化。</p>}
+ {!accelRejected&&capable&&!accelVerified&&<p role="status">加速度计尚未完成检查：请轻轻倾斜手柄。检查期间可使用简单或姿态模式，四元数和穿透暂不可选。</p>}
  <fieldset disabled={!capable||mode==='关闭'}>
  <GyroClutch ws={ws}/>
  {posture?<PostureEditor ws={ws}/>:<>
  {m==='quaternion'&&!passthrough&&<Choice label="空间算法" disabled={!capable||mode==='关闭'} value={g.quaternion.algorithm} options={['Gravity-Ray','AxisSpace','AxisRay']} onChange={v=>ws.edit(d=>{d.gyro.quaternion.algorithm=v})}/>}
- {!passthrough&&<label className="aim-select">映射到<select aria-label="瞄准输出" value={target} onChange={e=>ws.edit(d=>{d.routes[m]=e.target.value})}>{!targets.some(t=>t.id===target)&&<option value={target}>已保存目标不可用 · {target}</option>}{targets.map(t=><option key={t.id} value={t.id}>{t.label}</option>)}</select></label>}
- {!targets.some(t=>t.id===target)&&<p role="alert">此输出设备不支持已保存目标，请重新选择；原设置不会被静默替换。</p>}
+ {!passthrough&&<label className="aim-select">映射到<select aria-label="瞄准输出" value={target} aria-invalid={!!outputIssue} onChange={e=>ws.edit(d=>{d.routes[m]=e.target.value})}>{!targets.some(t=>t.id===target)&&<option value={target}>{!target?'请选择输出目标':target==='imu:virtual'?'虚拟 IMU · 当前模式不可用':'已保存目标不可用 · '+target}</option>}{targets.map(t=><option key={t.id} value={t.id}>{t.label}</option>)}</select></label>}
+ {outputIssue?<p role="alert">{outputIssue}</p>:!targets.some(t=>t.id===target)&&<p role="alert">此输出设备不支持已保存目标，请重新选择；原设置不会被静默替换。</p>}
  {target==='mouse:move'&&<><NumberField label="自然灵敏度" value={g[m].sensitivity} min={0} max={16} step={.1} unit="倍" onChange={v=>ws.edit(d=>{d.gyro[m].sensitivity=v})}/>{number('gainV','垂直灵敏度比例',0,16,'倍',.1)}<Calibration360 ws={ws}/></>}
  {padTargets(ws.draft.output).some(t=>t.id===target&&t.kind==='stick')&&<>
  {target==='pad:right-stick'&&realBackend&&<GameCalibration ws={ws}/>}

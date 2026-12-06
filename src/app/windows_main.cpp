@@ -1137,11 +1137,16 @@ int main(int argc,char** argv) {
                         }
                         line<<",\"cadence\":{\"state\":\""<<(confirmed?"confirmed":remembered?"remembered":"detecting")<<'"';
                         if((confirmed||remembered)&&period!=UINT64_MAX)line<<",\"hz\":"<<1e9/double(period)<<",\"reportHz\":"<<1e9/double(period)<<",\"samples\":"<<sample_count;
-                        line<<'}';
+                        const auto timeline=merged_timeline_cadence(cadence,validation.session().sample_cadence_status());
+                        line<<",\"timeline\":{\"state\":\""<<(timeline.confirmed?"confirmed":"detecting")<<'"';
+                        if(timeline.confirmed&&timeline.period_ns)line<<",\"hz\":"<<1e9/double(timeline.period_ns);
+                        line<<"}}";
                     }
                     auto array=[&](const char* name,const auto& data,std::size_t n){line<<",\""<<name<<"\":[";for(std::size_t i=0;i<n;++i){if(i)line<<',';line<<data[i];}line<<']';};
                     array("buttons",u.buttons,u.button_count);array("presses",u.presses,u.button_count);array("axes",u.axes,u.axis_count);array("hats",u.hats,u.hat_count);array("gyro",u.gyro,3);array("accel",u.accel,3);
                     line<<",\"accelRejected\":"<<(u.accel_rejected?"true":"false")
+                        <<",\"accelVerified\":"<<(u.accel_verified?"true":"false")
+                        <<",\"accelIssue\":\""<<u.accel_issue<<"\""
                         <<",\"gyroSupported\":"<<(u.gyro_supported?"true":"false")<<",\"accelSupported\":"<<(u.accel_supported?"true":"false");
                     if(u.orientation_valid)array("orientation",u.orientation,4);
                     line<<",\"touches\":[";for(std::size_t i=0;i<u.touch_count;++i){if(i)line<<',';line<<"{\"active\":"<<u.touches[i].active<<",\"x\":"<<u.touches[i].x<<",\"y\":"<<u.touches[i].y<<'}';}line<<']';

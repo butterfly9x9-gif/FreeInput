@@ -93,6 +93,7 @@ void Orchestrator::enable_automatic_cadence(std::map<std::string,std::uint64_t> 
     automatic_cadence_=true;cadence_memory_=std::move(remembered);
 }
 std::vector<SourceCadenceStatus> Orchestrator::cadence_status() const {std::lock_guard l(mutex_);return cadence_.statuses();}
+std::vector<SampleCadenceStatus> Orchestrator::sample_cadence_status() const {std::lock_guard l(mutex_);return cadence_.sample_statuses();}
 void Orchestrator::require_decode_success() {
     if(active_)throw std::logic_error("input failure policy must precede start");
     stop_on_decode_failure_=true;
@@ -153,6 +154,9 @@ Status Orchestrator::start_compiled(core::CompiledPlan profile,output::TargetPro
     catch(...) { return Status::Invalid; }
     if(automatic_cadence_){
         cadence_.clear();
+        core_->observe_prepared_samples([this](std::uint64_t instance,const input::UnifiedPhysicalInputFrame& prepared,bool reconstructed){
+            std::lock_guard l(mutex_);cadence_.observe_samples(instance,prepared,reconstructed);
+        });
         for(const auto& endpoint:endpoints){
             const auto match=registry_.select(endpoint.candidate);
             cadence_.add(endpoint.instance,cadence_cache_key(endpoint.candidate,match.driver?match.driver->id():"",registry_.subdevice_id(endpoint.candidate)),cadence_memory_);
@@ -178,7 +182,7 @@ Status Orchestrator::start_compiled(core::CompiledPlan profile,output::TargetPro
                     // Select/reset the observation source before consuming its
                     // first report, so its startup timeline is not erased.
                     const bool accepted=!options_.observation || pair_ || options_.observation->accept_frame(instance,consumed);
-                    if(options_.observation) options_.observation->unified(consumed);
+                    if(options_.observation&&!pair_) options_.observation->unified(consumed);
                     // Display, validation and mapping observe the same decoded
                     // standard input; no private capability/value shortcut.
                     if(!accepted) {fail(Status::Unsupported);return;}
@@ -288,6 +292,7 @@ void Orchestrator::run() noexcept {
                         // no private encoder or second protocol roundtrip here.
                         if(options_.observation && !options_.observation->accept_frame(paired_instance_,paired))
                             throw std::runtime_error("paired profile capabilities not satisfied by combined HID report");
+                        if(options_.observation)options_.observation->unified(paired);
                         result=core_->process_ordered(paired,paired_instance_);
                     }
                 } else result=core_->process_ordered(f->value,f->instance);

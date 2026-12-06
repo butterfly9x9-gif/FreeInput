@@ -89,6 +89,7 @@ public:
     void enable_quaternion_trace();
     void enable_automatic_cadence(std::map<std::string,std::uint64_t> remembered={});
     std::vector<SourceCadenceStatus> cadence_status() const;
+    std::vector<SampleCadenceStatus> sample_cadence_status() const;
     std::uint64_t output_tick_period() const {return output_.tick_period();}
     // Explicit two-source session composition; ordinary start is unchanged.
     output::Status start_paired(core::CompiledPlan, output::TargetProfile,

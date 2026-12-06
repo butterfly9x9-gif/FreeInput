@@ -1,6 +1,7 @@
 #pragma once
 #include "contracts/physical_frame.h"
 #include "contracts/hid_units.h"
+#include "contracts/hid_value_identity.h"
 #include <iterator>
 
 namespace mapper::input {
@@ -44,14 +45,7 @@ inline std::vector<HidSensorReading> normalize_hid_sensors(
         const auto converted=hid_quantity_si(field,value.logical_value,gyro?HidQuantity::AngularVelocity:HidQuantity::Acceleration);
         if(!converted || !std::isfinite(*converted)) continue;
         const auto kind=gyro?HidSensorReading::Kind::Gyro:HidSensorReading::Kind::Accel;
-        std::uint16_t occurrence=0;
-        for(std::size_t i=0;i<value.field_index;++i) {
-            const auto& earlier=description.fields[i];
-            if(earlier.usage_page==field.usage_page && earlier.usage==field.usage &&
-               earlier.link_collection==field.link_collection && earlier.report_id==field.report_id)
-                ++occurrence;
-        }
-        if(field.report_count>1)occurrence/=field.report_count;
+        const auto occurrence=hid_value_occurrence(description,value.field_index);
         if(const auto selected=gyro?gyro_occurrence:accel_occurrence;
            selected && occurrence!=*selected)continue;
         auto found=std::find_if(readings.begin(),readings.end(),[&](const auto& r){

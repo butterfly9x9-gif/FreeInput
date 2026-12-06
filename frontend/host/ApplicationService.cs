@@ -32,6 +32,7 @@ public sealed class ApplicationService {
  object? environmentSnapshot,outputPreparationSnapshot;
  public void RecordError(string method,string error){lock(log)lastError=method+": "+error;}
  readonly HashSet<string> accelRejected=new();
+ readonly HashSet<string> accelVerified=new();
  bool activeNeedsAccel,healthStopRequested;
  long logBytes;
  readonly Queue<string> log=new();
@@ -42,9 +43,12 @@ public sealed class ApplicationService {
  static string Hash(byte[] bytes)=>Convert.ToHexString(SHA256.HashData(bytes));
  string Profile(string id){if(!Regex.IsMatch(id,"^[a-zA-Z0-9-]{1,80}$"))throw new InvalidDataException("INVALID_PROFILE_ID");return Path.Combine(store,id+".json");}
  static string Str(JsonElement p,string key)=>p.GetProperty(key).GetString()??throw new InvalidDataException(key);
- public object Status(bool includeLogs=false)=>new {protocol=1,state=session==null?"idle":session.HasExited?"exited":ready?(preview?"preview":"running"):initialized?"waiting":"starting",pid=session?.Id,exitCode=session?.HasExited==true?session.ExitCode:(int?)null,appliedRevision,sessionId,deviceKey,outputName,accelRejected=IsAccelRejected(deviceKey),calibration=CalibrationSnapshot(),lastError,environment=environmentSnapshot,outputPreparation=outputPreparationSnapshot,input=InputSnapshot(),log=includeLogs?LogSnapshot():Array.Empty<string>()};
+ public object Status(bool includeLogs=false)=>new {protocol=1,state=session==null?"idle":session.HasExited?"exited":ready?(preview?"preview":"running"):initialized?"waiting":"starting",pid=session?.Id,exitCode=session?.HasExited==true?session.ExitCode:(int?)null,appliedRevision,sessionId,deviceKey,outputName,accelRejected=IsAccelRejected(deviceKey),accelVerified=IsAccelVerified(deviceKey),calibration=CalibrationSnapshot(),lastError,environment=environmentSnapshot,outputPreparation=outputPreparationSnapshot,input=InputSnapshot(),log=includeLogs?LogSnapshot():Array.Empty<string>()};
  object? CalibrationSnapshot(){lock(log)return activeRawPassthrough?GyroCalibrationMode.PassthroughStatus():calibration.Snapshot();}
  bool IsAccelRejected(string? key){lock(log)return key!=null&&accelRejected.Contains(key);}
+ bool IsAccelVerified(string? key){lock(log)return key!=null&&!accelRejected.Contains(key)&&accelVerified.Contains(key);}
+ static bool NeedsAcceleration(JsonNode draft)=>draft["gyroEnabled"]?.GetValue<bool>()==true && draft["gyro"]?["postureMode"]?.GetValue<bool>()!=true &&
+   (draft["gyro"]?["module"]?.ToString()!="simple" || (draft["routes"]?["simple"]?.ToString()=="imu:virtual" && draft["aim"]?["simple"]?["imuMode"]?.ToString()=="直接穿透"));
  string[] LogSnapshot(){lock(log)return log.ToArray();}
  JsonNode? InputSnapshot(){lock(log)return session?.HasExited==false?input?.DeepClone():null;}
  void Log(string? line){if(line==null)return;lock(log){
@@ -54,6 +58,7 @@ public sealed class ApplicationService {
      return;
    }
    if(line.StartsWith("UI_STATE ",StringComparison.Ordinal)){try{input=JsonNode.Parse(line[9..]);ready=input!=null;
+     if(input?["accelVerified"]?.GetValue<bool>()==true && deviceKey!=null)accelVerified.Add(deviceKey);
      if(input?["accelRejected"]?.GetValue<bool>()==true && deviceKey!=null){
        accelRejected.Add(deviceKey);
        if(activeNeedsAccel && !healthStopRequested && session?.HasExited==false){healthStopRequested=true;try{session.StandardInput.WriteLine("Q");session.StandardInput.Flush();}catch(IOException){}catch(InvalidOperationException){}}
@@ -179,7 +184,9 @@ public sealed class ApplicationService {
  case "service.devices":{
  var rows=await Adapter(new{method="devices"},token);
  var keys=rows.AsArray().Select(d=>d!["Key"]!.ToString()).ToHashSet();
- lock(log)accelRejected.RemoveWhere(key=>!keys.Contains(key));
+ // A running session can temporarily hide its physical input. Absence from
+ // discovery must not erase an observed health failure during that session.
+ if(session==null||session.HasExited)lock(log){accelRejected.RemoveWhere(key=>!keys.Contains(key));accelVerified.RemoveWhere(key=>!keys.Contains(key));}
  lock(log)foreach(var key in observedInputFields.Keys.Where(key=>!keys.Contains(key)).ToArray())observedInputFields.Remove(key);
  return rows;
  }
@@ -232,6 +239,9 @@ public sealed class ApplicationService {
  if(Hash(bytes)!=Str(p,"revision"))throw new InvalidDataException("PROFILE_CONFLICT");
  var doc=JsonNode.Parse(bytes)!;var requestedDeviceKey=doc["deviceKey"]!.ToString();var source=doc["profilePath"]!.ToString();if(Hash(File.ReadAllBytes(source))!=doc["profileSha256"]!.ToString())throw new InvalidDataException("COMPILED_PROFILE_CHANGED");
  var draft=doc["draft"]!;
+ if(NeedsAcceleration(draft)&&!IsAccelVerified(requestedDeviceKey))throw new InvalidDataException(IsAccelRejected(requestedDeviceKey)
+   ?UiLanguage.Choose("加速度计异常：请使用简单或姿态模式。","The accelerometer is unusable. Choose Simple or Gesture mode.")
+   :UiLanguage.Choose("加速度计尚未完成检查：请保持输入监看并轻轻倾斜手柄，检查通过后再启动此模式。","The accelerometer check is pending. Keep input monitoring active and gently tilt the controller before starting this mode."));
  var passthrough=GyroCalibrationMode.IsPassthrough(draft);
  var gyroReminder=!passthrough && draft["gyroEnabled"]?.GetValue<bool>()==true
    ? UiLanguage.Choose("\n\n此配置已启用陀螺仪：\n可直接使用手柄；需要改善漂移时，请将手柄放稳并保持静止，或在陀螺仪页面点击重新静止校准。", "\n\nGyro is enabled. You can use the controller immediately. To reduce drift, keep it still or select Recalibrate while still on the Gyro Aim page.") : "";
@@ -259,8 +269,7 @@ public sealed class ApplicationService {
  var compiledBytes=await File.ReadAllBytesAsync(source,token);
  if(Hash(await File.ReadAllBytesAsync(path,token))!=Str(p,"revision")||Hash(compiledBytes)!=doc["profileSha256"]!.ToString())throw new InvalidDataException("PROFILE_CONFLICT");
  deviceKey=requestedDeviceKey;healthStopRequested=false;
- activeNeedsAccel=draft["gyroEnabled"]?.GetValue<bool>()==true && draft["gyro"]?["postureMode"]?.GetValue<bool>()!=true &&
-   (draft["gyro"]?["module"]?.ToString()!="simple" || (draft["routes"]?["simple"]?.ToString()=="imu:virtual" && draft["aim"]?["simple"]?["imuMode"]?.ToString()=="直接穿透"));
+ activeNeedsAccel=NeedsAcceleration(draft);
  if(activeNeedsAccel&&IsAccelRejected(deviceKey))throw new InvalidDataException("加速度计异常：当前设备仅可使用简单陀螺仪模式。");
  sessionId="session-"+Guid.NewGuid().ToString("N");var snapshot=Path.Combine(store,sessionId+".profile");await File.WriteAllBytesAsync(snapshot,compiledBytes,token);
  var plan=await Adapter(new{method="plan",deviceKey=doc["deviceKey"]!.ToString(),profilePath=snapshot,feedback=p.TryGetProperty("feedback",out var fb)&&fb.GetBoolean()},token);

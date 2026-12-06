@@ -73,8 +73,11 @@ live in mapper_input_portable.
 - A conflicting packet is preserved whole under a new estimated segment. Sustained
   contradictions release the learned model. No VID/PID, controller name or fixed
   125/200/375 Hz table selects the policy. FreeHid reports remain untouched.
-- The input monitor shows **received report frequency**, not a claimed physical
-  sensor sampling rate or guaranteed mouse-event frequency.
+- The input monitor distinguishes **received report frequency** from each
+  prepared sensor stream's sample frequency. The latter is measured on the
+  actual prepared timeline, never report frequency times an advertised batch
+  size. Estimated and device-timestamped timelines are labelled separately;
+  neither number promises a mouse tester will see the same event frequency.
 - Without sample timestamps, freshness is inferred from sustained window structure,
   not proven from a value comparison. Unsupported/ambiguous patterns keep an
   estimated full-batch view. This is not undocumented console-behavior emulation.
@@ -117,6 +120,42 @@ The standard parser independently links only portable contracts. Architecture ch
 also reject a return to App's old protocol-frame fallback.
 
 ## Verification
+
+### Descriptor-to-editor regression (2026-12-06)
+
+The previous editor contract fixture listed protocol-internal declarations and
+disabled gyro. It therefore missed a production regression: parsing a repeated
+standard Variable Input expanded its values into several entries with the same
+gyro semantic, causing the editor's unique-selector check to reject the profile.
+This was a coverage gap across the public boundary, not a permitted alternate
+production ingress.
+
+The descriptor parser now preserves repeated-value-array identity, and
+`contracts/hid_value_identity.h` supplies the common occurrence rule used by
+normalization and sensor-field listing. A Variable item containing different
+Usages is not grouped into a temporal stream. Collections, Report IDs and
+independent repeated fields remain distinct. No device name selects this rule.
+
+`tests/input_editor_descriptors.cpp` now uses the same `inspect_input` boundary
+as production discovery. The compiler test covers enabled gyro mouse and raw
+IMU output for Sony, Switch, each Joy-Con, a composed pair, and an independently
+authored two-element standard descriptor with a different Report ID and units.
+That generic fixture is not passed through FreeHid.
+
+Timing inference belongs to `src/timing`: report-rate evidence, coherent batch
+window inference and prepared-stream rate observation take times/values rather
+than device models. `input/sample_timeline.h` is the current gyro/acceleration
+adapter into that mechanism. Supporting a future different multi-value Usage
+requires an appropriate semantic adapter; Report Count alone is not a licence
+to turn arbitrary axes or button slots into time samples. App composes the
+prepared stream with Core and read-only telemetry. Telemetry cannot set the
+output clock, discard input, or add mapping events. Rate confirmation is reset
+when the prepared timeline changes segment.
+
+The report-rate detector accepts a stable observed mixture of transport gaps
+after longer agreeing windows. It still rejects frequent bursts and polled
+snapshots. This measures the available report stream, not an inferred hidden
+hardware sampling rate; sample-time evidence remains separate.
 
 Checks use current production libraries, not copied implementations:
 

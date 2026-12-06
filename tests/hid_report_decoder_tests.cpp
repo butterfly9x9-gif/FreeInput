@@ -27,6 +27,17 @@ int main() {
     check(decoder.frame().hid_sensor_sample_times.at(0).measurement_time->timestamp_ns==5'000'000);
     check(decoder.decode(std::vector<std::uint8_t>{90,0,0,0,0,0,0xff,0xff},1'016'000'000,3));
     check(decoder.frame().hid_sensor_sample_times.empty()); // Null isn't an invented device clock.
+    // Report Count with different Usages declares components, not a time
+    // series. Two such Main items remain two independently selectable vectors.
+    std::vector<std::uint8_t> vectors{5,0x20,9,0x76,0xa1,1,0x15,0,0x26,0xff,0x7f,
+        0x75,16,0x95,3,0x67,0x14,0xf0,0,0};
+    for(unsigned i=0;i<2;++i)vectors.insert(vectors.end(),{0x0a,0x57,4,0x0a,0x58,4,0x0a,0x59,4,0x81,2});
+    vectors.push_back(0xc0);
+    check(decoder.configure(vectors));
+    check(decoder.decode(std::vector<std::uint8_t>{1,0,2,0,3,0,4,0,5,0,6,0},10,1));
+    const auto independent=normalize_hid_sensors(decoder.frame());
+    check(independent.size()==2 && independent[0].sample_ordinal==0 && independent[1].sample_ordinal==0);
+    check(independent[0].occurrence==0 && independent[1].occurrence==1 && independent[1].logical[0]==4);
     // Single-contact standard Touch Pad, no Finger collection. Report 1 owns
     // Tip Switch; report 2 owns X/Y with unequal physical coordinate ranges.
     const std::vector<std::uint8_t> pad{

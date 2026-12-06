@@ -16,7 +16,7 @@ import {devices,initial,parseDraft,validate,type Draft} from './model';
 export {realBackend} from './runtimeMode';
 type Device={ClutchControls?:{id:string;label:string;kind:string;unipolar:boolean}[];Key:string;Id:string;Driver:string;Raw:string;PhysicalId:string;Fields:unknown[];Controls:InputControl[]};
 type Entry={id:string;revision:string;document:{draft:Draft;deviceKey:string;profilePath:string}};
-export type Session={sessionId?:string;lastError?:string;calibration?:CalibrationStatus;outputName?:string;accelRejected?:boolean;deviceKey?:string;input?:Telemetry;state:string;appliedRevision?:string;log:string[];exitCode?:number};
+export type Session={sessionId?:string;lastError?:string;calibration?:CalibrationStatus;outputName?:string;accelRejected?:boolean;accelVerified?:boolean;deviceKey?:string;input?:Telemetry;state:string;appliedRevision?:string;log:string[];exitCode?:number};
 export function useRealWorkspace(){
  const [recovery]=useState(()=>{try{return readRecovery(localStorage)}catch{return null}});
  const [draft,setDraft]=useState<Draft>(()=>recovery?.draft??({...structuredClone(initial),buttons:{},gyroEnabled:false,routes:{...structuredClone(initial.routes),touch:{}},name:'新配置'}));
@@ -66,11 +66,11 @@ export function useRealWorkspace(){
  if(st.state==='exited'&&(st.exitCode??0)!==0&&!monitorFailureReported){monitorFailureReported=true;setNotice((st.outputName?'映射会话':'输入监看')+'已停止（退出码 '+st.exitCode+'）。'+(st.lastError??'请查看诊断。'))}if(st.state==='preview'||st.state==='running')monitorFailureReported=false;
  if(!monitorRecovery.current.blocked)recoveryStoppedReported=false;
  if(st.state==='exited'&&!st.outputName&&monitorRecovery.current.count>=MonitorRecovery.limit&&!recoveryStoppedReported){recoveryStoppedReported=true;setNotice('输入初始化连续失败，已停止自动重试。请查看诊断，处理后点击“重新连接输入”。')}
- setSession(previous=>previous.state===st.state&&previous.sessionId===st.sessionId&&previous.appliedRevision===st.appliedRevision&&previous.deviceKey===st.deviceKey&&previous.exitCode===st.exitCode&&previous.lastError===st.lastError&&previous.accelRejected===st.accelRejected&&JSON.stringify(previous.calibration)===JSON.stringify(st.calibration)?previous:st);publishOutputSnapshot(st.state==='running'?st.input?.output:undefined,st.outputName);const u=st.input,dev=devices.find(x=>x.id===st.deviceKey);
+ setSession(previous=>previous.state===st.state&&previous.sessionId===st.sessionId&&previous.appliedRevision===st.appliedRevision&&previous.deviceKey===st.deviceKey&&previous.exitCode===st.exitCode&&previous.lastError===st.lastError&&previous.accelRejected===st.accelRejected&&previous.accelVerified===st.accelVerified&&JSON.stringify(previous.calibration)===JSON.stringify(st.calibration)?previous:st);publishOutputSnapshot(st.state==='running'?st.input?.output:undefined,st.outputName);const u=st.input,dev=devices.find(x=>x.id===st.deviceKey);
  if(u&&dev&&st.deviceKey===selected.current){
  if(u.gyroSupported!==undefined){const caps={gyro:u.gyroSupported,accel:!!u.accelSupported,touch:u.touches.length>0};observedCapabilities.current.set(dev.id,caps);Object.assign(dev,caps);}
  const display=[...inputControls(dev)];for(const key of new Set([...Object.keys(latest.current.draft.buttons),...Object.keys(latest.current.draft.stickDirections??{}),...Object.keys(latest.current.draft.stickRings??{})]))if(!display.some(c=>c.id===key)){const pair=resolvePair(key,dev.controls??[]);if(pair)display.push(pair)}
- publishInputSnapshot(presentInput(st.deviceKey!,display,{...u,accelRejected:st.accelRejected||u.accelRejected}));
+ publishInputSnapshot(presentInput(st.deviceKey!,display,{...u,accelRejected:st.accelRejected||u.accelRejected,accelVerified:st.accelVerified||u.accelVerified}));
  }else {publishInputSnapshot(null);publishOutputSnapshot();}
  }catch(e){if(live){publishInputSnapshot(null);publishOutputSnapshot();setNotice('输入状态更新失败：'+String(e));}}finally{statusPending=false}},50);
  const refresh=()=>{void loadProfiles()};window.addEventListener('mapper:profiles-changed',refresh);

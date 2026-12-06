@@ -98,7 +98,7 @@ if(!$SkipTests){
  Invoke-Checked $Node @("$root/tests/frontend-stick-axes.mjs","$work/windows/Release/curve_backend_probe.exe")
  Invoke-Checked $Node @("$root/tests/frontend-output-conversion.mjs","$work/output-conversion-tests")
  Invoke-Checked 'powershell.exe' @('-NoProfile','-ExecutionPolicy','Bypass','-File',"$root/tests/frontend_output_conversion.ps1",'-App',"$work/windows/Release/mapper_pc_app.exe",'-Bridge',"$work/bridge/OfficialBridge.dll",'-Cases',"$work/output-conversion-tests/cases.json")
- foreach($test in 'frontend-control-layouts','frontend-generic-controls','frontend-input-conversion','frontend-profile-loading','frontend-localization','frontend-monitor-recovery','frontend-environment-status'){
+ foreach($test in 'frontend-control-layouts','frontend-generic-controls','frontend-input-conversion','frontend-profile-loading','frontend-localization','frontend-monitor-recovery','frontend-environment-status','frontend-gyro-availability'){
   Invoke-Checked $Node @("$root/tests/$test.mjs")
  }
  Invoke-Checked 'powershell.exe' @('-NoProfile','-ExecutionPolicy','Bypass','-File',"$root/tests/frontend_control_layouts.ps1",'-App',"$work/windows/Release/mapper_pc_app.exe",'-DescriptorTool',"$work/windows/Release/contract_app_controller_family_tests.exe")

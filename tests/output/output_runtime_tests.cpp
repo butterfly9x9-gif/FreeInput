@@ -506,6 +506,10 @@ void automatic_cadence() {
     CadenceDetector batched;
     for(int i=0;i<30000;++i)batched.observe(static_cast<std::uint64_t>(i/2)*250'000);
     check(!batched.confirmed(),"equal-timestamp batched reads falsely confirm half rate");
+    CadenceDetector mixed;std::uint64_t bt=1'000'000'000;
+    for(unsigned i=0;i<2000&&!mixed.confirmed();++i){mixed.observe(bt);bt+=i%6==5?18'720'000:6'240'000;}
+    check(mixed.confirmed()&&std::abs(double(mixed.report_period())-8'320'000)<250'000,
+        "stable mixed transport intervals must confirm an observed mean, not wait forever or invent the shortest interval rate");
     CadenceDetector remembered(ms);check(remembered.remembered()&&remembered.report_period()==ms,"cache start");
     for(int i=0;i<1000;++i)remembered.observe(1'000'000'000ull+i*2*ms);
     check(remembered.confirmed()&&remembered.report_period()==2*ms,"fresh evidence replaces old cache");
@@ -518,6 +522,13 @@ void automatic_cadence() {
     for(int i=0;i<200;++i){f.timestamp_ns=5'000'000'000ull+i*5*ms;source.observe(2,f);}
     check(source.statuses()[1].confirmed&&source.statuses()[1].samples==3&&source.statuses()[1].report_period_ns==5*ms,"three-sample report cadence measured separately from sample count");
     check(source.tick_period()==ms,"paired independent device rates are not summed");
+    const auto slow=input::HidSensorReading::Kind::Gyro;
+    const std::vector<app::SourceCadenceStatus> reports{{1,ms,3,true,false,{}}};
+    const auto merged=app::merged_timeline_cadence(reports,{{1,5*ms,0,1,slow,true,true}});
+    check(merged.confirmed&&merged.period_ns==ms,"1000Hz reports plus 200Hz held sensor state merge at 1000Hz");
+    const auto fast=app::merged_timeline_cadence({{1,15*ms,3,true,false,{}}},{{1,5*ms,0,1,slow,true,true}});
+    check(fast.confirmed&&fast.period_ns==5*ms,"faster confirmed sample stream drives the merged timeline");
+    check(!app::merged_timeline_cadence(reports,{{1,333333,0,1,slow,false,true}}).confirmed,"provisional slot timing must never be labelled confirmed");
 
     app::SourceCadence native;native.add(1,"gameinput-unit",{});
     f.sensor_samples.clear();f.provenance.origin=input::InputOrigin::NativeUpdate;

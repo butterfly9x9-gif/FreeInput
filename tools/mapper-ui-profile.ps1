@@ -402,8 +402,10 @@ function ConvertTo-MapperUiProfile($configuration,[string]$driver,$actualFields=
             if($null -ne $gyro.$sign -and [int]$gyro.$sign -notin @(-1,0,1)){throw "$sign must be -1, 0 (Profile default) or 1"}
         }
         if($gyro.mode -in @('dynamic_ray','dynamic_ray_local_pitch')){throw '旧动态射线模式已停用，请在陀螺仪页重新选择模式。'}
-        if($gyro.mode -notin @('simple','gravity_ray','space_usb_latitude','space_local_pitch') -or !($gyro.mouse -or $gyro.joystick -or $gyro.virtual_imu)){
-            throw 'Gyro requires Simple or Gravity-Ray mode and at least one output'}
+        if($gyro.mode -notin @('simple','gravity_ray','space_usb_latitude','space_local_pitch')){
+            throw '陀螺仪模式无效，请重新选择'}
+        if(!($gyro.mouse -or $gyro.joystick -or $gyro.virtual_imu)){
+            throw '请选择陀螺仪的输出目标'}
 
         if($gyro.mouse -and ([double]::IsNaN([double]$gyro.game_counts_per_360) -or [double]::IsInfinity([double]$gyro.game_counts_per_360) -or [double]$gyro.game_counts_per_360 -le 0)){
             throw 'Gyro Mouse requires an actual positive game Counts/360 value'}

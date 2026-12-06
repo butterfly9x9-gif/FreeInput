@@ -1,85 +1,97 @@
-# Fixed output cadence (local test build)
+# Input reports, reconstructed samples and output timing
 
-Input remains source-driven. Every accepted report and every sensor sample is
-processed by Core with its original measurement timing. FreeHid's descriptors,
-report translation and sample identities are unchanged.
+## Boundaries
 
-Output uses an independent, monotonic tick grid. `TickTimeline` translates each
-source sample time to an output eligibility time at admission. An arriving Switch
-report does not make all three results eligible at once. Each result waits for its
-own time interval: 125 reports/s with three equally spaced samples selects a
-375 Hz grid and, under steady operation, produces three separate output calls.
-This applies to mouse, stick, raw IMU and matched virtual IMU results alike.
+FreeHid returns standard HID report descriptors and report bytes. It does not
+choose FreeInput's sample rate, output clock, layout or health policy. FreeInput
+decodes both translated reports and directly connected standard HID reports
+through its standard descriptor parser and unit normalization.
 
-Only results in the same elapsed tick interval may be combined: relative mouse
-increments are summed, absolute axes use their latest state, and sensor history
-is retained for the target encoder. Future samples stay queued. Provisional
-500 Hz operation uses this same rule, including faster source streams. Input
-timestamps and sensor trajectories are not rewritten to match output ticks.
+The input consumer reconstructs measurement timelines before Core performs
+mapping. Core integrates each represented interval once. Output schedules prepared
+results; it does not reinterpret the controller's private protocol.
 
-Digital transitions remain ordered complete states. A short press/release inside
-one tick is preserved across output opportunities, with the existing synthetic
-minimum-hold mechanism. Sensor resets and lifecycle releases are barriers.
-Empty ticks do not replay mouse deltas or invent sensor measurements. Late wakeups
-skip elapsed slots instead of producing a catch-up burst. Existing stale-motion
-budgets remain in force; intentional sample replay time plus one tick is excluded
-from queue age. Ordinary receipt jitter does not shift the source timeline; after
-a genuine interruption it can re-anchor to receipt timing. Late compatible work
-is combined through the current grid boundary, rather than burst-drained. Digital
-edges and resets remain separate. A genuine long stall may expire stale relative
-motion under the existing safety budget; no claim of lossless stalls is made.
+## Evidence before a sample rate
 
-## Automatic selection
+A descriptor's sample count describes slots, not proof that every slot is a new
+measurement. `timing::BatchWindow` observes opaque complete values across reports.
+It learns which slots change together and which values are retained from the
+preceding observation, using bounded evidence. There is no controller-name rule,
+catalogue of arrangements, triple-sample default, or fixed 200 Hz assumption.
 
-- Begin at 500 Hz unless a per-device report period was remembered.
-- Measure raw report arrivals or GameInput's provider-timestamped `NativeUpdate`
-  stream. The latter estimates effective input updates available to applications,
-  not hidden physical USB transactions. Exclude `PolledSnapshot` (including the
-  GameInput initial snapshot), UI refreshes and synthetic liveness notifications.
-- Require three consistent windows, each at least 250 ms and 32 intervals. Reject
-  frequent bursts; tolerate a small fraction of delayed/missing reports. There is
-  no deadline that forces an uncertain result into a confirmed frequency.
-- Once confirmed, hold the period for this connection. The next connection can
-  verify and replace its remembered period. Source report period and sensor sample
-  count are separate: a three-sample 200 Hz source selects a 600 Hz grid. This is
-  a scheduling frequency, not a claim of 600 distinct USB arrivals. Subject to
-  scheduler/backend capacity, each sample occupies its own output tick.
-- Multiple physical members select the fastest individual effective cadence;
-  their report counts are not added together.
-- Persist by physical identity, transport, protocol driver, device version and
-  interface. Do not persist anonymous devices or receiver child/slot identities.
-  USB and Bluetooth records are intentionally separate. A model name or VID/PID
-  alone never identifies a cache entry.
-- Sources exposing only polled snapshots cannot prove an input-update cadence;
-  they keep the provisional grid rather than reporting the poll rate as hardware.
-- Native state-change streams need sufficiently sustained input activity for
-  confirmation. Sporadic buttons/idle silence do not force a rate estimate. A
-  confirmed effective rate is remembered under the same per-device policy.
+Equal values during stillness do not establish slot equivalence. Contradictory
+values remove an equivalence immediately. Until evidence establishes advancement,
+the consumer uses one provisional current observation and does not present a
+confirmed multiplied rate. The original descriptor and bytes remain unchanged.
 
-The Windows owner writes `device-cadence-v1.txt` under
-`%APPDATA%/MapperFrontendV02`. Input, Core and Output worker threads perform no disk
-I/O. A missing, invalid or unwritable cache does not prevent mapping.
+Valid device measurement timestamps take precedence over inferred timing.
+Without them, value association provides an estimate, not a proof of physical
+sample identity: quantization and repeated motion can produce identical values.
+The implementation must expose uncertainty rather than certify an unknowable clock.
 
-## Target encoding
+The association primitive accepts arbitrary bounded batch sizes and opaque value
+vectors. The current HID timeline adapter consumes the supported gyro and
+acceleration collections. Adding other multi-sample quantities requires their
+standard semantic normalization and hold/integration policies; this is not a
+claim that arbitrary future HID quantities already have consumers.
 
-Sony and Switch 2 raw IMU output composes all measured rotation increments in the
-tick and encodes an equivalent rate over their represented source interval. The
-latest acceleration is retained. Matched virtual IMU uses its existing trajectory
-integrator; an interval ending at rest must not erase preceding movement.
-Switch output retains a time-based history and integrates higher-rate measurements
-within each of its protocol-defined 5 ms sample positions when coverage is complete.
-No new Input measurements or timestamps are manufactured by this encoding.
+## Timeline and delivery
 
-## Verification scope
+Reports remain source-driven. Individual streams keep their measurement clocks.
+A stream faster than report arrival is split into ordered sample steps and paced
+through Output. Slower absolute state remains available between its updates;
+holding it does not create a new physical measurement. Relative mouse motion is
+integrated for each represented elapsed interval, not replayed as a held delta.
 
-Deterministic tests cover 24 ksample/s into the provisional 500 Hz grid, preserved
-relative totals/latest axes/short digital transitions, distinct time slots for
-mouse/stick/raw/matched IMU, and Core -> Output steady 125-to-375 Hz replay
-(1200 reports, 3600 sample deliveries). They also cover irregular three-sample
-gyro plus Flick Stick, long-stall recovery, native effective-update detection,
-snapshot rejection, stable and burst arrival estimation,
-cache separation/reload and invalid cache entries. Encoder tests cover raw and
-matched motion, including direction reversal and a final stationary sample.
-Windows timer tests use fake adapters and do not prove game or driver throughput.
-The desktop UI shows detection status and the confirmed/remembered grid frequency
-under Input Monitor. Pending detection never displays the provisional 500 Hz.
+There is no global provisional 500 Hz output grid in the live source-driven path.
+Existing Output tick utilities have isolated tests but are not the active input
+cadence policy. A delayed or missing report cannot establish motion during the
+missing interval. Clock segments rebase after a genuine interruption instead of
+building unbounded output backlog.
+
+Independent inferred samples divide the observed report period while preserving
+the integer-nanosecond remainder. Reconstructed history streams estimate their
+advance rate separately. Device times, receipt times and estimated times retain
+different provenance.
+
+Independent collections inside one logical device retain separate window evidence
+and delivery identities, even when their report IDs, sample counts and values match.
+Only fresh sensors selected by the mapping plan request paced mapping steps.
+An unselected sensor still contributes monitoring evidence; its packet's ordinary
+buttons and axes are consumed once without entering that sensor's output schedule.
+This boundary is based on standard descriptor collection identity, not a paired
+controller model or a known arrangement of sample slots.
+
+## The two displayed rates
+
+- **Input report rate**: actual source receipts, or provider-timestamped native
+  updates. UI polling and liveness refreshes do not count.
+- **Reconstructed timeline rate**: the fastest confirmed cadence participating in
+  the merged timeline. It is not a sum or an unconditional sample-count multiplier.
+
+Thus 1000 Hz reports and 200 Hz reconstructed motion display a 1000 Hz merged
+timeline. Approximately 66.7 Hz reports with three independently advancing samples
+can display approximately 200 Hz after evidence. A 125 Hz stream retaining history
+may instead reconstruct to approximately 125 Hz. Pending evidence remains pending.
+
+## Health checks are separate
+
+Acceleration health belongs to the consumer, not the translator or rate detector.
+Input monitoring and mapping share the same evidence implementation. No observed
+fault is not equivalent to a successful check. Pending or rejected acceleration
+blocks gravity-dependent mode selection and session start.
+
+One exactly unchanged component for three continuous seconds, while both other
+components repeatedly change, is reported as a suspected fixed axis. Checks use
+measurement time, reset across gaps and clock segments, and do not count duplicate
+timestamps as activity. Fully constant stationary input alone is not this fault.
+Existing zero-acceleration and gyro/gravity-consistency checks remain in place.
+
+## Verification
+
+Tests cross descriptor/report bytes into the production decoder, normalization and
+timeline; handwritten standard descriptors also exercise different units and sample
+counts. Synthetic tests cover changing slot associations, arbitrary slot permutations
+and batch sizes, slower-than-report streams, independently advancing batches, source
+gaps and high-rate fractional timing. These are regression checks, not certification
+of every controller or proof of physical sensor timing.

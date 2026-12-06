@@ -1,3 +1,4 @@
+import {gyroOutputIssue} from './gyroAvailability';
 import {layoutControls,pairMembers,migrateLegacyInputDraft} from './controlLayouts';
 import type {InputControl} from './inputPresentation';
 import {validatePosture,type PostureSettings} from './postureModel';
@@ -179,6 +180,10 @@ export function validate(d: Draft) {
   const e: string[] = [...validateTouchRegions(d),...validateStickRings(d.stickRings),...validatePosture(d.posture,d.output)];
   if(d.gyro.postureMode!==undefined&&typeof d.gyro.postureMode!=="boolean")e.push("姿态模式状态无效");
   if(d.gyroEnabled&&d.gyro.postureMode&&!d.posture)e.push("姿态配置缺失，请重新选择姿态模式");
+  if(d.gyroEnabled&&!d.gyro.postureMode){
+    const issue=gyroOutputIssue(d.gyro.module,d.routes[d.gyro.module],d.aim[d.gyro.module].imuMode==='直接穿透');
+    if(issue)e.push(issue);
+  }
   for(const [id,v] of Object.entries(d.stickDirections??{}))if((!['LS','RS'].includes(id)&&!pairMembers(id))||!v||!['four','eight','overlap'].includes(v.mode)||!Number.isFinite(v.threshold)||v.threshold<=0||v.threshold>100||(v.outer!==undefined&&(!Number.isFinite(v.outer)||v.outer<=v.threshold||v.outer>100))||!Array.isArray(v.sectors)||v.sectors.length>8||v.sectors.some(s=>!Number.isFinite(s.center+s.width)||s.width<=0||s.width>360||typeof s.target!=='string'))e.push('摇杆方向区域无效');
   for(const b of Object.values(d.buttons).flat())if(b.target.startsWith('mouse:wheel')&&b.wheelSteps!==undefined&&(!Number.isInteger(b.wheelSteps)||b.wheelSteps<1||b.wheelSteps>100))e.push('滚轮次数需要是 1–100 的整数');
   for(const b of Object.values(d.buttons).flat())if(['mouse:angle','mouse:center'].includes(b.target)){

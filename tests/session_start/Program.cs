@@ -45,5 +45,20 @@ try{
  catch(OperationCanceledException e)when(e.Message=="USER_CANCELLED"){}
  if(mouseAsked!=1||asked!=1||Directory.GetFiles(folder).Length!=2)throw new Exception("Mouse route did not use exactly one preflight-free selector");
  Console.WriteLine("PASS compiled mouse profile uses selector before environment checks; cancellation creates no device/session; no controller-brand dependency");
+ var gravityBytes=JsonSerializer.SerializeToUtf8Bytes(new{deviceKey="synthetic",profilePath=source,profileSha256=Hash(File.ReadAllBytes(source)),draft=new{name="Gravity mode",output="None",gyroEnabled=true,gyro=new{module="quaternion",postureMode=false}}});
+ File.WriteAllBytes(Path.Combine(folder,"fixture.json"),gravityBytes);
+ var gravityStart=JsonSerializer.SerializeToElement(new{id="fixture",revision=Hash(gravityBytes),feedback=false});
+ try{await service.Handle("service.start",gravityStart,CancellationToken.None);throw new Exception("Pending gravity must not start");}
+ catch(InvalidDataException e)when(e.Message.Contains("尚未完成检查")||e.Message.Contains("pending")){}
+ if(mouseAsked!=1)throw new Exception("Pending gravity reached output consent");
+ Set("accelVerified",new HashSet<string>{"synthetic"});
+ try{await service.Handle("service.start",gravityStart,CancellationToken.None);throw new Exception("Expected verified gravity cancellation");}
+ catch(OperationCanceledException e)when(e.Message=="USER_CANCELLED"){}
+ if(mouseAsked!=2)throw new Exception("Verified gravity did not reach normal consent");
+ Set("accelRejected",new HashSet<string>{"synthetic"});
+ try{await service.Handle("service.start",gravityStart,CancellationToken.None);throw new Exception("Rejected gravity must not start");}
+ catch(InvalidDataException e)when(e.Message.Contains("加速度计异常")||e.Message.Contains("unusable")){}
+ if(mouseAsked!=2||Directory.GetFiles(folder).Length!=2)throw new Exception("Rejected gravity created a session or reached consent");
+ Console.WriteLine("PASS gravity health preflight: pending blocked, verified accepted, rejection overrides verification; no output started");
  Console.WriteLine($"SESSION_START_PASS: consent reached in {promptMs:F1}ms; cancel creates no session/output/plan; revision and compiled hash conflicts rejected; missing runtime proves expensive preparation was not run before consent");
 }finally{Directory.Delete(folder,true);}

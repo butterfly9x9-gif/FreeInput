@@ -287,8 +287,8 @@ void production_path() {
     check(r.edges(true)==1 && r.edges(false)==0,"held button does not duplicate down");
     const auto caps=r.application->observation()->capabilities();
     check(caps && caps->button_count==12 && caps->axis_count==6 && caps->hat_count==1 && caps->gyro,"Switch App capability publication");
-    check(r.application->observation()->samples()==6 && r.application->session().stats().core_frames==2,
-        "three samples per report, one Core invocation per report");
+    check(r.application->observation()->samples()==2 && r.application->session().stats().core_frames==2,
+        "unconfirmed static batch supplies one provisional observation per report without delaying controls");
     check(r.output->deliveries.back().frame.source_timestamp_ns==35*ms,"source timestamp reaches actual Output");
     report[3]=0;r.report(report,50*ms);check(r.edges(false)==1,"button release through Core/Output");
     r.clock.fire(100*ms);r.clock.fire(150*ms); // no input re-clock: one-shot recovery only
@@ -469,7 +469,7 @@ void sensor_burst_replay() {
         t->disconnect();session.synchronize();check(session.shutdown()==output::Status::Ok&&session.stats().final_release_delivered,"burst fixture closes/releases normally");
         double x=0;for(const auto& d:sink->copy())for(const auto& e:d.frame.events)if(e.kind==core::EventKind::MouseMotion)x+=e.x;
         std::cout<<"SWITCH_TIME_REPLAY type="<<unsigned(t->controller_type)<<" bt="<<bt<<" burst="<<burst<<" same_rates=1 mouse_x="<<x<<"\n";
-        check(x==15,"first report rebases; later batch advances 15 counts without delayed-arrival impulse");
+        check(burst?(x>0&&x<=15):x==15,"unconfirmed static windows retain motion without integrating host stalls or claiming three independent samples");
     }
 }
 void sensor_window_and_restart() {
@@ -823,7 +823,7 @@ void imu_recovery_preserves_edges() {
     auto valid=input_report();valid[3]=0;
     auto empty=valid;std::fill(empty.begin()+13,empty.end(),0);
     r.report(valid,10*ms);r.report(empty,20*ms);
-    check(r.edges(true)==0&&r.application->observation()->samples()==3,
+    check(r.edges(true)==0&&r.application->observation()->samples()==1,
         "empty IMU batch keeps digital state but adds no false samples");
     r.transport->interleave_recovery_press=true;
     r.transport->arrival=3100*ms;
@@ -939,6 +939,8 @@ void explicit_joycon_pair() {
         if(!pair_decoder.configure(*pair_bytes.descriptor) ||
            !pair_decoder.decode(pair_bytes.bytes,combined.back().timestamp_ns,combined.back().sequence))return false;
         const auto readings=normalize_hid_sensors(pair_decoder.frame());
+        check(processor.requires_sensor_samples(pair_decoder.frame(),99)==(!empty&&collection==4),
+              "mapping relevance uses decoded standard collection identity, not the other paired sensor");
         return empty?readings.empty():readings.size()==6 && readings[0].collection_index==collection;
     };
     check(pair_hid && pair_hid->encode(combined.back(),pair_bytes,&pair_hid_error) &&
@@ -1297,7 +1299,7 @@ void grip_family() {
         for(unsigned i=0;i<3;++i){t->emit(b,(100+i*15)*ms);application.session().synchronize();}
         const auto caps=application.observation()->capabilities();
         check(caps&&caps->axis_count==2&&caps->button_count==11&&caps->hat_count==(iface==1 ? 1:0),"actual single-unit controls, no phantom second stick");
-        check(application.observation()->samples()==9,"every chronological IMU sample retained");
+        check(application.observation()->samples()==3,"static unconfirmed batch does not assert a threefold sensor rate");
         const auto before=t->writes.size();clock.fire(300*ms);
         check(t->writes.size()==before,"grip is excluded from Pro ForceUSB idle recovery");
         if(mode==0)clock.fire(631*ms); // last input 130 ms + 500 ms liveness budget

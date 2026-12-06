@@ -1,6 +1,7 @@
 # Existing regression fixtures are kept executable against the CURRENT production
 # libraries. They are not historical evidence or alternate algorithm copies.
 set(contract_sources
+    hid_timeline_boundary_tests
     input_timeline_tests
     core/core_posture_tests
     core/game_response_tests

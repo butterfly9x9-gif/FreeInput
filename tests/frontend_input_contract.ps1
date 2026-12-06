@@ -41,6 +41,46 @@ foreach($driver in $drivers){
  if($App){& $App --check-profile $file | Out-Null;if($LASTEXITCODE){throw "Parser failed: $driver"}}
  $results+=@{driver=$driver;controls=$controls}
 }
+if($DescriptorTool){
+ foreach($driver in @($drivers|Where-Object {$_ -like 'ps*' -or $_ -like 'switch*'})+@('joycon-pair','generic-hid')){
+  $actual=@($descriptors|Where-Object device_id -eq $driver)
+  if(!$actual.Count){throw "Missing sensor descriptor: $driver"}
+  foreach($route in 'mouse:move','imu:virtual'){
+   $draft=(Get-Content "$PSScriptRoot/fixtures-imu-unit-request.json" -Raw -Encoding UTF8|ConvertFrom-Json).draft
+   $draft.routes.quaternion=$route
+   if($route -eq 'imu:virtual'){$draft.aim.quaternion.imuMode='直接穿透'}
+   $result=Compile $draft ([pscustomobject]@{Driver=$driver;Fields=$actual})
+   $file=Join-Path $temp ($driver+'-'+$route.Replace(':','-')+'.json')
+   $result.profile|ConvertTo-Json -Depth 80|Set-Content -Encoding UTF8 $file
+   if($App){& $App --check-profile $file | Out-Null;if($LASTEXITCODE){throw "Sensor profile rejected: $driver / $route"}}
+  }
+ }
+ Write-Output 'PASS standard-descriptor gyro compilation: mouse and passthrough, including paired and independent generic HID'
+ # Simple needs no accelerometer. Validate the real parsed descriptor path,
+ # including drafts whose old output is no longer available in this mode.
+ $gyroOnly=@($descriptors|Where-Object { $_.device_id -eq 'generic-hid' -and $_.usage -notin @(0x453,0x454,0x455) })
+ $simple=(Get-Content "$PSScriptRoot/fixtures-imu-unit-request.json" -Raw -Encoding UTF8|ConvertFrom-Json).draft
+ $simple.gyro.module='simple';$simple.routes.simple='mouse:move';$simple.aim.simple.imuMode='匹配输出'
+ $device=[pscustomobject]@{Driver='generic-hid';Fields=$gyroOnly}
+ $compiled=Compile $simple $device
+ $file=Join-Path $temp 'simple-gyro-only.json';$compiled.profile|ConvertTo-Json -Depth 80|Set-Content -Encoding UTF8 $file
+ if($App){& $App --check-profile $file|Out-Null;if($LASTEXITCODE){throw 'Simple without accelerometer rejected'}}
+ foreach($bad in @('','imu:virtual')){
+  $simple.routes.simple=$bad;$message=''
+  try{Compile $simple $device|Out-Null}catch{$message=$_.Exception.Message}
+  if($message -notmatch '请选择|重新选择'){throw "Missing actionable Simple output validation: $bad / $message"}
+  if($simple.routes.simple -ne $bad){throw 'Validation silently changed the selected output'}
+ }
+ Write-Output 'PASS Simple gyro-only descriptor, empty output and incompatible retained IMU selection'
+ # A real second sensor must remain ambiguous, unlike repeated elements of
+ # one sensor. Never repair the regression by blindly selecting the first row.
+ $generic=@($descriptors|Where-Object device_id -eq 'generic-hid')
+ $second=($generic|Where-Object semantic -eq 'gyro_x')[0].PSObject.Copy()
+ $second.occurrence=1
+ $rejected=$false
+ try{Get-MapperUiSensorField 'generic-hid' 'gyro_x' ($generic+@($second)) | Out-Null}catch{$rejected=$true}
+ if(!$rejected){throw 'Independent same-usage sensor was silently confused with a sample'}
+}
 $row='logical_field=test kind=axis page=1 usage=48 report=1 occurrence=0 collection=1:5:0 min=-32768 max=32767 null=0 index=11 channel=0 semantic=right_stick_x'
 $field=ConvertFrom-MapperUiFieldRow $row
 if($field.channel -ne 0 -or $field.semantic -ne 'right_stick_x'){throw 'Descriptor channel listing lost identity'}

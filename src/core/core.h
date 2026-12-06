@@ -30,6 +30,9 @@ public:
             std::any_of(p.bindings.begin(),p.bindings.end(),[](const auto& b){return b.enabled &&
                 (b.source.kind==SourceKind::Gyro || b.source.kind==SourceKind::Sensor || b.target.kind==TargetKind::Sensor);});
     }
+    // Does this report update a sensor actually selected by the mapping plan?
+    // Independent collections in one logical device are not interchangeable.
+    bool requires_sensor_samples(const input::UnifiedPhysicalInputFrame&,std::uint64_t instance) const;
     UnifiedOutputFrame disconnect(const SourceKey&);
     UnifiedOutputFrame set_binding_enabled(BindingId, bool);
     UnifiedOutputFrame replace_profile(BasicProfile);

@@ -1,5 +1,7 @@
 #pragma once
 #include "input/sample_timeline.h"
+#include <optional>
+#include <utility>
 
 namespace mapper::app {
 // UI consumer of the same standard normalization and timing policy as mapping.
@@ -8,8 +10,9 @@ class StandardMotionPreview {
     input::SensorSampleStream<unsigned> timeline_;
     std::array<float,3> accel_{};
     bool has_accel_{};
+    std::optional<std::pair<unsigned,unsigned>> gyro_collection_;
 public:
-    void reset() { timeline_.clear(); accel_={}; has_accel_=false; }
+    void reset() { timeline_.clear(); accel_={}; has_accel_=false; gyro_collection_.reset(); }
     std::vector<input::SensorSample> consume(const input::UnifiedPhysicalInputFrame& frame) {
         std::vector<input::SensorSample> result;
         for(const auto& report:timeline_.ready_reports(frame,0)) {
@@ -18,13 +21,21 @@ public:
                 // Use the first complete sensor of each kind for this device's
                 // preview. Mapping retains independent collection selection.
                 const input::HidSensorReading* gyro=nullptr;
-                bool got_accel=false;
                 for(const auto& r:readings) {
                     if(!std::all_of(r.present.begin(),r.present.end(),[](bool p){return p;}))continue;
-                    if(r.kind==input::HidSensorReading::Kind::Accel && !got_accel){accel_=r.si;has_accel_=got_accel=true;}
-                    if(r.kind==input::HidSensorReading::Kind::Gyro && !gyro)gyro=&r;
+                    if(r.kind==input::HidSensorReading::Kind::Gyro && !gyro){
+                        const auto key=std::pair<unsigned,unsigned>{r.collection_index,r.report_id};
+                        if(!gyro_collection_)gyro_collection_=key;
+                        if(*gyro_collection_==key)gyro=&r;
+                    }
                 }
                 if(!gyro)continue;
+                // Do not alternate health evidence between independently moving
+                // sensors of a composite device. Mapping selects its own sensor.
+                for(const auto& r:readings)if(r.kind==input::HidSensorReading::Kind::Accel&&
+                    std::all_of(r.present.begin(),r.present.end(),[](bool p){return p;})){
+                    accel_=r.si;has_accel_=true;break;
+                }
                 input::SensorSample s;
                 s.gyro=gyro->si;
                 if(has_accel_)s.accel=accel_;

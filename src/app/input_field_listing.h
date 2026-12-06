@@ -1,6 +1,7 @@
 #pragma once
 
 #include "contracts/hid_semantics.h"
+#include "contracts/hid_value_identity.h"
 #include <algorithm>
 #include <map>
 #include <sstream>
@@ -56,8 +57,15 @@ inline std::vector<std::string> input_field_rows(
             const auto page=qualified>>16,usage=qualified&65535;
             if(!usage || (!field.variable && page!=7 && page!=9))continue;
             const auto key=std::make_tuple(page,usage,field.report_id,path);
-            const auto occurrence=occurrences[key];
+            auto occurrence=occurrences[key];
             occurrences[key]+=field.variable?1:field.report_count;
+            // Repeated sensor values are samples of one selector, not several
+            // independently selectable sensors. Keep independent collections
+            // and repeated streams distinct, as normalize_hid_sensors does.
+            if(std::string_view(kind)=="sensor") {
+                if(field.value_array && field.array_slot)continue;
+                occurrence= input::hid_value_occurrence(description,index);
+            }
             std::ostringstream out;
             out<<"logical_field="<<logical_id<<" kind="<<kind
                <<" page="<<page<<" usage="<<usage

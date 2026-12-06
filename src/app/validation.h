@@ -106,7 +106,8 @@ public:
         std::array<unsigned,16> hats{};
         std::array<double,3> gyro{},accel{};
         std::array<double,4> orientation{};
-        bool orientation_valid{},accel_rejected{},gyro_supported{},accel_supported{};
+        bool orientation_valid{},accel_rejected{},accel_verified{},gyro_supported{},accel_supported{};
+        std::string accel_issue;
         struct Touch {bool active{};double x{},y{};};
         std::array<Touch,8> touches{};
         std::size_t button_count{},axis_count{},hat_count{},touch_count{};
@@ -169,6 +170,7 @@ private:
     std::uint64_t ui_attitude_time_{},ui_attitude_segment_{};
     input::SensorTiming ui_attitude_timing_{};
     bool ui_attitude_valid_{},ui_accel_rejected_{};
+    std::string ui_accel_issue_;
     core::quaternion_motion::GravityEvidence ui_gravity_evidence_;
     std::array<unsigned,16> ui_hats_{};
     std::uint64_t missing_sensor_batches_{};

@@ -109,6 +109,9 @@ function Compile($d,$device){
  }
  if($d.gyroEnabled -and !$d.gyro.postureMode){
  $g=$config.gyro;$module=$d.gyro.module;$a=$d.aim.$module;$route=$d.routes.$module
+ if([string]::IsNullOrWhiteSpace([string]$route)){throw '请选择陀螺仪的输出目标'}
+ if($module -eq 'simple' -and $route -eq 'imu:virtual' -and $a.imuMode -ne '直接穿透'){throw '简单模式不支持虚拟 IMU，请重新选择输出目标'}
+ if($route -notin @('mouse:move','pad:left-stick','pad:right-stick','imu:virtual')){throw '当前陀螺仪输出目标不可用，请重新选择'}
  if($a.imuMode -eq '直接穿透' -and $route -ne 'imu:virtual'){throw 'RAW_IMU_REQUIRES_IMU_ONLY'}
  $g.mode=if($module -eq 'simple'){'simple'}else{@{'Gravity-Ray'='gravity_ray';AxisSpace='space_local_pitch';AxisRay='space_usb_latitude'}[[string]$d.gyro.quaternion.algorithm]}
  $g.mouse=$route -eq 'mouse:move';$g.joystick=$route -in 'pad:left-stick','pad:right-stick';$g.virtual_imu=$route -eq 'imu:virtual'

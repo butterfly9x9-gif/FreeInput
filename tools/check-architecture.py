@@ -12,9 +12,9 @@ errors = []
 edges = {}
 allowed = {
     'timing': {'timing', 'contracts'}, 'contracts': {'contracts'}, 'input': {'input', 'contracts', 'timing'},
-    'core': {'core', 'contracts', 'timing'}, 'output': {'output', 'contracts'},
+    'core': {'core', 'contracts', 'timing'}, 'output': {'output', 'contracts', 'timing'},
     'config': {'config', 'core', 'contracts'},
-    'app': {'app', 'config', 'input', 'core', 'output', 'contracts'},
+    'app': {'app', 'config', 'input', 'core', 'output', 'contracts', 'timing'},
 }
 windows_roots = {'app/windows_main.cpp', 'app/windows_sources.cpp',
                  'app/windows_sources.h', 'app/windows_control_pipe.h'}

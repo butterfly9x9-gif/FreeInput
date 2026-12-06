@@ -254,6 +254,11 @@ bool GenericHidLayout::parse(std::span<const std::uint8_t> descriptor,
                         field.variable = variable;
                         field.relative = (value & 4U) != 0;
                         field.has_null = (value & 0x40U) != 0;
+                        // Repeated values of ONE Usage differ from a Main item
+                        // declaring several distinct axes/buttons. Preserve
+                        // this structural fact for every HID consumer.
+                        field.value_array=variable && global.report_count>1 && local.usages.size()==1;
+                        if(field.value_array)field.array_slot=static_cast<std::uint16_t>(element);
                         if(!variable) { field.array_slot=static_cast<std::uint16_t>(element); field.array_usages=local.resolved(global.usage_page); }
                         if (game_controller_collection && field.usage_page == 0x09) {
                             field.kind = HidFieldKind::Button;
@@ -299,14 +304,7 @@ bool GenericHidLayout::parse(std::span<const std::uint8_t> descriptor,
     parsed.sample_ordinals_.resize(parsed.fields_.size());
     for(std::size_t i=0;i<parsed.fields_.size();++i) {
         const auto& field=parsed.fields_[i];
-        if(field.report_count<=1)continue;
-        std::uint16_t earlier{};
-        for(std::size_t j=0;j<i;++j) {
-            const auto& prior=parsed.fields_[j];
-            if(prior.report_id==field.report_id && prior.link_collection==field.link_collection &&
-               prior.usage_page==field.usage_page && prior.usage==field.usage)++earlier;
-        }
-        parsed.sample_ordinals_[i]=earlier%field.report_count;
+        if(field.value_array)parsed.sample_ordinals_[i]=field.array_slot;
     }
     result = std::move(parsed);
     if (error) *error = nullptr;
@@ -358,14 +356,7 @@ bool GenericHidLayout::from_description(const HidInputDescription& source, Gener
     parsed.sample_ordinals_.resize(source.fields.size());
     for(std::size_t i=0;i<source.fields.size();++i) {
         const auto& field=source.fields[i];
-        if(field.report_count<=1)continue;
-        std::uint16_t earlier{};
-        for(std::size_t j=0;j<i;++j) {
-            const auto& prior=source.fields[j];
-            if(prior.report_id==field.report_id && prior.link_collection==field.link_collection &&
-               prior.usage_page==field.usage_page && prior.usage==field.usage)++earlier;
-        }
-        parsed.sample_ordinals_[i]=earlier%field.report_count;
+        if(field.value_array)parsed.sample_ordinals_[i]=field.array_slot;
     }
     parsed.max_report_id_ = source.numbered_reports ?
         static_cast<std::uint8_t>(source.report_bits.size() - 1) : 0;

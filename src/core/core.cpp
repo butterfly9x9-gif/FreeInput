@@ -62,6 +62,24 @@ CoreProcessor::CoreProcessor(std::vector<ButtonEventBinding> bindings) : CorePro
 }()) {}
 CoreProcessor::CoreProcessor(BasicProfile profile) : CoreProcessor(compile_profile(std::move(profile))) {}
 CoreProcessor::CoreProcessor(CompiledPlan plan) : plan_(std::move(plan)) {}
+bool CoreProcessor::requires_sensor_samples(const input::UnifiedPhysicalInputFrame& f,std::uint64_t instance) const {
+    if(!f.hid_description)return requires_sensor_samples();
+    SourceState probe;probe.current.hid_description=f.hid_description;
+    const auto fresh=[&](const HidFieldSelector& selector) {
+        const auto index=probe.field_index(selector);
+        return index && std::any_of(f.hid_report_fields.begin(),f.hid_report_fields.end(),
+            [&](const auto& value){return value.valid && value.field_index==*index;});
+    };
+    const auto& p=plan_.configuration();
+    for(const auto& config:p.quaternion_motions)if(fresh(config.gyro_field))return true;
+    for(const auto& config:p.raw_imu)if(fresh(config.gyro_field))return true;
+    const SourceKey incoming{f.identity,instance};
+    for(const auto& b:p.bindings)if(b.enabled && b.source.matches(incoming) &&
+        (b.source.kind==SourceKind::Gyro || b.source.kind==SourceKind::Sensor || b.target.kind==TargetKind::Sensor)) {
+        if(!b.source.hid || fresh(*b.source.hid))return true;
+    }
+    return false;
+}
 UnifiedOutputFrame CoreProcessor::process(const input::UnifiedPhysicalInputFrame& f) { return process(f, 0); }
 UnifiedOutputFrame CoreProcessor::process(const input::UnifiedPhysicalInputFrame& f, std::uint64_t instance) {
     return process_step(f,instance,false,false);

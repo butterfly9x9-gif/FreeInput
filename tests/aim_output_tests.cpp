@@ -562,7 +562,8 @@ void ordered_batch_delivery() {
    auto f=frame(d,sequence,host,measured,{}, {0,g,0},99);
    f.hid_report_fields.clear();f.hid_sensor_sample_times.clear();
    for(unsigned ordinal=0;ordinal<3;++ordinal) {
-    auto sample=frame(d,sequence,host,measured+ordinal*5'000'000ULL,{0,moving?.1*(ordinal+1):0,0},{0,g,0},99);
+    const auto rate=moving?.1*(ordinal+1):(estimated&&sequence>2?.0001*(sequence*3+ordinal):0);
+    auto sample=frame(d,sequence,host,measured+ordinal*5'000'000ULL,{0,rate,0},{0,g,0},99);
     for(auto value:sample.hid_report_fields){value.sample_ordinal=ordinal;f.hid_report_fields.push_back(value);}
     auto stamp=sample.hid_sensor_sample_times.front();stamp.sample_ordinal=ordinal;
     if(estimated){stamp.timing=input::SensorTiming::Unspecified;stamp.measurement_time.reset();}
@@ -571,7 +572,9 @@ void ordered_batch_delivery() {
   };
   core.process_ordered(batch(1,11'000'000'000ULL,10'010'000'000ULL,false));
   core.process_ordered(batch(2,11'015'000'000ULL,10'025'000'000ULL,false));
-  auto result=core.process_ordered(batch(3,11'030'000'000ULL,10'040'000'000ULL,true));
+  for(unsigned sequence=3;sequence<=32;++sequence)
+   core.process_ordered(batch(sequence,11'000'000'000ULL+(sequence-1)*15'000'000ULL,10'010'000'000ULL+(sequence-1)*15'000'000ULL,false));
+  auto result=core.process_ordered(batch(33,11'480'000'000ULL,10'490'000'000ULL,true));
   check(result.ordered_prefix.size()==2,"all output types preserve three sample states");
   auto sink=std::make_shared<Capture>();output::OutputRuntime runtime(3,output::WorkerMode::External);
   check(runtime.start({{{1,output::all_families,sink}}})==output::Status::Ok,"ordered output starts");
@@ -602,16 +605,17 @@ void high_rate_startup() {
  profile.raw_imu.push_back({1,config().gyro_field,config().accel_field,targets});
  app::OrderedInputProcessor core(profile);
  std::uint64_t previous=0;unsigned delivered=0;
- for(unsigned packet=0;packet<12;++packet){
+ for(unsigned packet=0;packet<80;++packet){
   const auto host=11'000'000'000ULL+packet*125'000ULL;
   auto f=frame(d,packet+1,host,host,{}, {0,g,0},99);f.hid_report_fields.clear();f.hid_sensor_sample_times.clear();
   for(unsigned ordinal=0;ordinal<3;++ordinal){
-   auto sample=frame(d,packet+1,host,host,{0,.1,0},{0,g,0},99);
+   auto sample=frame(d,packet+1,host,host,{0,.1+(packet*3+ordinal)*.001,0},{0,g,0},99);
    for(auto value:sample.hid_report_fields){value.sample_ordinal=ordinal;f.hid_report_fields.push_back(value);}
    auto stamp=sample.hid_sensor_sample_times.front();stamp.sample_ordinal=ordinal;stamp.timing=input::SensorTiming::Unspecified;stamp.measurement_time.reset();f.hid_sensor_sample_times.push_back(stamp);
   }
   auto out=core.process_ordered(f);
   if(packet==0){check(out.deferred&&out.ordered_prefix.empty(),"unclocked startup waits for actual arrival cadence");continue;}
+  if(packet<20)continue; // A declared count alone cannot establish three new instants.
   auto steps=std::move(out.ordered_prefix);out.ordered_prefix.clear();steps.push_back(std::move(out));
   for(const auto& step:steps){
    check(step.sensor_delivery_time.has_value(),"8k report missing sample clock");
@@ -622,8 +626,8 @@ void high_rate_startup() {
    previous=timing.sample_ns;++delivered;
   }
  }
- check(delivered==36,"startup must preserve all samples");
- std::cout<<"8k report/24k sample timeline: all 36 samples, no 5ms startup prior, exact fractional-ns remainder PASS\n";
+ check(delivered==180,"confirmed independent batch clock must retain every measurement");
+ std::cout<<"8k report/24k sample timeline: 180 confirmed samples, exact fractional-ns remainder PASS\n";
 }
 int main() try {
     high_rate_startup();

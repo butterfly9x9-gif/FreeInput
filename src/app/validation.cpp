@@ -474,7 +474,7 @@ void ValidationObservation::unified(const input::UnifiedPhysicalInputFrame& f) n
                 if(!ui_accel_rejected_){
                     try{ui_gravity_evidence_.observe(g,a,s.measurement_time?s.measurement_time->timestamp_ns:s.timestamp_ns,
                         s.measurement_time?s.measurement_time->segment:0,250000000);}
-                    catch(const std::invalid_argument&){ui_accel_rejected_=true;}
+                    catch(const std::invalid_argument& e){ui_accel_rejected_=true;ui_accel_issue_=std::string_view(e.what()).find("suspected fixed axis")!=std::string_view::npos?"fixed_axis":"gravity_unusable";}
                 }
                 if(ui_accel_rejected_ || !s.measurement_time || !finite(g) || !finite(a) || norm(a)<1e-6){
                     ui_attitude_.reset();ui_attitude_valid_=false;ui_attitude_time_=0;
@@ -505,6 +505,8 @@ std::optional<ValidationObservation::UiSnapshot> ValidationObservation::ui_snaps
     for(std::size_t i=0;i<s.button_count;++i){s.buttons[i]=input_buttons_[i].held;s.presses[i]=input_buttons_[i].down;}
     for(std::size_t i=0;i<s.axis_count;++i)s.axes[i]=input_axes_[i].last;
     s.hats=ui_hats_;s.accel_rejected=ui_accel_rejected_;
+    s.accel_verified=!ui_accel_rejected_&&ui_gravity_evidence_.verified;
+    s.accel_issue=ui_accel_issue_;
     if(capabilities_){s.gyro_supported=capabilities_->gyro;s.accel_supported=capabilities_->accel;}
     const auto q=ui_attitude_.value();s.orientation={q.w,q.x,q.y,q.z};s.orientation_valid=ui_attitude_valid_;
     for(unsigned i=0;i<3;++i){s.gyro[i]=input_gyro_[i].last;s.accel[i]=input_accel_[i].last;}
@@ -526,7 +528,7 @@ bool ValidationObservation::accept_frame(std::uint64_t instance,const input::Uni
         }
         if(!cached.second)return false;
     }
-    if(ui_instance_!=instance){ui_motion_.reset();ui_gravity_evidence_={};ui_accel_rejected_=false;ui_attitude_.reset();ui_attitude_valid_=false;ui_attitude_time_=0;}
+    if(ui_instance_!=instance){ui_motion_.reset();ui_gravity_evidence_={};ui_accel_rejected_=false;ui_accel_issue_.clear();ui_attitude_.reset();ui_attitude_valid_=false;ui_attitude_time_=0;}
     ui_instance_=instance;
     if(!multi_source_)
         return (!require_sensor_batch_ || (f.capabilities.gyro && (has_standard_gyro(f)||!f.sensor_samples.empty()))) &&

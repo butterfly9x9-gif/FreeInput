@@ -9,4 +9,6 @@ for(const cadence of [{state:'detecting'},{state:'remembered',hz:1000},{state:'c
  assert.deepEqual(presentInput('device',[],{...u,cadence}).cadence,cadence);
 }
 assert.equal(presentInput('device',[],u).cadence,undefined);
+const prepared={state:'confirmed',hz:1000,reportHz:1000,timeline:{state:'confirmed',hz:1000}};
+assert.deepEqual(presentInput('unrelated-device',[],{...u,cadence:prepared}).cadence,prepared);
 console.log('CADENCE_PRESENTATION_PASS: pending, remembered and fixed cadence survive source presentation; input preview invents no rate');

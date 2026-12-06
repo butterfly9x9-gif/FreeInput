@@ -3,108 +3,102 @@
 #include <cstdint>
 #include <deque>
 #include <numeric>
+#include <stdexcept>
 #include <vector>
 
 namespace mapper::timing {
-// Consumer inference, never a physical sensor-clock claim. Tokens are exact
-// declared values from a coherent sample, not one changing gyro component.
-// A constant or quantized value alone supplies no evidence of window overlap.
+// Bounded observations of opaque sample identities. No controller, quantity,
+// batch size, slot permutation or sampling frequency is a policy constant.
+// Value equality supplies evidence, never proof of a physical sampling clock.
 class BatchWindow {
 public:
     using Token=std::vector<std::int64_t>;
     using Batch=std::vector<Token>;
-    enum class Mode { Independent, Rolling, Replicated };
+    enum class Mode { Independent, Reconstructed };
     struct Selection {
         std::vector<std::size_t> indices;
         std::uint64_t period_ns{};
         bool changed{},faster{};
         Mode mode{Mode::Independent};
     };
-    Mode mode() const noexcept {return mode_;}
+    Mode mode() const noexcept {return reconstructed_?Mode::Reconstructed:Mode::Independent;}
+    bool confirmed() const noexcept {return confirmed_;}
     bool faster_than_reports() const {
-        return mode_==Mode::Rolling&&!advances_.empty()&&
+        return confirmed_&&!advances_.empty()&&
             std::accumulate(advances_.begin(),advances_.end(),std::size_t{})>advances_.size();
     }
     Selection observe(const Batch& batch,std::uint64_t arrival) {
         if(batch.empty())return {};
-        if(!previous_.empty() && (batch.size()!=previous_.size() || arrival<last_arrival_ ||
-           arrival-last_arrival_>250'000'000)) *this=BatchWindow{};
-        Selection result;
-        const bool uniform=std::all_of(batch.begin(),batch.end(),[&](const auto& v){return v==batch.front();});
-        const bool prior_uniform=!previous_.empty()&&std::all_of(previous_.begin(),previous_.end(),[&](const auto& v){return v==previous_.front();});
+        if(batch.size()>64)throw std::invalid_argument("sample window exceeds bounded identity tracker");
+        if(!previous_.empty()&&(batch.size()!=previous_.size()||arrival<last_arrival_||arrival-last_arrival_>250'000'000))*this=BatchWindow{};
+        const auto size=batch.size();
+        if(aliases_.empty())aliases_.resize(size*size);
         const bool same=batch==previous_;
-        std::size_t overlap=0;
-        if(previous_.size()==batch.size())for(std::size_t n=batch.size();n>0;--n)
-            if(std::equal(previous_.end()-n,previous_.end(),batch.begin())){overlap=n;break;}
-        const auto old_mode=mode_;
-        if(!previous_.empty()&&!same&&batch.size()>1) {
-            // Several distinct shifted windows are required. One coincidental
-            // equality (including all-equal still input) cannot switch policy.
-            if(!uniform&&!prior_uniform&&overlap>0&&overlap<batch.size()) {
-                rolling_evidence_=std::min(8u,rolling_evidence_+1);replicated_evidence_=contradictions_=0;
-                if(rolling_evidence_>=8)mode_=Mode::Rolling;
-            } else if(uniform&&prior_uniform) {
-                replicated_evidence_=std::min(8u,replicated_evidence_+1);rolling_evidence_=contradictions_=0;
-                if(replicated_evidence_>=8)mode_=Mode::Replicated;
-            } else if(!uniform) {
-                rolling_evidence_=replicated_evidence_=0;
-                // A lost packet may break one overlap. Sustained evidence is
-                // needed before replacing an established model.
-                contradictions_=std::min(8u,contradictions_+1);
-                if(contradictions_>=8)mode_=Mode::Independent;
-            }
+        bool relation_changed=false;
+        // Learn slot equivalence only as complete values change together.
+        // A stationary equality earns no evidence. Contradictory values remove
+        // the relation immediately, so prior inference cannot discard them.
+        for(std::size_t i=0;i<size;++i)for(std::size_t j=0;j<i;++j){
+            auto& evidence=aliases_[i*size+j];const bool before=evidence>=required_evidence;
+            if(batch[i]!=batch[j])evidence=0;
+            else if(!previous_.empty()&&batch[i]!=previous_[i]&&batch[j]!=previous_[j])
+                evidence=std::min(required_evidence,evidence+1);
+            relation_changed|=before!=(evidence>=required_evidence);
         }
-        result.changed=old_mode!=mode_;
-        if(result.changed){advances_.clear();intervals_.clear();last_update_=0;last_emit_=0;}
-        const auto all=[&]{result.indices.resize(batch.size());std::iota(result.indices.begin(),result.indices.end(),0);};
-        const bool uncertain=!same && ((mode_==Mode::Rolling&&overlap==0) ||
-                                       (mode_==Mode::Replicated&&!uniform));
-        if(mode_==Mode::Independent||uncertain)all();
-        else if(mode_==Mode::Rolling) {
-            if(!same) {
-                const auto begin=overlap<batch.size()?overlap:batch.size()-1;
-                for(auto i=begin;i<batch.size();++i)result.indices.push_back(i);
-            } else if(uniform) {
-                // Once a rolling model is established, a constant window is
-                // ambiguous. Preserve its learned time, not 'zero new motion'.
-                const auto period=estimated_period();
-                const auto due=period&&last_emit_?(arrival-last_emit_)/period:1;
-                const auto count=std::min<std::size_t>(batch.size(),due);
-                for(auto i=batch.size()-count;i<batch.size();++i)result.indices.push_back(i);
-            }
-        } else {
-            // All slots repeatedly carry one snapshot. Infer its update period
-            // from changes, then sample-and-hold on that period when constant.
-            if(!same)record_update(arrival,1);
-            const auto period=estimated_period();
-            if(!last_emit_||!period||arrival-last_emit_>=period)
-                result.indices.push_back(batch.size()-1);
+        std::vector<std::size_t> positions;
+        for(std::size_t i=0;i<size;++i){
+            const bool alias=std::any_of(positions.begin(),positions.end(),[&](auto j){return aliases_[i*size+j]>=required_evidence;});
+            if(!alias)positions.push_back(i);
         }
-        if(mode_==Mode::Rolling&&!same&&!uncertain&&!result.indices.empty())record_update(arrival,result.indices.size());
-        if(!result.indices.empty()) {
+        std::vector<std::size_t> advanced;
+        for(auto i:positions)if(std::find(previous_.begin(),previous_.end(),batch[i])==previous_.end())advanced.push_back(i);
+        const bool shared=advanced.size()<positions.size();
+        const bool equivalent=positions.size()<size;
+        const bool proposal=shared||equivalent;
+        const bool was_confirmed=confirmed_,was_reconstructed=reconstructed_;
+        if(!previous_.empty()&&!same){
+            if(proposal!=candidate_){candidate_=proposal;evidence_=0;}
+            evidence_=std::min(required_evidence,evidence_+1);
+            if(evidence_>=required_evidence){confirmed_=true;reconstructed_=candidate_;}
+        }
+        Selection result;
+        result.changed=relation_changed||was_confirmed!=confirmed_||was_reconstructed!=reconstructed_;
+        if(result.changed){advances_.clear();intervals_.clear();last_update_=last_emit_=0;}
+        const auto all=[&]{result.indices.resize(size);std::iota(result.indices.begin(),result.indices.end(),0);};
+        const bool one_state=confirmed_&&reconstructed_&&positions.size()==1;
+        if(one_state&&!same)record_update(arrival,1);
+        if(!confirmed_) {
+            // No confirmed sample clock: use one current observation without
+            // asserting that each declared slot is a new time instant. Raw
+            // descriptor/report data is never changed by this consumer view.
+            result.indices.push_back(size-1);
+        }else if(!reconstructed_)all();
+        else if(one_state){
             const auto period=estimated_period();
-            if(period&&last_emit_&&(mode_==Mode::Replicated||(same&&uniform))&&arrival>=last_emit_)
-                last_emit_+=((arrival-last_emit_)/period)*period;
+            if(!last_emit_||!period||arrival-last_emit_>=period)result.indices=positions;
+        }
+        else if(!advanced.empty())result.indices=advanced;
+        else if(std::all_of(batch.begin(),batch.end(),[&](const auto& v){return v==batch.front();})){
+            const auto period=estimated_period();
+            if(!last_emit_||!period||arrival-last_emit_>=period)result.indices.push_back(positions.back());
+        }
+        if(confirmed_&&!same&&!one_state&&!result.indices.empty()&&(!reconstructed_||!advanced.empty()))record_update(arrival,result.indices.size());
+        if(!result.indices.empty()){
+            const auto period=estimated_period();
+            if((same||one_state)&&period&&last_emit_&&arrival>=last_emit_)last_emit_+=((arrival-last_emit_)/period)*period;
             else last_emit_=arrival;
         }
-        // A packet that contradicts the learned pattern is never compressed or
-        // stretched using the old rate. Retain it under a new estimate segment.
-        if(uncertain)last_update_=arrival;
-        result.period_ns=uncertain?0:estimated_period();result.mode=mode_;
-        result.changed|=uncertain;
-        if(mode_==Mode::Rolling&&!uncertain){advances_.push_back(result.indices.size());if(advances_.size()>32)advances_.pop_front();}
-        result.faster=faster_than_reports();
+        if(confirmed_){advances_.push_back(result.indices.size());if(advances_.size()>32)advances_.pop_front();}
+        result.period_ns=confirmed_?estimated_period():0;result.mode=mode();result.faster=faster_than_reports();
         previous_=batch;last_arrival_=arrival;
         return result;
     }
 private:
+    static constexpr unsigned required_evidence=8;
     void record_update(std::uint64_t time,std::size_t count) {
-        if(last_update_&&time>last_update_) {
-            const auto gap=time-last_update_;
-            const auto period=estimated_period();
-            // Stillness carries no clock evidence; do not turn a long constant
-            // interval into a newly learned low sampling frequency.
-            if(!period||gap<=period*std::max<std::size_t>(count,1)*4) {
+        if(last_update_&&time>last_update_){
+            const auto gap=time-last_update_,period=estimated_period();
+            if(!period||gap<=period*std::max<std::size_t>(count,1)*4){
                 intervals_.push_back({gap,count});if(intervals_.size()>32)intervals_.pop_front();
             }
         }
@@ -116,8 +110,9 @@ private:
         return count?std::max<std::uint64_t>(1,elapsed/count):0;
     }
     Batch previous_;
-    Mode mode_{Mode::Independent};
-    unsigned rolling_evidence_{},replicated_evidence_{},contradictions_{};
+    std::vector<unsigned> aliases_;
+    unsigned evidence_{};
+    bool candidate_{},confirmed_{},reconstructed_{};
     std::uint64_t last_arrival_{},last_update_{},last_emit_{};
     std::deque<std::pair<std::uint64_t,std::size_t>> intervals_;
     std::deque<std::size_t> advances_;

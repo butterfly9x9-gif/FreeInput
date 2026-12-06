@@ -360,6 +360,43 @@ void standard_hid_preview() {
   const auto ui=observation.ui_snapshot();
   check(ui && ui->orientation_valid && std::abs(ui->orientation[2])>.02,"standard HID preview must rotate with gyro");
   check(std::abs(ui->gyro[1]-std::numbers::pi/2)<1e-5 && std::abs(ui->accel[1]-9.81)<1e-4,"preview uses declared units");
+  // The health gate must work through descriptor bytes even while only input
+  // monitoring is active, for both single and multi-sample standard devices.
+  for(unsigned n=13;n<=500;++n){
+   std::vector<std::uint8_t> bytes;
+   auto put=[&](unsigned v){bytes.push_back(v&255);bytes.push_back((v>>8)&255);};
+   for(unsigned axis=0;axis<3;++axis)for(unsigned i=0;i<count;++i)put(axis==0?90:0);
+   if(device_time)for(unsigned i=0;i<count;++i)put((n*count+i)*5);
+   for(unsigned axis=0;axis<3;++axis)for(unsigned i=0;i<count;++i)put(axis==1?981:0);
+   check(decoder.decode(bytes,1'000'000'000+n*count*5'000'000ULL,n),"health decode bytes");
+   check(observation.accept_frame(42,decoder.frame()),"health observation source");observation.unified(decoder.frame());
+  }
+  check(observation.ui_snapshot()->accel_rejected,"standard HID input monitor must reject locked gravity before starting a mapping");
+  check(!observation.ui_snapshot()->accel_verified,"rejected acceleration cannot be offered as verified");
+  app::ValidationObservation responsive;
+  for(unsigned n=1;n<=600;++n){
+   std::vector<std::uint8_t> bytes;auto put=[&](unsigned v){bytes.push_back(v&255);bytes.push_back((v>>8)&255);};
+   for(unsigned axis=0;axis<3;++axis)for(unsigned i=0;i<count;++i)put(0);
+   if(device_time)for(unsigned i=0;i<count;++i)put((n*count+i)*5);
+   for(unsigned axis=0;axis<3;++axis)for(unsigned i=0;i<count;++i)put((axis==1?981:0)+(n+i+axis)%17);
+   check(decoder.decode(bytes,10'000'000'000+n*count*5'000'000ULL,n),"responsive acceleration decode");
+   check(responsive.accept_frame(42,decoder.frame()),"responsive source");responsive.unified(decoder.frame());
+  }
+  check(responsive.ui_snapshot()->accel_verified&&!responsive.ui_snapshot()->accel_rejected,"responsive gravity becomes available during input monitoring");
+  for(unsigned locked=0;locked<3;++locked){
+   app::ValidationObservation fixed;
+   for(unsigned n=1;n<=unsigned(3400/(count*5));++n){
+    std::vector<std::uint8_t> bytes;auto put=[&](unsigned v){bytes.push_back(v&255);bytes.push_back((v>>8)&255);};
+    for(unsigned axis=0;axis<3;++axis)for(unsigned i=0;i<count;++i)put(0);
+    if(device_time)for(unsigned i=0;i<count;++i)put((n*count+i)*5);
+    for(unsigned axis=0;axis<3;++axis)for(unsigned i=0;i<count;++i)
+     put((axis==1?981:0)+(axis==locked?0:(n+i+axis)%17));
+    check(decoder.decode(bytes,20'000'000'000+n*count*5'000'000ULL,n),"fixed-axis standard report");
+    check(fixed.accept_frame(42,decoder.frame()),"fixed-axis source");fixed.unified(decoder.frame());
+    if(n*count*5<2900)check(!fixed.ui_snapshot()->accel_rejected,"short identical runs are not sustained axis locking");
+   }
+   check(fixed.ui_snapshot()->accel_rejected&&!fixed.ui_snapshot()->accel_verified,"three-second locked axis is blocked without requesting tilt");
+  }
  }
 }
 void input_health_preview() {
@@ -372,12 +409,27 @@ void input_health_preview() {
   observation.unified(f);
  }
  if(!observation.ui_snapshot() || observation.ui_snapshot()->accel_rejected)throw std::runtime_error("stationary gravity falsely rejected");
+ if(observation.ui_snapshot()->accel_verified)throw std::runtime_error("constant gravity was incorrectly treated as verified");
  for(unsigned i=1201;i<=3000;++i){
   f.timestamp_ns=i*1000000ULL;f.sequence=i;
   auto& sample=f.sensor_samples[0];sample.timestamp_ns=f.timestamp_ns;
   sample.gyro={2,0,0};sample.accel={0,9.80665,0};observation.unified(f);
  }
  if(!observation.ui_snapshot()->accel_rejected)throw std::runtime_error("preview did not reject locked gravity under tilt");
+}
+void fixed_axis_clock_boundaries() {
+ using core::quaternion_motion::GravityEvidence;
+ GravityEvidence quiet,interrupted,repeated,changing;
+ for(unsigned n=0;n<=500;++n){
+  const auto t=1'000'000'000ULL+n*10'000'000ULL;
+  quiet.observe({},{0,9.80665,0},t,1,250'000'000);
+  // A device reset every two seconds cannot accumulate a three-second fault.
+  interrupted.observe({},{(n%17)*.001,9.80665,(n%19)*.001},t,1+n/200,250'000'000);
+  repeated.observe({},{(n%17)*.001,9.80665,(n%19)*.001},1'000'000'000,1,250'000'000);
+  // Every component changes before three seconds, even if one is quantized.
+  changing.observe({},{(n%17)*.001,9.80665+(n/200)*.001,(n%19)*.001},t,1,250'000'000);
+ }
+ check(!quiet.verified,"all-constant stationary data remains pending, not certified or faulty");
 }
 void output_ui_snapshot() {
  app::ValidationObservation observation;input::UnifiedPhysicalInputFrame f;f.valid=true;f.sequence=1;f.timestamp_ns=1;observation.unified(f);
@@ -403,4 +455,4 @@ int main(int argc,char** argv) {try {
         check(std::get<config::json::Value::Array>(parsed.data).size()==30,"descriptor must preserve all declared editor fields");
         std::cout<<line<<'\n';return 0;
     }
-standard_hid_preview();output_ui_snapshot();input_health_preview();bounded_trace_fixture();sensitivity_validation_and_statistics();gates_and_generic();batches_and_real_protocol();writes_fail_closed();quaternion_diagnostic_backend_isolation();quaternion_trace_fixture();std::cout<<"validation bootstrap PASS; hardware NOT RUN\n";return 0;}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}
+standard_hid_preview();output_ui_snapshot();input_health_preview();fixed_axis_clock_boundaries();bounded_trace_fixture();sensitivity_validation_and_statistics();gates_and_generic();batches_and_real_protocol();writes_fail_closed();quaternion_diagnostic_backend_isolation();quaternion_trace_fixture();std::cout<<"validation bootstrap PASS; hardware NOT RUN\n";return 0;}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}
