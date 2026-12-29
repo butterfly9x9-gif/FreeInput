@@ -2,83 +2,108 @@ English · [简体中文](README.zh-CN.md)
 
 # FreeInput
 
-**Your inputs. Your choices.** FreeInput maps controller buttons, sticks, triggers, touch and motion to a keyboard, mouse or virtual controller on Windows.
+**Switch games. Keep the way you aim.**
 
-**Windows x64 · [Installer](https://github.com/butterfly9x9-gif/FreeInput/releases/download/v0.2.0/FreeInput-0.2.0-Setup-x64.exe) · [Portable ZIP](https://github.com/butterfly9x9-gif/FreeInput/releases/download/v0.2.0/FreeInput-0.2.0-Portable-x64.zip) · [All 0.2.0 downloads and checksums](https://github.com/butterfly9x9-gif/FreeInput/releases/tag/v0.2.0)**
+FreeInput is a free, open-source controller mapper for Windows. Move with a stick, turn the controller to fine-tune your aim, or swipe the touchpad to switch weapons. Your game can receive keyboard, mouse or virtual controller input.
 
-[Quick start](docs/START-HERE.md) · [Install & recover](docs/INSTALLATION.md) · [Release notes](docs/RELEASE_02.md) · [Report an issue](https://github.com/butterfly9x9-gif/FreeInput/issues)
+**[Download installer](https://github.com/butterfly9x9-gif/FreeInput/releases/download/v0.2.0/FreeInput-0.2.0-Setup-x64.exe) · [Portable ZIP](https://github.com/butterfly9x9-gif/FreeInput/releases/download/v0.2.0/FreeInput-0.2.0-Portable-x64.zip)** Windows x64 · [0.2.0 preview and checksums](https://github.com/butterfly9x9-gif/FreeInput/releases/tag/v0.2.0)
 
-Requires WebView2. Extract the full portable ZIP before running `FreeInput.exe`. Upgrading from 0.1? Stop mapping, exit the app and back up your profiles first. The interface is currently in Chinese.
+[Quick start](docs/START-HERE.md) · [Four weeks of design](#four-weeks-four-takes-on-gyro-aiming) · [Install and upgrade](docs/INSTALLATION.md) · [Release notes](docs/RELEASE_02.md) · [Report an issue](https://github.com/butterfly9x9-gif/FreeInput/issues)
 
-![The action dial connects the left trigger to the right mouse button through Aim](docs/screenshots/orbit-actions.png)
+**Left trigger → Right Mouse** works. Come back to that binding a month later, though. Was it for aiming down sights, blocking, or raising binoculars?
 
-## What changed from 0.1 to 0.2.0?
+In 0.2.0, you name the **action** in the middle. Now the same binding reads **Left trigger → Aim → Right Mouse**.
 
-**Keep your controls when you switch games.** In 0.1, selecting the left trigger and the right mouse button created a mapping. In 0.2.0, you can give the action a name, such as **Aim**. If a second game uses a different key to aim, choose Aim in its profile, reuse the left trigger and change the output. The first game's profile stays intact.
+The next game uses Left Alt to aim? Pick Aim on the dial and change the right side in the new profile. Your left hand can keep doing what it knows. Your first game keeps its settings.
 
-| Task | 0.1 | 0.2.0 |
-|---|---|---|
-| Make a binding | Choose both endpoints in the workspace | Start with the controller, the game's controls or an action. Quick mapping can pair a controller button and a keyboard key pressed together |
-| Set up another game | Adapt an existing profile or mapping | Capture the game's key table, review the locally recognized rows and reuse saved action settings |
-| Tune a control | Open its mapping settings | Right-click the control, drag a boundary or curve point and compare the signal before and after processing |
-| Tune motion aiming | Configure aiming and output in a motion mapping | Process and project motion on the input side, calibrate turns per game on the output side and load custom filters in 3D or 2D |
+![Three views of Aim. The L2 trigger, the action dial and the right mouse button take turns in the center.](docs/screenshots/orbit-aim.gif)
 
-[0.1 downloads](https://github.com/butterfly9x9-gif/FreeInput/releases/tag/v0.1-preview.2) · [0.1 guide](docs/V1-README.md) · [Upgrade and backup](docs/INSTALLATION.md)
+*Follow the pink trigger and mouse button. Both appear beside Aim (瞄准) in the middle view. The 0.2.0 interface is in Chinese. The [English guide](docs/START-HERE.md) includes the labels you'll see on screen.*
 
-## Start with a game action
+## Map your first action
 
-Choose a starting point based on what's in front of you.
+1. **Input first (输入优先)** Connect a controller. Squeeze the left trigger and watch the trigger on screen move with it. Pick Aim on the dial and left-click the trigger to bind it.
+2. **Output first (输出优先)** Choose Mouse (鼠标) and left-click the picture of the right mouse button. If it's already bright pink, it's bound. Clicking it again will unbind it.
+3. **Actions (行为)** Check that you see **L2 → Aim → Right Mouse**. You can also start here, pick an action and fill in either side first.
 
-| Starting point | View |
+**Edits save automatically. When you're ready to play, slide the chip left into its slot like a game cartridge.**
+
+<p align="center"><img src="docs/screenshots/orbit-cartridge.gif" width="590" alt="Slide the chip in to start mapping. The lights come on. Pull it out to stop."></p>
+
+A click works too. Review any device prompts and skipped actions. Once the lights come on, switch to the game. Output pauses when you return to FreeInput so you can adjust things. Pull the chip to the right or click Stop (停止映射) to end the session.
+
+Just pairing two buttons? With Quick Mapping (快速映射) on, hold A and Space together, then release both. FreeInput looks for a matching action. You can also create one and call it Jump.
+
+## Four weeks, four takes on gyro aiming
+
+About four weeks separate the [first 0.1 preview](https://github.com/butterfly9x9-gif/FreeInput/releases/tag/v0.1-preview.1) and [0.2.0 Orbit](https://github.com/butterfly9x9-gif/FreeInput/releases/tag/v0.2.0). Here's how the same task looked along the way. The middle two designs were working prototypes. Click any image to see it at full size.
+
+| ① 0.1 · Spatial aiming | ② The cassette futurism prototype |
+|:---:|:---:|
+| [<img src="docs/screenshots/gyro-en.png" width="420" alt="The dedicated spatial aiming page with grouped settings under the preview">](docs/screenshots/gyro-en.png) | [<img src="docs/screenshots/gyro-cassette-prototype.png" width="420" alt="The instrument prototype with a built-in display, physical switches and dials">](docs/screenshots/gyro-cassette-prototype.png) |
+| **③ Early Orbit · The controller stays in view** | **④ 0.2.0 · Drag the graph itself** |
+| [<img src="docs/design/figures/flow-open.png" width="420" alt="Early Orbit with the gyro between two floating panels">](docs/design/figures/flow-open.png) | [<img src="docs/screenshots/orbit-gyro.png" width="420" alt="Orbit brings the 3D dead zone and its controls together beside the gyro">](docs/screenshots/orbit-gyro.png) |
+
+### What you could already do in 0.1
+
+In the [original workspace](docs/screenshots/dashboard-en.png), you chose a controller and an output device. You could remap buttons, create chords, edit stick curves, bind the outer ring separately and divide up the touchpad. Gyro aiming already offered spatial projection and filtering, with output to a mouse, a virtual stick or a virtual motion sensor.
+
+One question kept us busy. **If you turn the controller to the left, should the crosshair travel the same way when you're holding the controller flat and when you're leaning it sideways?** You can still [compare the three projections](docs/SPATIAL_AIM.md) and [explore the original feature set](docs/V1-README.md).
+
+The next day's [second 0.1 preview](https://github.com/butterfly9x9-gif/FreeInput/releases/tag/v0.1-preview.2) connected the two ends as soon as you picked them. Another change was easiest to appreciate during a very slow turn. Some controllers send several motion samples in a single report. FreeInput processed those samples in order and carried fractions of a mouse count forward. Tiny adjustments in the same direction could add up to visible movement. [More on sample timing and chords](docs/RELEASE_01_PREVIEW_2.md)
+
+### How the instrument found its way into the controller
+
+We wanted tuning to be fun in its own right. Our **cassette futurism prototype** was a control deck with graduated dials, switches that moved and a recessed screen. Turn a knob and the dead zone changed shape. You could set the controller down, replay the same movement and see exactly what one notch had changed.
+
+We loved the instrument. We also wanted you to be able to steady a shaky crosshair without learning to operate the whole thing. In **early Orbit**, the gamepad itself became the way into the settings. Right-click the gyro and the camera moved closer. Nearby buttons faded and two panels opened beside it. Now you knew what you were adjusting, but your eyes still had to travel from a knob on the far left to a graph on the far right.
+
+In **Orbit 0.2.0** we put the dial beside the graph, then made the graph itself a control. Drag the pink point on the sphere to resize the dead zone. Tilt the controller a little. Compare the signal before and after processing. Did the jitter disappear? Can you still make that tiny correction you meant to make?
+
+That idea spread to the rest of the app. Press a physical button and its on-screen cap sinks. Switch to Actions and the controller and mouse slide aside to make room for the dial. Slot in the cartridge and go play. **In a game, you learn what a control does by trying it. We wanted setting up a controller to feel that way too.**
+
+## What carries over to the next game?
+
+Suppose you hold X to pick things up. The new game uses F where the last one used E. This time, start with the game's controls.
+
+1. Choose **Capture bindings (截取按键表)**, open the game's settings and use F8 to select the action and key columns. Recognition runs locally. You can capture more pages before importing.
+2. Check **Pick up → F** in the preview and apply it to this profile (应用到本配置). Give Shoot an alias like Fire to match another game's wording. Pick up and Interact can keep separate controller bindings even if the game uses E for both.
+3. Open Actions. FreeInput can suggest **Hold X**, right down to the hold duration. Pale pink marks a saved option. Bright pink marks a current binding. When compatibility and other assignments leave one available match, FreeInput can fill it in. If several choices remain, you decide. This works in either direction.
+
+**Your actions remember how you play. Your profile says what to use this time.** Try ten settings before starting and only the one that actually runs enters your history. Live adjustments update that session's record. Stop, change the gesture and start again to teach FreeInput another option. You can also explicitly save output suggestions with the library-only import (只存入行为库).
+
+Play the same game on two controllers? Keep a version of the profile for each. FreeInput matches the connected device, and you can edit a saved layout with the controller unplugged.
+
+[Quick mapping and local OCR](docs/ORBIT_QUICK_MAPPING.zh-CN.md) · [Data and permissions](docs/DATA-AND-PRIVACY.md)
+
+## More ways to play
+
+By default, left-click to bind or unbind, right-click to tune, middle-click for control settings and press Esc to return. You can give an independently reported back button its own action, rename and move controls, split a stick or combine two axes. Available controls depend on the [device, firmware and connection](sdk/hid/README.md).
+
+| What you want | How to set it up |
 |---|---|
-| A controller you want to customize | **Input first · 输入优先** — Pick an action, click a control and right-click for timing, travel or regions. |
-| A game's controls menu | **Output first · 输出优先** — Pick keyboard, mouse or virtual pad controls. You can also capture a key table and review the recognized rows. |
-| A partially configured profile | **Actions · 行为** — Turn the dial to compare both ends of each binding and fill in the gaps. |
+| Tap to reload, hold to interact | Give a press, double tap, hold, chord or release its own action. Adjust the timing and test whether a press should fire immediately or wait for other gestures. |
+| Squeeze to aim, pull farther to fire | Set two trigger ranges. Extend Aim all the way to the end so it stays active when you reach Fire. Individual axes support ranges too. |
+| Walk with the stick, sprint at the edge | Bind the whole stick to Move and its outer ring to Sprint. For keyboard games, group WASD or four keys of your choice with 组合方向按键. A diagonal can press two keys together. |
+| Move on the left of the touchpad, swipe to change weapons on the right | Set one region to a virtual stick and the other to directional swipes. Each region has one type. Other choices include touch, physical press and absolute position. Compatible devices also support raw touch passthrough. |
+| Turn to aim, tilt to lean | Use continuous rotation for the camera. Bind left and right tilt to separate lean actions. Both share the posture settings, while camera aiming keeps its own tuning. |
 
-All three views edit one profile. Reuse actions across games while keeping bindings and parameters specific to each profile. Add “Fire” as an alias of “Shoot” to recognize both names on key tables. “Pick up” and “Interact” can remain separate actions even when both use E.
+### A closer look at aim
 
-## Try one mapping
+You can bind aiming down sights and moving the camera separately. Give the gyro an action called Look. On the input side, inspect the raw six axes, tune the 3D motion, project it onto two axes and adjust the resulting 2D signal. On the output side of Look, choose Camera movement (视角移动) for the mouse and calibrate the mouse counts for one full turn in the game. You can keep the way FreeInput interprets your wrist movement and adapt the turn distance to each game.
 
-1. Use Windows x64 with WebView2 Evergreen. Open the desktop app and check your controller and profile. Saved layouts can also be edited offline.
-2. Select Jump, bind A as the input and Space as the output. Alternatively, enable quick mapping, hold and release both keys together, then check the action.
-3. Review the action. Pink marks current bindings. Pale pink marks saved candidates. A unique compatible and available choice can fill the other end automatically. You decide between competing choices.
-4. **Edits save automatically.** Click the **启动映射** chip to start, review skipped actions and device prompts, then switch to the game. Returning to FreeInput pauses output. Click **停止映射** or pull the chip to the right to stop.
+Hand tremor and a deliberate correction can be equally small. Our early filter looked at a fixed number of samples. At twice the sampling rate, ten samples cover half as much time. We switched to a time window. Move slowly in one direction, then wobble back and forth over the same total distance. Where did you end up relative to where you started? **WDP** uses that difference as one clue. **PEAKSTOP** looks at the slowdown as you stop a fast turn. The [filter design history](docs/FILTER_DESIGN_HISTORY.md) walks through both designs and the replay tests.
 
-Usage history learns from successful sessions. Live tuning updates the current session's record. Different settings made after stopping can become a separate record next time. You can also explicitly import output candidates into the action library.
+To experiment, open Filters (滤波) in either the 3D or 2D stage and select ＋ 添加滤波. Replay a sample with [low-speed smoothing](sdk/mapping/examples/low-speed.fifilter) or [vertical smoothing](sdk/mapping/examples/steady-y.fifilter). You can also write a [custom Lua filter](docs/CUSTOM_FILTERS.zh-CN.md). Declare its parameters with Filter API 1 and FreeInput builds the controls for you.
 
-[Quick mapping & offline recognition](docs/START-HERE.md) · [Local data, permissions & diagnostics](docs/DATA-AND-PRIVACY.md)
+## Installation and development
 
-## Why should tuning a controller feel like playing a game?
+- Windows x64 requires WebView2 Evergreen. Extract the entire portable ZIP before running `FreeInput.exe`. The installer is unsigned. Download it from the release linked above and check the SHA-256 hashes. The default launcher requests administrator access. For editing, use `FreeInput.exe --standard`.
+- Drivers require separate setup. For virtual devices or physical controller hiding, check 设置 → 诊断 → 驱动管理. Before upgrading, stop mapping, exit the app and back up your profiles. Keep 0.1 profiles separately. See [installation and recovery](docs/INSTALLATION.md).
+- **Building your own client?** The C++ backend runs independently of the desktop UI. FreeHid translates device protocols. FreeInput reads standard HID descriptors and reports. Sticks and touchpads have separate processors and share direction and region rules. Start with the [mapping and replay SDK](sdk/mapping/README.md) and the [Windows runtime](sdk/runtime/README.md).
 
-We once tried to build an instrument you could operate with a mouse. Our first motion panel grouped settings into forms. In a later cassette-futurist prototype, we gave the knobs tick marks, the switches a physical throw and the panel a built-in scope. You could turn the controller in your hands and watch the signal change. We loved that instrument.
+[Build instructions](docs/BUILDING.md) · [Packaging](docs/ORBIT-RELEASE.zh-CN.md) · [MIT license](LICENSE) · [Third-party notices](docs/THIRD_PARTY.md)
 
-Then we pictured someone launching a game and noticing a little jitter in the crosshair. You want to try a small adjustment and see how it feels. A professional tool often asks you to learn its controls first. A game invites you to pick up the controller and experiment. Those two expectations were pulling us in different directions.
+**Free to use · Free to modify · Free to play**
 
-| 0.1 · Settings panel | Cassette-futurist prototype | 0.2.0 · Focus on the control |
-|:---:|:---:|:---:|
-| [![Original motion settings](docs/screenshots/gyro-en.png)](docs/screenshots/gyro-en.png) | [![Physical dials and a built-in scope](docs/screenshots/gyro-cassette-prototype.png)](docs/screenshots/gyro-cassette-prototype.png) | [![Adjusting a 3D deadzone on the controller](docs/screenshots/orbit-gyro.png)](docs/screenshots/orbit-gyro.png) |
-
-In 0.2.0, right-click the gyroscope on the controller to zoom in. Drag a handle on the sphere, then turn the controller to see how much small movement the deadzone absorbs. Try it again until it feels right.
-
-We kept our favorite parts of the instrument. Follow a sample from the six raw axes through 3D processing, projection and 2D processing. Compare the signals before and after each step. You can even write your own filter.
-
-**Get back to the game in a minute, or spend the evening studying a single turn.** We wanted to leave that choice to you.
-
-## Tune the controls
-
-![Adjust the gyro dead zone on the 3D display or with the dial](docs/screenshots/orbit-gyro.png)
-
-- **Buttons and axes** · Assign presses, double taps, holds, chords and releases. Map different trigger ranges to different actions.
-- **Sticks and touch** · Adjust direction and active regions. Each touch region has one type, with its own gestures, swipe directions or continuous movement. Group keyboard direction keys for two-dimensional movement.
-- **Motion** · Inspect six raw axes, tune 3D processing, choose a projection and adjust the 2D signal. Drag handles in the preview or use the physical-style controls. Calibrate mouse camera movement on the output side.
-- **Profiles and devices** · Keep variants for different controllers in one game profile. Bindings determine which outputs are needed. Device features depend on firmware, connection and mode.
-
-See [FreeHid device coverage](sdk/hid/README.md). To write a custom motion filter, open the filter library for the API 1 template or start with [low-speed smoothing](sdk/mapping/examples/low-speed.fifilter) and [vertical smoothing](sdk/mapping/examples/steady-y.fifilter).
-
-## Build your own client
-
-The C++ backend runs independently of the desktop UI. FreeHid translates device protocols. FreeInput reads standard HID descriptors and reports. Stick and touch processors are separate. Shared direction and region rules consume processed signals.
-
-[Build instructions](docs/BUILDING.md) · [Mapping and replay SDK](sdk/mapping/README.md) · [Windows runtime](sdk/runtime/README.md) · [Spatial aiming](docs/SPATIAL_AIM.md) · [Candidate builds](docs/ORBIT-RELEASE.zh-CN.md)
-
-Developed by **SHUxBUTTERFLY** and contributors. FreeInput's own code is licensed under [MIT](LICENSE). See [third-party notices](docs/THIRD_PARTY.md) for component licenses.
+Developed by **SHUxBUTTERFLY** and contributors.
