@@ -52,10 +52,25 @@ function Compile($d,$device){
  if($b.conversion -and !((($inputName -match '^(left|right|layout_[0-9]+)_stick$') -and $b.target -in 'mouse:move','mouse:flick','mouse:snap' -and $b.conversion.kind -eq 'speed') -or ((Test-MapperUiTriggerSource $inputName) -and $b.conversion.kind -eq 'threshold' -and $triggerSettings -and [double]$b.conversion.threshold -eq [double]$triggerSettings.start))){throw "映射转换参数不适用于此输入，请重新设置：$($prop.Name) → $($b.target)"}
  $target=Target ([string]$b.target) $config.output_persona
  if($target.target_type -eq 'mouse_wheel'){$count=if($null -ne $b.wheelSteps){[double]$b.wheelSteps}else{1};if($count -lt 1 -or $count -gt 100 -or [Math]::Truncate($count) -ne $count){throw '滚轮次数需要是 1–100 的整数'};$target.target=[string]([int]$target.target*$count)}
- if($inputName -match '^(left|right)_stick_[xy]$' -and !($target.target_type -eq 'gamepad' -and $target.target -match '^(left|right)_stick_[xy]$')){throw '单轴摇杆输入只能映射单轴摇杆输出'}
+
  $m=[pscustomobject]@{id=$b.id;input=$inputName;target_type=$target.target_type;target=$target.target;advanced=[pscustomobject]@{}}
  if($b.conversion.kind -eq 'speed' -and $b.target -eq 'mouse:move'){$m|Add-Member speed ([double]$b.conversion.threshold)}
- if(($inputName -match '^(left|right|layout_[0-9]+)_stick$') -or $inputName -match '^(left|right)_stick_[xy]$'){
+ if($b.region){
+ $r=$b.region
+ foreach($v in @($r.inner,$r.outer,$r.center,$r.width)){if($null -eq $v -or [double]::IsNaN([double]$v) -or [double]::IsInfinity([double]$v)){throw 'Invalid mapping region'}}
+ if($inputName -notmatch '^(left|right|layout_[0-9]+)_stick$' -or $r.inner -lt 0 -or $r.outer -gt 100 -or $r.inner -ge $r.outer -or $r.width -le 0 -or $r.width -gt 360){throw 'Invalid mapping region'}
+ $m.advanced|Add-Member region @(([double]$r.inner/100),([double]$r.outer/100),[double]$r.center,([double]$r.width/2))
+ $s=if($b.stickOutput){$b.stickOutput}else{$d.stick}
+ if($target.target_type -in 'keyboard','mouse_button','mouse_wheel' -or ($target.target_type -eq 'gamepad' -and $target.target -notmatch '(stick|trigger)')){
+  $m.input=$inputName+'_x';$m|Add-Member axis_direction 1;$m|Add-Member threshold .0001;$m.advanced|Add-Member sector @([double]$r.center,([double]$r.width/2))
+ }else{
+  $m.advanced|Add-Member stick @{mode=$(if($b.target -in 'mouse:flick','mouse:snap'){'flick'}else{'normal'});deadzone='radial';inner=([double]$s.inner/100);outer=(1-[double]$s.outer/100);curve=@($s.points);engage=.9;release=.5;tuning=$(if($b.target -in 'mouse:flick','mouse:snap'){ConvertTo-MapperFlickTuning $s.flickTuning}else{$null})}
+  if($target.target -in 'left_trigger','right_trigger'){$m.input=$inputName+'_x';$m.advanced|Add-Member region_magnitude $true}
+ }
+ }elseif($b.axisMapping){
+ . (Join-Path $PSScriptRoot 'axisMappingCompiler.ps1')
+ Set-MapperAxisMapping $m $b.axisMapping
+ }elseif(($inputName -match '^(left|right|layout_[0-9]+)_stick$') -or $inputName -match '^(left|right)_stick_[xy]$'){
  $s=if($b.stickOutput){$b.stickOutput}else{$d.stick}
  $ring=$d.stickRings.($prop.Name);$full=if($ring.enabled -and $b.target -match '^pad:(left|right)-stick(-[xy])?$'){[double]$ring.inner}else{[double]$s.outer}
  $m.advanced|Add-Member stick @{mode=$(if($b.target -in 'mouse:flick','mouse:snap'){'flick'}else{'normal'});deadzone=$(if($inputName -match '_stick_[xy]$'){'axial'}else{'radial'});inner=([double]$s.inner/100);outer=(1-$full/100);curve=@($s.points);engage=.9;release=.5;tuning=$(if($b.target -in 'mouse:flick','mouse:snap'){ConvertTo-MapperFlickTuning $s.flickTuning}else{$null})}
@@ -178,6 +193,13 @@ function Compile($d,$device){
   }
   $config.touch|Add-Member regions $regions -Force
   $config.touch|Add-Member allowOverlap ([bool]$d.touchAllowOverlap) -Force
+ }
+ # Control-owned response is lowered uniformly for every mapping using it.
+ foreach($entry in $d.controlResponses.PSObject.Properties){
+  $name=SourceName $entry.Name;$shape=$entry.Value
+  foreach($m in $config.mappings){if($m.input -eq $name -or $m.input -eq ($name+'_x') -or $m.input -eq ($name+'_y')){
+   $m.advanced|Add-Member -NotePropertyName control_response -NotePropertyValue $shape -Force
+  }}
  }
  $profile=ConvertTo-MapperUiProfile $config $device.Driver @($device.Fields)
  # App compiler already supports either axis pair; the legacy UI compiler fixes right.

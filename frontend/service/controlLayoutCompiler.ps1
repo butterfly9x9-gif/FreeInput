@@ -8,7 +8,25 @@ function Register-MapperLayoutPairs($draft,$device,$config) {
  })
  $keys=@($draft.buttons.PSObject.Properties.Name)+@($draft.stickDirections.PSObject.Properties.Name)+@($draft.stickRings.PSObject.Properties.Name)
  $pairs=@();$index=0
- foreach($key in @($keys|Where-Object {$_ -like 'Pair:*'}|Select-Object -Unique)){
+ foreach($key in @($keys|Where-Object {($_ -like 'Pair:*' -or $_ -like 'Axes:*' -or $_ -like 'Bipolar:*')}|Select-Object -Unique)){
+  if($key.StartsWith('Axes:') -or $key.StartsWith('Bipolar:')){
+   $decoded=[Uri]::UnescapeDataString($key.Substring($key.IndexOf(':')+1))|ConvertFrom-Json
+   $parts=@($decoded)
+   if($parts.Count -lt 2 -or $parts.Count -gt 64){throw '组合来源数量无效'}
+   $sources=@();$seen=@{};$slots=@{}
+   foreach($part in $parts){
+    $found=@($controls|Where-Object {$_.id -eq $part.id -and $_.kind -eq 'axis'})
+    if($found.Count -ne 1 -or $seen.ContainsKey([string]$part.id) -or $part.direction -notin 'x','y','left','right','up','down'){throw '组合来源或方向无效'}
+    $seen[[string]$part.id]=$true
+    $directions=switch($part.direction){'x'{@('left','right')}'y'{@('up','down')}default{@($part.direction)}}
+    foreach($direction in $directions){if($slots.ContainsKey($direction)){throw '组合方向重复'};$slots[$direction]=$true}
+    $sources+=,@{semantic=$found[0].semantic;direction=$part.direction}
+   }
+   $semantic='layout_'+(++$index)+'_stick';$script:MapperSelectedSources[$key]=if($key.StartsWith('Bipolar:')){$semantic+'_x'}else{$semantic}
+   if($key.StartsWith('Bipolar:') -and @($parts|Where-Object direction -notin 'x','left','right').Count){throw '双向轴只允许负向和正向来源'}
+   $pairs+=,@{id=$semantic;x=$sources[0].semantic;y=$sources[1].semantic;sources=$sources}
+   continue
+  }
   $parts=$key.Split(':')
   if($parts.Count -ne 3){throw '组合摇杆标识无效'}
   $x=[Uri]::UnescapeDataString($parts[1]);$y=[Uri]::UnescapeDataString($parts[2])

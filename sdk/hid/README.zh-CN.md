@@ -161,7 +161,7 @@ FreeHid 不依赖 FreeInput 的界面、Profile 或映射引擎。
 原生标准 HID 不需要翻译。源码另提供可独立链接的 `FreeInput::StandardHid`
 解析器，方便示例和消费端使用；翻译库本身不链接这个解析器。
 
-这些是代码接入范围，不代表每个型号、固件和连接方式均已实机验证。小鸡／飞智的具体范围见[兼容性文档](docs/CONTROLLER_FAMILIES.md)。
+这些是代码接入范围，不代表每个型号、固件和连接方式均已实机验证。小鸡／飞智的具体范围见[兼容性文档](../../docs/CONTROLLER_FAMILIES.md)。
 
 ### 老款手柄与接收器
 
@@ -229,7 +229,7 @@ FreeHid 参考了 SDL、OpenController、ExtendInput 等公开项目中的协议
 
 **FreeHid 不链接或加载 SDL，也不要求使用者安装 SDL。**
 
-相关来源、版本、修改说明和许可证保留在[第三方声明](third_party/controller_protocols/README.md)中。
+相关来源、版本、修改说明和许可证保留在[第三方声明](../../third_party/controller_protocols/README.md)中。
 
 我们分别记录协议回放、标准 HID 编解码检查和真实设备验证。解析代码存在或自动化测试通过，都不代替具体设备的实机结果。
 
@@ -249,7 +249,7 @@ FreeHid 与 FreeInput 当前共享同一份生产输入实现，通过导出流�
 
 ## 许可证与署名
 
-FreeHid 自有代码采用 [MIT 许可证](LICENSE)。复制或使用代码的重要部分时，请保留相应的版权和许可声明。
+FreeHid 自有代码采用 [MIT 许可证](../../LICENSE)。复制或使用代码的重要部分时，请保留相应的版权和许可声明。
 
 建议在项目致谢或第三方组件列表中注明：
 
@@ -267,7 +267,7 @@ FreeHid 自有代码采用 [MIT 许可证](LICENSE)。复制或使用代码的�
 
 不支持的私有协议返回 `Unsupported`，不会妨碍调用者直接使用原生标准 HID。
 不需要 FreeInput、独立进程或虚拟设备。完整的生命周期、错误处理与离线回放
-见[接入示例](examples/translator_session.cpp)。离线回放通过不等于所有设备及
+见[接入示例](../examples/translator_session.cpp)。离线回放通过不等于所有设备及
 固件已经完成实机验证；本轮改动仍处于本地集成验证阶段。
 
 ### 可选的描述符查询

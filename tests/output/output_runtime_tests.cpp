@@ -583,6 +583,30 @@ void fixed_sample_time_bins() {
         std::cout<<"fixed_sample_bins period_ns="<<period<<" input_reports=20 output_samples=60 totals=PASS\n";
     }
 }
+void preempted_fixed_handoff() {
+    auto sink=std::make_shared<Fake>();
+    std::uint64_t now=100*ms;
+    unsigned reads=0;
+    OutputRuntime runtime(8,WorkerMode::External,[&]{
+        if(reads&&!--reads)now+=20*ms+ms/2;
+        return now;
+    });
+    runtime.set_tick_period(2*ms);
+    check(runtime.start(target(sink))==Status::Ok,"fixed clock starts");
+    for(bool down:{true,false}){
+        UnifiedOutputFrame f;f.valid=true;f.buttons={down};
+        check(runtime.enqueue(f).status==Status::Ok,"fixed edge accepted");
+    }
+    now+=2*ms;
+    reads=2; // preempted after readiness but before the first dequeue
+    check(runtime.pump_one(),"delayed fixed handoff");
+    check(!runtime.pump_one(),"late dequeue cannot spend elapsed ticks on a second edge");
+    now=124*ms-1;
+    check(!runtime.pump_one(),"wait for the next fixed grid boundary");
+    ++now;
+    check(runtime.pump_one()&&sink->deliveries.size()==2,"fixed phase retained");
+    check(runtime.shutdown()==Status::Ok,"fixed handoff shutdown");
+}
 void preempted_sample_handoff() {
     auto sink=std::make_shared<Fake>();std::uint64_t now=100*ms;unsigned until_stall=0;
     OutputRuntime runtime(8,WorkerMode::External,[&]{if(until_stall&&!--until_stall)now+=20*ms;return now;});
@@ -599,7 +623,7 @@ void preempted_sample_handoff() {
     check(runtime.shutdown()==Status::Ok,"handoff shutdown");
 }
 int main() {
-    try { preempted_sample_handoff(); fixed_sample_time_bins(); fixed_tick_output(); automatic_cadence(); irregular_sensor_reports(false,true,true); irregular_sensor_reports(false,true); irregular_sensor_reports(true,true); anchored_sample_clock(); irregular_sensor_reports(); irregular_sensor_reports(true); paced_age_policy(); paced_samples(); core_integration(); lifecycle_core_frames(); temporal_gyro(); queue_policy(); routing_capabilities(); backend_errors(); deterministic_delivery(); real_worker(); hid_field_queue(); timed_sensor_history_queue();
+    try { preempted_fixed_handoff(); preempted_sample_handoff(); fixed_sample_time_bins(); fixed_tick_output(); automatic_cadence(); irregular_sensor_reports(false,true,true); irregular_sensor_reports(false,true); irregular_sensor_reports(true,true); anchored_sample_clock(); irregular_sensor_reports(); irregular_sensor_reports(true); paced_age_policy(); paced_samples(); core_integration(); lifecycle_core_frames(); temporal_gyro(); queue_policy(); routing_capabilities(); backend_errors(); deterministic_delivery(); real_worker(); hid_field_queue(); timed_sensor_history_queue();
         std::cout<<"Output Foundation PASS: Core -> bounded Runtime -> Session Adapter, order/events/drain/cancel\n"; return 0;
     } catch(const std::exception& e) { std::cerr<<e.what()<<'\n'; return 1; }
 }

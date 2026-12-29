@@ -1,5 +1,6 @@
 #pragma once
 #include "contracts/motion_result.h"
+#include "core/gyro/quaternion_motion/math.h"
 namespace mapper::core::quaternion_motion {
 inline VirtualImu synthesize(Quat previous_virtual,Quat current_virtual,Quat real,
                             Vec3 measured_specific_force,double dt) {

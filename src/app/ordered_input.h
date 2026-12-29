@@ -1,6 +1,6 @@
 #pragma once
 #include "core/core.h"
-#include "input/sample_timeline.h"
+#include "app/sample_schedule.h"
 #include <functional>
 
 namespace mapper::app {
@@ -50,20 +50,8 @@ inline core::UnifiedOutputFrame OrderedInputProcessor::process_ordered(const inp
             if(sample_observer_)sample_observer_(instance,parts[i].frame,sample_stream_.confirmed(key));
             auto output=process_prepared(parts[i].frame,instance,i!=0);
             output.ordered_sensor_step=true;
-            const auto schedule=sample_stream_.delivery_time(parts[i].frame,key,parts.size()>1,parts[i].offset_ns);
-            if(schedule)
-                output.sensor_delivery_time=core::SensorDeliveryTime{schedule->stream,schedule->segment,schedule->sample_ns,schedule->interval_ns};
-            if(output.sensor_delivery_time){
-                auto& timing=*output.sensor_delivery_time;
-                timing.batch_offset_ns=schedule->receipt_offset_ns?schedule->batch_offset_ns:
-                    sample_stream_.startup_delay(key)+parts[i].offset_ns;
-                // Startup can replay a buffered report using the current
-                // callback's receipt token. Remove that already-elapsed wait.
-                const auto buffered_age=f.timestamp_ns-report.timestamp_ns;
-                timing.receipt_offset_ns=timing.batch_offset_ns>buffered_age?timing.batch_offset_ns-buffered_age:0;
-                if(i>0&&outputs.back().sensor_delivery_time&&timing.sample_ns>outputs.back().sensor_delivery_time->sample_ns)
-                    timing.interval_ns=timing.sample_ns-outputs.back().sensor_delivery_time->sample_ns;
-            }
+            output.sensor_delivery_time=delivery_schedule(sample_stream_,key,parts[i],parts.size()>1,
+                f.timestamp_ns-report.timestamp_ns,i?outputs.back().sensor_delivery_time:std::nullopt);
             for(auto& prefix:output.ordered_prefix)outputs.push_back(std::move(prefix));
             output.ordered_prefix.clear();outputs.push_back(std::move(output));
         }

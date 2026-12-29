@@ -1,0 +1,19 @@
+/* Compact choices inside an instrument, independent of its stage tabs. */
+#gyro-page #rig-inspector .accel-select [role=group],
+.rack .accel-select [role=group],
+#detail.touchFocus .tpMode{
+  display:flex;border:2px solid var(--ink);background:var(--ink);gap:2px;padding-bottom:var(--fi-travel);
+  & button{
+    min-width:32px;min-height:0;height:27px;padding:0 7px;margin:0;
+    border:0;border-radius:0;font:var(--fi-key);color:var(--ink);
+    background:var(--face);box-shadow:var(--fi-key-up);
+    cursor:pointer;translate:none;transform:none;
+    transition:transform var(--fi-speed),box-shadow var(--fi-speed),background var(--fi-speed);
+  }
+  & button:hover:not(:disabled,[aria-pressed=true]){background:#fff;transform:translateY(1px);box-shadow:0 4px var(--fi-bed)}
+  & button:is([aria-pressed=true],:active){
+    background:var(--signal);box-shadow:var(--fi-key-down);transform:translateY(var(--fi-travel));
+  }
+  & button:focus-visible{outline:2px dashed currentColor;outline-offset:-4px}
+  & button:disabled{opacity:.6;cursor:default}
+}

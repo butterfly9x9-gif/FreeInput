@@ -1,3 +1,4 @@
+import './mapping-pane-layout.css';
 import {
   useEffect,
   useLayoutEffect,
@@ -7,14 +8,14 @@ import {
 } from "react";
 import type { GroupImperativeHandle } from "react-resizable-panels";
 export function useMappingFocus() {
-  const [focus, setFocus] = useState("balanced"),
+  const [focus, setFocus] = useState("input"),
     [manual, setManual] = useState(false),
     [narrow, setNarrow] = useState(innerWidth < 1050),
     [moving, setMoving] = useState(false);
   const group = useRef<GroupImperativeHandle>(null),
     frame = useRef(0),
-    mode = useRef("balanced"),
-    last = useRef(50);
+    mode = useRef("input"),
+    last = useRef(70);
   useEffect(() => {
     const resize = () => setNarrow(innerWidth < 1050);
     addEventListener("resize", resize);
@@ -66,8 +67,7 @@ export function useMappingFocus() {
     cancelAnimationFrame(frame.current);
     setMoving(false);
     setManual(true);
-    setFocus("balanced");
-    mode.current = "balanced";
+    // Dragging resizes the panes without introducing a third display mode.
   }
   const effective = narrow && focus === "balanced" ? "input" : focus;
   return {
@@ -87,6 +87,7 @@ export function MappingPane({
   collapsed,
   focused,
   moving = false,
+  editing = false,
   onFocus,
   summary,
   action,
@@ -96,6 +97,7 @@ export function MappingPane({
   collapsed: boolean;
   focused: boolean;
   moving?: boolean;
+  editing?: boolean;
   onFocus: () => void;
   summary: ReactNode;
   action?: ReactNode;
@@ -103,6 +105,7 @@ export function MappingPane({
 }) {
   const pane = useRef<HTMLElement>(null);
   const wasCollapsed = useRef(collapsed);
+  const dismissingList = useRef(false);
   const revealPending = useRef(false);
   useLayoutEffect(() => {
     if (wasCollapsed.current && !collapsed) revealPending.current = true;
@@ -124,7 +127,15 @@ export function MappingPane({
     <section
       ref={pane}
       className={`mapping-side ${side}-side ${focused ? "is-focused" : ""} ${collapsed ? "is-summary" : ""}`}
-      onClick={onFocus}
+      onPointerDownCapture={() => {
+        // Remember the popup before Radix dismisses it on pointer-down.
+        dismissingList.current=!!document.querySelector('[data-radix-popper-content-wrapper], [role="listbox"], [role="combobox"][aria-expanded="true"]');
+      }}
+      onClick={(e) => {
+        if(dismissingList.current){dismissingList.current=false;return;}
+        if((e.target as Element).closest('button,input,select,textarea,label,summary,a,[role="dialog"],[role="listbox"],[role="combobox"],[data-radix-popper-content-wrapper]'))return;
+        onFocus();
+      }}
       onKeyDown={(e) => {
         if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) onFocus();
       }}

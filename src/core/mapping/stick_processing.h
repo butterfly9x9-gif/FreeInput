@@ -39,6 +39,15 @@ inline double magnitude(const Config& c,double r) {
     if(r<=c.inner)return 0;
     return interpolate(c,std::clamp((r-c.inner)/(1-c.outer-c.inner),0.0,1.0));
 }
+// Range gates use travel after deadzones, before output response curves.
+inline std::array<double,2> deadzoned(const Config& c,std::array<double,2> v) {
+    if(!std::isfinite(v[0])||!std::isfinite(v[1]))return {};
+    for(auto& axis:v)axis=std::clamp(axis,-1.,1.);
+    const auto travel=[&](double r){return std::clamp((r-c.inner)/(1-c.inner-c.outer),0.,1.);};
+    if(c.mode==Deadzone::Axial){for(auto& axis:v)axis=std::copysign(travel(std::abs(axis)),axis);return v;}
+    const auto r=std::hypot(v[0],v[1]);if(r==0)return {};
+    const auto gain=travel(r)/r;return {v[0]*gain,v[1]*gain};
+}
 inline std::array<double,2> apply(const Config& c,std::array<double,2> v) {
     if(!std::isfinite(v[0])||!std::isfinite(v[1]))return {};
     v[0]=std::clamp(v[0],-1.0,1.0);v[1]=std::clamp(v[1],-1.0,1.0);

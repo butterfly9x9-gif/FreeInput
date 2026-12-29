@@ -1,0 +1,106 @@
+@scope (body:has(#detail.gyroFocus:not(.depthFocus))) {
+#detail.gyroFocus .gyroTitle{bottom:calc(50% + 160px);font-size:34px;color:var(--ink)}
+#detail.gyroFocus .gyroActions{top:calc(50% + 146px)}
+#detail.gyroFocus .gyroActions span{font-size:16px;font-weight:600}
+#detail.gyroFocus .gyroDesk #bind{
+ position:absolute;z-index:1;left:50%;translate:-50% 0;top:calc(50% + 193px);
+ width:248px;height:50px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+ font-size:18px;box-shadow:3px 4px var(--ink);background:var(--signal)
+}
+#detail.gyroFocus .gyroDesk #bind.linked{background:var(--signal);transform:none}
+#detail.gyroFocus .gyroDesk #bind:hover{background:#ff93b3}
+#detail.gyroFocus .gyroDesk #bind:active{transform:translate(3px,4px);box-shadow:none}
+#detail.gyroFocus .gyroDesk .inputBadge{
+ position:absolute;left:50%;translate:-50% 0;top:calc(50% - 250px);color:var(--ink);
+ background:var(--signal);padding:6px 11px;display:flex;align-items:center;gap:9px;font:bold 14px Consolas,"Microsoft YaHei",sans-serif
+}
+#detail.gyroFocus .inputBadge svg{order:-1;fill:currentColor;width:22px;height:17px;shape-rendering:crispEdges}
+#detail.gyroFocus .gyroDesk .inputBadge::before{content:'输入 / 未绑定'}
+#detail.gyroFocus .gyroDesk:has(#bind.linked) .inputBadge::before{content:'输入 / 已绑定'}
+
+#detail.gyroFocus[open]{display:block}
+.gyroDesk{
+  position:absolute;width:1650px;height:930px;left:50%;top:50%;
+  transform:translate(-50%,-50%) scale(var(--rig-scale))
+}
+.gyroDesk iframe{display:block;border:0;width:100%;height:100%;background:transparent}
+.gyroDesk :is(.gyroTitle,.gyroActions){
+  position:absolute;left:50%;translate:-50% 0;width:264px;text-align:center
+}
+.gyroTitle{bottom:calc(50% + 162px);font-size:30px;font-weight:900;overflow-wrap:anywhere}
+.gyroActions{top:calc(50% + 153px);display:grid;justify-items:center;gap:22px}
+.gyroActions span{font-size:15px;color:var(--ink)}
+#detail.gyroFocus #bind{font-size:18px;max-width:260px;background:var(--face);box-shadow:3px 4px var(--ink);transform:none}
+#detail.gyroFocus #bind.linked{background:var(--signal);box-shadow:1px 1px var(--ink);transform:translateY(3px)}
+#detail.gyroFocus #press{cursor:grab;clip-path:circle(50%)}
+#detail.gyroFocus #press:active{cursor:grabbing}
+#detail.gyroFocus #strip{
+  left:50%;top:calc(50% - 410px * var(--rig-scale));width:850px;
+  transform:translateX(-50%) scale(var(--rig-scale));transform-origin:top
+}
+#detail.gyroFocus #strip div{width:100%;height:74px}
+#detail.gyroFocus #newAction{font-size:16px}
+#detail.gyroFocus.leaving .gyroDesk{opacity:0;pointer-events:none}
+#detail.gyroFocus #strip{top:calc(50% - 426px * var(--rig-scale))}
+#detail.gyroFocus .gyroDesk .inputBadge{top:calc(50% - 243px)}
+#detail.gyroFocus .gyroDesk .gyroTitle{bottom:calc(50% + 161px)}
+#detail.gyroFocus .gyroDesk .gyroActions{top:calc(50% + 146px);gap:113px}
+#detail.gyroFocus .gyroDesk .gyroActions span{font-size:14px;color:#575760;font-weight:500}
+#detail.gyroFocus .gyroDesk #back{
+ padding:5px 10px;height:auto;font-size:15px;border:0;box-shadow:none;color:#44444e;
+ background:none;font-weight:bold
+}
+#detail.gyroFocus .gyroDesk #back:hover{color:var(--ink);text-decoration:underline;text-underline-offset:5px}
+#detail.gyroFocus .gyroDesk #bind{width:234px}
+
+#detail.gyroFocus .gyroDesk #bind{top:calc(50% + 161px);width:215px;height:46px;font-size:17px}
+#detail.gyroFocus .gyroDesk .gyroActions{top:calc(50% + 228px);display:flex;justify-content:center;align-items:center;gap:15px}
+#detail.gyroFocus .gyroDesk #back{font:600 14px Consolas,'Microsoft YaHei';padding:3px 0}
+#detail.gyroFocus .gyroDesk .gyroActions span{border-right:1px solid #77767c;padding-right:15px}
+#detail.gyroFocus .gyroDesk .inputBadge{top:calc(50% - 229px);font-size:13px;padding:4px 9px}
+#detail.gyroFocus .gyroDesk .gyroTitle{bottom:calc(50% + 146px);font-size:31px}
+#detail.gyroFocus #strip{top:calc(50% - 404px * var(--rig-scale))}
+
+#detail.gyroFocus.flowFocus .gyroDesk :is(.inputBadge,.gyroTitle){display:none}
+#detail.gyroFocus.flowFocus .gyroDesk #bind{top:calc(50% + 155px);width:auto;min-width:196px;padding:0 20px;font-size:18px}
+#detail.gyroFocus.flowFocus .gyroDesk #bind.linked{background:var(--signal);box-shadow:2px 3px var(--ink)}
+#detail.gyroFocus.flowFocus .gyroDesk #bind.linked:hover{background:#ffd5e1}
+#detail.gyroFocus.flowFocus .gyroDesk .gyroActions{top:calc(50% + 221px)}
+#detail.gyroFocus.flowFocus .gyroDesk .gyroActions :is(span,#back){font-size:15px}
+#detail.gyroFocus.flowFocus .gyroDesk .gyroActions span{position:absolute;top:-387px;left:50%;transform:translateX(-50%);border:none;padding:0;font-weight:600;white-space:nowrap}
+#detail.gyroFocus.flowFocus .gyroDesk .gyroActions{top:calc(50% + 219px)}
+#detail.gyroFocus.flowFocus .gyroDesk #back{font-size:15px}
+@media(max-aspect-ratio:3/2){
+ #detail.gyroFocus.flowFocus .gyroDesk #bind{top:calc(50% + 167px)}
+ #detail.gyroFocus.flowFocus .gyroDesk .gyroActions{top:calc(50% + 233px)}
+ #detail.gyroFocus.flowFocus .gyroDesk .gyroActions span{top:-418px}
+}
+#detail.gyroFocus.flowFocus .gyroDesk #bind.linked{background:var(--face)}
+#detail.gyroFocus.flowFocus .gyroDesk #bind.linked:hover{background:#ffd5df}
+#detail.gyroFocus.flowFocus .gyroDesk .gyroActions span{top:-365px;display:flex;align-items:center;gap:8px}
+#detail.gyroFocus.flowFocus .gyroActions span:before{
+ content:'';background:currentColor;width:18px;height:10px;
+ clip-path:polygon(0 40%,11% 40%,11% 20%,22% 20%,22% 0,33% 0,33% 20%,22% 20%,22% 40%,78% 40%,78% 20%,67% 20%,67% 0,78% 0,78% 20%,89% 20%,89% 40%,100% 40%,100% 60%,89% 60%,89% 80%,78% 80%,78% 100%,67% 100%,67% 80%,78% 80%,78% 60%,22% 60%,22% 80%,33% 80%,33% 100%,22% 100%,22% 80%,11% 80%,11% 60%,0 60%)
+}
+#detail.gyroFocus.flowFocus:has(#press:active) .gyroActions span{visibility:hidden}
+@media(max-aspect-ratio:3/2){#detail.gyroFocus.flowFocus .gyroDesk .gyroActions span{top:-394px}}
+#detail.gyroFocus.edgeFocus .gyroDesk {
+ & #bind {font:700 17px Consolas,"Microsoft YaHei",sans-serif;box-shadow:var(--cut);height:46px}
+ & #bind:active {box-shadow:none;transform:none}
+ & .gyroActions span {color:var(--ink);font:14px Consolas,"Microsoft YaHei",sans-serif;background:var(--paper);padding:4px 9px}
+ & .gyroActions #back {font:700 14px Consolas,"Microsoft YaHei",sans-serif;color:#504f59}
+}
+/* The same contact, binding and release as normal control focus. */
+#detail.gyroFocus.rackFocus .gyroDesk {
+ & .gyroActions span {background:transparent;top:-384px;font:var(--fi-label);color:var(--ink)}
+ & #bind {font:var(--fi-key);height:44px;top:calc(50% + 153px);box-shadow:var(--cut);transform:none}
+ & #bind.linked {background:var(--face);box-shadow:var(--cut);transform:none}
+ & #bind:hover {background:var(--memory)}
+ & #bind:active {box-shadow:none;transform:translate(3px,4px)}
+ & .gyroActions #back {color:var(--ink);font:var(--fi-label)}
+}
+@media(max-aspect-ratio:3/2) {
+ #detail.gyroFocus.rackFocus .gyroDesk .gyroActions span{top:-406px}
+ #detail.gyroFocus.rackFocus .gyroDesk #bind{top:calc(50% + 170px)}
+}
+}

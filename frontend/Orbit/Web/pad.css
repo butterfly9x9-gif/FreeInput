@@ -1,0 +1,95 @@
+/* Shared pad construction. Units refer to the 600 × 360 device before zoom. */
+#scene .pad.editable{
+  --shell-line:4px;
+  --key-line:2px;
+  --key-depth:4px;
+  --key-travel:3px;
+  --key-wall:#aaa9b1;
+  --wall:color-mix(in srgb,var(--housing) 56%,var(--ink));
+  --key-lip:inset 0 1px #ffffff90,inset 0 -2px #19182019;
+}
+#scene .pad.editable .control{
+  --key-shadow:0 min(2px,var(--key-depth)) 0 -1px var(--key-wall),0 var(--key-depth) var(--ink),var(--key-lip);
+  --pressed-shadow:0 calc(var(--key-depth) - var(--key-travel)) var(--ink),inset 0 2px #19182024;
+}
+/* Shallow caps retain their hit box and have less travel than the face buttons. */
+#scene .pad.editable .control:where(.small,.aux){
+  --key-depth:3px;--key-travel:2px;
+  --key-lip:inset 0 1px #ffffff90,inset 0 -1px #19182019
+}
+#scene .pad.editable .control.touch{
+  --key-depth:1px;
+  --key-lip:inset 2px 2px #19182029,inset -1px -1px #fff
+}
+/* One face for the printed marks and touch points. Only the front wall adds depth. */
+#scene .pad.editable .control.touch.focused{
+  --key-depth:5px;
+  --key-lip:inset 0 1px #ffffff90,inset 0 -2px #19182013;
+  --key-shadow:0 4px 0 -1px var(--key-wall),0 var(--key-depth) var(--ink),var(--key-lip);
+  transition:translate 80ms ease-out,box-shadow 80ms ease-out;
+}
+#scene .pad.editable .control.touch.focused .mechanism{inset:0}
+#scene .pad.editable .control.touch.focused .mechanism::before{
+  content:'';position:absolute;inset:2px;
+  background:radial-gradient(circle,#19182030 .55px,transparent .7px) center / 6px 6px;
+  opacity:0;transition:opacity 90ms
+}
+#scene .pad.editable .control.touch.focused.live .mechanism::before{opacity:1}
+#scene .pad.editable .control.touch.focused svg g>:not(:first-child){
+  transition:opacity 90ms;
+}
+#scene .pad.editable .control.touch.focused.live svg path:first-child{opacity:.48}
+#scene .pad.editable .control.touch.focused.live svg g>:not(:first-child){
+  opacity:0;
+}
+.pad .shell-wall{fill:var(--ink)}
+.pad .shell-wall,.pad .shell-outline{stroke:currentColor;stroke-width:var(--shell-line)}
+.pad .shell-bevel{fill:none;stroke-width:6px}
+
+/* A key moves down into its own shadow. Selection changes paint only. */
+#scene .side .world.closeup .pad.editable .control.featured:not(.travel,.stick,[data-unit=dpad]),
+#scene .pad.editable .control:not(.travel,.stick,[data-unit=dpad]){
+  border:var(--key-line) solid var(--ink);
+  box-shadow:var(--key-shadow);
+}
+#scene .pad.editable .control:is(.face,.stick){font-weight:800}
+#scene .pad.editable .control.small{width:43px;height:22px}
+#scene .pad.editable.sonyInput .control.aux:is([data-id=M1],[data-port=M1],[data-id=Mute],[data-port=Mute]){
+  width:31px;font-size:10px
+}
+#scene .pad.editable .control.stick{width:54px;height:54px}
+#scene .pad.editable .control.shoulder.travel{width:78px;height:36px}
+#scene .pad.editable .control.face{width:33px;height:33px;font-size:15px}
+#scene .pad.editable .control.face[data-label-size="2"]{font-size:13px}
+#scene .pad.editable .control.face[data-label-size="3"]{font-size:12px}
+#scene .pad.editable .control.face[data-label-size="4"]{font-size:10px}
+#scene .pad.editable .control:is(.paddle,.fn-key){width:42px;height:25px;font:bold 12px Consolas,"Microsoft YaHei",monospace}
+#scene .pad.editable .control.gyro{width:44px;height:44px;border-radius:50%}
+#scene .pad.editable .control.shoulder:not(.travel){width:74px;height:26px;border-radius:0}
+#scene .pad.editable .control.shoulder.digital{width:65px}
+#scene .pad.editable .control:is(.live,.pressing,:active):not(.travel,.stick,.rail,.gyro,.touch,.movingKey,[data-unit=dpad]){
+  translate:-50% calc(-50% + var(--key-travel));
+  box-shadow:var(--pressed-shadow);
+}
+#scene .pad.editable .control:is(.live,.pressing,:active):not(.travel,.stick,.movingKey,[data-unit=dpad]){margin:0}
+#scene .pad.editable .control.stick:not(.live,.focused){background:var(--socket)}
+#scene .pad.editable .stick:not(.focused) .cap{
+  box-shadow:0 0 0 var(--key-line) var(--ink),var(--key-shadow);
+}
+#scene .pad.editable .stick:is(.stick-down,:active):not(.focused) .cap{
+  translate:var(--mx,0%) calc(var(--my,0%) + var(--key-travel));
+  box-shadow:0 0 0 var(--key-line) var(--ink),var(--pressed-shadow);
+}
+#scene .pad.editable .rocker-foot{transform:translateY(var(--key-depth))}
+#scene .pad.editable .rocker-wall{transform:translateY(2px)}
+#cutaway .channelPart .rocker-foot{transform:translateY(4px)}
+#cutaway .channelPart .rocker-wall{transform:translateY(2px);--key-wall:#aaa9b1}
+/* Each detached direction presses its own SVG face, never a shared rocker. */
+#scene .pad.editable .control.compass{
+  width:26px;height:26px;overflow:visible;
+  border:0!important;background:transparent!important;box-shadow:none!important;
+  translate:-50% -50%!important;scale:1
+}
+#scene .pad.editable .travel .shoe{transform:translateY(var(--drop,0px))}
+#scene .pad.editable .travel:active:not(.focused) .shoe{transform:translateY(4px)}
+#scene .pad.editable .travel:active:not(.focused) span{translate:0 0}

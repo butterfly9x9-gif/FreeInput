@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {writeFileSync,mkdirSync} from 'node:fs';
 const require=createRequire(new URL('../frontend/spike/package.json',import.meta.url)),{build}=require('esbuild');
-const result=await build({stdin:{contents:`export * from './frontend/spike/src/product/controlLayouts';export {presentInput} from './frontend/spike/src/product/inputPresentation';export {inputConversionRows} from './frontend/spike/src/product/inputConversion';export {blankProfile} from './frontend/spike/src/product/blankProfile';export {devices} from './frontend/spike/src/product/model';`,resolveDir:process.cwd()},bundle:true,write:false,format:'esm',platform:'node',define:{'import.meta.env.MODE':'"production"'}});
+const result=await build({stdin:{contents:`export * from './frontend/spike/src/product/controlLayouts';export * from './frontend/spike/src/product/axisComposition';export {presentInput} from './frontend/spike/src/product/inputPresentation';export {inputConversionRows} from './frontend/spike/src/product/inputConversion';export {blankProfile} from './frontend/spike/src/product/blankProfile';export {devices} from './frontend/spike/src/product/model';`,resolveDir:process.cwd()},bundle:true,write:false,format:'esm',platform:'node',define:{'import.meta.env.MODE':'"production"'}});
 mkdirSync('build/control-layout-tests',{recursive:true});writeFileSync('build/control-layout-tests/bundle.mjs',result.outputFiles[0].text);
 const m=await import('../build/control-layout-tests/bundle.mjs');
 const storage=new Map();globalThis.localStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)};globalThis.window=new EventTarget();
@@ -41,3 +41,26 @@ assert.equal(m.activeLayout(known).mode,'raw');assert.equal(m.layoutControls(kno
 m.selectLayout(known,'');assert.deepEqual(m.layoutControls(known,known.controls),known.controls);
 assert.equal(m.resolvePair(m.pairId('LSY','LSX'),known.controls).channelY,0);
 console.log('PASS raw HID preset, independent channels/live values, persistent customization, original layout restoration');
+
+const mixed=[{id:'L2',label:'LT',kind:'trigger',source:'axis',channel:0},{id:'R2',label:'RT',kind:'trigger',source:'axis',channel:1},{id:'axis_y',label:'Y',kind:'axis',source:'axis',channel:2}];
+const parts=[{id:'L2',direction:'left'},{id:'R2',direction:'right'},{id:'axis_y',direction:'y'}];
+const combined=m.resolvePair(m.composedId(parts),mixed);assert.ok(combined);
+const live=axes=>m.presentInput('mixed',[combined],{axes,buttons:[],presses:[],hats:[],gyro:[],accel:[],touches:[]}).sticks[combined.id];
+assert.deepEqual(live([-32768,-32768,0]),[0,-0]);assert.deepEqual(live([32767,-32768,0]),[-1,-0]);assert.deepEqual(live([32767,32767,-32768]),[0,1]);
+assert.equal(m.resolvePair(m.composedId([{id:'L2',direction:'x'},{id:'axis_y',direction:'y'}]),mixed),undefined);
+console.log('PASS mixed three-axis composition stays centered, directions cancel, invalid unipolar whole-axis rejected');
+
+const partial=m.resolvePair(m.composedId(parts.slice(0,2)),mixed);assert.ok(partial,'horizontal-only group remains a valid stick');
+const partialState=m.presentInput('partial',[partial],{axes:[32767,-32768,0],buttons:[],presses:[],hats:[],gyro:[],accel:[],touches:[]});assert.deepEqual(partialState.sticks[partial.id],[-1,-0]);
+m.changeLayout(device,p=>{p.name='delete without selecting'},true);const deleteId=m.activeLayout(device).id;
+m.changeLayout(device,p=>{p.name='keep selected'},true);const keepId=m.activeLayout(device).id;
+m.deleteLayout(device,deleteId);assert.equal(m.activeLayout(device).id,keepId);assert.ok(!m.compatibleLayouts(device).some(p=>p.id===deleteId));
+m.deleteLayout(device,'builtin:raw-hid');assert.ok(m.compatibleLayouts(device).some(p=>p.id==='builtin:raw-hid'));
+console.log('PASS partial directional coverage and deleting unselected layouts without switching active layout');
+
+const bipolarId=m.composedId([{id:'axis_1',direction:'left'},{id:'axis_2',direction:'right'}],'bipolar');
+const bipolar=m.resolvePair(bipolarId,raw.map(c=>({...c,unipolar:c.source==='axis'})));
+assert.equal(bipolar.kind,'axis');assert.equal(bipolar.unipolar,false);
+assert.deepEqual(m.composedValue(bipolar.axisSources,[-32768,-32768]),[0,0]);
+assert.deepEqual(m.composedValue(bipolar.axisSources,[-32768,32767]),[1,0]);
+console.log('PASS bipolar control identity and neutral directional composition');

@@ -1,12 +1,19 @@
-﻿#requires -Version 7.0
+#requires -Version 7.0
 param(
  [string]$CMake='cmake', [string]$Dotnet='dotnet', [string]$Node='node',
  [string]$NpmCli='', [string]$BuildDirectory='build/v03',
  [string]$WebViewRuntime='', [switch]$SkipTests, [switch]$IncludeGameCalibration,
+ [switch]$Mapping, [string]$GameInputDirectory, [string]$OcrRuntime, [switch]$WithoutOcr, [switch]$WithoutSurfaceCompatibility,
  [switch]$ResumeNativeBuild, [ValidateRange(1,8)][int]$TestParallelism=4
 )
 $ErrorActionPreference='Stop'
 $root=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
+if($Mapping){
+ if(!$PSBoundParameters.ContainsKey("BuildDirectory")){$BuildDirectory="build/mapping"}
+ & "$PSScriptRoot/build-mapping.ps1" -CMake $CMake -Dotnet $Dotnet -BuildDirectory $BuildDirectory -SkipTests:$SkipTests `
+    -GameInputDirectory $GameInputDirectory -OcrRuntime $OcrRuntime -WithoutOcr:$WithoutOcr -WithoutSurfaceCompatibility:$WithoutSurfaceCompatibility
+ return
+}
 Push-Location $root
 try {
 & "$root/tools/check-source-hygiene.ps1" -Root $root
@@ -55,13 +62,7 @@ foreach($platform in 'portable','windows'){
   if(!$SkipTests){Invoke-Checked $ctest @('--test-dir',"$work/$platform",'-C',$configuration,'--parallel',"$TestParallelism",'--output-on-failure','--output-log',"$work/$platform-$configuration-tests.log")}
  }
 }
-$adapter=Join-Path $root 'src/platform/windows/output/hidmaestro_official'
-$inputs=Join-Path $root 'third_party/hidmaestro203'
-& "$adapter/build-local-sdk.ps1" -SourceZip "$inputs/HIDMaestro-v2.0.3-source.zip" -OfficialDll "$inputs/HIDMaestro.Core.dll" -BuildDirectory "$work/sdk" -Dotnet $Dotnet
-$sdk="$work/sdk/bin/Release/net10.0-windows10.0.26100.0/HIDMaestro.Core.dll"
-New-Item -ItemType Directory -Path "$work/managed" | Out-Null
-Copy-Item "$adapter/OfficialBridge.csproj","$adapter/Bridge.cs","$adapter/MatchedReportEncoder.cs" "$work/managed"
-Invoke-Checked $Dotnet @('publish',"$work/managed/OfficialBridge.csproj",'-r','win-x64','-c','Release',"-p:HIDMAESTRO_OFFICIAL_DLL=$sdk",'-o',"$work/bridge")
+. "$PSScriptRoot/build-official-bridge.ps1" -Root $root -Work $work -Dotnet $Dotnet
 if(!$SkipTests){
  Invoke-Checked 'powershell.exe' @('-NoProfile','-ExecutionPolicy','Bypass','-File',"$root/tests/frontend_touch_service.ps1",'-App',"$work/windows/Release/mapper_pc_app.exe",'-Bridge',"$work/bridge/OfficialBridge.dll")
  Invoke-Checked $Dotnet @('run','--project',"$root/tests/frontend_adapter_response/test.csproj",'-c','Release')
@@ -132,11 +133,11 @@ Copy-Item "$($crt[0].FullName)/*.dll" "$stage/backend/build/v1-win/Release"
 Copy-Item "$($crt[0].FullName)/*.dll" $stage
 Copy-Item "$root/docs/profile-catalog" "$stage/backend/docs" -Recurse
 Copy-Item "$root/profiles" "$stage/backend" -Recurse
-foreach($name in 'mapper-ui-profile','mapper-ui-default-layouts','mapper-ui-filter','mapper-ui-basic-advanced','mapper-ui-touch','mapper-ui-device-state','mapper-ui-input-model','mapper-ui-session','mapper-v1-output-routes'){
+foreach($name in 'mapper-ui-profile','mapper-axis-profile','mapper-ui-default-layouts','mapper-ui-filter','mapper-ui-basic-advanced','mapper-ui-touch','mapper-ui-device-state','mapper-ui-input-model','mapper-ui-session','mapper-v1-output-routes'){
  Copy-Item "$root/tools/$name.ps1" "$stage/backend/tools"
 }
 New-Item -ItemType Directory "$stage/service" | Out-Null
-foreach($name in 'adapter.ps1','profileCompiler.ps1','controlLayoutCompiler.ps1','stickRingCompiler.ps1','postureCompiler.ps1','filter-strength-families-v1.json','filter-strength-families-v2.json','filter-strength-families-v3.json','independentFilterCompiler.ps1'){
+foreach($name in 'adapter.ps1','profileCompiler.ps1','axisMappingCompiler.ps1','controlLayoutCompiler.ps1','stickRingCompiler.ps1','postureCompiler.ps1','filter-strength-families-v1.json','filter-strength-families-v2.json','filter-strength-families-v3.json','independentFilterCompiler.ps1'){
  Copy-Item "$root/frontend/service/$name" "$stage/service"
 }
 Copy-Item "$root/frontend/run-mapper-frontend.ps1","$root/frontend/Start-freeinput.cmd" $stage

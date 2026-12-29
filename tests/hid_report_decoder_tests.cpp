@@ -1,4 +1,5 @@
 #include "input/hid_report_decoder.h"
+#include "input/active_contacts.h"
 #include <cassert>
 #include <iostream>
 
@@ -61,5 +62,20 @@ int main() {
     check(decoder.configure(multi));check(decoder.decode(std::vector<std::uint8_t>{2,1,25,75,1,75,25},5,5));
     check(decoder.frame().capabilities.touch_contacts==2&&decoder.frame().touch[0].active&&decoder.frame().touch[1].active);
     check(decoder.frame().touch[0].x==.25f&&decoder.frame().touch[1].y==.25f);
+    std::vector<int> ids;
+    auto collect=[&](double,double,int id){ids.push_back(id);};
+    active_contacts(decoder.frame().touch,collect);
+    check(ids.size()==2&&ids[0]!=ids[1]);
+    const int remaining=ids[1];
+    ids.clear();
+    check(decoder.decode(std::vector<std::uint8_t>{1,0,25,75,1,75,25},6,6));
+    active_contacts(decoder.frame().touch,collect);
+    check(ids.size()==1&&ids[0]==remaining);
+    auto native=decoder.frame().touch;
+    native[1].has_contact_id=true;
+    native[1].contact_id=37;
+    ids.clear();
+    active_contacts(native,collect);
+    check(ids.size()==1&&ids[0]==37);
     std::cout<<"standard descriptor units, timestamps, wrap and null passed\n";
 }

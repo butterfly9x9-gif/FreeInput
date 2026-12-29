@@ -1,0 +1,15 @@
+/* A single glass surface inside a separate, solid housing. */
+body #gyro-page .scope-bezel{background:#33372e;border:2px solid #191820;box-shadow:5px 6px #171a15;padding:18px}
+body[data-palette=signal] #gyro-page .scope-bezel{background:#33372e}
+body #gyro-page .scope-title,body[data-palette=signal] #gyro-page .scope-title{background:var(--marker);color:#191820;border:1px solid #191820;box-shadow:2px 3px #171a15;padding:10px 12px;margin-bottom:18px}
+body #gyro-page .scope-title span:last-child,body[data-palette=signal] #gyro-page .scope-title span:last-child{color:#191820}
+body #gyro-page .scope-screen,body[data-palette=signal] #gyro-page .scope-screen{background:#111713!important;border:6px solid #252a23;border-top-color:#090d0a;border-left-color:#171d18;border-right-color:#778078;border-bottom-color:#a0a69a;box-shadow:0 0 0 1px #171a15;overflow:hidden}
+body #gyro-page #vector-scope,body[data-palette=signal] #gyro-page .scope-screen canvas{background:transparent!important}
+body #gyro-page .scope-caption,body #gyro-page .scope-axis-data,body #gyro-page .scope-bottom{background:transparent!important;box-shadow:none;color:#bec7b5;border-color:#343d33}
+body #gyro-page .scope-screen:after{background:repeating-linear-gradient(0deg,transparent 0 3px,#d5dfc705 3px 4px);opacity:.5}
+body #gyro-page #rig-wave{background:#111713;border:4px solid #252a23;border-top-color:#090d0a;border-left-color:#171d18;border-right-color:#778078;border-bottom-color:#a0a69a;box-shadow:0 0 0 1px #171a15}
+body #gyro-page .trace-header,body #gyro-page .scope-foot{color:#cbd0bf}
+body #gyro-page .rack-path,body[data-palette=signal] #gyro-page .rack-path{background-color:#171e18;background-image:repeating-linear-gradient(0deg,transparent 0 3px,#c7dfb506 3px 4px);border-top-color:#090d0a;border-left-color:#171d18;border-right-color:#778078;border-bottom-color:#a0a69a;box-shadow:inset 0 0 0 1px #384336}
+body #gyro-page .rack-path:before,body #gyro-page .rack-path:after,body #gyro-page .path-join{color:#c7d4b8}
+body #gyro-page .far8{background-image:radial-gradient(#a4b68d50 .6px,transparent 1px)}body #gyro-page .near8{background-image:radial-gradient(#b8ce9c66 1px,transparent 1.3px)}body #gyro-page .scan8{background:linear-gradient(transparent 0%,#d3ebaf00 43%,#d3ebaf08 49%,#d3ebaf14 50%,transparent 54%)}
+@media(max-width:600px){body #gyro-page .scope-bezel{padding:12px 10px}}

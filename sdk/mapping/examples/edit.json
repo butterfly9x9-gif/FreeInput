@@ -1,0 +1,33 @@
+{
+  "id": "demo",
+  "expected": 0,
+  "document": {
+    "profile": 0,
+    "names": ["瞄准", "交互", "喝药", "举盾"],
+    "actionIds": [
+      "144f09ab-f311-4873-892b-a855b492322a",
+      "ca990171-5cd4-44e1-9925-e366a55b5d7e",
+      "a9313145-9f00-44bc-bbdb-e15a4cb86df1",
+      "ff4c9e40-547c-46e1-ba64-40b2cdc12ec8"
+    ],
+    "aliases": {"ff4c9e40-547c-46e1-ba64-40b2cdc12ec8": ["防御"]},
+    "history": {
+      "0": {"in": [], "out": ["鼠标 / 左键"]},
+      "1": {"in": [], "out": ["鼠标 / 左键", "键盘 / E"]},
+      "2": {"in": [], "out": ["鼠标 / 左键", "键盘 / E"]},
+      "3": {"in": ["A"], "out": [], "settings": {"3|in|A": {"trigger": "长按", "hold": 715}}}
+    },
+    "profiles": [{
+      "profileId": "demo-pad",
+      "controller": {"kind": "DSE", "ports": ["A", "B", "X", "Y"]},
+      "bindings": {},
+      "params": {}
+    }]
+  },
+  "commands": [
+    {"op": "bind", "action": "a9313145-9f00-44bc-bbdb-e15a4cb86df1", "side": "in", "port": "Y"},
+    {"op": "bind", "action": "144f09ab-f311-4873-892b-a855b492322a", "side": "in", "port": "B"},
+    {"op": "bind", "action": "ca990171-5cd4-44e1-9925-e366a55b5d7e", "side": "in", "port": "X"},
+    {"op": "table", "rows": [{"name": "防御", "key": "K"}]}
+  ]
+}

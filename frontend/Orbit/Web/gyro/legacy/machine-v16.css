@@ -1,0 +1,11 @@
+/* Green enclosure and green glass, separated by value and a continuous recessed lip. */
+body #gyro-page .scope-bezel,body[data-palette=signal] #gyro-page .scope-bezel{background:#344536;border:2px solid #19251c;box-shadow:5px 6px #111a14,inset 0 1px #61705b}
+body #gyro-page .scope-title,body[data-palette=signal] #gyro-page .scope-title{background:#1c2c21;color:#d0dfac;border:1px solid #17241b;border-left:4px solid var(--marker);box-shadow:2px 3px #18251c}
+body #gyro-page .scope-title span:last-child,body[data-palette=signal] #gyro-page .scope-title span:last-child{color:#d0dfac}
+body #gyro-page .scope-screen,body[data-palette=signal] #gyro-page .scope-screen{background:#101e16!important;border-width:7px;border-top-color:#080f0b;border-left-color:#142019;border-right-color:#738270;border-bottom-color:#97a28b;box-shadow:0 0 0 1px #19251c,inset 0 5px 8px #0006;isolation:isolate}
+body #gyro-page #vector-scope,body[data-palette=signal] #gyro-page .scope-screen #vector-scope{background:transparent!important}
+body #gyro-page .depth8{display:none!important}
+body #gyro-page .scope-caption,body #gyro-page .scope-axis-data,body #gyro-page .scope-bottom{background:transparent!important;border-color:#364638;box-shadow:none}
+body #gyro-page .scope-screen:after{content:'';position:absolute;inset:0;z-index:3;pointer-events:none;opacity:1;background:linear-gradient(115deg,#e0f0cb05,transparent 30%,transparent 80%,#d5e6c003),repeating-linear-gradient(0deg,transparent 0 3px,#cde6bc04 3px 4px);box-shadow:inset 0 6px 10px #0005,inset 4px 0 8px #0003,inset 0 -1px #b4c89a16}
+body #gyro-page #rig-wave{background:#101e16;border-top-color:#080f0b;border-left-color:#142019;border-right-color:#738270;border-bottom-color:#97a28b;box-shadow:0 0 0 1px #19251c}
+body #gyro-page .scan8{background:linear-gradient(transparent 0%,#d6f2b800 43%,#d6f2b808 49%,#d6f2b810 50%,transparent 54%)}

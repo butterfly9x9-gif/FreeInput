@@ -1,4 +1,5 @@
 #pragma once
+#include "core/geometry/shaping.h"
 #include "core/mapping/response_segment.h"
 #include <algorithm>
 #include <array>
@@ -48,10 +49,7 @@ inline void validate(const Shaping& c) {
        (c.curve!=Curve::Linear&&c.curve!=Curve::Convex&&c.curve!=Curve::Concave))
         throw std::invalid_argument("invalid Gyro Motion Shaping configuration");
 }
-inline double reduction_gain(double speed,double deadzone,double end) noexcept {
-    if(speed<=deadzone)return 0;
-    return end>0 ? std::clamp((speed-deadzone)/(end-deadzone),0.0,1.0) : 1.0;
-}
+using geometry::reduction_gain;
 inline double acceleration_gain(double v,const Shaping& c) noexcept {
     double acceleration=1;
     if(c.acceleration_max_multiplier>1) {
@@ -104,17 +102,7 @@ inline AimShaping legacy_aim(const Shaping& common,double sensitivity) noexcept 
     aim.sensitivity.fill(sensitivity);
     return aim;
 }
-inline double directional_radius(std::array<double,2> u,std::array<double,2> r) noexcept {
-    if(r[0]==r[1])return r[0];
-    if(u[0]==0)return r[1];
-    if(u[1]==0)return r[0];
-    // Both direction components are nonzero here. A collapsed ellipse
-    // intersects this ray only at the origin. Axis-aligned rays returned above.
-    const double scale=std::min(r[0],r[1]);
-    if(scale==0)return 0;
-    // Scale the inverse-radius calculation to avoid overflowing for tiny radii.
-    return scale/std::hypot(u[0]*(scale/r[0]),u[1]*(scale/r[1]));
-}
+using geometry::directional_radius;
 inline std::array<double,2> aim_rate(std::array<double,2> rate,const AimShaping& c) noexcept {
     const double speed=std::hypot(rate[0],rate[1]);
     if(!(speed>0) || !std::isfinite(speed))return {};

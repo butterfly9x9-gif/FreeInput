@@ -23,7 +23,7 @@ export async function review24(h: Helpers) {
         .click();
       await pause();
       const target = document.querySelector(".target-selection")!.textContent;
-      for (const mode of ["输入优先", "均衡", "输出优先"]) {
+      for (const mode of ["输入优先", "监看", "输出优先"]) {
         await click(mode);
         const label = `24 ${width} ${type} ${mode} `;
         const main = document.getElementById("main-content")!;
@@ -148,7 +148,7 @@ export async function review24(h: Helpers) {
             }),
         );
         await capture(
-          `ux24-${width}-${["虚拟手柄", "键盘", "鼠标"].indexOf(type)}-${["输入优先", "均衡", "输出优先"].indexOf(mode)}`,
+          `ux24-${width}-${["虚拟手柄", "键盘", "鼠标"].indexOf(type)}-${["输入优先", "监看", "输出优先"].indexOf(mode)}`,
         );
       }
     }

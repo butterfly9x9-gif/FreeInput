@@ -59,6 +59,7 @@ struct DesktopOperation {
     std::uint16_t code{}; // Windows virtual key 1..254; mouse 1=L,2=R,3=M,4=X1,5=X2
     bool pressed{};
     std::int32_t x{},y{}; // exact relative counts, never absolute coordinates
+    bool scan_code{};
 };
 struct DesktopApi {
     virtual ~DesktopApi() = default;

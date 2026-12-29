@@ -1,0 +1,53 @@
+/* The open picker escapes the host transform but not the gyro iframe.
+   Apply the camera scale exactly once, just like the closed field. */
+.buttonRig .keyControls,.buttonRig .chordLine,.motionGate{
+  --member-field:16px;
+  --member-size:calc(var(--member-field) * var(--fi-local,1))
+}
+.motionGate{--picker-scale:var(--fi-local,1)}
+/* Use the system select fallback on older WebViews. */
+body select.members{
+  min-width:0;box-sizing:border-box;border:var(--fi-stroke);box-shadow:var(--fi-lift);
+  color:var(--ink);background:var(--face);cursor:pointer;font:var(--fi-key);border-radius:0
+}
+@supports (appearance:base-select){
+  body select.members,body select.members::picker(select){appearance:base-select}
+  body select.members::picker(select){
+    font:var(--fi-key);font-size:calc(var(--member-size) / var(--picker-scale,1));color:var(--ink);
+    background:var(--face);border:calc(2px / var(--picker-scale,1)) solid var(--ink);box-shadow:var(--fi-lift);
+    width:max(23em,anchor-size(width));max-width:98vw;max-height:min(20em,34vh);
+    position-area:bottom span-right;position-try-order:normal;position-try-fallbacks:flip-inline,flip-block,flip-block flip-inline;text-align:left;
+    margin-block:.34em;padding:0;scrollbar-width:thin;overscroll-behavior:contain
+  }
+  .motionGate select.members::picker(select){
+    position-area:bottom span-left;max-height:min(20em,53vh)
+  }
+  body select.members option[hidden],body select.members option::checkmark{display:none}
+  body select.members optgroup{text-align:left;font:inherit;background:var(--paper);color:var(--fi-secondary);line-height:2.1}
+  body select.members .memberJumps{
+    position:sticky;top:0;z-index:1;background:var(--face);display:flex;
+    flex-wrap:wrap;gap:.4em .42em;padding:.6em .64em .74em;border-bottom:var(--fi-stroke)
+  }
+  body select.members .memberJumps button{
+    appearance:none;cursor:pointer;background:var(--face);color:var(--ink);font:inherit;
+    line-height:1.4;white-space:nowrap;padding:.22em .38em;
+    border:1px solid var(--ink);border-radius:0;box-shadow:1px 2px var(--ink)
+  }
+  body select.members .memberJumps button:hover{background:var(--marker)}
+  body select.members .memberJumps button:active{box-shadow:none;translate:1px 2px}
+
+  body select.members option{
+    font:inherit;background:var(--face);color:var(--ink);line-height:1.4;
+    cursor:pointer;padding:.43em .85em;border-bottom:1px solid var(--fi-rule);
+    overflow:hidden;text-overflow:ellipsis
+  }
+  body select.members option.removeMember{background:var(--paper)}
+  body select.members option:is(:hover,:focus-visible){background:var(--marker);outline:0}
+  body select.members option.removeMember:is(:hover,:focus-visible){background:var(--memory)}
+  .chordLine select.addMember::picker-icon{display:none}
+  :is(.motionGate,.chordKeys) select.members::picker-icon{
+    content:'';width:14px;height:9px;flex:none;background:var(--ink);margin-inline-start:auto;
+    clip-path:polygon(0 0,100% 0,100% 33%,80% 33%,80% 66%,60% 66%,60% 100%,40% 100%,40% 66%,20% 66%,20% 33%,0 33%)
+  }
+  :is(.motionGate,.chordKeys) select.members:open::picker-icon{rotate:180deg}
+}

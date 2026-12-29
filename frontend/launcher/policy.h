@@ -19,8 +19,12 @@ inline bool ValidVersion(std::wstring_view value) {
     return true;
 }
 inline std::filesystem::path HostPath(const std::filesystem::path& root,bool installed,std::wstring_view version) {
-    if(!installed) return root/L"Mapper.Frontend.exe";
-    if(!ValidVersion(version)) throw std::runtime_error("Invalid installed version");
-    return root/L"versions"/version/L"Mapper.Frontend.exe";
+    if(installed&&!ValidVersion(version)) throw std::runtime_error("Invalid installed version");
+    const auto dir=installed?root/L"versions"/version:root;
+    const auto orbit=dir/L"FreeInput.Orbit.exe";
+    const auto legacy=dir/L"Mapper.Frontend.exe";
+    if(!std::filesystem::exists(orbit))return legacy;
+    if(std::filesystem::exists(legacy))throw std::runtime_error("Ambiguous desktop package");
+    return orbit;
 }
 }

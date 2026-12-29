@@ -13,6 +13,7 @@ int main(){try{
     p.send("C",1);check(control.poll(commands,error)==mapper::app::WindowsControlPipe::Result::Ready&&commands.empty(),"partial command must wait for newline");
     p.send("\r\nc\nQ\n",6);check(control.poll(commands,error)==mapper::app::WindowsControlPipe::Result::Ready,"calibration and quit accepted");
     check(commands==std::vector<char>{'C','c','Q'},"ordered command delivery");
+    commands.clear();p.send("P\nR\n",4);check(control.poll(commands,error)==mapper::app::WindowsControlPipe::Result::Ready&&commands==std::vector<char>{'P','R'},"pause and hot apply ordered");
     p.send("X\n",2);commands.clear();check(control.poll(commands,error)==mapper::app::WindowsControlPipe::Result::Invalid,"unknown command rejected");
     std::cout<<"Redirected calibration control PASS\n";return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

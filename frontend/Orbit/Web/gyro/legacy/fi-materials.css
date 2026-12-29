@@ -1,0 +1,83 @@
+/* Shared by the motion and touch workspaces. Theme colors resolve on body. */
+body {
+  --fi-stock: var(--paper, #e9e7da);
+  --fi-key-face: var(--plate, #f7f5e9);
+  --fi-accent: var(--marker, #f16a35);
+  --fi-module: #fffdf7;
+  --fi-outline: #191820;
+  --fi-divider: #c7c6be;
+  --fi-case: #33372e;
+  --fi-glass: #111713;
+  --fi-reading: #cfdf9b;
+  --fi-glass-label: #b8c2af;
+  --fi-live-coordinate: #91cec7;
+  --fi-block-title: 700 14px/1.35 var(--mono);
+  --fi-field-type: 400 11px/1.5 var(--mono);
+  --fi-note-type: 400 9px/1.45 var(--mono);
+  --fi-panel-border: 2px solid var(--fi-outline);
+  --fi-panel-shadow: 6px 7px 0 var(--fi-outline);
+  --fi-block-shadow: inset 1px 2px #fffdf2, inset -2px -2px #aaae9d, 3px 4px var(--fi-outline);
+  --fi-case-shadow: 5px 6px #171a15, inset 0 1px #62665b;
+  --fi-recess-edges: #090d0a #778078 #a0a69a #171d18;
+  --fi-recess-shadow: 0 0 0 1px #171a15, inset 0 5px 8px #0006;
+  --fi-key-shadow: 0 3px #959a88, 1px 5px #11170e;
+  --fi-key-down-shadow: 0 1px #858975, 1px 2px #151912;
+}
+
+body[data-palette="signal"] {--fi-key-face: #f7f5e9}
+
+.fi-module, .fi-block {
+  color: var(--fi-outline);
+  border: var(--fi-panel-border);
+  background: var(--fi-module);
+}
+.fi-module {box-shadow: var(--fi-panel-shadow)}
+.fi-block {box-shadow: var(--fi-block-shadow)}
+.fi-display {
+  background-color: var(--fi-glass);
+  color: var(--fi-glass-label);
+  border: 3px solid;
+  border-color: var(--fi-recess-edges);
+  box-shadow: var(--fi-recess-shadow);
+}
+.fi-display strong {color: var(--fi-reading)}
+.fi-key {
+  color: var(--fi-outline);
+  background: var(--fi-key-face);
+  border: 1px solid var(--fi-outline);
+  border-top: 2px solid #fffdf2;
+  box-shadow: var(--fi-key-shadow);
+}
+.fi-key.fi-object-key[aria-pressed=true] {background: var(--fi-accent)}
+.fi-key:enabled:active, .fi-key[aria-pressed=true] {
+  transform: translateY(2px);
+  box-shadow: var(--fi-key-down-shadow);
+}
+.fi-key:focus-visible {outline: 2px dashed currentColor; outline-offset: -5px}
+.fi-key:disabled {opacity: .45; cursor: default}
+
+/* Section captions belong to the workspace stock, outside the component rim. */
+body {
+  --fi-section-type: 400 11px/1.45 var(--mono);
+  --fi-code-type: 400 9px/1.45 var(--mono);
+  --fi-inspector-title: 700 26px/1.2 var(--mono);
+}
+:is(#gyro-page,#touch-page) h2.fi-section-label {
+  display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;
+  margin:0 0 9px;padding:0;border:0;background:transparent;box-shadow:none;
+  color:#535a4d;font:var(--fi-section-type);letter-spacing:normal;
+}
+#gyro-page .fi-section-label[hidden] {display:none}
+.fi-motion-region {min-width:0}
+#gyro-page .instrument:has(>.fi-motion-region) {
+  margin-top:22px;border-top:1px solid var(--fi-divider);padding-top:12px;
+}
+@media(max-width:600px) {
+  body {--fi-block-title:700 10px/1.35 var(--mono);--fi-inspector-title:700 24px/1.2 var(--mono)}
+}
+
+body[data-design=refined] #gyro-page .platehead9 h2 {font:var(--fi-inspector-title)}
+@media(min-width:951px) {
+  #gyro-page .instrument:not(.reference-stack48)>.fi-motion-region:has(>.scope-bezel) {position:sticky;top:12px}
+  #gyro-page .fi-motion-region>.scope-bezel {position:relative;top:auto}
+}

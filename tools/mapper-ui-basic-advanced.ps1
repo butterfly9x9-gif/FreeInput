@@ -69,6 +69,17 @@ function Add-MapperAdvancedProfileFields($binding,$mapping,$inputs,$configuratio
         $binding.stick_processing=@{other_axis=(Get-MapperAdvancedSource $inputs $other);component='x';deadzone='radial';inner=0;outer=0;curve=@(@{x=0;y=0},@{x=1;y=1});sector=@([double]$advanced.sector[0],[double]$advanced.sector[1])}
         $binding.axis_digital.release_threshold=$binding.axis_digital.threshold*.85
     }
+    if($binding.stick_processing){
+        $prefix=$mapping.input.Substring(0,$mapping.input.Length-1)
+        foreach($axis in 'x','y'){
+            $f=@($inputs|Where-Object semantic -eq ($prefix+$axis))
+            $binding.stick_processing['unipolar_'+$axis]=[bool]($f.Count -eq 1 -and ($f[0].axis_unipolar -or (Test-MapperUiTriggerSource $f[0].semantic)))
+        }
+    }
+    if($binding.stick_processing){
+        $field=@($inputs|Where-Object semantic -eq $mapping.input)
+        if($field.Count -eq 1 -and $field[0].composition_sources){$binding.stick_processing.sources=@($field[0].composition_sources)}
+    }
     if($advanced.region){
         if(!$binding.stick_processing){throw 'Stick region requires XY processing'}
         $binding.stick_processing.region=@($advanced.region | ForEach-Object {[double]$_})

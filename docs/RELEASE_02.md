@@ -1,0 +1,34 @@
+# FreeInput Orbit 0.2.0
+
+Windows x64 · [上手指南](START-HERE.zh-CN.md) · [Getting started](START-HERE.md) · [数据与权限](DATA-AND-PRIVACY.md) · [第三方声明](THIRD_PARTY.md)
+
+提供 Windows x64 安装版和便携版。安装包未签名，请从 [GitHub Releases](https://github.com/butterfly9x9-gif/FreeInput/releases/tag/v0.2.0) 下载，并与随附的 SHA256SUMS.txt 核对。
+
+## 从 0.1 过来，先看这几处
+
+- **先选游戏行为。** 输入优先、行为、输出优先共享当前配置。可以先分配手柄，也可以先录入游戏键位。输出设备随实际绑定决定。
+- **保存与运行分开。** 改动自动保存。点芯片才启动映射，再点停止。成功运行的参数进入使用记录，调试草稿不会产生一串候选。
+- **复用设置。** 同一配置可以有不同手柄版本。行为可有别名。快速映射可同时录入两端，按键表可在本地识别，核对后批量导入。
+- **调参可预览。** 在控件详情查看按键触发时机、轴范围、摇杆区域、触摸板区域和陀螺仪投影。鼠标视角移动、虚拟摇杆与虚拟传感器分别设置输出。
+- **诊断与恢复。** 设置里可检查驱动、导出报告、核查遗留的手柄隐藏状态。安装版支持选择保留的上一版本，包括连续两次安装 Orbit 的情况。
+- **自定义滤波。** 在输入陀螺仪的三维处理或二维处理里打开「滤波」，可导入脚本、回放样本和调整参数。参阅[编写指南](CUSTOM_FILTERS.zh-CN.md)。
+
+## 升级与限制
+
+1. 停止映射并退出，备份个人配置。保留 0.1 的 `%APPDATA%\MapperFrontendV02\Profiles` 和已有的 `%LOCALAPPDATA%\FreeInput\Orbit`。请保留整份目录。早期 Orbit 工作区有迁移路径，未承诺自动转换 0.1 的全部配置。
+2. 安装或解压到独立位置，先确认当前账户、配置、设备和两端绑定。使用上一版本只改变启动的程序，配置不会自动倒退。
+3. 全屏独占、特殊字体、图标和非标准键位表都可能影响截图识别，请逐行核对。手柄能力随固件、连接方式和模式变化。
+4. 默认启动会请求管理员权限。只需编辑时可选择普通权限入口。安装器不会自动安装设备驱动。
+
+## English
+
+Download the Windows x64 installer or portable ZIP from [GitHub Releases](https://github.com/butterfly9x9-gif/FreeInput/releases/tag/v0.2.0). The installer is unsigned. Check the file against SHA256SUMS.txt.
+
+- Start with the game action, its input or its output. The three views edit one profile. The actual bindings determine which outputs are needed.
+- Edits save automatically. The chip starts and stops live output. Successful sessions teach the action library which settings you used.
+- Keep controller variants of a profile, match aliases, pair keys and review locally recognized game controls. Tune gestures, ranges, regions, motion and output settings in place.
+- Before upgrading, stop and exit. Back up both locations listed above. Keep 0.1 profiles separately. Earlier Orbit workspaces have a migration path. Launching the previous build does not roll back data.
+- Check captured key tables before applying them. The installer leaves driver installation to you.
+- Import custom motion filters under 3D or 2D processing, replay a sample and adjust the generated controls. Only run scripts from sources you trust.
+
+[报告问题 / Report an issue](https://github.com/butterfly9x9-gif/FreeInput/issues)

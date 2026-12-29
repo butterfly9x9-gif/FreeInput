@@ -162,7 +162,7 @@ Native standard HID needs no translation. FreeHid includes no consumer HID parse
 layout presets, device-pair composition, or inferred sample timelines. Consumers
 use their own standard HID parser, including FreeInput's independently linked parser.
 
-This lists code coverage, not hardware verification of every model, firmware version, or transport. See the [GameSir/Flydigi compatibility notes](docs/CONTROLLER_FAMILIES.md) for those families' specific limits.
+This lists code coverage, not hardware verification of every model, firmware version, or transport. See the [GameSir/Flydigi compatibility notes](../../docs/CONTROLLER_FAMILIES.md) for those families' specific limits.
 
 ### Older controllers and receivers
 
@@ -232,7 +232,7 @@ FreeHid draws on protocol knowledge and parts of implementations from SDL, OpenC
 
 **FreeHid does not link or load SDL and does not require users to install it.**
 
-Sources, versions, modification notes, and licenses are retained in the [third-party notices](third_party/controller_protocols/README.md).
+Sources, versions, modification notes, and licenses are retained in the [third-party notices](../../third_party/controller_protocols/README.md).
 
 Protocol replay, standard-HID encode/decode checks, and hardware tests are recorded separately. Parsing code or passing automated tests does not replace testing on a particular physical device.
 
@@ -252,7 +252,7 @@ FreeHid and FreeInput currently share one production input implementation, synch
 
 ## License and attribution
 
-FreeHid-owned code is licensed under [MIT](LICENSE). Preserve the relevant copyright and license notices in copies or substantial portions of the code.
+FreeHid-owned code is licensed under [MIT](../../LICENSE). Preserve the relevant copyright and license notices in copies or substantial portions of the code.
 
 Suggested acknowledgment in your project's credits or third-party component list:
 
@@ -271,7 +271,7 @@ opening the device; `Session::open()` delivers `freehid::Report` containing only
 An unsupported private protocol is returned as `Unsupported`; native standard
 HID remains usable directly through your application. No FreeInput dependency,
 independent process or virtual device is required. See
-[the executable integration example](examples/translator_session.cpp) for lifetime,
+[the executable integration example](../examples/translator_session.cpp) for lifetime,
 owner-work dispatch, failures and a deterministic offline replay.
 
 These changes are under local integration verification; offline replay does not

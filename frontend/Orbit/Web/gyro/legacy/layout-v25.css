@@ -1,0 +1,30 @@
+/* The plate stays unboxed; structure comes from alignment, labels and spacing. */
+body[data-design=refined] #gyro-page #rig-inspector.space-layout25 .controlbody9{padding-top:20px}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout25 .shape-selector21{grid-template-columns:110px minmax(150px,260px);gap:14px 22px;padding:0 0 18px;border-bottom:1px solid #c7c6be}
+.space-layout25 .shape-selector21>span{display:grid;gap:8px;align-self:center}.space-layout25 .shape-selector21>span b{font-size:12px}.space-layout25 .shape-selector21>span small{font:8px var(--mono);color:#78816b}.space-layout25 .shape-note25{grid-column:1/-1;margin:8px 0 0;font:9px var(--mono);color:#616067}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout25 .shape-selector21>div{position:relative;padding:0 17px}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout25 .shape-labels21{margin-bottom:16px}.space-layout25 .shape-labels21 button{position:relative}.space-layout25 .shape-labels21 button:after{content:'';position:absolute;bottom:-10px;left:50%;width:1px;height:5px;background:#929b84}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout25 .filterdeck9,body[data-design=refined] #gyro-page #rig-inspector.space-layout25 .filterdeck9:has(.advanced9){grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:0}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout25 .filterdeck9 .filter-block{padding:10px 14px 18px 0;border:0;border-top:2px solid #191820;min-width:0}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout25 .filterdeck9 .filter-block:nth-child(2){padding:10px 0 18px 14px;border-left:1px solid #c7c6be}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout25 .filter-block .knob-unit{min-height:163px;justify-content:flex-start;padding:12px 0!important}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout25 .manual-strength25{opacity:.4}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout25 .filter-block .filterdesc9{padding-left:0;min-height:26px;margin:6px 0}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout25 .advanced-fields25{display:grid;grid-template-columns:1fr}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout25 .advanced-fields25 .motion-number{grid-template-columns:1fr;gap:7px;padding:12px 0;font-size:10px;min-width:0}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout25 .advanced-fields25 .motion-number>span:last-child{display:flex;align-items:center;justify-content:space-between;min-width:0;padding:0 5px}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout25 .advanced-fields25 input{width:100%;min-width:0;text-align:right}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout25 .advanced-fields25 .motion-number>span:last-child:before,body[data-design=refined] #gyro-page #rig-inspector.space-layout25 .advanced-fields25 .motion-number>span:last-child:after{display:none}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout25 .response-layout25{gap:14px;margin:16px 0 18px;padding:0;border-bottom:1px solid #c7c6be}
+.space-layout25 .gain-pair22{gap:26px}.endpoint25{min-width:0}.endpoint25>header{display:flex;align-items:baseline;gap:8px;margin:0 0 8px}.endpoint25>header small{font:8px var(--mono);color:#7c846f}.endpoint25>header b{font:600 11px var(--mono)}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout25 .endpoint25>.motion-number{display:grid;grid-template-columns:1fr;gap:6px;border:0;padding:4px 0 12px;font-size:9px}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout25 .endpoint25>.motion-number>span:last-child{display:flex;align-items:center;justify-content:center;gap:6px}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout25 .endpoint25 input{max-width:85px;text-align:center}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout25 .endpoint25>.motion-number>span:last-child:before,body[data-design=refined] #gyro-page #rig-inspector.space-layout25 .endpoint25>.motion-number>span:last-child:after{display:none}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout25 .endpoint25>.knob-unit{padding:9px 0 0;gap:8px}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout25 .endpoint25 .knob{width:62px;height:62px;margin-bottom:3px}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout25 .interval20{padding:8px 0 18px}.space-layout25 .interval20>header{font:9px var(--mono);color:#707b61;margin-bottom:0}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout25 .interval-track20{margin:20px 8px 17px}
+.space-layout25 .curve-editor13>header{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px}.space-layout25 .curve-editor13>header>small{display:none}.space-layout25 .curve-editor13>header .motion-actions{margin:0 0 0 auto;gap:7px}.space-layout25 .curve-editor13 .motion-actions button{font-size:9px!important;padding:7px!important}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout25 .physical-node21{padding:12px 0;gap:10px 20px}.space-layout25 .bendbank13{margin-top:10px;border-top:1px solid #c7c6be;padding-top:16px}
+@media(max-width:600px){body[data-design=refined] #gyro-page #rig-inspector.space-layout25 .shape-selector21{grid-template-columns:1fr;gap:15px}.space-layout25 .shape-selector21>span{display:flex;align-items:baseline;justify-content:space-between}.space-layout25 .gain-pair22{gap:15px}body[data-design=refined] #gyro-page #rig-inspector.space-layout25 .filterdeck9 .filter-block{padding-right:8px}body[data-design=refined] #gyro-page #rig-inspector.space-layout25 .filterdeck9 .filter-block:nth-child(2){padding-left:8px}.space-layout25 .filter-block>.hardware-toggle{flex-wrap:wrap}.space-layout25 .filter-block>.hardware-toggle>span{font-size:10px!important}}

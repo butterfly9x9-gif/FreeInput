@@ -204,6 +204,95 @@ void smooth_response(){
   close(stick_processing::interpolate(c,x),y,"smooth knot exact");
  }
 }
+void composite_zero() {
+    BasicBinding b;b.id=1;b.source={SourceKind::Axis,0};b.target={TargetKind::Axis,0};
+    StickProcessingConfig c;c.other_axis={SourceKind::Axis,1};c.unipolar_x=true;c.unipolar_y=true;c.shape.inner=0;c.shape.outer=0;b.stick_processing=c;
+    BasicProfile p;p.bindings={b};CoreProcessor pair(p);
+    close(pair.process(frame(1,1,-32768,-32768)).axes[0],0,"two released triggers remain neutral in composed pair",1);
+    close(pair.process(frame(2,2,0,-32768)).axes[0],16384,"half trigger remains half axis in pair",2);
+}
+void directional_sources() {
+    BasicBinding b;b.id=1;b.source={SourceKind::Axis,0};b.target={TargetKind::Axis,0};
+    StickProcessingConfig c;c.other_axis={SourceKind::Axis,1};
+    c.sources={{{SourceKind::Axis,0},true,false,-1,true},{{SourceKind::Axis,1},true,false,1,true},{{SourceKind::Axis,2},false,true,1,false}};
+    b.stick_processing=c;BasicProfile p;p.bindings={b};CoreProcessor core(p);
+    auto f=frame(1,1,-32768,-32768);f.capabilities.axis_count=4;f.axes.resize(4);f.axes[2]=0;
+    close(core.process(f).axes[0],0,"two triggers and signed axis start at centre",1);
+    f=frame(2,2,32767,-32768);f.capabilities.axis_count=4;f.axes.resize(4);f.axes[2]=0;
+    close(core.process(f).axes[0],-32768,"left trigger drives negative X",1);
+    f=frame(3,3,32767,32767);f.capabilities.axis_count=4;f.axes.resize(4);f.axes[2]=0;
+    close(core.process(f).axes[0],0,"opposing triggers cancel",1);
+    c.sources[2].unipolar=true;c.sources[2].sign=-1;c.sources[2].positive_half=true;
+    c.sources.push_back({{SourceKind::Axis,3},true,true,1,true});c.vertical=true;
+    b.stick_processing=c;p.bindings={b};CoreProcessor four(p);
+    f=frame(1,1,-32768,-32768);f.capabilities.axis_count=4;f.axes.resize(4);f.axes[2]=-32768;f.axes[3]=32767;
+    close(four.process(f).axes[0],32767,"four unipolar sources support down",1);
+    f=frame(2,2,-32768,-32768);f.capabilities.axis_count=4;f.axes.resize(4);f.axes[2]=32767;f.axes[3]=32767;
+    close(four.process(f).axes[0],0,"four-source opposing Y cancels",1);
+}
+void deadzone_region_order() {
+    BasicBinding b;b.id=1;b.source={SourceKind::Axis,0};b.target={TargetKind::Keyboard,65};b.axis_digital=AxisDigitalConfig{};
+    StickProcessingConfig c;c.other_axis={SourceKind::Axis,1};c.shape.inner=.2;c.region=std::array<double,4>{.4,.8,0,180};c.sector=std::array<double,2>{90,45};b.stick_processing=c;
+    BasicProfile p;p.bindings={b};CoreProcessor core(p);
+    require(core.process(frame(1,1,16384,0)).events.empty(),"region observes deadzone-normalized radius, not raw radius");
+    require(core.process(frame(2,2,22000,0)).events[0].pressed,"post-deadzone region activates");
+}
+void scalar_ranges() {
+    BasicProfile p;BasicBinding b;b.id=1;b.source={SourceKind::Axis,0};b.target={TargetKind::Axis,0};
+    b.axis_range=AxisRangeConfig{true,.2,.5};p.bindings={b};CoreProcessor axis(p);
+    const auto raw=[](double v){return static_cast<std::int16_t>(std::lround(v*65535-32768));};
+    close(axis.process(frame(1,1,raw(.35))).axes[0],16384,"range midpoint reaches half output",3);
+    close(axis.process(frame(2,2,raw(.1))).axes[0],0,"outside interval releases analog output",1);
+    b.axis_range=AxisRangeConfig{true,.2,1};p.bindings={b};CoreProcessor full(p);
+    close(full.process(frame(1,1,32767)).axes[0],32767,"last interval includes device maximum",1);
+    b.axis_range=AxisRangeConfig{false,0,-1};p.bindings={b};CoreProcessor negative(p);
+    close(negative.process(frame(1,1,-16384)).axes[0],16384,"negative half renormalizes from rest",1);
+    close(negative.process(frame(2,2,16000)).axes[0],0,"other half does not activate",1);
+    b.target={TargetKind::Keyboard,65};b.axis_range=AxisRangeConfig{false,0,.5};b.axis_digital=AxisDigitalConfig{};
+    p.bindings={b};CoreProcessor key(p);
+    require(key.process(frame(1,1,0)).events.empty(),"range start excludes neutral");
+    auto on=key.process(frame(2,2,1000));require(on.events.size()==1&&on.events[0].pressed,"above start activates");
+    auto off=key.process(frame(3,3,20000));require(off.events.size()==1&&!off.events[0].pressed,"leaving range releases key");
+    b.axis_range=AxisRangeConfig{false,0,1,.1,.1};b.target={TargetKind::Axis,0};b.axis_digital.reset();p.bindings={b};CoreProcessor deadzone(p);
+    close(deadzone.process(frame(1,1,2000)).axes[0],0,"inner deadzone neutral before range",1);
+    close(deadzone.process(frame(2,2,16384)).axes[0],16384,"deadzone remaining travel normalized",2);
+    close(deadzone.process(frame(3,3,31000)).axes[0],32767,"outer deadzone reaches full output early",1);
+    b.axis_range=AxisRangeConfig{false,0,-.5,.1,0};b.target={TargetKind::Keyboard,65};b.axis_digital=AxisDigitalConfig{};p.bindings={b};CoreProcessor negativeKey(p);
+    require(negativeKey.process(frame(1,1,-2000)).events.empty(),"negative deadzone stays released");
+    require(negativeKey.process(frame(2,2,-8000)).events[0].pressed,"reverse range starts after deadzone");
+    b.axis_range=AxisRangeConfig{false,0,-.5};p.bindings={b};CoreProcessor endpoint(p);
+    require(endpoint.process(frame(1,1,0)).events.empty(),"directed start excluded");
+    require(endpoint.process(frame(2,2,-16384)).events[0].pressed,"directed end included");
+    require(!endpoint.process(frame(3,3,-16385)).events[0].pressed,"past directed end releases");
+    b.axis_range=AxisRangeConfig{false,0,.5};
+    p.bindings.clear();for(int i=0;i<5;++i){b.id=i+1;b.target={TargetKind::Keyboard,static_cast<std::size_t>(65+i)};p.bindings.push_back(b);}CoreProcessor many(p);
+    require(many.process(frame(1,1,1000)).events.size()==5,"Core imposes no frontend range count limit");
+}
+void scalar_control_response() {
+    BasicBinding b;b.id=1;b.source={SourceKind::Axis,0};b.target={TargetKind::Axis,0};
+    ScalarControlConfig c;c.shape.inner=.1;c.shape.outer=.1;
+    c.sources={{{SourceKind::Axis,0},true,false,-1,true},{{SourceKind::Axis,1},true,false,1,true}};
+    b.scalar_control=c;BasicProfile p;p.bindings={b};CoreProcessor core(p);
+    close(core.process(frame(1,1,-32768,-32768)).axes[0],0,"two released unipolar sources compose to bipolar neutral",1);
+    close(core.process(frame(2,2,-32768,32767)).axes[0],32767,"positive source drives whole bipolar axis",1);
+    close(core.process(frame(3,3,32767,-32768)).axes[0],-32768,"negative source drives whole bipolar axis",1);
+    close(core.process(frame(4,4,32767,32767)).axes[0],0,"opposite sources cancel before shaping",1);
+    b.axis_range=AxisRangeConfig{false,0,1};b.scalar_control->shape.curve={{0,0},{.5,.25},{1,1}};p.bindings={b};CoreProcessor shaped(p);
+    close(shaped.process(frame(1,1,-32768,0)).axes[0],8192,"composition then deadzone then curve then range",3);
+    b.target={TargetKind::Keyboard,65};b.axis_digital=AxisDigitalConfig{};p.bindings={b};CoreProcessor gated(p);
+    require(gated.process(frame(1,1,-32768,-32768)).events.empty(),"neutral does not trigger range button");
+    require(gated.process(frame(2,2,-32768,0)).events[0].pressed,"shaped scalar available to button consumer");
+}
+void output_curve_order() {
+ BasicBinding b;b.id=1;b.source={SourceKind::Axis,0};b.target={TargetKind::Axis,0};
+ b.scalar_control=ScalarControlConfig{};b.scalar_control->shape.inner=.2;
+ b.axis_range=AxisRangeConfig{false,0,.5};b.output_curve=stick_processing::Config{};b.output_curve->curve={{0,0},{.5,.25},{1,1}};
+ BasicProfile p;p.bindings={b};CoreProcessor c(p);
+ close(c.process(frame(1,1,13107)).axes[0],8192,"deadzone then range rescale then output curve",3);
+ b.target={TargetKind::Keyboard,65};b.axis_digital=AxisDigitalConfig{};b.output_curve.reset();p.bindings={b};CoreProcessor key(p);
+ require(key.process(frame(1,1,0)).events.empty(),"input deadzone keeps neutral released");
+ require(key.process(frame(2,2,13107)).events[0].pressed,"digital range independent of analog curve");
+}
 void production() {
     BasicProfile p;BasicBinding b;b.id=1;b.source={SourceKind::Axis,0};b.target={TargetKind::Axis,0};
     b.trigger_processing=trigger_processing::Config{.2,.8};p.bindings.push_back(b);CoreProcessor core(p);
@@ -226,4 +315,4 @@ void production() {
     require(fresh.events.size()==1,"Flick rearmed after new neutral");close(fresh.events[0].x,900,"fresh calibrated turn",1e-4);
 }
 }
-int main(){try{smooth_response();stick();trigger();flick();tuned_flick();single_flick();directional_sectors();outer_regions();curved_response();hats();production();camera_actions();std::cout<<count<<" analog assertions passed\n";return 0;}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}
+int main(){try{output_curve_order();scalar_control_response();composite_zero();scalar_ranges();directional_sources();deadzone_region_order();smooth_response();stick();trigger();flick();tuned_flick();single_flick();directional_sectors();outer_regions();curved_response();hats();production();camera_actions();std::cout<<count<<" analog assertions passed\n";return 0;}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

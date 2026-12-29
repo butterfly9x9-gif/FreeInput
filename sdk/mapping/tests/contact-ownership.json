@@ -1,0 +1,11 @@
+[
+  {"ms":0,   "contacts":[[84,7],[16,3]],        "owner":3, "position":16, "stick":0,  "speed":0},
+  {"ms":50,  "contacts":[[16,3],[81,7]],        "owner":3, "position":16, "stick":0,  "speed":0},
+  {"ms":100, "contacts":[[78,7],[18,3]],        "owner":3, "position":18, "stick":2,  "speed":0.4},
+  {"ms":150, "contacts":[[58,1],[15,3],[77,7]], "owner":3, "position":15, "stick":-1, "speed":-0.6},
+  {"ms":200, "contacts":[[62,1],[76,7]],        "owner":7, "position":76, "stick":0,  "speed":0},
+  {"ms":250, "contacts":[[75,7],[60,1]],        "owner":7, "position":75, "stick":-1, "speed":-0.2},
+  {"ms":300, "contacts":[[77,7]],               "owner":7, "position":77, "stick":1,  "speed":0.4},
+  {"ms":350, "contacts":[]},
+  {"ms":400, "contacts":[[45,7],[55,2]],        "owner":2, "position":55, "stick":0,  "speed":0}
+]

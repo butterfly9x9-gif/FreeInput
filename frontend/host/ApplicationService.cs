@@ -8,7 +8,7 @@ using System.Text.RegularExpressions;
 using System.Windows;
 namespace Mapper.Frontend;
 // Non-realtime application facade: the existing App owns Input/Core/Output and teardown.
-public sealed class ApplicationService {
+public sealed partial class ApplicationService {
  readonly string root=AppContext.BaseDirectory;
  readonly bool authorizedSessionTest;
  readonly string store;
@@ -24,6 +24,7 @@ public sealed class ApplicationService {
  FreeInput.Shared.OutputLease? outputLease;
  string? appliedRevision,sessionId,deviceKey;
  bool ready,initialized,preview,closing,activeRawPassthrough;
+ Stopwatch? launchClock;
  public void PrepareClose()=>closing=true;
  string? outputName;
  JsonNode? input;
@@ -43,7 +44,7 @@ public sealed class ApplicationService {
  static string Hash(byte[] bytes)=>Convert.ToHexString(SHA256.HashData(bytes));
  string Profile(string id){if(!Regex.IsMatch(id,"^[a-zA-Z0-9-]{1,80}$"))throw new InvalidDataException("INVALID_PROFILE_ID");return Path.Combine(store,id+".json");}
  static string Str(JsonElement p,string key)=>p.GetProperty(key).GetString()??throw new InvalidDataException(key);
- public object Status(bool includeLogs=false)=>new {protocol=1,state=session==null?"idle":session.HasExited?"exited":ready?(preview?"preview":"running"):initialized?"waiting":"starting",pid=session?.Id,exitCode=session?.HasExited==true?session.ExitCode:(int?)null,appliedRevision,sessionId,deviceKey,outputName,accelRejected=IsAccelRejected(deviceKey),accelVerified=IsAccelVerified(deviceKey),calibration=CalibrationSnapshot(),lastError,environment=environmentSnapshot,outputPreparation=outputPreparationSnapshot,input=InputSnapshot(),log=includeLogs?LogSnapshot():Array.Empty<string>()};
+ public object Status(bool includeLogs=false)=>new {protocol=1,state=session==null?"idle":session.HasExited?"exited":ready?((preview||mappingPaused)?"preview":"running"):initialized?"waiting":"starting",pid=session?.Id,exitCode=session?.HasExited==true?session.ExitCode:(int?)null,appliedRevision,sessionId,deviceKey,outputName,accelRejected=IsAccelRejected(deviceKey),accelVerified=IsAccelVerified(deviceKey),calibration=CalibrationSnapshot(),lastError,environment=environmentSnapshot,outputPreparation=outputPreparationSnapshot,input=InputSnapshot(),log=includeLogs?LogSnapshot():Array.Empty<string>()};
  object? CalibrationSnapshot(){lock(log)return activeRawPassthrough?GyroCalibrationMode.PassthroughStatus():calibration.Snapshot();}
  bool IsAccelRejected(string? key){lock(log)return key!=null&&accelRejected.Contains(key);}
  bool IsAccelVerified(string? key){lock(log)return key!=null&&!accelRejected.Contains(key)&&accelVerified.Contains(key);}
@@ -51,13 +52,13 @@ public sealed class ApplicationService {
    (draft["gyro"]?["module"]?.ToString()!="simple" || (draft["routes"]?["simple"]?.ToString()=="imu:virtual" && draft["aim"]?["simple"]?["imuMode"]?.ToString()=="直接穿透"));
  string[] LogSnapshot(){lock(log)return log.ToArray();}
  JsonNode? InputSnapshot(){lock(log)return session?.HasExited==false?input?.DeepClone():null;}
- void Log(string? line){if(line==null)return;lock(log){
+ void Log(string? line){if(line==null)return;ObserveCommand(line);lock(log){
    if(line.StartsWith("UI_DESCRIPTOR ",StringComparison.Ordinal)){
      try{if(deviceKey!=null)observedInputFields[deviceKey]=InputDescriptorTelemetry.Read(line);}
      catch(Exception e) when(e is JsonException or InvalidDataException){lastError="输入控件声明读取失败："+e.Message;}
      return;
    }
-   if(line.StartsWith("UI_STATE ",StringComparison.Ordinal)){try{input=JsonNode.Parse(line[9..]);ready=input!=null;
+   if(line.StartsWith("UI_STATE ",StringComparison.Ordinal)){try{input=JsonNode.Parse(line[9..]);if(!ready&&input!=null&&launchClock!=null)Log("SESSION_READY launch_to_input_ms="+launchClock.ElapsedMilliseconds);ready=input!=null;
      if(input?["accelVerified"]?.GetValue<bool>()==true && deviceKey!=null)accelVerified.Add(deviceKey);
      if(input?["accelRejected"]?.GetValue<bool>()==true && deviceKey!=null){
        accelRejected.Add(deviceKey);
@@ -110,7 +111,8 @@ public sealed class ApplicationService {
  "service.window-close-settings"=>new[]{"behavior"},
  "service.delete"=>new[]{"id","revision"},
  "service.save"=>new[]{"id","revision","draft","deviceKey"},
- "service.start"=>new[]{"id","revision","feedback"},
+ "service.start" or "service.apply"=>new[]{"id","revision","feedback"},
+ "service.reconnect"=>new[]{"deviceKey"},
  "service.preview" or "service.monitor"=>new[]{"deviceKey"},
  "service.status"=>new[]{"logs"},
  "service.environment.prepare-base" or "service.environment.prepare-usb" or "service.environment.probe"=>Array.Empty<string>(),
@@ -218,7 +220,7 @@ public sealed class ApplicationService {
  case "service.preview":{
  var requestedKey=Str(p,"deviceKey");
  if(session!=null&&!session.HasExited){
-   if(!preview||deviceKey==requestedKey)return Status();
+   if((!preview&&!mappingPaused)||deviceKey==requestedKey)return Status();
    await Stop();
  }
  await Verify(token);deviceKey=Str(p,"deviceKey");
@@ -229,53 +231,14 @@ public sealed class ApplicationService {
  var profile=Path.Combine(store,sessionId+".profile");await File.WriteAllTextAsync(profile,"{\"schema_version\":1,\"id\":\"input-preview\",\"name\":\"Input preview\",\"basic_controls\":{\"layers\":[],\"bindings\":[]}}",token);
  token.ThrowIfCancellationRequested();
  var inputArguments=InputPreviewArguments.Read(plan);
- Launch(new[]{"--m1-capture","--seconds","1800","--authorize-input-read","--authorize-input-initialization","--profile",profile}.Concat(inputArguments).Append("--ui-telemetry"),true);appliedRevision=null;return Status();
+ Launch(new[]{"--monitor","--authorize-input-read","--authorize-input-initialization","--profile",profile}.Concat(inputArguments).Append("--ui-telemetry"),true);appliedRevision=null;return Status();
  }
- case "service.start":{
- if(session!=null&&!session.HasExited&&!preview)throw new InvalidOperationException("SESSION_ALREADY_RUNNING");
- // Read/hash the selected profile before consent; defer costly environment,
- // package and plan checks until the user has confirmed. No output is created.
- var path=Profile(Str(p,"id"));var bytes=await File.ReadAllBytesAsync(path,token);
- if(Hash(bytes)!=Str(p,"revision"))throw new InvalidDataException("PROFILE_CONFLICT");
- var doc=JsonNode.Parse(bytes)!;var requestedDeviceKey=doc["deviceKey"]!.ToString();var source=doc["profilePath"]!.ToString();if(Hash(File.ReadAllBytes(source))!=doc["profileSha256"]!.ToString())throw new InvalidDataException("COMPILED_PROFILE_CHANGED");
- var draft=doc["draft"]!;
- if(NeedsAcceleration(draft)&&!IsAccelVerified(requestedDeviceKey))throw new InvalidDataException(IsAccelRejected(requestedDeviceKey)
-   ?UiLanguage.Choose("加速度计异常：请使用简单或姿态模式。","The accelerometer is unusable. Choose Simple or Gesture mode.")
-   :UiLanguage.Choose("加速度计尚未完成检查：请保持输入监看并轻轻倾斜手柄，检查通过后再启动此模式。","The accelerometer check is pending. Keep input monitoring active and gently tilt the controller before starting this mode."));
- var passthrough=GyroCalibrationMode.IsPassthrough(draft);
- var gyroReminder=!passthrough && draft["gyroEnabled"]?.GetValue<bool>()==true
-   ? UiLanguage.Choose("\n\n此配置已启用陀螺仪：\n可直接使用手柄；需要改善漂移时，请将手柄放稳并保持静止，或在陀螺仪页面点击重新静止校准。", "\n\nGyro is enabled. You can use the controller immediately. To reduce drift, keep it still or select Recalibrate while still on the Gyro Aim page.") : "";
- var hasMouse=MouseOutputChoice.HasMouse(JsonNode.Parse(File.ReadAllBytes(source))!);
- var mouseOutput="standard";
- var startTitle=UiLanguage.Choose("启动映射？","Start mapping?");
- var startDetail=UiLanguage.Choose($"配置：{draft["name"]}\n\n启动后，手柄会按这份配置产生虚拟手柄或键鼠输入。实体手柄将按当前设置临时隐藏，停止会话后恢复。\n\n虚拟输出组件可能准备或维护所需驱动；若 Windows 请求管理员授权，请确认系统提示。",$"Profile: {draft["name"]}\n\nThis session will produce virtual controller or keyboard/mouse input. The physical controller is temporarily hidden according to your settings and restored when the session stops.\n\nThe output component may prepare or maintain required drivers. Confirm the Windows administrator prompt if requested.")+gyroReminder;
- if(!authorizedSessionTest){
-   if(hasMouse&&ChooseMouseStart!=null)mouseOutput=ChooseMouseStart(startTitle,startDetail,token)??throw new OperationCanceledException("USER_CANCELLED");
-   else if(ConfirmStart?.Invoke(startTitle,startDetail,token)!=true)throw new OperationCanceledException("USER_CANCELLED");
+ case "service.start":return await StartMapping(p,token);
+ case "service.apply":return await ApplyMapping(p,token);
+ case "service.reconnect":{
+ var key=Str(p,"deviceKey");await Stop();deviceKey=key;return Status();
  }
-
- using var identity=System.Security.Principal.WindowsIdentity.GetCurrent();
- if(!new System.Security.Principal.WindowsPrincipal(identity).IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator))throw new InvalidOperationException("ELEVATION_REQUIRED: close and use the administrator integration entry");
- token.ThrowIfCancellationRequested();
- if(session!=null&&!session.HasExited)await Stop();
- var preparation=await environment.Check(token);
- if(!preparation.canStartMapping){
- var reason=!preparation.administrator?"请关闭程序后使用管理员入口重新启动。":preparation.recovery.state!="clear"?preparation.recovery.detail:preparation.restartPending?"HidHide 有待重启的文件变更，请重启 Windows 后重新检测。":preparation.hidHide.detail;
- throw new InvalidOperationException("启动准备未完成："+reason+" 请打开诊断 → 运行环境。");
- }
- var hiddenConsent=HidHideConsent.Authorize(preparation.inactiveHiddenDevices??[],(title,detail)=>ConfirmStart?.Invoke(title,detail,token)==true);
- await Verify(token);
- // Consent can remain open while files change: recheck before planning/output.
- var compiledBytes=await File.ReadAllBytesAsync(source,token);
- if(Hash(await File.ReadAllBytesAsync(path,token))!=Str(p,"revision")||Hash(compiledBytes)!=doc["profileSha256"]!.ToString())throw new InvalidDataException("PROFILE_CONFLICT");
- deviceKey=requestedDeviceKey;healthStopRequested=false;
- activeNeedsAccel=NeedsAcceleration(draft);
- if(activeNeedsAccel&&IsAccelRejected(deviceKey))throw new InvalidDataException("加速度计异常：当前设备仅可使用简单陀螺仪模式。");
- sessionId="session-"+Guid.NewGuid().ToString("N");var snapshot=Path.Combine(store,sessionId+".profile");await File.WriteAllBytesAsync(snapshot,compiledBytes,token);
- var plan=await Adapter(new{method="plan",deviceKey=doc["deviceKey"]!.ToString(),profilePath=snapshot,feedback=p.TryGetProperty("feedback",out var fb)&&fb.GetBoolean()},token);
- Launch(MouseOutputChoice.Arguments(plan["Arguments"]!.AsArray().Select(x=>x!.ToString()),mouseOutput,Backend).Concat(hiddenConsent).Append("--ui-telemetry"),false);activeRawPassthrough=passthrough;outputName=draft["output"]?.ToString();appliedRevision=Str(p,"revision");return Status();
- }
- case "service.stop":await Stop();deviceInventory.Invalidate();return Status(true);
+ case "service.stop":return await PauseMapping(token);
  default:throw new InvalidDataException("METHOD_NOT_ALLOWED");
  }
  }finally{gate.Release();}
@@ -283,13 +246,13 @@ public sealed class ApplicationService {
  void Launch(IEnumerable<string> args,bool isPreview){
  outputLease?.Dispose();outputLease=null;
  if(!isPreview)outputLease=new FreeInput.Shared.OutputLease();
- session?.Dispose();ready=false;initialized=false;preview=isPreview;activeRawPassthrough=false;outputName=null;lock(log){log.Clear();input=null;logBytes=0;calibration.Reset();lastError=null;}
+ session?.Dispose();mappingPaused=false;activeDocument=null;liveProfilePath=null;ready=false;initialized=false;preview=isPreview;activeRawPassthrough=false;outputName=null;lock(log){log.Clear();input=null;logBytes=0;calibration.Reset();lastError=null;}
  var info=new ProcessStartInfo(App){UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true,WorkingDirectory=Backend};
  if(!isPreview)environment.Configure(info);
  foreach(var arg in args)info.ArgumentList.Add(arg);
  session=new Process{StartInfo=info,EnableRaisingEvents=true};var launched=session;session.OutputDataReceived+=(_,e)=>{if(ReferenceEquals(session,launched))Log(e.Data);};session.ErrorDataReceived+=(_,e)=>{if(ReferenceEquals(session,launched))Log(e.Data);};
- var lease=outputLease;session.Exited+=(_,_)=>lease?.Dispose();
- try{session.Start();session.BeginOutputReadLine();session.BeginErrorReadLine();}catch{lease?.Dispose();outputLease=null;throw;}
+ var lease=outputLease;session.Exited+=(_,_)=>{lease?.Dispose();if(ReferenceEquals(session,launched))commandReply?.TrySetException(new IOException("INPUT_RUNTIME_EXITED"));};
+ try{launchClock=Stopwatch.StartNew();session.Start();session.BeginOutputReadLine();session.BeginErrorReadLine();}catch{lease?.Dispose();outputLease=null;throw;}
  }
- public async Task Stop(){if(session==null||session.HasExited)return;await session.StandardInput.WriteLineAsync(preview?"QUIT":"Q");await session.StandardInput.FlushAsync();using var timeout=new CancellationTokenSource(TimeSpan.FromSeconds(15));try{await session.WaitForExitAsync(timeout.Token);}catch(OperationCanceledException){throw new InvalidOperationException("STOP_TIMEOUT: App cleanup pending; UI will remain open. Do not force terminate.");}}
+ public async Task Stop(){if(session==null||session.HasExited)return;await session.StandardInput.WriteLineAsync("Q");await session.StandardInput.FlushAsync();using var timeout=new CancellationTokenSource(TimeSpan.FromSeconds(15));try{await session.WaitForExitAsync(timeout.Token);}catch(OperationCanceledException){throw new InvalidOperationException("STOP_TIMEOUT: App cleanup pending; UI will remain open. Do not force terminate.");}}
 }

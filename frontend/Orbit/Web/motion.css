@@ -1,0 +1,79 @@
+/* Rock the original printed gimbal, so even the centre bearing retains its ink. */
+#scene.physical .pad.editable .gyro.live:not(.focused) svg{
+  opacity:1;transform:perspective(75px) rotateZ(var(--rz)) rotateX(var(--rx)) rotateY(var(--ry))
+}
+#scene.physical .pad.editable .gyro.live:not(.focused) .mechanism{opacity:0}
+#scene.physical:not(.focusing) :is(#equipment,#left,#right) .pad.editable .control:is(.face,.shoulder,.small,.paddle,.aux,.touch):not(.travel,.movingKey){
+  transition:scale 65ms ease-out,translate 65ms ease-out,box-shadow 65ms ease-out,opacity .14s
+}
+/* Press travel moves the whole mechanism. Axis and tilt remain live on
+   the original cap, including while the click is being released. */
+#scene.physical .pad.editable .control.stick .mechanism{
+  transition:translate 100ms ease-out
+}
+#scene.physical .pad.editable .control.stick .cap{
+  transition:scale 80ms ease-out,box-shadow 80ms ease-out,inset .38s .38s
+}
+#scene.physical .pad.editable .control.stick:is(.stick-down,.clickFocus:has(+ .stickPress.pressing)) .mechanism{
+  translate:0 3.5px;
+  transition-duration:65ms
+}
+#scene.physical .pad.editable .control.stick:is(.stick-down,.clickFocus:has(+ .stickPress.pressing)) .cap{
+  /* Replace the generic click offset so the same stroke isn't applied twice. */
+  translate:var(--mx,0px) var(--my,0px);
+  box-shadow:0 0 0 var(--key-line) var(--ink),0 0 0 transparent,0 0 0 transparent,
+    inset 0 3px #1918203d,inset 0 0 transparent;
+  transition-duration:65ms,65ms,.38s
+}
+#scene.physical .pad.editable .control.live:not(.stick,.stickPress:not(.focused),.travel,.rail,.gyro,.direction,.compass,.touch,.movingKey),
+#scene.physical .pad.editable .control.touch.touch-down:not(.focused){
+  translate:-50% calc(-50% + var(--key-depth));
+  scale:.94;
+  box-shadow:inset 0 3px #19182032,0 -1px var(--ink)
+}
+#scene.physical .pad.editable .control.touch.touch-down:not(.focused){scale:.98;translate:-50% calc(-50% + 2px)}
+#scene.physical .pad.editable .control.touch.focused.touch-down{
+  translate:-50% calc(-50% + var(--key-travel));
+  box-shadow:var(--pressed-shadow)
+}
+/* Shoe descends into the fixed collar. Its upper edge moves more than its foot. */
+#scene.physical .pad.editable .control.travel .shoe{
+  transform-origin:39px 30px;
+  transform:translateY(var(--drop,0px)) scaleY(calc(1 - var(--depth,0) * .0026))
+}
+#scene.physical .pad.editable .control.travel span{
+  translate:0 calc(-4px + var(--drop,0px) * 2);scale:1 calc(1 - var(--depth,0) * .001)
+}
+#scene.physical .pad.editable .control.direction.live:not(.bound,.known){background:transparent}
+#scene.physical .pad.editable .control.direction[data-unit=dpad].live:before{translate:0 1px}
+#scene.physical .keyboard.tkl .control.live{
+  transform:translateY(4px) scale(.96);box-shadow:inset 0 2px #19182030!important;
+}
+#scene.physical .optical button.control.live{
+  transform:translateY(3px) scale(.96);box-shadow:none!important
+}
+#scene.physical .optical .control.wheel-active.mouse3 svg{translate:0 -3px}
+#scene.physical .optical .control.wheel-active.mouse4 svg{translate:0 3px}
+
+
+/* Only the idle controls of the active device recede. Leave menus, housing,
+   existing recommendations and controls under the pointer alone. */
+#scene.physical:not(.focusing) .monitoring:not(:has(.buildTools,.movingKey,.picked,.available)){
+  --idle-opacity:.84;
+  --idle-tone:contrast(.84) brightness(1.03);
+  &:has(.control:is(.known,.bound)){
+    --idle-opacity:.56;
+    --idle-tone:contrast(.56) brightness(1.09)
+  }
+}
+#scene.physical:not(.focusing) .monitoring:not(:has(.buildTools,.movingKey,.picked,.available))
+.control.bound:not(.live,.wheel-active,.focused,.pressing,:hover,:active,:focus-visible){
+  opacity:.92;
+  &:where(:is(.replica,.keyboard,.optical) *){opacity:1;filter:contrast(.92) brightness(1.01)}
+}
+#scene.physical:not(.focusing) .monitoring .control.direction[data-unit=dpad]:not(.live,.bound,.known,:hover,:focus-visible):before{
+  opacity:.84
+}
+#scene.physical:not(.focusing) .monitoring .control:is(:hover,:focus-visible):not(.live,.movingKey){
+  opacity:1;transition-duration:65ms
+}

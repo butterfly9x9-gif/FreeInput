@@ -10,4 +10,7 @@
       <HintPath>$(HIDMAESTRO_OFFICIAL_DLL)</HintPath>
     </Reference>
   </ItemGroup>
+  <ItemGroup Condition="!Exists('VirtualGyro.cs')">
+    <Compile Include="../../../../contracts/VirtualGyro.cs" Link="VirtualGyro.cs" />
+  </ItemGroup>
 </Project>

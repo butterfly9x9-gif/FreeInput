@@ -1,0 +1,13 @@
+# Tested together with the v3 recognition models shipped in the RapidOCR wheel.
+rapidocr-onnxruntime==1.2.3
+flatbuffers==26.12.11
+numpy==2.5.5
+onnxruntime==1.32.0
+opencv-python==5.1.0.95
+packaging==26.4
+pillow==13.0.0
+protobuf==7.37.1
+pyclipper==1.4.0
+pyyaml==6.0.5
+shapely==2.2.0
+six==1.17.0

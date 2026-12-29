@@ -536,6 +536,8 @@ void profile_reload_configuration() {
    auto changed=core.process(report(4,1'030'000'000));
  check(changed.quaternion_motion_samples.size()==1 && !changed.quaternion_motion_samples[0].has_imu,
        "parameter reload resets old trajectory");
+ check(changed.quaternion_motion_samples[0].physical.y>continuous.quaternion_motion_samples[0].physical.y,
+       "parameter reload retains the physical attitude instead of resetting the sensor reference");
    auto moving=core.process(report(5,1'040'000'000));
  check(moving.quaternion_motion_samples.size()==1 && moving.quaternion_motion_samples[0].has_imu,
        "new Quaternion configuration consumes calibrated movement");

@@ -1,0 +1,191 @@
+#library{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Camera transform on the plane leaves the lettering's own drift intact. */
+#ghostPlane{position:absolute;inset:0;pointer-events:none}
+#ghost{position:absolute;top:302px;left:6px;width:1120px;height:246px;opacity:.047;image-rendering:pixelated;pointer-events:none;animation:drift 7s ease-in-out infinite alternate}
+/* Reserve the same two gutters even for the widest output, the TKL. */
+[data-mode=out] #ghost{left:274px}
+/* The paddle keys widen the device on both sides. Keep the lettering
+   centred on the device in its own mode, clear of the opposite wheel. */
+
+@keyframes drift{to{translate:0 -14px}}
+.gesture{position:absolute;top:100%;width:100%;display:flex;align-items:center;justify-content:center;gap:12px;font-size:15px}
+.gesture button{font-weight:bold;padding:6px 8px;border-bottom:3px solid transparent}
+.gesture button[aria-pressed=true]{border-color:var(--signal)}
+.gesture span{color:#68666c;font-size:13px;margin-left:10px}
+.focusing .gesture{visibility:hidden}
+#scene .side{height:510px;width:398px;padding-inline:10px}
+#left{left:25px}#right{right:25px}
+#scene .side>small{font-size:23px}
+#scene .side .viewport{height:286px;border:none;mask-image:none;margin:8px auto}
+#scene .side.empty .world{opacity:.45}
+.world{transition:opacity .32s}
+#scene .side .ports{max-height:145px}
+#scene .side .ports button{font-size:17px}
+#scene .ports button:not(.known){background:var(--marker)}
+#scene[data-mode=both] #hub{border:0;gap:9px}
+#hub small{color:#706c73}
+#hub strong{line-height:1.2;max-height:245px;overflow:auto}
+[data-mode=both] #actions button[aria-pressed=true] span{background:var(--marker)}
+#scene:not([data-mode=both]) #actions button[aria-pressed=true] span{background:var(--marker);display:inline-block;max-width:100%;padding:0 6px;vertical-align:middle}
+#strip{position:absolute;top:calc(50% - min(42vh,360px));display:flex;align-items:center;flex-direction:column;animation:fade .4s .34s both}
+#strip div{width:min(850px,90vw);height:81px;position:relative;touch-action:none;overflow:hidden;user-select:none}
+#strip div button{position:absolute;width:146px;left:calc(50% - 73px);top:7px;transition:transform .32s,opacity .3s;font-size:19px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:6px}
+#strip div button[aria-pressed=true]{font-size:24px;font-weight:bold;background:var(--marker);border:2px solid;box-shadow:var(--cut)}
+#newAction{font-weight:bold;padding:4px 12px}
+#detail.leaving #strip{display:none}
+#detail #bind{overflow-wrap:anywhere}
+#overlay{width:min(1040px,88vw);padding:0;max-height:84vh;background:var(--face);color:var(--ink);animation:appear .25s}
+#overlay::backdrop{background:#f4f1e8aa;backdrop-filter:blur(9px)}
+.sheetHead,#overlay[data-page=library] main>div:not(.rows){display:flex;align-items:center;justify-content:space-between}
+.sheetHead{padding:18px 30px;border-bottom:2px solid var(--ink);background:var(--ink);color:var(--face)}
+.sheetHead h2{display:flex;align-items:center;gap:12px;font-size:27px;margin:0}
+#overlay .sheetHead .pixel{width:27px;height:27px}
+#overlay section{display:flex}
+#overlay button{background:var(--face);padding:8px 14px;border:2px solid;box-shadow:var(--cut);font-weight:bold;overflow-wrap:anywhere}
+#overlay [data-close]{color:var(--ink);border-color:var(--face);box-shadow:2px 3px #aaa99e;width:36px;height:34px;padding:0;font-size:19px;line-height:1}
+#overlay [data-close]:hover{background:var(--marker);border-color:var(--marker)}
+#overlay button:active{box-shadow:none}
+#overlay :is([data-profile],[data-theme])[aria-pressed=true]{background:var(--marker)}
+#overlay aside{width:230px;flex:none;background:var(--paper);padding:18px;border-right:2px solid;max-height:65vh;overflow:auto}
+#overlay h3{font-size:20px;margin:12px 0 20px}
+#overlay aside button{display:block;width:95%;margin:14px 0;text-align:left}
+#overlay main{flex:1;min-width:0;padding:20px 32px 30px}
+#overlay p{color:#616067}
+.rows{overflow:auto;max-height:46vh}
+#overlay .rows>*{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;gap:12px;border:none;border-bottom:1px solid #cbcac3;box-shadow:none;width:100%;padding:13px 10px;text-align:center;background:transparent}
+#overlay .rows>div{position:sticky;top:0;background:var(--paper);color:var(--ink);border-block:2px solid;padding-block:11px}
+#overlay .rows button:hover{background:var(--paper)}
+
+.rows b{padding:4px}
+.rows small{display:block;margin-top:3px;color:#68666c;font-weight:400}
+#overlay[data-page=settings]{width:min(590px,84vw)}
+#overlay .settingsPanel{
+  --field-gap:18px;--section-gap:22px;
+  padding:0 30px;line-height:1.4
+}
+#overlay .settingsPanel>div{padding:var(--section-gap) 0}
+#overlay .settingsPanel>div+div{border-top:1px solid #c7c6be}
+#overlay .settingsPanel h3{font-size:18px;line-height:1.35;margin:0}
+.settingsPanel .settingLine,.settingsPanel .sensorChoices{
+  display:flex;align-items:center;justify-content:space-between;gap:12px
+}
+.settingsPanel label:has(input),.mouseRoles label span{display:flex;align-items:center;gap:9px;cursor:pointer}
+:is(.settingsPanel,.removeProfile) input[type=checkbox]{
+  appearance:none;width:17px;height:17px;margin:0;display:grid;place-items:center;
+  border:2px solid var(--ink);border-radius:0;background:var(--face)
+}
+:is(.settingsPanel,.removeProfile) input[type=checkbox]:checked{background:var(--marker)}
+:is(.settingsPanel,.removeProfile) input[type=checkbox]:checked::after{
+  content:"";width:9px;height:5px;border:solid var(--ink);border-width:0 0 2px 2px;
+  transform:translateY(-1px) rotate(-45deg)
+}
+@media(forced-colors:active){:is(.settingsPanel,.removeProfile) input[type=checkbox]{appearance:auto}}
+.settingsPanel :is(.mouseRoles,.layoutSample){
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px var(--field-gap);align-items:center
+}
+.mouseRoles h3{grid-column:1/-1}
+.mouseRoles label{display:grid;min-width:0;gap:9px;font-weight:bold}
+.mouseRoles .pixel{width:18px;height:22px}
+.layoutSample h3{grid-column:span 2}
+.layoutSample .sensorChoices{grid-column:1/-1;justify-content:flex-end;gap:24px}
+.settingsPanel select{
+  width:100%;min-width:0;height:40px;padding:0 12px;border-radius:0;
+  background:var(--face);color:var(--ink);border:2px solid var(--ink);box-shadow:2px 3px var(--ink);
+  font:700 14px Consolas,"Microsoft YaHei",sans-serif
+}
+.settingsPanel select:hover{background-color:#fff1ba}
+.settingsPanel :is(select,input):focus-visible{outline:2px solid var(--ink);outline-offset:4px}
+@supports (appearance:base-select){
+  .settingsPanel select,.settingsPanel select::picker(select){appearance:base-select}
+  .settingsPanel select{align-items:center}
+  .settingsPanel select::picker-icon{
+    content:"";margin-inline-start:auto;width:15px;height:9px;background:currentColor;
+    clip-path:polygon(0 0,100% 0,100% 33%,80% 33%,80% 66%,60% 66%,60% 100%,40% 100%,40% 66%,20% 66%,20% 33%,0 33%)
+  }
+  .settingsPanel select:open{background:var(--paper);box-shadow:0 1px var(--ink)}
+  .settingsPanel select:open::picker-icon{rotate:180deg}
+  .settingsPanel select::picker(select){
+    background:var(--face);border:2px solid var(--ink);color:var(--ink);box-shadow:2px 3px var(--ink);
+    margin-block:5px;padding:4px;font:inherit;border-radius:0
+  }
+  .settingsPanel option{align-items:center;padding:8px;gap:9px;cursor:pointer;border-radius:0}
+  .settingsPanel option::checkmark{content:"";width:8px;height:8px;background:currentColor}
+  .settingsPanel option:not(:checked)::checkmark{visibility:hidden}
+  .settingsPanel option:checked{background:var(--marker)}
+  .settingsPanel option:not(:checked):is(:hover,:focus-visible){background:#fff1ba}
+}
+.settingsPanel .diagnostics span,.settingsPanel dt{font-size:13px;color:#616067}
+.settingsPanel dl{
+  display:grid;grid-template-columns:2fr 1fr 1fr;margin:14px 0 0;padding:13px 0;
+  background:var(--paper);border:1px solid #c7c6be
+}
+.settingsPanel dl>div{display:flex;align-items:baseline;justify-content:space-between;padding:0 16px}
+.settingsPanel dl>div+div{border-left:1px solid #c7c6be}
+.settingsPanel dd{margin:0;font-weight:bold;white-space:nowrap}
+.settingsPanel a{color:inherit;font-weight:bold;text-underline-offset:4px}
+@media(max-height:820px){#overlay .settingsPanel{--section-gap:17px}}
+@media(max-height:700px){#strip{top:4vh}#strip div{height:64px}#detail article{padding:16px}}
+
+
+#scene .side .mini:not(.shown){visibility:hidden}
+#scene .side .mini .control.bound{z-index:2}
+#scene .side .viewport{cursor:pointer}
+#scene .side .ports button{max-width:95%}
+#scene .side .world .extras{visibility:hidden}
+#scene .side .world .extras.shown{visibility:visible}
+
+#strip div button[inert]{visibility:hidden}
+#strip div button{touch-action:none}
+#detail article:first-child{max-height:68vh;overflow:auto}
+#detail #bind{font-size:15px}
+#scene .side .ports .known{background:var(--face)}
+#scene .side.empty .ports button:first-child{background:var(--face)}
+
+#hub strong{font-size:var(--title-size);text-wrap:balance}
+#scene:not([data-mode=both]) #actions [aria-pressed=true] span{white-space:normal;overflow-wrap:anywhere;line-height:1.3;padding-block:3px}
+
+html,body{width:100%;height:100%;overflow:clip}
+[data-mode=both] #actions button[aria-pressed=true] span{white-space:normal;text-wrap:balance;overflow-wrap:anywhere;max-height:54px}
+
+@media(prefers-reduced-motion:reduce){
+  #ghost,#start canvas{animation:none!important}
+  #scene #welcome,#scene #studio,#scene #start .casing{transition:none!important}
+}
+
+#scene .pad.editable .control.touch{border-radius:0;background-image:none;padding:0}
+#scene .pad.editable .control.touch[data-surface=circle]{border-radius:50%}
+#scene .pad.editable .control.touch:not([data-surface=rect]) .mechanism{border-radius:inherit}
+#scene .pad.editable .control.touch:not([data-surface=rect]) svg{width:84%;left:8%}
+#scene .pad.editable .control.touch[data-surface=circle] svg path:first-child{display:none}
+#scene .control svg{width:100%;height:100%;pointer-events:none;transition:transform .19s}
+#scene .gyro:hover svg{transform:perspective(110px) rotateX(var(--pitch)) rotateY(var(--yaw))}
+#scene .pad .aux{width:48px;height:21px;font-size:12px}
+
+#scene .pad .hidButton{width:62px;height:38px;font-size:13px}
+#scene .pad.editable .control span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#scene .pad.hid{height:294px}
+#scene .arranging .control{cursor:move;touch-action:none;user-select:none}
+#scene .arranging .control:active{z-index:5;outline:2px dashed var(--ink);outline-offset:4px}
+#scene .arranging .object{background:radial-gradient(#55536640 1px,transparent 1px) center/16px 16px}
+#scene .arranging .pad{transform:scale(1.29)}
+#scene .arranging .object .control:active{margin:0}
+#scene:has(.arranging) #ghost,#scene:has(.pad.hid:not(.mini *)) #ghost{opacity:0}
+
+#scene .pad.editable .control.small{width:43px}
+
+#equipment .exploded .raw{grid-column:1/-1;flex-wrap:wrap;gap:8px}
+#scene .side .editable .control{font-size:13px}
+#scene .side .editable .control.small{font-size:10px}
+
+
+body{--socket:color-mix(in srgb,var(--edge) 30%,var(--housing))}
+#scene .pad.editable .control{--key-face:var(--face);background:var(--key-face);border:2px solid var(--ink);box-shadow:0 3px var(--ink)}
+#scene .pad.editable .control.bound{--key-face:var(--signal)}
+#scene .pad.editable .control.gyro svg{scale:.92}
+#scene .pad.editable .control.aux{height:19px}
+#scene .pad.editable .stick{width:54px;height:54px;outline:0}
+
+#scene .pad.editable .paddle.east{rotate:-8deg}
+#scene .pad.editable .paddle.west{rotate:8deg}
+#scene .pad.editable .control.paddle.focused{rotate:0deg}
+#scene .pad.editable .control.direction{box-shadow:0 2px var(--ink);height:20px;width:20px}

@@ -1,0 +1,75 @@
+#include "config/workspace/model.h"
+
+namespace mapper::config::workspace {
+// Only the legacy adapter uses ordinal parameter addresses. Unknown extension
+// fields remain untouched. The editing model itself is keyed by action ID.
+void reindex(Object& params,const std::map<string,string>& indices) {
+    Object next;
+    for (auto& [key,data]:params) {
+        auto end=key.find('|');
+        auto first=key.substr(0,end);
+        string destination=key;
+        if (end!=string::npos && indices.contains(first)) {
+            auto& index=indices.at(first);
+            if (index.empty()) continue;
+            destination=index+key.substr(end);
+        }
+        check(next.emplace(destination,std::move(data)).second,"parameter collision");
+    }
+    params=std::move(next);
+}
+namespace {
+void forget(Workspace& w,View cmd) {
+    auto& a=w.find(required(cmd["action"]));
+    auto port=required(cmd["port"]);
+    auto direction=required(cmd["side"]);
+    check(direction=="in"||direction=="out","invalid side");
+    auto& m=a.history[direction=="in"?In:Out];
+    check(m.options.erase(port)>0,"unknown historical port");
+    std::erase(m.ports,port);
+    if(direction=="out")a.library_outputs.erase(port);
+    for (auto& profile:w.profiles) {
+        auto it=profile.rows.find(a.id);
+        if (it!=profile.rows.end() && View(it->second.automatic)[direction].str()==port)
+            it->second.automatic=Value{Object{}};
+    }
+    if (a.extra.contains("settings")) {
+        auto i=size_t(&a-w.actions.data());
+        object(a.extra["settings"]).erase(std::to_string(i)+"|"+direction+"|"+port);
+    }
+    if (a.extra.contains("variants")) object(a.extra["variants"]).erase(direction+"|"+port);
+}
+}
+void catalog_command(Workspace& w,View cmd) {
+    if (cmd["op"].str()=="forget") return forget(w,cmd);
+    Strings order;
+    if (cmd["op"].str()=="reorder") {
+        order=list(cmd["order"]);
+        check(order.size()==w.actions.size(),"missing action in order");
+    } else {
+        auto id=required(cmd["action"]);
+        w.find(id);
+        check(w.actions.size()>1,"last action");
+        for (auto& a:w.actions) if (a.id!=id) order.push_back(a.id);
+        if (w.extra.contains("aliases")) object(w.extra["aliases"]).erase(id);
+        for (auto& p:w.profiles) {
+            p.rows.erase(id);
+            auto& meta=object(p.metadata);
+            if (meta.contains("gameNames")) object(meta["gameNames"]).erase(id);
+            if (meta.contains("gameWords")) std::erase_if(object(meta["gameWords"]),
+                [&](const auto& pair){return View(pair.second).str()==id;});
+        }
+    }
+    std::map<string,string> indices;
+    for (size_t i=0;i<w.actions.size();++i) indices[std::to_string(i)]="";
+    std::vector<Action> actions;
+    for (const auto& id:order) {
+        auto& a=w.find(id);
+        indices.at(std::to_string(&a-w.actions.data()))=std::to_string(actions.size());
+        actions.push_back(a);
+    }
+    for (auto& a:actions) if (a.extra.contains("settings")) reindex(object(a.extra["settings"]),indices);
+    for (auto& p:w.profiles) reindex(p.unused,indices);
+    w.actions=std::move(actions);
+}
+}

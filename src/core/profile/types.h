@@ -1,4 +1,5 @@
 #pragma once
+#include <memory>
 #include "core/mapping/chord_condition.h"
 #include "core/gyro/filter/engine.h"
 #include "core/touch/motion.h"
@@ -120,13 +121,21 @@ struct AxisDigitalConfig {
     double threshold{0.5}; // press at >= threshold, release below (no hysteresis)
     std::optional<double> release_threshold; // absent retains old stateless threshold
 };
+struct AxisComponentSource {
+    SourceReference source;
+    bool unipolar{}, vertical{};
+    int sign{1};
+    bool positive_half{};
+};
 struct StickProcessingConfig {
     SourceReference other_axis;
+    bool unipolar_x{}, unipolar_y{};
     bool vertical{};
     stick_processing::Config shape;
     std::optional<std::array<double,4>> region; // raw radius bounds + bearing center/half-width
     bool region_magnitude{}; // gated radial magnitude as a unipolar target axis
     std::optional<std::array<double,2>> sector; // bearing center and half width, degrees
+    std::vector<AxisComponentSource> sources; // directional source composition before shaping
 };
 struct FlickConfig {
     flick_stick::Config motion;
@@ -156,6 +165,17 @@ struct TouchActionConfig {
     Mode mode{Mode::Contact};
     double gain{1000};
 };
+// Stateless gate/rescale shared by every scalar-axis consumer.
+struct ScalarControlConfig {
+    bool unipolar{};
+    stick_processing::Config shape; // scalar magnitude uses the shared response math
+    std::vector<AxisComponentSource> sources; // optional layout composition, before shaping
+};
+struct AxisRangeConfig {
+    bool unipolar{};
+    double start{}, end{1}; // directed endpoints; either direction is valid
+    double inner{}, outer{}; // deadzones applied before evaluating the range
+};
 struct BasicBinding {
     BindingId id{}; // nonzero, unique within profile
     SourceReference source;
@@ -171,6 +191,9 @@ struct BasicBinding {
     std::optional<ButtonBehaviorConfig> button_behavior;
     std::optional<StickProcessingConfig> stick_processing;
     std::optional<trigger_processing::Config> trigger_processing;
+    std::optional<AxisRangeConfig> axis_range;
+    std::optional<ScalarControlConfig> scalar_control;
+    std::optional<stick_processing::Config> output_curve;
     std::optional<FlickConfig> flick;
     std::optional<CameraActionConfig> camera_action;
     std::optional<TouchActionConfig> touch_action;
@@ -201,7 +224,7 @@ struct BasicProfile {
 // binding lookup and plan-wide flags, not another algorithm representation.
 class CompiledPlan {
 public:
-    const BasicProfile& configuration() const noexcept { return configuration_; }
+    const BasicProfile& configuration() const noexcept { return *configuration_; }
     bool requires_logical_order() const noexcept { return timed_; }
     std::optional<std::size_t> binding_index(BindingId) const noexcept;
     void swap(CompiledPlan&) noexcept;
@@ -209,7 +232,7 @@ private:
     explicit CompiledPlan(BasicProfile);
     friend CompiledPlan compile_profile(BasicProfile);
     friend class CoreProcessor;
-    BasicProfile configuration_;
+    std::shared_ptr<BasicProfile> configuration_;
     std::map<BindingId, std::size_t> binding_indices_;
     bool timed_{};
 };

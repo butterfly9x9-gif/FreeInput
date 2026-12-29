@@ -1,0 +1,81 @@
+/* Host owns placement only. Shared focus actions come from ui-system.css.
+   The F7 reference is explicitly scoped, so its button states cannot leak. */
+@import url("gyro-reference.css");
+#detail.gyroFocus[open]{display:block}
+#detail.gyroFocus #press{cursor:grab;clip-path:circle(50%)}
+#detail.gyroFocus #press:active{cursor:grabbing}
+#detail.gyroFocus.leaving .gyroDesk{opacity:0;pointer-events:none}
+/* Show the IMU rack as soon as its first layout is ready. The camera
+   and action selection can move while the embedded instrument loads. */
+#detail.rackFocus .gyroDesk:not([data-mounted]){visibility:hidden}
+#detail.rackFocus #back{animation:none}
+@media(prefers-reduced-motion:no-preference){
+ #detail.gyroFocus:not(.rackFocus,.leaving) .gyroDesk{animation:fade .34s .48s both}
+ #detail.rackFocus:not(.leaving) .gyroDesk[data-mounted]{animation:fade .18s ease-out both}
+ #detail.rackFocus #strip{animation:fade .2s .1s both}
+ #detail.rackFocus:not(.leaving)::backdrop{animation:fade .28s both}
+}
+#detail.depthFocus {
+ & .gyroDesk {
+   position:absolute;width:1650px;height:930px;left:50%;top:50%;
+   transform:translate(-50%,-50%) scale(var(--rig-scale))
+ }
+ & .gyroDesk iframe{display:block;border:0;width:100%;height:100%;background:transparent}
+ & #strip{
+   left:50%;top:calc(50% - 404px * var(--rig-scale));width:850px;
+   transform:translateX(-50%) scale(var(--rig-scale));transform-origin:top
+ }
+ & #strip div{width:100%;height:74px}
+ & .inputBadge{display:none}
+ & .gyroTitle,& .gyroActions{
+   position:absolute;left:50%;translate:-50% 0;text-align:center;color:var(--ink)
+ }
+ & .gyroTitle[data-default=true]{display:none}
+ & .gyroTitle{
+   bottom:calc(50% + 169px);width:300px;font:var(--fi-title);
+   white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+ }
+ & .gyroActions{top:calc(50% + 211px);width:264px;display:flex;justify-content:center}
+ & .gyroActions span{
+   position:absolute;top:-361px;left:50%;translate:-50% 0;
+   display:flex;align-items:center;gap:8px;white-space:nowrap;padding:4px 9px;
+   font:var(--fi-text);color:var(--fi-secondary)
+ }
+ & .gyroActions span:before{
+   content:'';background:currentColor;width:18px;height:10px;
+   clip-path:polygon(0 40%,11% 40%,11% 20%,22% 20%,22% 0,33% 0,33% 20%,22% 20%,22% 40%,78% 40%,78% 20%,67% 20%,67% 0,78% 0,78% 20%,89% 20%,89% 40%,100% 40%,100% 60%,89% 60%,89% 80%,78% 80%,78% 100%,67% 100%,67% 80%,78% 80%,78% 60%,22% 60%,22% 80%,33% 80%,33% 100%,22% 100%,22% 80%,11% 80%,11% 60%,0 60%)
+
+ }
+ &:has(#press:active) .gyroActions span{visibility:hidden}
+ & .gyroDesk #bind{
+   position:absolute;left:50%;top:calc(50% + 154px);z-index:1;
+   width:auto;min-width:196px;max-width:260px;height:42px;padding:0 20px;
+   white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+ }
+ & #back{padding:3px 0}
+ @media(max-aspect-ratio:3/2){
+  & .gyroTitle{bottom:calc(50% + 188px)}
+  & .gyroActions{top:calc(50% + 225px)}
+  & .gyroActions span{top:-395px}
+  & .gyroDesk #bind{top:calc(50% + 168px)}
+ }
+}
+#detail.depthFocus .gyroDesk :is(.gyroTitle,.gyroActions,#bind){left:var(--origin)}
+#scene.motionPan :is(#equipment .object,#ghostPlane){
+ translate:var(--pan) 0;
+ transition:translate var(--imu-pan,.72s) cubic-bezier(.36,.02,.16,1),opacity .45s
+}
+#scene.motionPan.returning :is(#equipment .object,#ghostPlane){translate:0;transition:translate min(.58s,calc(var(--imu-pan,1s) / 1.45)) cubic-bezier(.84,0,.64,.98)}
+#scene.motionPan:not(.returning):has(.gyro.focused) :is(.control:not(.focused),.casing,.split){
+ transition:filter .28s,opacity .28s
+}
+@media(prefers-reduced-motion:reduce){
+ #scene.motionPan :is(#equipment .object,#ghostPlane){transition:none}
+}
+
+#detail.depthFocus:not(.leaving)::backdrop {
+ background:radial-gradient(circle at calc(50% + (var(--origin) - 825px) * var(--rig-scale)) 50%, transparent 0 calc(134px * var(--rig-scale)),#f1efe693 calc(304px * var(--rig-scale)),#f1efe6d9 calc(600px * var(--rig-scale)))
+}
+#detail.depthFocus:has(#press:hover,#bind:hover):not(:has(#press:active)) .gyroActions span::after{
+ content:"· 滚轮切换行为"
+}

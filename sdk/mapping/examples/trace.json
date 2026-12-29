@@ -1,0 +1,181 @@
+{
+  "document": {
+    "profile": 0,
+    "names": [
+      "瞄准",
+      "左偏头",
+      "右偏头",
+      "菜单指针"
+    ],
+    "actionIds": [
+      "532f25b4-685c-4a38-a791-b7e761609240",
+      "ac89562b-eac1-43b1-b1e9-71bd9b03a974",
+      "c56dcc02-8f29-4260-9062-a3e12fdaaa95",
+      "8345b8c6-bc8d-4192-a084-f081076c7ff6"
+    ],
+    "history": {},
+    "profiles": [
+      {
+        "profileId": "example",
+        "controller": {
+          "kind": "DSE",
+          "ports": [
+            "陀螺仪",
+            "RS"
+          ],
+          "accel": true
+        },
+        "operationInstances": {
+          "lean": {
+            "endpoint": "陀螺仪",
+            "kind": "pose",
+            "common": {
+              "motion": {
+                "mode": "姿态",
+                "stages": {
+                  "flat": {
+                    "on": true,
+                    "dead": 5
+                  }
+                }
+              }
+            },
+            "slots": {
+              "4": {
+                "threshold": 25,
+                "release": 10
+              },
+              "5": {
+                "threshold": 30,
+                "release": 12
+              }
+            }
+          }
+        },
+        "bindings": {
+          "0": {
+            "in": [
+              "陀螺仪"
+            ],
+            "out": [
+              "鼠标 / 移动"
+            ]
+          },
+          "1": {
+            "in": [
+              "陀螺仪"
+            ],
+            "out": [
+              "键盘 / Q"
+            ]
+          },
+          "2": {
+            "in": [
+              "陀螺仪"
+            ],
+            "out": [
+              "键盘 / E"
+            ]
+          },
+          "3": {
+            "in": [
+              "RS"
+            ],
+            "out": [
+              "鼠标 / 移动"
+            ]
+          }
+        },
+        "params": {
+          "0|in|陀螺仪": {
+            "bindingId": "aim-input",
+            "motion": {
+              "mode": "四元数",
+              "algorithm": "AxisSpace",
+              "stages": {
+                "flat": {
+                  "on": true,
+                  "dead": 2
+                }
+              }
+            }
+          },
+          "0|out|鼠标 / 移动": {
+            "bindingId": "view",
+            "analogOutput": {
+              "paths": {
+                "xy": {
+                  "mode": "angle",
+                  "counts": 36000,
+                  "verticalPercent": 50
+                }
+              }
+            }
+          },
+          "1|in|陀螺仪": {
+            "instanceId": "lean",
+            "slotIds": [
+              "4"
+            ]
+          },
+          "2|in|陀螺仪": {
+            "instanceId": "lean",
+            "slotIds": [
+              "5"
+            ]
+          },
+          "3|out|鼠标 / 移动": {
+            "bindingId": "pointer",
+            "analogOutput": {
+              "paths": {
+                "xy": {
+                  "mode": "speed",
+                  "speed": 800
+                }
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "frames": [
+    {
+      "atNs": 0,
+      "gyroDps": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "atNs": 10000000,
+      "gyroDps": [
+        180,
+        0,
+        0
+      ]
+    },
+    {
+      "atNs": 50000000,
+      "gyroDps": [
+        0,
+        0,
+        800
+      ]
+    },
+    {
+      "atNs": 90000000,
+      "gyroDps": [
+        0,
+        0,
+        -900
+      ]
+    },
+    {
+      "atNs": 100000000,
+      "stop": true
+    }
+  ],
+  "preview": true
+}

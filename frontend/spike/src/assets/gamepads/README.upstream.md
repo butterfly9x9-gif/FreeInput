@@ -3,7 +3,9 @@
 Nine game controllers drawn as clean single-colour line art, in SVG and PNG. Made for controller
 pickers, "controller connected" indicators, options screens, tutorials and button-prompt pages.
 
-![Preview](preview.png)
+FreeInput source package · Only the SVG assets are included here.
+
+![Example from the included SVG set](xbox-series.svg)
 
 ## What's inside
 

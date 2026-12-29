@@ -1,0 +1,7 @@
+/* v15 colors only; v16 glass, depth and removal of dots remain intact. */
+body #gyro-page .scope-bezel,body[data-palette=signal] #gyro-page .scope-bezel{background:var(--fi-case);border-color:#191820;box-shadow:var(--fi-case-shadow)}
+body #gyro-page .scope-title,body[data-palette=signal] #gyro-page .scope-title{background:var(--fi-accent);color:#191820;border:1px solid #191820;box-shadow:2px 3px #171a15}
+body #gyro-page .scope-title span:last-child,body[data-palette=signal] #gyro-page .scope-title span:last-child{color:#191820}
+body #gyro-page .scope-screen,body[data-palette=signal] #gyro-page .scope-screen{background:var(--fi-glass)!important;border-color:var(--fi-recess-edges);box-shadow:var(--fi-recess-shadow)}
+body #gyro-page .scope-caption,body #gyro-page .scope-axis-data,body #gyro-page .scope-bottom{border-color:#343d33}
+body #gyro-page #rig-wave{background:var(--fi-glass);border-color:var(--fi-recess-edges);box-shadow:0 0 0 1px #171a15}

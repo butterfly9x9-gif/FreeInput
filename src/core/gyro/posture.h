@@ -35,6 +35,9 @@ class State {
     void clear_window(){history_.clear();sum_=0;}
 public:
     void begin(){*this={};ready_=true;}
+    // A gap invalidates accumulated degrees. An already recognized hold
+    // still belongs to the user until reversal, gate close or disconnect.
+    void break_window(){clear_window();elapsed_=0;}
     void advance(const Config& c,const std::array<float,3>& rate,double dt,std::uint64_t arrival) {
         if(!ready_)begin();
         elapsed_+=dt;
@@ -57,6 +60,8 @@ public:
         deadline_=arrival>UINT64_MAX-40'000'000?UINT64_MAX:arrival+40'000'000;
     }
     void expire(std::uint64_t now){if(deadline_ && deadline_<=now){deadline_=0;output_=false;}}
+    double travel() const noexcept{return sum_;}
+    bool held() const noexcept{return active_;}
     bool ready() const noexcept{return ready_;}
     bool output() const noexcept{return output_;}
     std::uint64_t deadline() const noexcept{return deadline_;}

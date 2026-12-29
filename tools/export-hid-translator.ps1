@@ -52,8 +52,18 @@ $manifest=@()
 foreach($source in $files.Keys | Sort-Object){
  $target=Join-Path $dest $files[$source]
  New-Item -ItemType Directory -Force -Path (Split-Path $target)|Out-Null
- Copy-Item -LiteralPath (Join-Path $root $source) -Destination $target
- $hash=(Get-FileHash -LiteralPath (Join-Path $root $source)).Hash
+ $original=Join-Path $root $source
+ if($source -like 'sdk/hid/README*.md'){
+  # The exported README lives at the component root, alongside its copies of
+  # LICENSE, docs and third_party. Its example moves from sdk/examples.
+  $body=[IO.File]::ReadAllText($original).Replace('](../../','](').Replace('](../examples/','](examples/')
+  $bytes=[Text.Encoding]::UTF8.GetBytes($body)
+  $hash=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes))
+  [IO.File]::WriteAllBytes($target,$bytes)
+ }else{
+  Copy-Item -LiteralPath $original -Destination $target
+  $hash=(Get-FileHash -LiteralPath $original).Hash
+ }
  if((Get-FileHash -LiteralPath $target).Hash -ne $hash){throw 'Export hash mismatch'}
  $manifest+=@{path=$files[$source];sha256=$hash}
 }

@@ -39,7 +39,7 @@ public sealed class Shell : Window
     double resourceStart;
     public Shell(bool selfTest,bool integration=false,bool live=false,bool authorizedTest=false)
     {
-        service=new ApplicationService(live&&authorizedTest,selfTest);test=selfTest;integrationTest=integration;liveTest=live; Title="FreeInput · v0.1"; Icon=System.Windows.Media.Imaging.BitmapFrame.Create(new Uri("pack://application:,,,/Freeinput.ico")); Width=Math.Min(1760,SystemParameters.WorkArea.Width*0.97); Height=Math.Min(1120,SystemParameters.WorkArea.Height*0.96); WindowStartupLocation=WindowStartupLocation.CenterScreen; MinWidth=760; MinHeight=600;
+        service=new ApplicationService(live&&authorizedTest,selfTest);test=selfTest;integrationTest=integration;liveTest=live; Title="FreeInput · v0.1"; Icon=System.Windows.Media.Imaging.BitmapFrame.Create(new Uri("pack://application:,,,/Freeinput.ico")); Width=Math.Min(1386,SystemParameters.WorkArea.Width*0.97); Height=Math.Min(1126,SystemParameters.WorkArea.Height*0.96); WindowStartupLocation=WindowStartupLocation.CenterScreen; MinWidth=Math.Min(1100,SystemParameters.WorkArea.Width); MinHeight=Math.Min(960,SystemParameters.WorkArea.Height); ResizeMode=ResizeMode.CanResize;
         var chrome = new ProductChrome(this, view, test);
         UiLanguage.Set(test?"zh-CN":service.Preferences.Read()["freeinput.settings.language.v1"]?.ToString());
         Title=UiLanguage.Choose("FreeInput · v0.1","FreeInput · v0.1");
@@ -157,7 +157,7 @@ public sealed class Shell : Window
             if(method=="cancel"){var target=args.GetProperty("id").GetString();if(target!=null&&pending.TryGetValue(target,out var c))c.Cancel();return;}
             if(pending.Count>=8||pending.ContainsKey(id))throw new InvalidDataException("Request limit");
             if(!method.StartsWith("service.",StringComparison.Ordinal) && method is not ("test.complete" or "test.capture" or "test.viewport" or "test.window" or "cancel")&&args.EnumerateObject().Any())throw new InvalidDataException("Unexpected parameters");
-            cancel=new CancellationTokenSource(TimeSpan.FromSeconds(method=="service.start"||method is "service.environment.prepare-base" or "service.environment.prepare-usb" or "service.environment.probe"?300:60));pending.Add(id,cancel);
+            cancel=new CancellationTokenSource(TimeSpan.FromSeconds(method is "service.start" or "service.apply"||method is "service.environment.prepare-base" or "service.environment.prepare-usb" or "service.environment.probe"?300:60));pending.Add(id,cancel);
             object result;
             if(method.StartsWith("service.",StringComparison.Ordinal))result=await service.Handle(method,args,cancel.Token);
             else switch(method)

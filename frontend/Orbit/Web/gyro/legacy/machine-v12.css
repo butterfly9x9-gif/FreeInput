@@ -1,0 +1,30 @@
+/* Reference colorways. Geometry and control behavior deliberately retained. */
+body[data-palette]{--case:#d5d7cf;--deck:#f8f6ee;--plate:#f5f5e9;--well:#33372e;--station:#191820;--ink6:#191820;--ledge:#989c8d;--muted6:#707467;--paper:var(--deck);--white:var(--plate);--ink:#191820;--orange:var(--marker);--rail12:#191820;--railtext12:#f8f6ee;--bay12:#d5d7cf;background:#191820}
+body[data-palette=signal]{--case:#e9e7da;--deck:#e9e7da;--plate:#f7f5e9;--well:#191820;--station:#232520;--signal:#f16a35;--rail12:#e2e0d2;--railtext12:#191820;--bay12:#e4e2d6;--ledge:#aaa99a}
+body[data-palette=volt]{--signal:#ffca35}
+body .top,body .session-dock{background:var(--deck);border-color:#191820;box-shadow:none}body .shell{background:var(--case);border-color:#191820}body main{background:var(--bay12);border-color:#9a9c91;box-shadow:inset 5px 5px #a6a99d,inset -2px -2px #f7f6eb;scrollbar-color:#838879 transparent}
+body .rail{background:var(--rail12);border-color:#191820;padding-left:10px;padding-right:10px}body .rail .rail-top,body .rail .rail-top small,body .rail-bottom,body .rail-bottom span,body .rail-bottom small{color:var(--railtext12)}body .rail .rail-top{border-bottom-color:#999b8e}
+:is(#gyro-page,#home-page,#touch-page) .rig-workbench{background:var(--deck);border-color:#191820;box-shadow:5px 6px #191820}:is(#gyro-page,#home-page,#touch-page) .machine-cap{background:var(--station);color:#f8f6ee}#gyro-page .rack-path{background:var(--well);border-color:#191820;box-shadow:inset 0 3px #171a17}:is(#gyro-page,#home-page,#touch-page) .module-head11 .folder{border-left-color:#191820;color:#191820}.module-word11{color:#191820}.module-tag11>span,.module-tag11>small,.module-word11>span,:is(#gyro-page,#home-page,#touch-page) .module-head11 .folder .module-tag11>small{color:#74766b}#gyro-page .scope-bezel{background:var(--well)}
+#gyro-page .hardware-toggle input:checked+i:after,#gyro-page .slot-switch.on:after{background:var(--marker)}
+.theme12{display:flex;align-items:center;gap:5px;font:10px var(--mono)}.theme12 select{font:inherit;background:var(--plate);color:#191820;border:1px solid #191820;padding:6px;box-shadow:2px 2px #191820}
+/* A cartridge has a gripped spine, label, and contacts entering a dark socket. */
+.cartridge-slot12{position:relative;padding:0 10px 0 0;margin:0 0 12px;isolation:isolate;flex-shrink:0}
+.cartridge-slot12:after{content:'';position:absolute;right:0;top:2px;bottom:-4px;width:12px;background:#111410;border:1px solid #090b09;border-right:3px solid #85887b;box-shadow:inset 3px 0 #000;z-index:-1}
+body .rail .cartridge-slot12 .nav{width:100%;min-height:59px;margin:0;padding:9px 16px 9px 18px;background:var(--plate)!important;color:#191820!important;border:2px solid #191820!important;border-radius:2px 5px 5px 2px;box-shadow:0 4px #939789,2px 5px #151815!important;transform:translateX(0)!important;transition:transform 240ms cubic-bezier(.2,.75,.2,1),box-shadow 240ms,background 160ms}
+body .rail .cartridge-slot12 .nav:hover{background:var(--deck)!important;transform:translateX(3px)!important;filter:none}
+body .rail .cartridge-slot12 .nav.active{background:var(--marker)!important;transform:translateX(9px)!important;box-shadow:0 2px #151815,inset -5px 0 #0002!important}
+body .rail .cartridge-slot12 .nav:before,body .rail .cartridge-slot12 .nav.active:before{content:'';left:5px;top:10px;bottom:10px;width:4px;height:auto;transform:none;background:repeating-linear-gradient(0deg,#191820 0 1px,transparent 1px 4px)!important;opacity:.55}
+body .rail .cartridge-slot12 .nav:after,body .rail .cartridge-slot12 .nav.active:after{display:block;content:'';position:absolute;right:-6px;top:15px;bottom:15px;width:4px;background:repeating-linear-gradient(0deg,#b5ae80 0 4px,#191820 4px 6px);z-index:-1}
+body .rail .cartridge-slot12 .nav-label{font-size:12px;line-height:1.5}body .rail .cartridge-slot12 .nav-label small{color:#616067;font-size:8px;letter-spacing:1px}body .rail .cartridge-slot12 .nav.active .nav-label small{color:#34372e}body .rail .cartridge-slot12 .nav:focus-visible{outline:2px solid var(--marker);outline-offset:5px}
+.module-insert11{animation:module-seat12 280ms ease-out both}@keyframes module-seat12{from{opacity:.6;transform:translateX(-5px)}to{opacity:1;transform:translateX(0)}}
+@media(max-width:600px){.cartridge-slot12{padding-right:6px;margin:5px 2px 7px}.cartridge-slot12:after{width:7px}body .rail .cartridge-slot12 .nav{min-height:45px;padding:5px 6px 5px 10px}body .rail .cartridge-slot12 .nav.active{transform:translateX(5px)!important}body .rail .cartridge-slot12 .nav-label{font-size:9px}body .rail .cartridge-slot12 .nav-label small{font-size:6px;letter-spacing:0}body .rail .cartridge-slot12 .nav:before{left:3px;width:3px}.theme12 select{max-width:62px;padding:4px;font-size:8px}.top-right{gap:5px}.theme12{gap:0}}
+@media(prefers-reduced-motion:reduce){body .rail .cartridge-slot12 .nav{transition:none}.module-insert11{animation:none}}
+.still .module-insert11{animation:none}.still .cartridge-slot12 .nav{transition:none!important}
+
+#gyro-page .slot-switch[aria-pressed=true]:after{background:var(--marker)}
+
+body{--signal-label:#ad3e18}body[data-palette=volt]{--signal-label:#606500}
+
+body[data-palette=volt]{--orange:var(--marker)}
+body[data-palette=volt] .hero h1 span{color:var(--signal-label)}
+body[data-palette=volt] #gyro-page #scope-receipt b{color:var(--marker)}

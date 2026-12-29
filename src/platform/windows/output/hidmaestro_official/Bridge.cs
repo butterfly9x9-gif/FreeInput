@@ -1,3 +1,4 @@
+using FreeInput.Contracts;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -44,6 +45,7 @@ public static unsafe class Bridge
         public HMContext Context { get; } = context;
         public HMController Controller { get; } = controller;
         public HMProfile Profile { get; } = profile;
+        public readonly SlotRelease Release = new();
         public byte Sequence;
         public MatchedState Motion;
         public bool SonyHasSourceTime;
@@ -504,7 +506,7 @@ public static unsafe class Bridge
             return unchecked((uint)(long)(Math.Floor(m.MatchedTicks/(ds4?16:1))*(ds4?16:1)));
         }
         if(matched)session.SonyHasSourceTime=false;
-        uint ticks=PrepareMatchedMotion(session,ref m,samples,count,ds4 ? 16 : 1,16,out _,out _);
+        uint ticks=PrepareMatchedMotion(session,ref m,samples,count,ds4 ? 16 : 1,VirtualGyro.Sony,out _,out _);
         if(m.LastMatchedTime!=0) {
             state=SetDseSensor(state,0x457,(float)m.MatchedRate.X);
             state=SetDseSensor(state,0x458,(float)m.MatchedRate.Y);
@@ -519,7 +521,7 @@ public static unsafe class Bridge
     private static bool AddMatchedSwitchMotion(Session session,ref MatchedState m,SensorSample* samples,int count)
     {
         var previous=m.MatchedStream;
-        PrepareMatchedMotion(session,ref m,samples,count,0,13371.0/936,out bool fresh,out bool stopped);
+        PrepareMatchedMotion(session,ref m,samples,count,0,VirtualGyro.Switch,out bool fresh,out bool stopped);
         if(!fresh)return false;
         if(previous!=m.MatchedStream ||
            (stopped && session.SwitchHistory.Count>0 && session.SwitchHistory[^1].Moving)) {
@@ -632,6 +634,9 @@ public static unsafe class Bridge
             Q rotation=Q.Identity;ulong covered=0;
             for(int i=1;i<history.Count;i++){
                 var a=history[i-1];var b=history[i];
+                // An exact one-report interval already carries its mean rate.
+                // Preserve the original sample and avoid an exp/log round trip.
+                if(a.Time==start && b.Time==end && b==slots[slot])break;
                 ulong lo=Math.Max(start,a.Time),hi=Math.Min(end,b.Time);
                 if(hi<=lo)continue;
                 rotation=rotation*Q.Exp(new V(b.Si[3],b.Si[4],b.Si[5])*((hi-lo)/1e9));covered+=hi-lo;
@@ -693,9 +698,9 @@ public static unsafe class Bridge
             i16(d,at+0,counts(si[2]/9.80665f,-4096));
             i16(d,at+2,counts(si[0]/9.80665f,-4096));
             i16(d,at+4,counts(si[1]/9.80665f, 4096));
-            i16(d,at+6,counts(si[5]*180f/MathF.PI,-13371.0/936));
-            i16(d,at+8,counts(si[3]*180f/MathF.PI,-13371.0/936));
-            i16(d,at+10,counts(si[4]*180f/MathF.PI,13371.0/936));
+            i16(d,at+6,counts(si[5]*180f/MathF.PI,-VirtualGyro.Switch));
+            i16(d,at+8,counts(si[3]*180f/MathF.PI,-VirtualGyro.Switch));
+            i16(d,at+10,counts(si[4]*180f/MathF.PI,VirtualGyro.Switch));
         }
         return d;
     }
@@ -729,7 +734,7 @@ public static unsafe class Bridge
         word(d,8,stick(axis(HMAxis.Rx,.5f),false));word(d,10,stick(axis(HMAxis.Rz,.5f),true));
         static int sensor(float v,double scale){if(!float.IsFinite(v))throw new ArgumentOutOfRangeException(nameof(v));return (int)Math.Clamp(Math.Round(v*scale),short.MinValue,short.MaxValue);}
         word(d,12,sensor(state.AccelGX,32767.0/8));word(d,14,sensor(state.AccelGZ,-32767.0/8));word(d,16,sensor(state.AccelGY,32767.0/8));
-        word(d,18,sensor(state.GyroDpsX,16.433679195430518));word(d,20,sensor(state.GyroDpsZ,-16.433679195430518));word(d,22,sensor(state.GyroDpsY,16.433679195430518));
+        word(d,18,sensor(state.GyroDpsX,VirtualGyro.Switch2));word(d,20,sensor(state.GyroDpsZ,-VirtualGyro.Switch2));word(d,22,sensor(state.GyroDpsY,VirtualGyro.Switch2));
         for(int i=0;i<4;i++)d[24+i]=(byte)(micros>>(8*i));
         return d;
     }
@@ -741,7 +746,7 @@ public static unsafe class Bridge
         bool matched=m.LastMatchedTime!=0 || (count>0 && samples[0].MatchedInterval>0);
         if(matched){
             // Match the actual represented interval, not a nominal 250 Hz clock.
-            PrepareMatchedMotion(s,ref m,samples,count,3,16.433679195430518,out _,out _);
+            PrepareMatchedMotion(s,ref m,samples,count,3,VirtualGyro.Switch2,out _,out _);
             s.Switch2Micros=m.MatchedTicks/3;
             s.Switch2HasSourceTime=false;
             state.AccelGX=(float)(m.MatchedForce.X/9.80665);state.AccelGY=(float)(m.MatchedForce.Y/9.80665);state.AccelGZ=(float)(m.MatchedForce.Z/9.80665);
@@ -1068,7 +1073,7 @@ public static unsafe class Bridge
         if (count < 0 || count > 4096 || (count != 0 && fields == null) ||
             sampleCount < 0 || sampleCount > 4096 || (sampleCount != 0 && samples == null)) return -2;
         lock (Gate) {
-            if (!Sessions.TryGetValue(slot, out var session)) return -3;
+            if (!Sessions.TryGetValue(slot, out var session) || session.Release.Closing) return -3;
             try {
                 var p = session.Profile;
                 if (p.Type == "mouse") {
@@ -1275,28 +1280,31 @@ public static unsafe class Bridge
             }
         }
     }
+    private static void Neutralize(Session s)
+    {
+        if (s.Profile.Type == "mouse") { HMMouseState neutral = default; s.Controller.SubmitMouse(in neutral); }
+        else if (s.Profile.Type == "keyboard") { s.Controller.SubmitKeyboard(0, Array.Empty<HMKey>()); s.Controller.SubmitConsumer(Array.Empty<ushort>()); }
+        else {
+            HMGamepadState neutral = default;
+            if (DseRawCompatible(s.Profile)) s.Controller.SubmitRawReport(BuildDseData(neutral, s.Sequence++, NeutralTicks(s,ref s.Motion)));
+            else if (Ds4RawCompatible(s.Profile)) s.Controller.SubmitRawReport(BuildDs4Data(neutral, s.Sequence++, NeutralTicks(s,ref s.Motion)));
+            else if(SwitchRawCompatible(s.Profile)) s.Controller.SubmitRawReport(BuildSwitchData(neutral,null));
+            else if(s.Profile.Id=="switch2-pro-controller-composite-source-follow") s.Controller.SubmitRawReport(BuildSwitch2Data(neutral,PrepareSwitch2Motion(s,ref s.Motion,ref neutral,null,0,true)));
+            else s.Controller.SubmitState(in neutral);
+        }
+    }
     [UnmanagedCallersOnly(EntryPoint = "mapper_hm203_close")]
     public static int Close(int slot)
     {
         lock (Gate) {
-            if (!Sessions.Remove(slot, out var s)) return -3;
+            if (!Sessions.TryGetValue(slot, out var s)) return -3;
             try {
-                if (s.Profile.Type == "mouse") { HMMouseState neutral = default; s.Controller.SubmitMouse(in neutral); }
-                else if (s.Profile.Type == "keyboard") { s.Controller.SubmitKeyboard(0, Array.Empty<HMKey>()); s.Controller.SubmitConsumer(Array.Empty<ushort>()); }
-                else {
-                    HMGamepadState neutral = default;
-                    if (DseRawCompatible(s.Profile)) s.Controller.SubmitRawReport(BuildDseData(neutral, s.Sequence++, NeutralTicks(s,ref s.Motion)));
-                    else if (Ds4RawCompatible(s.Profile)) s.Controller.SubmitRawReport(BuildDs4Data(neutral, s.Sequence++, NeutralTicks(s,ref s.Motion)));
-                    else if(SwitchRawCompatible(s.Profile)) s.Controller.SubmitRawReport(BuildSwitchData(neutral,null));
-                    else if(s.Profile.Id=="switch2-pro-controller-composite-source-follow") s.Controller.SubmitRawReport(BuildSwitch2Data(neutral,PrepareSwitch2Motion(s,ref s.Motion,ref neutral,null,0,true)));
-                    else s.Controller.SubmitState(in neutral);
-                }
-                s.Controller.Dispose(); s.Context.Dispose(); s.DseSubmissionTrace?.Dispose(); return 0;
+                s.Release.Close(() => Neutralize(s), () => s.Controller.Dispose(),
+                    () => s.Context.Dispose(), () => s.DseSubmissionTrace?.Dispose());
+                Sessions.Remove(slot);
+                return 0;
             } catch (Exception e) {
                 lastError = e.GetType().Name + ": " + e.Message;
-                try { s.Controller.Dispose(); } catch {}
-                try { s.Context.Dispose(); } catch {}
-                try { s.DseSubmissionTrace?.Dispose(); } catch {}
                 return -5;
             }
         }

@@ -1,242 +1,84 @@
-English | [简体中文](README.zh-CN.md)
+English · [简体中文](README.zh-CN.md)
 
 # FreeInput
 
-**Your inputs. Your choices.**
+**Your inputs. Your choices.** FreeInput maps controller buttons, sticks, triggers, touch and motion to a keyboard, mouse or virtual controller on Windows.
 
-FreeInput is a free, open-source controller remapper for Windows. It turns inputs from different devices into configurable controls, letting you combine buttons, sticks, touchpads, and gyro motion and map them to keyboard, mouse, or virtual controller output.
+**Windows x64 · [Installer](https://github.com/butterfly9x9-gif/FreeInput/releases/download/v0.2.0/FreeInput-0.2.0-Setup-x64.exe) · [Portable ZIP](https://github.com/butterfly9x9-gif/FreeInput/releases/download/v0.2.0/FreeInput-0.2.0-Portable-x64.zip) · [All 0.2.0 downloads and checksums](https://github.com/butterfly9x9-gif/FreeInput/releases/tag/v0.2.0)**
 
-We want players to make fuller use of the hardware they own and decide how their inputs are interpreted, adjusted, and used.
+[Quick start](docs/START-HERE.md) · [Install & recover](docs/INSTALLATION.md) · [Release notes](docs/RELEASE_02.md) · [Report an issue](https://github.com/butterfly9x9-gif/FreeInput/issues)
 
-**Free to use.**  
-**Free to modify.**  
-**Free to play.**
+Requires WebView2. Extract the full portable ZIP before running `FreeInput.exe`. Upgrading from 0.1? Stop mapping, exit the app and back up your profiles first. The interface is currently in Chinese.
 
-Developed by **SHUxBUTTERFLY** and contributors.
+![The action dial connects the left trigger to the right mouse button through Aim](docs/screenshots/orbit-actions.png)
 
-**[Download the 0.1 preview](https://github.com/butterfly9x9-gif/FreeInput/releases/tag/v0.1-preview.2)** · **[Report an issue](https://github.com/butterfly9x9-gif/FreeInput/issues)** · **[FreeHid](https://github.com/butterfly9x9-gif/FreeHid)**
+## What changed from 0.1 to 0.2.0?
 
-## Project status
+**Keep your controls when you switch games.** In 0.1, selecting the left trigger and the right mouse button created a mapping. In 0.2.0, you can give the action a name, such as **Aim**. If a second game uses a different key to aim, choose Aim in its profile, reuse the left trigger and change the output. The first game's profile stays intact.
 
-The current version is **0.1, a public testing preview**. Testing and feedback are welcome.
+| Task | 0.1 | 0.2.0 |
+|---|---|---|
+| Make a binding | Choose both endpoints in the workspace | Start with the controller, the game's controls or an action. Quick mapping can pair a controller button and a keyboard key pressed together |
+| Set up another game | Adapt an existing profile or mapping | Capture the game's key table, review the locally recognized rows and reuse saved action settings |
+| Tune a control | Open its mapping settings | Right-click the control, drag a boundary or curve point and compare the signal before and after processing |
+| Tune motion aiming | Configure aiming and output in a motion mapping | Process and project motion on the input side, calibrate turns per game on the output side and load custom filters in 3D or 2D |
 
-The main mapping features are usable, while device compatibility is still being verified. The device support list in Settings distinguishes hardware-tested entries from entries without hardware testing and includes relevant usage notes.
+[0.1 downloads](https://github.com/butterfly9x9-gif/FreeInput/releases/tag/v0.1-preview.2) · [0.1 guide](docs/V1-README.md) · [Upgrade and backup](docs/INSTALLATION.md)
 
-Hardware-tested means there is a test record for the device; it does not mean every firmware version, connection method, or feature combination has been verified.
+## Start with a game action
 
-The current installer is not commercially code-signed, so Windows may display an unknown-publisher or reputation prompt. Download from this repository's Releases and check the download against the supplied SHA-256 file. The installer does not automatically install system drivers; environment setup is confirmed separately in the app.
+Choose a starting point based on what's in front of you.
 
-## Interface preview
+| Starting point | View |
+|---|---|
+| A controller you want to customize | **Input first · 输入优先** — Pick an action, click a control and right-click for timing, travel or regions. |
+| A game's controls menu | **Output first · 输出优先** — Pick keyboard, mouse or virtual pad controls. You can also capture a key table and review the recognized rows. |
+| A partially configured profile | **Actions · 行为** — Turn the dial to compare both ends of each binding and fill in the gaps. |
 
-Screenshots from an isolated example workspace in the first 0.1 preview. Device values and profiles are illustrative; these images are not hardware-test evidence. See the [preview 2 changes and verification](docs/RELEASE_01_PREVIEW_2.md) for the latest mapping and layout updates.
+All three views edit one profile. Reuse actions across games while keeping bindings and parameters specific to each profile. Add “Fire” as an alias of “Shoot” to recognize both names on key tables. “Pick up” and “Interact” can remain separate actions even when both use E.
 
-![FreeInput dashboard](docs/screenshots/dashboard-en.png)
+## Try one mapping
 
-<details>
-<summary>Gyro aiming interface</summary>
+1. Use Windows x64 with WebView2 Evergreen. Open the desktop app and check your controller and profile. Saved layouts can also be edited offline.
+2. Select Jump, bind A as the input and Space as the output. Alternatively, enable quick mapping, hold and release both keys together, then check the action.
+3. Review the action. Pink marks current bindings. Pale pink marks saved candidates. A unique compatible and available choice can fill the other end automatically. You decide between competing choices.
+4. **Edits save automatically.** Click the **启动映射** chip to start, review skipped actions and device prompts, then switch to the game. Returning to FreeInput pauses output. Click **停止映射** or pull the chip to the right to stop.
 
-![FreeInput gyro aiming](docs/screenshots/gyro-en.png)
+Usage history learns from successful sessions. Live tuning updates the current session's record. Different settings made after stopping can become a separate record next time. You can also explicitly import output candidates into the action library.
 
-</details>
+[Quick mapping & offline recognition](docs/START-HERE.md) · [Local data, permissions & diagnostics](docs/DATA-AND-PRIVACY.md)
 
-## Why FreeInput exists
+## Why should tuning a controller feel like playing a game?
 
-This project grew out of years of playing games with controllers and gyro aiming.
+We once tried to build an instrument you could operate with a mouse. Our first motion panel grouped settings into forms. In a later cassette-futurist prototype, we gave the knobs tick marks, the switches a physical throw and the panel a built-in scope. You could turn the controller in your hands and watch the signal change. We loved that instrument.
 
-Button remapping, deadzones, and response curves matter. We also care about two questions that come before mapping:
+Then we pictured someone launching a game and noticing a little jitter in the crosshair. You want to try a small adjustment and see how it feels. A professional tool often asks you to learn its controls first. A game invites you to pick up the controller and experiment. Those two expectations were pulling us in different directions.
 
-**Can software access everything the device provides? How does it interpret the player's actions?**
+| 0.1 · Settings panel | Cassette-futurist prototype | 0.2.0 · Focus on the control |
+|:---:|:---:|:---:|
+| [![Original motion settings](docs/screenshots/gyro-en.png)](docs/screenshots/gyro-en.png) | [![Physical dials and a built-in scope](docs/screenshots/gyro-cassette-prototype.png)](docs/screenshots/gyro-cassette-prototype.png) | [![Adjusting a 3D deadzone on the controller](docs/screenshots/orbit-gyro.png)](docs/screenshots/orbit-gyro.png) |
 
-A controller with extra rear buttons may require the manufacturer's software to turn them into duplicates of existing buttons before other software can use them. Gyroscopes, touchpads, and unusual controls can also be limited by protocol and software support.
+In 0.2.0, right-click the gyroscope on the controller to zoom in. Drag a handle on the sphere, then turn the controller to see how much small movement the deadzone absorbs. Try it again until it feels right.
 
-Even when input can be read, its interpretation changes the experience. A gyroscope measures rotation in three dimensions, while games usually need two-dimensional aiming. The same hand movement can produce different camera movement depending on the reference space and processing method.
+We kept our favorite parts of the instrument. Follow a sample from the six raw axes through 3D processing, projection and 2D processing. Compare the signals before and after each step. You can even write your own filter.
 
-FreeInput aims to work on both sides:
+**Get back to the game in a minute, or spend the evening studying a single turn.** We wanted to leave that choice to you.
 
-- **Access more of the input**, preserving the independent controls and data that devices actually provide.
-- **Make input interpretation explicit**, so players can choose, adjust, and understand how their actions work.
+## Tune the controls
 
-## What “free input” means to us
+![Adjust the gyro dead zone on the 3D display or with the dial](docs/screenshots/orbit-gyro.png)
 
-### Players decide what controls do
+- **Buttons and axes** · Assign presses, double taps, holds, chords and releases. Map different trigger ranges to different actions.
+- **Sticks and touch** · Adjust direction and active regions. Each touch region has one type, with its own gestures, swipe directions or continuous movement. Group keyboard direction keys for two-dimensional movement.
+- **Motion** · Inspect six raw axes, tune 3D processing, choose a projection and adjust the 2D signal. Drag handles in the preview or use the physical-style controls. Calibrate mouse camera movement on the output side.
+- **Profiles and devices** · Keep variants for different controllers in one game profile. Bindings determine which outputs are needed. Device features depend on firmware, connection and mode.
 
-An extra button can become an independent action or work in combination with other inputs. Two independent axes can be organized into a stick, a group of buttons can form a D-pad, and control names and categories can reflect how they are used.
+See [FreeHid device coverage](sdk/hid/README.md). To write a custom motion filter, open the filter library for the API 1 template or start with [low-speed smoothing](sdk/mapping/examples/low-speed.fifilter) and [vertical smoothing](sdk/mapping/examples/steady-y.fifilter).
 
-We want configuration to follow the capabilities a device exposes, without requiring every device to fit one fixed layout first.
+## Build your own client
 
-That includes older hardware: even if a control's physical name is not yet known, a reliably readable input should be available to the player wherever possible.
+The C++ backend runs independently of the desktop UI. FreeHid translates device protocols. FreeInput reads standard HID descriptors and reports. Stick and touch processors are separate. Shared direction and region rules consume processed signals.
 
-### Support today's games while leaving room for more inputs
+[Build instructions](docs/BUILDING.md) · [Mapping and replay SDK](sdk/mapping/README.md) · [Windows runtime](sdk/runtime/README.md) · [Spatial aiming](docs/SPATIAL_AIM.md) · [Candidate builds](docs/ORBIT-RELEASE.zh-CN.md)
 
-Established controller layouts give devices and games a common language. FreeInput continues to support those output formats.
-
-At the same time, the input side should accommodate more controls and sensors. Players can translate richer input into actions existing games accept, while future applications that support those capabilities should have the opportunity to use them directly.
-
-**The output limitations of existing games should not be a reason to discard hardware capabilities at the input layer.**
-
-### Open enough to reuse independently
-
-For FreeInput, openness means both free access to the software and modules that other projects can reuse.
-
-Controller protocol translation has been extracted into [FreeHid](https://github.com/butterfly9x9-gif/FreeHid). The [spatial projection algorithms](docs/SPATIAL_AIM.md) also have independent function entry points and mathematical documentation.
-
-We want other projects to inspect, compare, modify, and use these implementations without adopting all of FreeInput.
-
-## Gyro: from 3D motion to 2D aiming
-
-Gyro aiming is a central area of exploration in FreeInput.
-
-We care about more than sensitivity:
-
-- How should movement map to aiming when a controller is held flat, upright, or rolled sideways?
-- Which rotations should contribute to horizontal or vertical movement?
-- How can unwanted disturbance be reduced while preserving deliberate fine adjustments and quick reversals?
-- Which processing settings can carry over when the output method changes?
-
-### Three spatial mapping approaches
-
-FreeInput currently provides three spatial projections:
-
-| Mode | Horizontal aiming | Vertical aiming | Main trade-off |
-|---|---|---|---|
-| **Gravity-Ray** | Component of all three axes' rotation around reference vertical | Change in the aiming ray's elevation | Interprets motion using overall orientation; multiple local axes can contribute when rolled sideways |
-| **AxisSpace** | Local Y/Z blend weighted by current tilt | Local X-axis rotation | Keeps a direct local-pitch relationship and excludes X-axis contribution to horizontal output |
-| **AxisRay** | Same as AxisSpace | Same as Gravity-Ray | Combines Y/Z horizontal projection with ray-elevation change |
-
-They behave similarly for some movements near a level orientation, but differ with sideways roll, larger pitch angles, and compound rotations.
-
-We want these differences to be understandable, comparable design choices rather than unexplained “feel modes.”
-
-These are names for implementations within this project, not claims of established mathematical novelty or universal superiority. For example, after aligning coordinates, units, and orientation input, AxisSpace's core projection corresponds to Player Space with a relaxation factor of 1.
-
-Early playtesting has provided useful feedback, but does not replace systematic comparison. We welcome reviews of the definitions, boundary behavior, and practical aiming feel. See the [spatial aiming documentation](docs/SPATIAL_AIM.md) for formulas, code locations, and reuse details.
-
-### Separate motion interpretation, filtering, and output
-
-FreeInput separates these concerns:
-
-**Device measurement → Spatial projection → 2D filtering and response shaping → Output adaptation**
-
-The spatial algorithm determines how controller movement becomes horizontal and vertical aiming. Filtering, deadzones, reduction, acceleration, and sensitivity then shape that aiming signal. Output adaptation converts the result into data the target accepts.
-
-This makes it easier to identify what a setting changes and to compare or reuse individual modules.
-
-For orientation processing, the current sample's aiming increment comes from measured rotation. Subsequent gravity correction of the orientation estimate is not directly emitted as a new player movement.
-
-### Preserve the movement the player intends
-
-Our filtering goal is to reduce unwanted disturbance while preserving deliberate fine movement, reversals, and quick stops.
-
-Slow movement is not necessarily tremor, and a reversal is not necessarily noise. We aim to use motion over time to guide processing, rather than simply pursuing a smoother curve.
-
-The practical results still need testing with real players and different hardware. Players also need to choose their own balance between filtering strength, responsiveness, and small-movement preservation.
-
-### Work toward consistent aiming settings
-
-We want mouse output, virtual IMU output with the appropriate inverse mapping, and future stick output with game-response calibration to share as much of the same aiming processing as possible.
-
-This is an architectural goal, not a claim that identical feel has already been achieved in every game:
-
-- Mouse output needs correct counts/360 calibration and game settings.
-- Virtual IMU output needs to match the receiving application's spatial processing and parameters.
-- Stick output is also constrained by the game's response curve, acceleration, and maximum turn speed.
-
-The automatic game-angle calibration plugin remains experimental and is not included in the initial 0.1 release.
-
-## Features
-
-### Basic mapping
-
-- Keyboard, mouse, and virtual controller output;
-- Button presses, holds, double presses, combinations, and related behaviors;
-- Stick and trigger deadzones and response curves;
-- Whole-stick or individual-axis selection, directional regions, and additional outer-ring mappings;
-- Single Flick, Flick Stick, and camera recentering.
-
-### Motion and touch
-
-- Gyro-to-mouse, gyro-to-stick, and virtual IMU output;
-- Motion-data passthrough between compatible devices;
-- Spatial mapping, filtering, acceleration, and horizontal/vertical scaling;
-- Gyro enable/disable controls, stationary calibration, and directional rotation gestures;
-- Touch regions, swipe mappings, and live contact display;
-- Touch-data passthrough on supported targets.
-
-### Configuration and interface
-
-- Live physical-input and mapped-output monitoring;
-- Control layout editing, renaming, categories, and grouped widgets;
-- Saved custom layouts and layout selection;
-- Profile saving, duplication, import, and export;
-- Automatic saving and compilation by default, with explicit application to the running session;
-- English/Chinese UI and dark, light, and monochrome themes;
-- Environment checks, readable diagnostic summaries, and one-click export.
-
-## Inputs and outputs
-
-Implemented input families include Sony, Nintendo, Xbox, selected GameSir and Flydigi enhanced protocols, Luna, Stadia, and generic HID paths.
-
-Available controls depend on the model, firmware, connection, and operating mode. See the in-app device support list, [capability notes](docs/CAPABILITIES.md), and [GameSir/Flydigi compatibility notes](docs/CONTROLLER_FAMILIES.md).
-
-Virtual controller targets are:
-
-**Xbox 360 · Xbox One · Switch Pro · DualSense Edge · DualShock 4 · Switch 2 Pro · None**
-
-“None” means no virtual controller is created; configured keyboard and mouse output can still be used.
-
-The game or receiving application must support the selected output protocol and features. Creating a virtual device does not mean the game will use all its capabilities.
-
-## Getting started
-
-1. Download and install FreeInput from [Releases](https://github.com/butterfly9x9-gif/FreeInput/releases/tag/v0.1-preview.2), then connect your controller.
-2. Follow the component setup prompts in **Diagnostics → Runtime environment**.
-3. Select a physical input, output target, and profile in the workspace.
-4. Create mappings and check the controls in the input monitor.
-5. Choose **Apply and start** and confirm to start mapping.
-
-Automatic saving is enabled by default. Apply changes explicitly to update a running mapping session.
-
-Gyro can be used before stationary calibration finishes. Complete calibration when prompted to help reduce drift caused by sensor bias.
-
-### Runtime environment
-
-The current application targets **Windows x64**:
-
-- The interface uses WebView2, with setup guidance if it is missing.
-- The .NET runtime is included with the application.
-- Virtual controller output requires the corresponding drivers.
-- HidHide manages physical-device visibility to reduce duplicate input.
-
-Component status and setup actions are grouped in **Diagnostics → Runtime environment**. See [environment setup](docs/ENVIRONMENT_SETUP.md) and [installation and version recovery](docs/INSTALLATION.md).
-
-## FreeInput and FreeHid
-
-The two projects work toward the same goal:
-
-**FreeHid makes inputs discoverable; FreeInput makes them usable.**
-
-FreeHid handles protocol translation and standard HID data representation. FreeInput provides an interface, mapping logic, and output paths that put those inputs to use.
-
-Starting with a usable tool and a reusable library, we hope to make open input something other developers, hardware manufacturers, and players can try.
-
-Longer-term directions include more input devices, better validation of spatial algorithms and filtering, and reuse of portable modules in other hosts. The current release is a Windows application; other forms remain future exploration.
-
-## Feedback and contributions
-
-We welcome [bug reports](https://github.com/butterfly9x9-gif/FreeInput/issues), device testing, documentation, translations, and mathematical or practical feedback on spatial aiming.
-
-Please include the application version, controller model, connection method, operating mode, output target, and reproduction steps. Diagnostic exports can help; inspect them first and remove information you do not want to make public.
-
-Protocol tests, hardware tests, and in-game experience tests are recorded separately. We aim to make clear which behavior is confirmed and what still needs verification.
-
-## Development and license
-
-Input protocols, the mapping core, spatial algorithms, platform integration, and UI are organized separately. The complete Windows build entry point is `tools/build.ps1`; see [building from source](docs/BUILDING.md) for dependencies and steps.
-
-FreeInput-owned code is licensed under [MIT](LICENSE), with copyright held by **SHUxBUTTERFLY** and the respective contributors. Third-party code and components retain their own licenses and notices.
-
-Thanks to HIDMaestro, SDL, OpenController, ExtendInput, and the gyro community's public research and practical work.
-
-SDL is a reference for parts of the protocol implementation, not a FreeInput runtime dependency. See the [protocol sources and notices](third_party/controller_protocols/README.md).
-
-Filter design decisions, equations and comparative feedback are recorded in the [filter design history](docs/FILTER_DESIGN_HISTORY.md).
+Developed by **SHUxBUTTERFLY** and contributors. FreeInput's own code is licensed under [MIT](LICENSE). See [third-party notices](docs/THIRD_PARTY.md) for component licenses.

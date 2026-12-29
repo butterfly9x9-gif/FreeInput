@@ -1,0 +1,14 @@
+body[data-design=refined] #gyro-page .shape-selector21{grid-template-columns:80px minmax(140px,230px);justify-content:start;gap:18px;padding:16px 0 20px}
+body[data-design=refined] #gyro-page .shape-selector21>div{padding:0 16px}
+body[data-design=refined] #gyro-page .shape-labels21{margin-bottom:10px;gap:12px}
+body[data-design=refined] #gyro-page .shape-labels21 button[aria-pressed=true]{color:var(--signal-label);border-bottom-color:var(--marker)}
+body[data-design=refined] #gyro-page .shape-selector21 input::-webkit-slider-thumb{background:repeating-linear-gradient(90deg,var(--marker) 0 5px,var(--signal-label) 5px 7px)}
+body[data-design=refined] #gyro-page #rig-inspector .interval-track20{background:linear-gradient(90deg,#191820 0 var(--lo),var(--marker) var(--lo) var(--hi),#191820 var(--hi))}
+body[data-design=refined] #gyro-page #rig-inspector .interval-track20:after{content:'';position:absolute;left:0;right:0;top:22px;height:7px;background:repeating-linear-gradient(90deg,#9da88b 0 1px,transparent 1px 10%);pointer-events:none}
+body[data-design=refined] #gyro-page #rig-inspector .interval20>footer{padding-top:10px}
+body[data-design=refined] #gyro-page #rig-inspector .acceleration22{grid-template-columns:minmax(0,1fr);gap:20px}
+.gain-pair22{display:grid;grid-template-columns:1fr 1fr;gap:25px;align-items:start}
+@media(max-width:600px){body[data-design=refined] #gyro-page .shape-selector21{grid-template-columns:1fr;gap:12px}body[data-design=refined] #gyro-page .shape-selector21>div{max-width:230px;width:100%}}
+
+/* V23: allow the current-value window to fill its housing. */
+body[data-design=refined] #gyro-page #rig-inspector .selector-housing20 select{max-width:none!important;width:0;flex:1 1 0}

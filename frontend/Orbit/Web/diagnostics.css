@@ -1,0 +1,53 @@
+#overlay .layoutSample.attached{
+  display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 28px
+}
+#overlay .layoutSample.attached h3{grid-column:auto}
+.deviceReadout{
+  min-width:0;text-align:right;font:var(--fi-key);overflow-wrap:anywhere;
+  line-height:1.5;user-select:text
+}
+#overlay :is([data-inspect],[data-drivers],[data-recalibrate],.sessionReport button){
+  border:var(--fi-stroke);padding:7px 13px;font:var(--fi-label);
+  color:var(--ink);box-shadow:var(--fi-lift);white-space:nowrap
+}
+#overlay :is([data-inspect],[data-drivers],[data-recalibrate],.sessionReport button):hover:not(:disabled){
+  translate:0 -1px;box-shadow:var(--fi-hover)
+}
+#overlay :is([data-inspect],[data-drivers],[data-recalibrate],.sessionReport button):active:not(:disabled){
+  translate:var(--fi-press);box-shadow:none
+}
+#overlay .sessionReport{
+  padding:0 30px;display:flex;flex-direction:column;font:var(--fi-text);
+  height:min(530px,calc(83vh - 85px));min-height:0
+}
+.reportHead{display:flex;gap:13px;align-items:center;padding:20px 1px 22px}
+#overlay .reportHead h3{margin:0 auto 0 0}
+#overlay .reportHead [data-return]{padding:5px 9px;font-size:17px}
+.sessionReport .reportBody{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
+.sessionReport dl{margin:0;padding:0}
+.sessionReport dl>div{
+  display:grid;grid-template-columns:105px minmax(0,1fr);align-items:baseline;gap:16px;
+  border-top:1px solid var(--fi-rule);padding:10px 1px
+}
+.sessionReport dt,.sessionReport [role=status]{color:var(--fi-secondary)}
+.sessionReport dd{margin:0;text-align:right;font-weight:700;overflow-wrap:anywhere}
+.sessionReport details{border-top:1px solid var(--fi-rule)}
+.sessionReport summary{cursor:pointer;padding:12px 0;font:var(--fi-key);list-style:none}
+.sessionReport summary:after{content:'＋';float:right}
+.sessionReport details[open] summary:after{content:'−'}
+.sessionReport :is(pre,[role=status]){
+  font:13px/1.5 var(--fi-font);user-select:text;overflow-wrap:anywhere
+}
+.sessionReport [role=status]{padding:12px 0 15px;border-top:1px solid var(--fi-rule)}
+.sessionReport pre{margin:0;padding:14px;background:var(--fi-display);color:var(--face);white-space:pre-wrap}
+.sessionReport button:disabled{opacity:.55}
+
+#overlay .diagnosticActions,.driverItem>div{display:flex;gap:12px;flex-wrap:wrap}
+#overlay .settingsPanel:has([data-session-gyro]:not([hidden])){--section-gap:14px}
+#overlay [data-session-gyro][hidden]{display:none}
+#overlay [data-session-gyro] p,.driverItem p{font:var(--fi-text);color:var(--fi-secondary);line-height:1.55;margin:8px 0 0}
+#overlay [data-recalibrate]:disabled{opacity:.6}
+.driverItem{padding:17px 4px 21px 1px;border-top:1px solid var(--fi-rule)}
+.driverItem h4{font:var(--fi-key);margin:0}
+.driverItem>div{margin-top:14px}
+#overlay .driverReport [role=status]{white-space:pre-line;max-height:120px;overflow:auto}

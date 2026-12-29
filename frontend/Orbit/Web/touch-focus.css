@@ -1,0 +1,324 @@
+/* Use the same desk, keybed, monitor, faders and LCDs as other output instruments. */
+#detail.touchFocus{
+  & .gyroDesk .gyroActions span{background:var(--paper);color:var(--ink)}
+  & .tpPrior{fill:var(--face);stroke:var(--ink);stroke-width:2}
+  & .touchRig .tpPartner{background:var(--fi-display);color:var(--face);border:2px solid var(--face);font:var(--fi-key);padding:6px;max-width:165px;margin-left:auto}
+  & .touchRig .keyFoot span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  & #press{touch-action:none;cursor:crosshair}
+  & .touchRig.analogRig{height:584px;grid-template-columns:678px 442px;left:412px}
+  & .touchRig .keyScope{padding:0 29px}
+  & .tpPlot{position:relative;height:370px;align-self:center;background:var(--fi-scope-grid)}
+  & .tpPlot svg,& .tpPlot canvas{width:100%;height:100%;display:block;touch-action:none}
+  & .touchRig:not(.inputTouch) .tpPlot svg[data-motion=stage]{opacity:0}
+  & .inputTouch .tpPlot canvas{clip-path:var(--tp-clip)}
+  & .inputTouch .tpPlot svg[data-motion=stage] :is(.tpZone,.tpEffect,.tpLegend,.tpCaption,.tpHandle),
+  & .inputTouch .tpPlot svg[data-motion=shape] :is(.tpEffect,.tpLegend.current,.tpCaption.current){opacity:0}
+  & .tpPlot canvas{position:absolute;inset:0;pointer-events:none}
+  & .tpPlot .tpGlass{fill:#ffffff06}
+  & .tpPlot .grid{stroke:#ffffff18}
+  & .tpCenter{stroke:#ffffff4a;stroke-dasharray:6 6}
+  & .tpZone rect{fill:#ffffff05;stroke:#ffffffa6;stroke-width:2}
+  & .tpCaption{fill:var(--fi-dark-copy);font:var(--fi-key);pointer-events:none;paint-order:stroke;stroke:var(--fi-display);stroke-width:4px}
+  & .tpCaption.current{fill:var(--signal)}
+  & .tpZone.active rect{fill:#ff719a19;stroke:var(--signal);stroke-width:5}
+  & .tpZone.inside rect{fill:var(--signal);fill-opacity:.26}
+  & .tpZone.triggered rect{stroke:var(--marker);stroke-width:6}
+  & .tpEditable .tpZone{cursor:move}
+  & .tpEdge,& .tpCorner{fill:none;stroke:var(--face);stroke-width:2;pointer-events:none}
+  & .tpCorner{stroke-width:3}
+  & .tpEdge.down{stroke:var(--marker);stroke-width:5}
+  & .tpFinger{stroke:var(--face);stroke-width:3;fill:var(--signal)}
+  & .tpIgnored{stroke:var(--fi-dark-copy);stroke-width:2;fill:none;pointer-events:none}
+  & .tpTrace,& .tpPlot .response{fill:none;stroke:var(--signal);stroke-width:3}
+  & .tpGuide,& .tpRange{fill:none;stroke:var(--face);stroke-width:1.5;stroke-dasharray:5 5}
+  & .tpSwipe,& .tpPosition{pointer-events:none}
+  & .tpPick{cursor:pointer;pointer-events:auto;stroke:var(--face);stroke-width:3;fill:none}
+  & .tpPick:hover{opacity:1;stroke:var(--signal)}
+  & .tpMeasure,& .tpThreshold{stroke:var(--signal);stroke-width:3;fill:none}
+  & .tpMeasure.lit{stroke:var(--marker)}
+  & .tpMeasureLabel,& .tpPosition text{fill:var(--face);font:var(--fi-key);paint-order:stroke;stroke:var(--fi-display);stroke-width:4px}
+  & .tpPositionInfo{display:grid;grid-template-rows:auto auto 1fr;gap:18px}
+  & .tpPositionInfo .tpBinding{min-height:32px}
+  & .tpPositionInfo .tpBinding b{flex:none}
+  & .tpPositionInfo .tpBinding strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  & .tpDead{fill:#ffffff18;stroke:var(--face)}
+  & .keyReadout output.lit{color:var(--marker)}
+  & .touchRig .keyPlay{margin-left:0}
+  & .tpPanel{display:grid;grid-template-rows:60px minmax(0,1fr);min-height:0;min-width:0}
+  & .tpPanel .aoBank{margin:0}
+  & .tpPanel .aoBank button{gap:6px}
+  & .tpBody{padding:26px;display:flex;flex-direction:column;gap:21px;min-height:0;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
+  & .tpBody>*{flex:none}
+  & .tpBody h3,& .tpBody b{font:var(--fi-subhead);margin:0}
+  & .tpLine,& .tpAreaHead,& .tpAreaHead button{
+    display:flex;align-items:center;gap:12px
+  }
+  & .tpLine{justify-content:space-between}
+  & .tpLine .aoRoutes{margin:0;flex:1;justify-content:flex-end;gap:8px}
+  & .tpLine .aoRoutes button{padding:0 9px;min-width:48px;height:40px}
+  & :is(.tpPanel,.tpRail) .outputSwitch{display:flex;align-items:center;gap:11px;font:var(--fi-key)}
+  & :is(.tpPanel,.tpRail) .outputSwitch:hover{text-decoration:underline;text-underline-offset:5px}
+  & .tpRule{height:1px;background:var(--fi-rule)}
+  & .tpTimeHint{white-space:pre-line}
+  & .tpNote{margin:0;font:var(--fi-text);color:var(--fi-secondary);line-height:1.65}
+  & .tpBody .poseParam:not([hidden]){grid-template-columns:85px 1fr 90px;gap:11px;font:var(--fi-key)}
+  & .tpBody .tpSelect,& .tpCommand{
+    padding:0 13px;height:41px;border:var(--fi-stroke);box-shadow:var(--fi-lift);
+    background:var(--face);color:var(--ink);cursor:pointer;font:var(--fi-key);border-radius:0
+  }
+  & .tpCommand:active{translate:var(--fi-press);box-shadow:none}
+  & .tpBody .tpSelect{min-width:164px}
+  & .tpBody .tpLine .tpSelect{width:190px}
+  & .tpGestureParams .chordLine{grid-template-columns:74px 42px minmax(0,1fr) 180px;gap:10px 8px}
+  & .tpGestureParams .chordLine .keyGroup{grid-column:4;grid-row:1}
+  & .tpGestureParams .chordKeys:has(>.memberSlot:nth-child(2)){grid-column:2/-1;grid-row:2}
+  & .tpGestureParams .keyOption{grid-template-columns:72px minmax(0,1fr);gap:10px}
+  & .tpGestureParams :is(.chordLine,.keyOption) h3{font:var(--fi-key)}
+  & .tpGestureParams .keyGroup button{padding:0 2px}
+  & .tpGestureParams .keyGroup button::before{margin-right:5px}
+  & .tpRange,& .tpGuide,& .tpDead,& .tpPlot .response{pointer-events:none}
+  & .tpChannels{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;max-height:202px;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;padding:0 4px 5px 0}
+  & .tpPort{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 10px;min-height:42px;min-width:0;font:var(--fi-key);background:var(--paper);border:2px solid transparent}
+  & .tpPort span{display:flex;align-items:center;gap:6px;white-space:nowrap}
+  & .tpPort span svg{width:17px;height:17px}
+  & .tpPort:only-child{grid-column:1/-1}
+  & .tpVectorMapping{
+    display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;gap:8px 18px
+  }
+  & .tpMode button{display:flex;align-items:center;justify-content:center;gap:6px}
+  & .tpMode .modulePixel{width:15px;height:15px;fill:currentColor;shape-rendering:crispEdges}
+  & .tpGestureParams .tpLine .fiIndicatorChoice{flex:0 1 266px;gap:12px}
+  & .tpGestureParams:has(.chordLine){
+    & .tpLine .fiIndicatorChoice{flex-basis:310px}
+    & .poseParam:not([hidden]){grid-template-columns:72px 1fr 90px;gap:10px}
+  }
+  & .tpVectorMapping .tpBinding{display:flex;justify-content:flex-end;font:var(--fi-key);min-width:0}
+  & .tpVectorMapping .tpBinding strong{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+  & .tpVectorMapping .tpNote{grid-column:1/-1;line-height:1.45}
+  & .tpOrigin,& .tpNeutral,& .tpTravelSettings,& .tpOutside{
+    display:grid;gap:8px;border-top:1px solid var(--fi-rule);padding-top:10px
+  }
+  & .tpOrigin .fiIndicatorChoice{flex:0 1 266px;gap:12px}
+  & .tpOrigin .tpStart{margin-block:5px 4px}
+  & .tpOrigin .tpNote,& .tpOutside .tpNote{line-height:1.5}
+  & .tpOutside .tpLine>b{min-width:3em}
+  & .tpOutside .tpLine .fiIndicatorChoice{gap:10px}
+  & .tpOutside .fiIndicatorChoice button{padding:0 2px}
+  & .tpOutside .fiIndicatorChoice button:first-child{flex-grow:1.15}
+  & .tpBody .tpOutside .fiIndicatorChoice button::before{margin-right:5px}
+  & .tpVectorSetup{display:flex;flex-direction:column;gap:12px;margin-block:auto}
+  & :is(.tpOrigin,.tpTravelSettings) [inert]{opacity:.45}
+  & .tpTravelSettings .outputSwitch{justify-self:start}
+  & :is(.tpTravelSettings,.tpStart) .outputSwitch{padding:0}
+  & .tpBody .tpTravel .poseParam:not([hidden]){
+    grid-template-columns:72px minmax(0,1fr) 96px;gap:14px;font:var(--fi-key)
+  }
+  & .tpTravel .poseParam label{width:100%;height:40px;padding-inline:10px}
+  & .tpTravel .poseParam label input[type=number]{font-size:20px}
+  & .tpVectorLink{flex:none;font:var(--fi-key);height:32px;text-decoration:underline;text-underline-offset:4px}
+  & .tpVectorLink:hover{background:var(--marker)}
+  & .tpBody .tpRangeHead .tpSelect{min-width:0;width:147px}
+  & .tpPort b{font:var(--fi-text);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--fi-secondary)}
+  & .tpPort.bound b{color:var(--ink);font:var(--fi-key);background:var(--signal);padding:2px 6px}
+  & .tpPort[aria-pressed=true]{border:var(--fi-stroke);box-shadow:var(--fi-lift);background:var(--face)}
+  & .tpPort:hover span,& .tpDrop:hover{text-decoration:underline}
+  & .tpChannels:not([data-ways]) .tpPort.tpLit b{background:var(--marker);color:var(--ink)}
+  & .tpDrop{font:var(--fi-text);color:var(--fi-secondary);margin-left:auto}
+  & .tpSwipeOptions .outputSwitch{flex:none}
+  & .tpSwipeOptions .tpNote{line-height:1.5}
+  & .keyReadout output{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  & .keyReadout h3{min-width:0;white-space:nowrap;overflow:hidden}
+  & .keyReadout .keyPlay{flex:none}
+}
+
+/* Keep the map, its navigator and the current region's controls in view together. */
+#detail.touchFocus .touchRig.inputTouch{
+  left:508px;top:calc(50% + 26px);height:632px;
+  grid-template-columns:650px 442px;grid-template-rows:minmax(0,1fr);
+  & .keyScope{padding:0 15px;min-width:0;grid-template-rows:64px 1fr 56px 136px}
+  & :is(.keyReadout,.keyFoot){margin-inline:12px}
+  & .keyReadout output:not(.lit){color:var(--fi-dark-copy);font:700 17px var(--fi-font)}
+  & .tpPanel{grid-column:2;grid-row:1/-1;grid-template-rows:minmax(0,1fr);border-left:var(--fi-stroke)}
+  & .tpHint{color:var(--marker)}
+  & .tpWindow{margin-left:auto}
+  & .tpLegend{pointer-events:none;fill:var(--face);font:var(--fi-subhead);paint-order:stroke;stroke:var(--fi-display);stroke-width:4px}
+  & .tpLegendRow{font:var(--fi-key);fill:var(--fi-dark-copy)}
+  & .tpLegendRow tspan{fill:var(--signal)}
+  & .tpRail{min-width:0;margin-inline:12px}
+  & .tpRail[data-stage=zones]{
+    display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:60px minmax(0,1fr);
+    border-top:1px solid #ffffff2c
+  }
+  & .tpAdd,& .tpRegionTools,& .tpRegionNav{display:flex;align-items:center;gap:24px}
+  & .tpRegionTools{flex:1;justify-content:space-between}
+  & .tpAdd .outputSwitch{gap:10px;padding:0;--fi-switch-track:var(--fi-secondary)}
+  & .tpAdd .tpCommand{
+    height:36px;border-color:var(--face);background:none;box-shadow:none;color:var(--face)
+  }
+  & .tpAdd .tpCommand:hover{background:var(--face);color:var(--ink)}
+  & .tpRegionNav{min-width:0;padding-bottom:10px}
+  & .tpResetOrientation{color:var(--fi-dark-copy);font:var(--fi-key);text-decoration:underline;text-underline-offset:4px;flex:none}
+  & :is(.tpBody,.tpRegionTools,.tpList,.tpResetOrientation)[inert]{opacity:.45}
+  & .tpRail[data-stage=raw]{
+    display:grid;align-content:center;gap:14px;padding-bottom:8px;
+    color:var(--face);background:var(--fi-display)
+  }
+  & .tpSignal{
+    display:grid;grid-template-columns:5em minmax(0,1fr) 5em;align-items:center;gap:15px;
+    font:var(--fi-key);--trace:var(--signal)
+  }
+  & .tpSignal+.tpSignal{--trace:var(--marker)}
+  & .tpSignal svg{
+    display:block;width:100%;height:34px;
+    background:repeating-linear-gradient(90deg,#ffffff29 0 1px,transparent 1px calc(100% / 6));
+    border-right:1px solid #ffffff29
+  }
+  & .tpSignal path{fill:none;stroke:var(--trace);stroke-width:3;shape-rendering:crispEdges}
+  & .tpSignal span{display:flex;align-items:center;justify-content:flex-end;gap:9px;color:var(--fi-dark-copy)}
+  & .tpSignal span:before{content:'';width:10px;height:10px;border:2px solid currentColor}
+  & .tpSignal .down{color:var(--face)}
+  & .tpSignal .down:before{border-color:var(--trace);background:var(--trace)}
+  & .tpSignal:not(:has(.down)) path{opacity:.62}
+  & .tpList{
+    display:flex;align-items:center;gap:12px;min-width:0;flex:1;
+    overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--fi-dark-copy) transparent
+  }
+  & .tpList>span{font:var(--fi-key);color:var(--fi-dark-copy)}
+  & .tpList button{
+    display:grid;grid-template-columns:auto 1fr auto;align-items:center;column-gap:12px;
+    padding:4px 14px;height:52px;min-width:150px;flex:none;text-align:left;
+    color:var(--fi-dark-copy);font:var(--fi-key);border:2px solid #ffffff38
+  }
+  & .tpList button span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;max-width:10em}
+  & .tpList button em{grid-row:2;grid-column:2/-1;font:var(--fi-text);color:var(--fi-dark-copy)}
+  & .tpList button small{font:var(--fi-label);padding:0 5px;background:var(--signal);color:var(--ink)}
+  & .tpList button[aria-pressed=true]{color:var(--face);border-color:var(--signal);background:#ff719a14}
+  & .tpList button:hover:not([aria-pressed=true]){color:var(--face);border-color:currentColor}
+  & .tpList button.inside{box-shadow:inset 0 -4px var(--signal)}
+  & .tpList svg{grid-row:1/3;width:40px;height:26px;border:2px solid;fill:currentColor}
+  & .tpList button[aria-pressed=true] svg{fill:var(--signal)}
+  & .tpBody:has(.tpSettings){overflow:hidden;padding:0;gap:0}
+  & .tpAreaHead{
+    height:64px;padding:0 24px;gap:16px;
+    border-bottom:1px solid var(--fi-rule)
+  }
+  & .tpAreaHead>div{min-width:0;overflow:hidden}
+  & .tpAreaHead button{max-width:100%;font:var(--fi-subhead);gap:9px;height:40px}
+  & .tpAreaHead button svg{width:15px;flex:none;fill:currentColor}
+  & .tpAreaHead span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+  & .tpAreaHead button:hover{text-decoration:underline;text-underline-offset:4px}
+  & .tpAreaHead [data-cmd=deleteZone]{flex:none;color:var(--fi-secondary);font:var(--fi-key)}
+  & .tpAreaHead .tpSelect{margin-left:auto;min-width:148px;width:148px}
+  & .tpName{height:40px;width:158px;max-width:100%;font:var(--fi-subhead);border:var(--fi-stroke);padding:0 7px}
+  & .tpConfirm{padding:14px 24px;background:var(--marker)}
+  & .tpConfirm b{font:var(--fi-key);flex:1}
+  & .tpConfirm button{font:var(--fi-key);text-decoration:underline;text-underline-offset:4px}
+  & .tpBlank{margin:auto;text-align:center}
+  & .tpBlank svg{width:38px;fill:var(--ink)}
+  & .tpBlank h3{margin:16px 0 10px}
+  & .tpSettings{
+    display:flex;flex-direction:column;min-height:0;overflow:auto;scrollbar-width:thin;
+    overscroll-behavior:contain;gap:12px;flex:1;padding:19px 24px;scrollbar-color:var(--fi-bed) var(--paper)
+  }
+  & .tpSettings>*{flex:none}
+  & .tpSettings:has(.tpVectorMapping){padding-block:16px;gap:10px;justify-content:space-between}
+  & .tpSettings:has(.tpPositionInfo){padding-block:26px;gap:24px}
+  & .tpSettings .tpPositionInfo{flex:1}
+  & .tpPositionInfo .tpCoordinates{align-content:center;gap:24px}
+  & .tpPositionInfo+.tpOutside{padding-top:24px;gap:18px}
+  & .tpSwipePair{
+    display:grid;grid-template-columns:1fr 1fr;
+    --rail-height:138px;--knob:98px;--dial-inset:-17px;
+    border-bottom:1px solid var(--fi-rule);padding-block:0 8px;margin-block:auto;
+  }
+  & .tpSwipePair .poseParam:not([hidden]){
+    display:grid;grid-template-columns:1fr;grid-template-rows:auto var(--rail-height) auto;
+    justify-items:center;align-items:center;gap:6px;font:var(--fi-subhead)
+  }
+  & .tpSwipePair .poseParam+.poseParam{border-left:1px solid var(--fi-rule)}
+  & .tpSwipePair .speedTravel{translate:-10px 0}
+  & .tpSwipePair .speedTravel .railScale{left:calc(50% + 41px)}
+  & .tpSwipePair .focusDial{width:var(--knob);height:var(--knob)}
+  & .tpSwipePair .poseParam label{width:138px;height:42px;padding-inline:12px;font:var(--fi-label)}
+  & .tpSwipePair .poseParam label input[type=number]{font-size:22px}
+  & .tpSettings:has(.tpSwipePair){padding-block:16px;gap:12px;justify-content:space-between}
+  & .tpSettings:has(.tpSwipePair)>:is(.tpChannels,.tpBinding){border-bottom:1px solid var(--fi-rule);padding-bottom:8px}
+  /* Cardinal directions keep their rows when diagonals fill the second column. */
+  & .tpChannels[data-ways]{grid-auto-rows:36px;row-gap:6px}
+  & .tpChannels[data-ways="4"]{grid-template-columns:minmax(0,1fr)}
+  & .tpChannels[data-ways] .tpPort{min-height:0;padding-block:3px}
+  & .tpSettings .tpLine>b{min-width:4em;font:var(--fi-key)}
+  & .tpBinding span{font:var(--fi-text);color:var(--fi-secondary)}
+  & .tpBinding strong{font:var(--fi-key);padding:5px 9px;background:var(--signal);overflow-wrap:anywhere}
+  & .tpBinding.tpLit strong{background:var(--marker)}
+  & .tpSettings:has(.tpGestures){padding:0;gap:0}
+  & .tpSettings .tpGestures{
+    display:grid;grid-template-rows:46px repeat(5,minmax(0,1fr));gap:5px;
+    flex:0 1 298px;min-height:248px;padding:0 23px 9px;border-bottom:1px solid var(--fi-rule)
+  }
+  & .tpGestures .keyLane{height:100%}
+  & :is(.tpGestures .laneName,.tpChannels[data-ways] .tpPort){
+    background:transparent;border:var(--fi-stroke);border-color:transparent;box-shadow:none;
+    &[aria-pressed=false]:hover{border-color:var(--fi-rule);text-decoration:none}
+    &[aria-pressed=true]{background:var(--face);border-color:var(--ink);box-shadow:var(--fi-lift)}
+    &.tpLit svg{background:var(--marker);box-shadow:0 0 0 3px var(--marker)}
+  }
+  & .tpChannels[data-ways] .tpPort:hover span{text-decoration:none}
+  & .keyListTitle{height:44px;margin-bottom:3px}
+  & .keyListTitle b{font:var(--fi-key)}
+  & .laneName{height:100%}
+  & .laneName svg{width:21px}
+  & .laneName b{font:700 17px var(--fi-font)}
+  & .tpGestureParams{display:flex;flex-direction:column;gap:13px;padding:17px 24px;margin-block:auto}
+  & .tpGestureParams:has(.chordLine){padding-block:16px;gap:18px}
+  & .tpGestureParams:has(.memberSlot:nth-child(2)){padding-block:13px;gap:12px}
+}
+
+#detail.touchFocus .tpFlow{
+  position:absolute;left:335px;top:calc(50% - 64px);width:142px;pointer-events:auto;
+  & svg{fill:currentColor}
+}
+#detail.touchFocus .inputTouch{
+  & .tpBody[data-stage=raw]{padding:0;gap:0;overflow:hidden}
+  & .tpReadoutHead{height:76px;padding:0 26px;border-bottom:1px solid var(--fi-rule)}
+  & .tpReadoutHead span{font:var(--fi-text);color:var(--fi-secondary)}
+  & .tpBody .tpContacts{
+    flex:1;display:grid;grid-auto-rows:minmax(185px,1fr);overflow:auto;scrollbar-width:thin;
+    overscroll-behavior:contain;padding-inline:26px
+  }
+  & .tpContact{display:flex;flex-direction:column;justify-content:center;gap:23px}
+  & .tpContact+.tpContact{border-top:1px solid var(--fi-rule)}
+  & .tpContact .tpLine b{display:flex;align-items:center;gap:12px}
+  & .tpContact .tpLine b:before{
+    content:'';width:14px;height:14px;border:var(--fi-stroke);background:var(--face);box-sizing:border-box
+  }
+  & .tpContact .tpLine span{font:var(--fi-text);color:var(--fi-secondary)}
+  & .tpContact.tracking .tpLine b:before{background:var(--signal)}
+  & .tpContact.tracking .tpLine span{color:var(--ink);font:var(--fi-key)}
+  & .tpCoordinates{display:grid;gap:16px}
+  & .tpCoordRow{
+    display:grid;align-items:center;grid-template-columns:16px 1fr 86px;gap:14px;font:var(--fi-subhead)
+  }
+  & .tpCoordRow i{
+    height:14px;background:linear-gradient(to right,var(--ink) var(--level,0%),var(--fi-rule) 0);
+    mask:repeating-linear-gradient(90deg,#000 0 5px,transparent 5px 7px)
+  }
+  & .tpCoordRow output{
+    display:grid;place-items:center;height:40px;background:var(--fi-lcd);
+    border:var(--fi-lcd-frame);border-bottom:var(--fi-lcd-bottom);
+    color:var(--fi-digit);font:700 20px var(--fi-font);font-variant-numeric:tabular-nums
+  }
+  & .tpBody .tpContacts:has(>:nth-child(4)){
+    grid-auto-rows:minmax(104px,1fr);
+    & .tpContact{display:grid;grid-template-columns:88px 1fr;align-items:center;gap:14px}
+    & .tpLine{flex-direction:column;gap:6px}
+    & .tpCoordinates{gap:7px}
+    & .tpCoordRow output{height:var(--fi-lcd-height);font-size:17px}
+    & .tpCoordRow{grid-template-columns:16px 1fr 70px}
+  }
+  & .tpVelocity{stroke:var(--marker);stroke-width:3;pointer-events:none}
+  & .tpContactMark rect{fill:var(--signal)}
+  & .tpContactMark text{fill:var(--ink);font:var(--fi-key)}
+  & .tpContactMark .tpGuide{opacity:.52}
+  & .tpContactMark .tpTrace{opacity:.65}
+}

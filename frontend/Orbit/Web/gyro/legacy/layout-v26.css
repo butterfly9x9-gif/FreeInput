@@ -1,0 +1,28 @@
+body[data-design=refined] #gyro-page #rig-inspector.space-layout26 .shape-bank21{display:grid;grid-template-columns:minmax(75px,1fr) repeat(3,minmax(0,1fr));grid-template-rows:auto auto;gap:26px 12px;align-items:center;padding:12px 0 24px}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout26 .shape-bank21>.amount20{grid-column:1;grid-row:1/3;align-self:center;padding:0 8px 0 0;border-right:1px solid #c7c6be}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout26 .shape-bank21>.knob-unit{grid-row:2;padding:6px 0!important;min-width:0;gap:16px}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout26 .shape-selector21{grid-column:2/5;grid-row:1;display:flex;flex-direction:column;align-items:center;gap:15px;padding:0;border:0;margin:0}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout26 .shape-selector21>span{font:11px var(--mono);color:var(--ink);display:block}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout26 .shape-selector21>div{width:230px;max-width:100%;padding:0 14px;box-sizing:border-box}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout26 .shape-labels21{margin-bottom:15px;gap:6px}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout26 .shape-bank21 .knob{width:58px;height:58px;margin-bottom:5px}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout26 .shape-bank21 .knob-unit label{gap:9px}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout26 .shape-bank21 input[type=number]{max-width:55px}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout26 .shape-bank21 .fader-track20{height:180px}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout26 .response-layout25{gap:16px;margin:8px 0 22px;padding-bottom:24px}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout26 .response-layout25>.interval20{padding:10px 14px 22px;margin:0;border:0}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout26 .interval20>header{font:11px var(--mono);color:var(--ink);text-align:center;margin:0 0 22px}
+.speed-ends26{display:flex;justify-content:space-between;gap:20px}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout26 .speed-ends26>.motion-number{display:flex;flex-direction:column;align-items:flex-start;gap:8px;border:0;padding:0;font-size:10px}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout26 .speed-ends26>.motion-number:last-child{align-items:flex-end}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout26 .speed-ends26 .motion-number>span:last-child{display:flex;gap:7px;align-items:baseline;background:none;padding:0}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout26 .speed-ends26 .motion-number>span:last-child:before,body[data-design=refined] #gyro-page #rig-inspector.space-layout26 .speed-ends26 .motion-number>span:last-child:after{display:none}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout26 .speed-ends26 input{width:65px;text-align:center;background:none}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout26 .interval-track20{margin:19px 0 14px}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout26 .gain-pair22{gap:0;padding:0 14px}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout26 .endpoint25>.knob-unit{gap:15px;padding:8px 0 0!important}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout26 .endpoint25 .knob{width:76px;height:76px;margin:0 0 5px}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout26 .endpoint25 .knob-unit label{gap:10px}
+@media(max-width:600px){body[data-design=refined] #gyro-page #rig-inspector.space-layout26 .shape-bank21{grid-template-columns:70px repeat(3,minmax(0,1fr));gap:20px 6px}body[data-design=refined] #gyro-page #rig-inspector.space-layout26 .shape-bank21 .knob{width:44px;height:44px}body[data-design=refined] #gyro-page #rig-inspector.space-layout26 .shape-bank21 input[type=number]{max-width:37px}body[data-design=refined] #gyro-page #rig-inspector.space-layout26 .shape-selector21>div{padding:0 10px}}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout26 .response-layout25{border-bottom:0;padding-bottom:8px;gap:8px}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout26 .response-layout25>.interval20{padding-bottom:10px}

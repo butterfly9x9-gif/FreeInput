@@ -1,6 +1,6 @@
 import {useSyncExternalStore,type ReactNode} from 'react';
 import {VisualSnapshotScope,type InputSnapshot} from './InputMonitor';
-import descriptors from './outputDescriptors.json';
+import descriptors from '../../../shared/outputDescriptors.json';
 export type OutputTelemetry={fields:number[][];keys:number[];mouse:number[];motion:[number,number]};
 let snapshot:InputSnapshot|null=null,previous:OutputTelemetry|undefined,persona:string|undefined;
 const listeners=new Set<()=>void>();

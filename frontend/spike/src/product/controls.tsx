@@ -60,6 +60,7 @@ export function NumberField({
   unit = "",
   onChange,
   help,
+  slider = true,
 }: {
   label: string;
   value: number;
@@ -69,6 +70,7 @@ export function NumberField({
   unit?: string;
   onChange: (v: number) => void;
   help?: string;
+  slider?: boolean;
 }) {
   const id = useId();
   return (
@@ -92,14 +94,14 @@ export function NumberField({
           <span>{unit}</span>
         </span>
       </div>
-      <Slider
+      {slider&&<Slider
         aria-label={label + "滑块"}
         value={[value]}
         min={min}
         max={max}
         step={step}
         onValueChange={(v) => onChange(v[0])}
-      />
+      />}
       {help && <FieldDescription>{help}</FieldDescription>}
     </Field>
   );

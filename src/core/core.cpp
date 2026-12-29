@@ -105,6 +105,10 @@ UnifiedOutputFrame CoreProcessor::process_step(const input::UnifiedPhysicalInput
     for (const auto& b : profile.bindings) if (b.enabled && b.source.hid && b.source.matches(incoming)) {
         const auto index=hid_probe.field_index(*b.source.hid);
         if (!index) { unavailable_bindings.push_back(b.id); continue; }
+        if(b.scalar_control)for(const auto& part:b.scalar_control->sources)
+            if(part.source.hid&&!hid_probe.field_index(*part.source.hid))unavailable_bindings.push_back(b.id);
+        if(b.stick_processing)for(const auto& part:b.stick_processing->sources)
+            if(part.source.hid&&!hid_probe.field_index(*part.source.hid))unavailable_bindings.push_back(b.id);
         if(b.stick_processing&&b.stick_processing->other_axis.hid&&
            !hid_probe.field_index(*b.stick_processing->other_axis.hid))unavailable_bindings.push_back(b.id);
         if(b.button_behavior)for(const auto& member:b.button_behavior->chord)
@@ -784,6 +788,11 @@ UnifiedOutputFrame CoreProcessor::replace_profile(CompiledPlan plan) {
             a.mode==b.mode && a.threshold_ns==b.threshold_ns;};
     const auto& old_profile=plan_.configuration();
     const auto& new_profile=candidate.plan_.configuration();
+    if(old_profile.gyro_clutch && new_profile.gyro_clutch &&
+       same_source(old_profile.gyro_clutch->source,new_profile.gyro_clutch->source) &&
+       old_profile.gyro_clutch->settings==new_profile.gyro_clutch->settings)
+        candidate.gyro_clutch_=gyro_clutch_;
+    else for(const auto& [key,source]:candidate.state_.sources())candidate.update_gyro_clutch(key);
     bool retain_temporal=old_profile.bindings.size()==new_profile.bindings.size() &&
         old_profile.layers.size()==new_profile.layers.size();
     for(std::size_t i=0;retain_temporal && i<old_profile.bindings.size();++i){
@@ -806,7 +815,7 @@ UnifiedOutputFrame CoreProcessor::replace_profile(CompiledPlan plan) {
     const auto old_motion=motion_bindings(old_profile),new_motion=motion_bindings(new_profile);
     const auto advanced_motion=[](const BasicProfile& p){
         return std::any_of(p.bindings.begin(),p.bindings.end(),[](const auto& b){
-            return b.flick || b.stick_processing || b.trigger_processing;
+            return b.flick || b.stick_processing || b.trigger_processing || b.axis_range || b.scalar_control;
         });};
     // Advanced paired axes and Flick own calibration/neutral history. Rebuild
     // it on profile application rather than retaining a stale held velocity or
@@ -896,7 +905,7 @@ UnifiedOutputFrame CoreProcessor::replace_profile(CompiledPlan plan) {
         candidate.quaternion_axes_=quaternion_axes_;
         candidate.quaternion_mouse_residual_=quaternion_mouse_residual_;
 
-    }
+    } else candidate.quaternion_motion_.inherit_sensors(quaternion_motion_,old_quaternion,new_quaternion);
     if(retain_simple && retain_quaternion && plan_.configuration().raw_imu==candidate.plan_.configuration().raw_imu)candidate.virtual_imu_=virtual_imu_;
     for (const auto& [key,source] : candidate.state_.sources())
         for (const auto& b : candidate.plan_.configuration().bindings)
@@ -911,7 +920,7 @@ UnifiedOutputFrame CoreProcessor::replace_profile(CompiledPlan plan) {
     plan_.swap(candidate.plan_); state_.swap(candidate.state_);
     composer_.swap(candidate.composer_); temporal_.swap(candidate.temporal_);
     calibration_.swap(candidate.calibration_);
-    gyro_clutch_.clear();
+    gyro_clutch_.swap(candidate.gyro_clutch_);
     gyro_.swap(candidate.gyro_);
     quaternion_axes_.swap(candidate.quaternion_axes_);
     quaternion_mouse_residual_.swap(candidate.quaternion_mouse_residual_);

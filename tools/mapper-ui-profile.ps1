@@ -1,4 +1,5 @@
-﻿. (Join-Path $PSScriptRoot 'mapper-ui-default-layouts.ps1')
+﻿. (Join-Path $PSScriptRoot 'mapper-axis-profile.ps1')
+. (Join-Path $PSScriptRoot 'mapper-ui-default-layouts.ps1')
 . (Join-Path $PSScriptRoot 'mapper-ui-input-model.ps1')
 . (Join-Path $PSScriptRoot 'mapper-ui-touch.ps1')
 . (Join-Path $PSScriptRoot 'mapper-ui-filter.ps1')
@@ -169,11 +170,20 @@ function ConvertTo-MapperUiProfile($configuration,[string]$driver,$actualFields=
     foreach($pair in @($configuration.input_axis_pairs)){
         if($null -eq $pair){continue}
         if($pair.id -notmatch '^layout_[0-9]+_stick$' -or $pair.x -eq $pair.y){throw 'Invalid composite stick'}
+        $sources=@(foreach($part in @($pair.sources)){
+            if($null -eq $part){continue}
+            $found=@($inputs|Where-Object {$_.semantic -eq $part.semantic -and $_.source_kind -eq 'axis'})
+            if($found.Count -ne 1 -or $part.direction -notin 'x','y','left','right','up','down'){throw 'Invalid directional axis source'}
+            $unipolar=[bool](Test-MapperUiTriggerSource $found[0].semantic)
+            if($unipolar -and $part.direction -in 'x','y'){throw 'Unipolar composition requires a half direction'}
+            @{source=(Get-MapperAdvancedSource $inputs $part.semantic);unipolar=$unipolar;component=$(if($part.direction -in 'y','up','down'){'y'}else{'x'});sign=$(if($part.direction -in 'left','up'){-1}else{1});positive_half=($part.direction -notin 'x','y')}
+        })
         foreach($component in 'x','y'){
             $found=@($inputs|Where-Object {$_.semantic -eq $pair.$component -and $_.source_kind -eq 'axis'})
-            if($found.Count -ne 1 -or (Test-MapperUiTriggerSource $found[0].semantic)){throw 'Composite stick requires two available signed axes'}
-            $alias=$found[0].PSObject.Copy();$alias.semantic=$pair.id+'_'+$component
+            if($found.Count -ne 1){throw 'Composite stick requires two available signed axes'}
+            $alias=$found[0].PSObject.Copy();$alias|Add-Member -NotePropertyName axis_unipolar -NotePropertyValue ([bool](Test-MapperUiTriggerSource $alias.semantic)) -Force;$alias.semantic=$pair.id+'_'+$component
             if(@($inputs|Where-Object semantic -eq $alias.semantic).Count){throw 'Duplicate composite stick'}
+            if($sources.Count){$alias|Add-Member -NotePropertyName composition_sources -NotePropertyValue $sources -Force}
             $inputs+=,$alias
         }
     }
@@ -286,7 +296,7 @@ function ConvertTo-MapperUiProfile($configuration,[string]$driver,$actualFields=
             if($sourceField.source_kind -eq 'axis' -and $field.target_kind -eq 'hid_axis'){
                 $sourceTrigger=Test-MapperUiTriggerSource $sourceField.semantic
                 $targetTrigger=$field.semantic -in @('left_trigger','right_trigger')
-                if($sourceTrigger -ne $targetTrigger -and !(!$sourceTrigger -and $targetTrigger -and $mapping.advanced.region -and $mapping.advanced.region_magnitude -and $mapping.advanced.stick)){throw "Axis domain mismatch: $($mapping.input) -> $($mapping.target). Trigger and stick semantics require explicit conversion."}
+                if(!$mapping.advanced.axis -and $sourceTrigger -ne $targetTrigger -and !(!$sourceTrigger -and $targetTrigger -and $mapping.advanced.region -and $mapping.advanced.region_magnitude -and $mapping.advanced.stick)){throw "Axis domain mismatch: $($mapping.input) -> $($mapping.target). Trigger and stick semantics require explicit conversion."}
                 if($sourceTrigger){
                     # Input Compatibility exposes every absolute HID axis as a signed
                     # -32768..32767 carrier. A released physical trigger is -32768;
@@ -325,7 +335,7 @@ function ConvertTo-MapperUiProfile($configuration,[string]$driver,$actualFields=
         } else {
             if (($sourceField.source_kind -notin @('button','hat','touch_region','touch_click_region') -and !(Test-MapperUiTriggerSource $sourceField.semantic) -and $null -eq $mapping.axis_direction) -or [int]$mapping.target -lt 1 -or [int]$mapping.target -gt 5) {throw 'Mouse button requires a button, touch region or trigger source and code 1..5'}
             if(Test-MapperUiTriggerSource $sourceField.semantic){$axisDigital=@{domain='unipolar';direction=1;threshold=$threshold}}
-            if($null -ne $mapping.axis_direction){$axisDigital=@{domain='signed';direction=1;threshold=$threshold}}
+            if($null -ne $mapping.axis_direction){$axisDigital=@{domain='signed';direction=[int]$mapping.axis_direction;threshold=$threshold}}
             $target=@{kind='mouse_button';code=[int]$mapping.target}
         }
         $id++
@@ -333,6 +343,15 @@ function ConvertTo-MapperUiProfile($configuration,[string]$driver,$actualFields=
         if($mapping.touch_action){$binding.touch_action=$mapping.touch_action;$binding.axis_motion=$null}
         if($mapping.advanced.camera){$binding.camera_action=$mapping.advanced.camera}
         Add-MapperAdvancedProfileFields $binding $mapping $inputs $configuration
+        if($mapping.advanced.axis){
+            $field=@($inputs|Where-Object semantic -eq $mapping.input)
+            Set-MapperScalarAxisProfile $binding $mapping.advanced.axis $mapping.advanced.control_response @($field[0].composition_sources)
+        }elseif($binding.stick_processing -and $mapping.advanced.control_response){
+            $shape=$mapping.advanced.control_response
+            $binding.stick_processing.inner=[double]$shape.inner/100
+            $binding.stick_processing.outer=1-[double]$shape.outer/100
+            # Curve belongs to this mapping; shared control response supplies deadzones only.
+        }
         $bindings+=$binding
     }
     $profile=@{schema_version=1;id=('ui-'+[guid]::NewGuid().ToString('N'));name=$configuration.name;basic_controls=@{layers=@();bindings=$bindings}}
@@ -528,7 +547,7 @@ function ConvertTo-MapperUiProfile($configuration,[string]$driver,$actualFields=
     # Touch and physical sticks are independent producers of the same vector.
     # Explicit target composition avoids an idle earlier binding winning forever.
     foreach($side in @('left_stick','right_stick')) {
-        if(@($configured | Where-Object {$_.touch_action.mode -eq 'stick_x' -and $_.target -eq "${side}_x"}).Count){
+        if(@($configured | Where-Object {($_.touch_action.mode -eq 'stick_x' -and $_.target -eq "${side}_x") -or ($_.advanced.axis -and $_.target -in "${side}_x","${side}_y")}).Count){
             $sx=Get-MapperUiAxisTarget $configuration.output_persona "${side}_x"
             $sy=Get-MapperUiAxisTarget $configuration.output_persona "${side}_y"
             if(!@($profile.basic_controls.axis_compositions | Where-Object {$_.x.hid.usage -eq $sx.hid.usage -and $_.x.hid.usage_page -eq $sx.hid.usage_page}).Count){

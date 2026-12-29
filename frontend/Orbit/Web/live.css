@@ -1,0 +1,234 @@
+body{--memory:color-mix(in srgb,var(--signal) 29%,var(--face))}
+#scene .control.known,#scene .pad.editable .control.known,#scene .ports .known,#scene .recall .known{--key-face:var(--memory);background:var(--memory);border:2px solid var(--ink);box-shadow:0 3px var(--ink)}
+#scene .pad.editable:not(.replica){--gate-light:#c7ebff}
+/* Do not fade brief signals through a mix of hover, binding and feedback colours. */
+#scene:not(.focusing) #equipment .pad.editable .control.live,
+#scene:not(.focusing) #left .mini .pad.editable .control.live{
+  opacity:1;transition:transform 85ms ease-out,box-shadow .12s
+}
+#scene .pad.editable .control.stick.live{background:var(--socket);border-color:transparent;box-shadow:none}
+#scene .pad .control.stick{background:var(--ink);box-shadow:none;overflow:visible}
+.mechanism,.mechanism i{position:absolute;pointer-events:none;display:block;inset:0;border-radius:inherit}
+.mechanism i[hidden]{display:none}
+.stick .cap{translate:var(--mx,0px) var(--my,0px)}
+.stick .stem{translate:calc(var(--mx,0px) / 2) calc(var(--my,0px) / 2);transition:inset .38s .38s}
+.stick .cap{display:grid;place-items:center;background:var(--switch-face,var(--face));font-style:normal;box-shadow:var(--key-shadow);transform:var(--tilt,none)}
+.stick .stem{inset:17%;background:var(--edge);border:2px solid}
+.focused.stick .cap{inset:-5% -1% 14%;box-shadow:0 2px var(--ink),0 6px var(--housing),0 7px var(--ink)}
+.focused.stick .stem{inset:24% 25% 3%}
+#scene .gyro .mechanism{opacity:0;transition:opacity .12s;perspective:90px;transform-style:preserve-3d}
+#scene .gyro:is(.live,.focused) svg{opacity:0;transition:opacity .12s}
+#scene .gyro:is(.live,.focused) .mechanism{opacity:1}
+.gyro .bearing,.gyro .orbit{border:2px solid;inset:3px;transform:rotateZ(calc(25deg + var(--rz,0deg))) rotateX(calc(57deg + var(--rx,0deg))) rotateY(var(--ry,0deg));box-shadow:0 2px var(--edge)}
+.gyro .orbit{transform:rotateZ(calc(25deg + var(--rz,0deg))) rotateY(calc(55deg + var(--ry,0deg))) rotateX(var(--rx,0deg))}
+.gyro .shaft{inset:5% 47%;background:var(--ink);transform:rotateZ(calc(25deg + var(--rz,0deg))) rotateX(var(--rx,0deg))}
+.gyro .shaft:after{content:'';position:absolute;top:35%;left:50%;translate:-50%;width:13px;height:10px;border-radius:50%;background:var(--housing);border:1.5px solid;box-shadow:0 2px var(--ink)}
+#scene .touch .mechanism{inset:3px;overflow:hidden}
+#scene .touch .mechanism i{width:8px;height:8px;background:var(--ink);border-radius:50%;translate:-50% -50%}
+#scene .touch.live:not(.focused) svg{visibility:hidden}
+#scene .touch.live:not(.focused) .mechanism{box-shadow:inset 0 1px var(--ink),inset 1px 0 var(--ink);background:radial-gradient(#25233177 .5px,transparent .7px) center/5px 5px}
+
+#scene .pad .control.direction[data-unit=dpad]{width:24px;height:24px;border:0;box-shadow:none;background:var(--key-face,var(--face));font-size:0}
+#scene .pad .control.direction[data-unit=dpad]:before{content:'';position:absolute;inset:28%;background:var(--ink);clip-path:polygon(50% 8%,98% 88%,2% 88%)}
+[data-unit=dpad]:nth-child(n):before{rotate:var(--arrow)}
+#scene .pad .control.direction[data-unit=dpad].bound{background:var(--signal)}
+#scene .pad .control.direction[data-unit=dpad].known{background:var(--memory)}
+#scene .ports button.known{background:var(--memory)}
+
+
+#monitorState{position:absolute;left:44px;bottom:54px;font-size:13px;color:#666470;display:flex;align-items:center;gap:18px}
+#monitorText{display:flex;align-items:center;gap:9px;white-space:nowrap}
+#monitorText:before{content:'';width:10px;height:10px;border:1.5px solid var(--ink)}
+#monitorText.online:before{background:var(--ink)}
+[data-mode=out] #monitorState{display:none}
+#scene .side .ports button.related{flex-basis:96%;background:none;box-shadow:none;border:0;font-size:14px;line-height:1.6;padding:4px}
+#scene .side .ports button.related:hover{text-decoration:underline}
+#scene .gyro.focused .mechanism{scale:1.23;transition:scale .38s .32s}
+#scene .gyro.focused{overflow:visible}
+
+#scene .side{height:620px;max-height:620px;padding-top:67px}
+#scene .side .ports{max-height:198px;gap:8px}
+#scene .side .ports .known{background:var(--memory)}
+#scene .side .ports>button:not(.related){background:var(--face)}
+#scene .side .ports button{padding:8px 12px}
+#scene .pad .control.stick .cap{backface-visibility:hidden}
+#scene .pad .control.gyro.live .mechanism{transition:none}
+#scene .pad .control.gyro.live svg{transition:none}
+
+#scene .pad .control.direction[data-unit=dpad].live{transform:translateY(1px)}
+#scene .pad .control.direction[data-unit=dpad].focused{border:1px solid var(--ink)}
+#scene .pad .control.touch.live .mechanism i{left:50%;top:50%}
+
+/* Input keys reveal the housing. Output keys use a uniform neutral fade
+   across light and dark sockets. */
+#scene:not(.focusing) :is(.object,.mini):has(.control:is(.known,.bound)){
+  --idle-opacity:.68;
+  --idle-tone:contrast(.66) brightness(1.06)
+}
+#scene:not(.focusing) :is(.object,.mini){
+  & .control.known:where(.has-map *):not(.live,.wheel-active,.pressing,.picked,.available,.movingKey,:hover,:active,:focus-visible),
+  & .control:not(.live,.wheel-active,.known,.bound,.focused,.pressing,.movingKey,.picked,.available,:hover,:active,:focus-visible,[data-unit=dpad]:not(:has(.compass-key))),
+  & .pad:not(:has([data-unit=dpad]:is(.known,.live,.bound,.pressing,:hover,:focus-visible))) g[data-base=dpad]{
+    &.known{--idle-opacity:.66;--idle-tone:contrast(.66) brightness(1.06)}
+    opacity:var(--idle-opacity,1);
+    &:where(:is(.replica,.keyboard,.optical) *){
+      opacity:1;filter:var(--idle-tone,none)
+    }
+  }
+}
+#scene .pad [data-base=dpad]{transition:opacity .18s}
+#scene:not(.focusing) :is(.object,.mini) .control{transition:opacity .18s,background .16s,box-shadow .12s}
+#scene .pad .control.direction[data-unit=dpad]{
+  width:26px;height:26px;clip-path:polygon(0 0,100% 0,100% 100%,0 100%)
+}
+#scene .pad .control.direction[data-unit=dpad]:before{inset:31% 26%}
+#scene .pad .control.shoulder.travel{
+  --key-face:var(--face);height:36px;background:none;border:none;box-shadow:none!important;
+  display:grid;place-items:center;outline:none!important
+}
+#scene .pad .control.travel.bound{--key-face:var(--signal)}
+#scene .pad .control.travel.known{--key-face:var(--memory)}
+#scene .pad .control.travel:after{display:none}
+#scene .pad .travel svg{position:absolute;inset:0;pointer-events:none;width:100%;height:100%}
+#scene .pad .travel span{position:relative;translate:0 calc(-4px + var(--drop,0px));pointer-events:none}
+#scene .pad .control.travel.live{transform:none}
+
+#scene .pad .control.travel.focused:after{content:attr(data-depth) '%';display:block;position:absolute;top:-11px;font-size:8px;background:none;border:0;width:auto;height:auto;right:auto}
+#scene .pad .control.direction[data-unit=dpad]:not(.bound,.known,.live,:hover){background:transparent}
+/* The whole cross rocks on one pivot. Its fixed lower layer supplies the depth. */
+#scene .editable:has(.direction[data-place="0"]:is(.live,:active,.pressing)){--rock-y:.89}
+#scene .editable:has(.direction[data-place="3"]:is(.live,:active,.pressing)){--rock-y:1.11}
+#scene .editable:has(.direction[data-place="1"]:is(.live,:active,.pressing)){--rock-x:-6deg}
+#scene .editable:has(.direction[data-place="2"]:is(.live,:active,.pressing)){--rock-x:6deg}
+#scene .editable .rocker-cap{transform-box:fill-box;transform-origin:center;transition:transform 85ms ease-out}
+#scene .editable .direction[data-place="0"]{transform-origin:50% calc(50% + 25px)}
+#scene .editable .direction[data-place="3"]{transform-origin:50% calc(50% - 25px)}
+#scene .editable .direction[data-place="1"]{transform-origin:calc(50% + 25px) 50%}
+#scene .editable .direction[data-place="2"]{transform-origin:calc(50% - 25px) 50%}
+#scene:not(.focusing) .editable .control.direction[data-unit=dpad],
+#scene .editable .rocker-cap{
+  transform:skewY(var(--rock-x,0deg)) scaleY(var(--rock-y,1))
+}
+#scene:not(.focusing) .editable .control.direction[data-unit=dpad]{
+  transition:transform 85ms ease-out,background .12s;
+  clip-path:polygon(13% 0,87% 0,100% 13%,100% 87%,87% 100%,13% 100%,0 87%,0 13%)
+}
+#scene:not(.focusing) .editable .control.direction[data-unit=dpad]:is(.live,:active){
+  box-shadow:inset 0 3px #18172944!important
+}
+#scene .editable .control.direction[data-unit=dpad]:before{transition:scale 75ms}
+#scene .editable .control.direction[data-unit=dpad]:is(.live,:active,.pressing):before{scale:.86}
+
+#rename select{display:block;width:100%;padding:10px;background:var(--face);font:inherit;border:2px solid var(--ink);margin:12px 0}
+
+.stick .cap:before{content:'';position:absolute;inset:4px;border:1px solid var(--ink);border-radius:50%}
+#views{background:var(--ink);padding-bottom:3px;gap:2px;box-shadow:2px 2px var(--ink)}
+#views button,#views button+button{border:0;translate:none;box-shadow:0 3px #97958b,inset 0 2px #fff;transition:transform 95ms ease-out,box-shadow 95ms ease-out,background 110ms}
+#views button[aria-pressed=true]{transform:translateY(3px);box-shadow:inset 0 2px #18172924}
+#views button:active,#views button[aria-pressed=true]:active{translate:none;transform:translateY(3px);box-shadow:inset 0 4px #18172944;background:var(--marker)}
+#scene .chip{display:inline-flex;flex:none;align-items:stretch;background:var(--memory);border:2px solid var(--ink);box-shadow:2px 3px var(--ink);color:var(--ink);max-width:100%}
+#scene .chip.mapped{background:var(--signal)}
+#scene :is(.ports,.recall) .chip button{
+  flex:auto;width:auto;margin:0;padding:5px 11px;background:transparent;box-shadow:none;border:none;
+  font-weight:700;font-size:14px;max-width:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+}
+#scene .side .ports .chip button{padding:8px 10px;font-size:15px;background:transparent}
+#scene .side .ports{gap:12px;padding:6px}
+#scene :is(.ports,.recall) .chip button.remove{border-left:1px solid var(--ink);font-size:18px;flex:0 0 28px;padding:0}
+#scene .chip:has(button:active){translate:1px 2px;box-shadow:1px 1px var(--ink)}
+#scene .chip button:active{translate:none}
+#scene :is(.ports,.recall) .chip button:hover{background:#fff6}
+#scene .has-map .candidate{opacity:.66}
+#scene .has-map .candidate:hover,#scene .has-map .candidate:focus-within{opacity:1}
+#removeBinding{max-width:min(92vw,490px);color:var(--ink)}
+#removeBinding h3{margin:0;overflow-wrap:anywhere}
+#removeBinding p{line-height:1.7}
+#removeBinding form{display:flex;gap:12px;flex-wrap:wrap}
+#removeBinding button{padding:9px 12px}
+#removeBinding button[value=forget]{background:var(--signal)}
+#splitMenu{position:fixed;top:calc(50% + 16px);left:calc(50% + min(8vw,110px));border:2px solid;background:var(--marker);box-shadow:var(--cut);padding:10px 16px;font-weight:700}
+#splitMenu:active{box-shadow:none}
+
+
+/* Size the working area from the space left after fitting the complete device. */
+#scene:not([data-mode=intro]) #logo{top:var(--head);transform-origin:left center;scale:1.42}
+#scene:not([data-mode=intro]) #palette{left:345px;top:calc(var(--head) + 10px);width:39px;height:21px}
+#scene #profiles,#views{top:var(--head)}
+#scene #library{max-width:260px}
+#scene #equipment .devices{top:calc(-14px - var(--spread)*.44)}
+#scene #equipment .pad.editable:not(.hid){transform:scale(var(--padZoom))}
+#scene #equipment.arranging .pad.editable{transform:scale(1.28)}
+/* Keep short lists centered and let a second row push only the mouse hint down. */
+#equipment .bindingHints{
+  position:absolute;top:calc(100% - 48px + var(--spread)*.48);width:100%;
+  display:flex;flex-direction:column;min-height:calc(61px + var(--spread)*.12 + 1lh)
+}
+#scene #equipment .recall{
+  position:static;flex-wrap:nowrap;overflow:visible;max-height:none;
+  align-items:baseline;gap:6px;font-size:14px
+}
+#scene .recall b{font-weight:600;flex:none}
+#scene .recall>div{
+  --chip-height:34px;--row-gap:10px;
+  display:flex;flex-wrap:wrap;justify-content:center;gap:var(--row-gap) 12px;
+  max-width:510px;min-width:0;padding:6px;
+  max-height:calc(2 * var(--chip-height) + var(--row-gap) + 12px);
+  overflow-y:auto;scrollbar-width:thin
+}
+#scene .recall .chip{height:var(--chip-height)}
+#scene .recall .chip button.remove{
+  flex-basis:32px;font-size:20px;line-height:1
+}
+#scene #equipment .gesture{position:static;margin-top:auto;padding-top:calc(13px + var(--spread)*.12)}
+#scene #equipment .gesture span{font-size:14px}
+#scene #add,#monitorState{bottom:calc(40px - var(--spread)*.55)}
+#scene #add{color:var(--ink);padding:10px 16px}
+#scene #add:hover{background:var(--marker)}
+#scene #equipment:has(.paddle-link) .object{top:88px}
+#scene #equipment:has(.keyboard) .devices,#scene[data-mode=out] .devices{top:calc(-9px - var(--spread)*.44)}
+#scene[data-mode=both] #wheel{scale:var(--dialZoom)}
+#scene[data-mode=both] #ticks{border:2px solid #19182032}
+#scene[data-mode=both] #ticks i{width:4px;height:14px;background:var(--ink);opacity:.44}
+#scene[data-mode=both] #ticks i:nth-child(3n+1){width:6px;height:24px;opacity:1}
+#scene[data-mode=both] #ticks i:nth-child(6n+1){height:32px;background:var(--signal)}
+#scene[data-mode=both] #hub{gap:13px;border-radius:0}
+#hub strong{overflow:visible;max-height:none;max-width:95%;line-height:1.28;padding:3px 0;letter-spacing:-.04em}
+#hub small{font-size:16px;font-weight:700;letter-spacing:3px}
+#hub span{font:bold 16px Consolas,monospace;color:var(--ink);letter-spacing:2px}
+#hub:before,#hub:after{content:'';position:absolute;top:50%;width:28px;height:6px;background:var(--signal)}
+#hub:before{left:-20px}
+#hub:after{right:-20px}
+#scene[data-mode=both] #actions button[aria-pressed=true] span{border:2px solid;box-shadow:3px 4px var(--ink);padding:4px 12px;max-height:70px}
+#scene[data-mode=both] #actions button{font-weight:700}
+#scene .side>small{display:inline-flex;gap:11px;align-items:center;font-size:21px}
+#scene .side>small:before{content:'';width:13px;height:13px;background:var(--housing);border:2px solid var(--ink);box-shadow:2px 2px var(--ink)}
+#scene #right>small:before{background:var(--marker)}
+#scene .side .ports{scrollbar-width:none}
+#scene[data-mode=both] #add{background:var(--face);border:2px solid;box-shadow:var(--cut);font-size:15px}
+#scene[data-mode=both] #add:hover{background:var(--marker)}
+
+#cutaway[open]{inset:0;position:fixed;display:grid;place-items:center;width:100%;height:100%;max-width:none;max-height:none;border:0;padding:0;box-shadow:none;color:var(--ink);overflow:hidden;background:color-mix(in srgb,var(--paper) 82%,transparent);backdrop-filter:blur(9px);animation:fade .22s}
+#cutaway::backdrop{background:none}
+#cutaway svg{width:min(37vw,51vh,560px);overflow:visible;display:block}
+#cutaway svg g{transform-origin:0 0}
+
+/* Paint only the moving face, never the socket, stem or a transparent SVG host. */
+#scene:not(.focusing) :is(.object,.mini,.extras) .control:is(:hover,:focus-visible):not(.live,:where(.optical:has(.wheel-active) .control)){
+  --hover-fill:var(--marker);
+  --key-face:var(--hover-fill);
+  opacity:1
+}
+#scene:not(.focusing) :is(.object,.mini,.extras) .control.bound:is(:hover,:focus-visible):not(.live,:where(.optical:has(.wheel-active) .control)){
+  --hover-fill:color-mix(in srgb,var(--signal) 78%,white)
+}
+#scene:not(.focusing) :is(.object,.mini,.extras) .control.known:is(:hover,:focus-visible):not(.live,:where(.optical:has(.wheel-active) .control)){
+  --hover-fill:color-mix(in srgb,var(--signal) 48%,var(--face))
+}
+#scene:not(.focusing) :is(.object,.mini,.extras) .control:is(:hover,:focus-visible):not(.live,.travel,.stick,:where(.optical:has(.wheel-active) .control)){
+  background-color:var(--hover-fill)
+}
+#scene .pad .control.travel:focus-visible .shoe .travelOutline{stroke:var(--edge);stroke-width:3}
+#scene .pad .control.gyro:not(.focused){overflow:hidden}
+#scene .control.stick .cap{transition:inset .38s .38s}
+#scene .control.travel:not(.live) .shoe path:first-child{transition:fill .14s}
+#scene .control.gyro svg ellipse{transition:fill .14s}

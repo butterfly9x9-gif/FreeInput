@@ -1,0 +1,243 @@
+/* Shared by the mapping space and the embedded instrument.
+   Geometry uses local drawing units. The host owns the final camera scale. */
+body,body[data-view=gyro] {
+  --ink:#191820;
+  --paper:#f8f6ee;
+  --face:#fffdf7;
+  --signal:#ff719a;
+  --memory:color-mix(in srgb,var(--signal) 29%,var(--face));
+  --marker:#ffca35;
+  --housing:#86c3ff;
+  --edge:#4f80ef;
+  --fi-secondary:#585660;
+  --fi-rule:#cecdc5;
+  --fi-bed:#aaa99e;
+  --fi-display:#1c1b28;
+  --fi-lcd:#151b19;
+  --fi-digit:#d0e49b;
+  --fi-font:Consolas,"Microsoft YaHei",sans-serif;
+  --fi-title:900 30px/1.2 Arial,"Microsoft YaHei",sans-serif;
+  --fi-key:700 15px/1.3 var(--fi-font);
+  --fi-text:14px/1.45 var(--fi-font);
+  --fi-label:700 14px/1.3 var(--fi-font);
+  --fi-stroke:2px solid var(--ink);
+  --cut:3px 4px 0 var(--ink);
+  --fi-lift:2px 3px 0 var(--ink);
+  --fi-hover:2px 4px 0 var(--ink);
+  --fi-press:2px 3px;
+  --fi-key-up:inset 0 -2px #f1efe7,0 5px var(--fi-bed),inset -3px 0 #e1dfd6,inset 3px 0 var(--paper);
+  --fi-speed:85ms;
+  --fi-frame-gap:20px;
+  --fi-subhead:700 18px/1.35 var(--fi-font);
+  --fi-window-title:900 26px/1.2 Arial,"Microsoft YaHei",sans-serif;
+  --fi-dark-copy:#c5c2d4;
+  --fi-command:3px 4px;
+  --fi-travel:5px;
+  --fi-key-down:0 -3px #49474b,inset 0 2px #19182030;
+}
+
+/* Navigation keys move within a fixed bed. Do not apply the button offsets to
+   device artwork, compact chips or the split control's child buttons. */
+#scene {
+  --cap:var(--face);
+  font-family:var(--fi-font);
+}
+#scene #profiles button, #scene .devices.deviceBar .unit, #scene .devices.deviceBar .padChoice {
+  font:var(--fi-label);
+  border:var(--fi-stroke);
+  box-shadow:var(--fi-lift);
+  transition:translate var(--fi-speed),box-shadow var(--fi-speed),background var(--fi-speed);
+}
+#scene .devices.deviceBar .unit:enabled:not([aria-pressed=true]):hover,
+#scene .devices.deviceBar .padChoice:not([data-active=true]):hover {
+  background:white;translate:0 -1px;box-shadow:var(--fi-hover)
+}
+#scene .devices.deviceBar .unit:enabled[aria-pressed=true],
+#scene .devices.deviceBar .padChoice[data-active=true] {
+  background:var(--ink);color:var(--cap);translate:1px 1px;box-shadow:inset 0 2px #09090f;
+}
+#scene .devices.deviceBar .unit:enabled:not([aria-pressed=true]):active,
+#scene .devices.deviceBar .padChoice:not([data-active=true]):has(button:active),
+#scene #profiles button:active {translate:var(--fi-press);box-shadow:none}
+#scene .chip:not(:active):not(:has(button:active)) {box-shadow:var(--fi-lift)}
+#scene #equipment .recall b,#scene .devices.deviceBar .idle {color:var(--fi-secondary)}
+#scene #add,#detail #strip #newAction {font:var(--fi-key);text-decoration:none}
+#scene:not([data-mode=both]) #add:hover,#detail #strip #newAction:hover {
+  text-decoration:underline;text-underline-offset:4px;background:none
+}
+#scene #add:active {transform:translateY(1px)}
+#scene[data-mode=both] #add:active {translate:var(--fi-command);transform:none;box-shadow:none}
+#scene #start:active{translate:none}
+#scene #start:active span{translate:calc(-50% + 3px) 4px;box-shadow:none}
+@media(prefers-reduced-motion:reduce){
+  #scene #profiles button,#scene .devices.deviceBar :is(.unit,.padChoice){transition:none}
+}
+/* Short confirmations share one surface. The profile library and settings
+   retain their black heading; the component menu identifies the object in yellow. */
+body{
+ --fi-shade:#f4f1e8aa;
+ --fi-quiet:#fff1ba;
+ --fi-title-small:700 20px/1.35 var(--fi-font)
+}
+#overlay,dialog:is(#nameDialog,#removeBinding,.studioDialog){
+ color:var(--ink);background:var(--face);
+ font:var(--fi-text);border-radius:0
+}
+:is(#overlay,#nameDialog,#removeBinding,.studioDialog)::backdrop {
+ background:var(--fi-shade);backdrop-filter:blur(9px)
+}
+dialog:is(#nameDialog,#removeBinding,.studioDialog){
+ padding:26px 28px 30px;width:min(462px,90vw);max-height:84vh;overflow:auto
+}
+dialog#removeBinding{width:min(490px,90vw)}
+#nameDialog label,#removeBinding h3,dialog.studioDialog>b{
+ display:block;font:var(--fi-title-small);margin:0;overflow-wrap:anywhere
+}
+dialog.studioDialog>b{padding-right:24px}
+#removeBinding p,dialog.studioDialog p{margin:12px 0 22px;line-height:1.65}
+#nameDialog form,#removeBinding form,dialog.studioDialog footer{
+ display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:flex-end
+}
+#nameDialog form label{flex-basis:100%}
+#nameDialog form input {
+ width:100%;margin:0 0 10px;height:42px;border:var(--fi-stroke);
+ background:var(--paper);padding:6px 11px;font:700 17px var(--fi-font);cursor:text
+}
+#nameDialog form button:first-of-type,dialog.studioDialog .primary {background:var(--marker)}
+:is(#nameDialog,#removeBinding,dialog.studioDialog) :is(form,footer) button,
+#overlay :is(aside button,button[data-create]),:is(body,#overlay,#detail) > .inlineName button{
+ background:var(--face);border:var(--fi-stroke);border-radius:0;font:var(--fi-label);
+ padding:9px 13px;box-shadow:var(--fi-lift);transition:translate var(--fi-speed),box-shadow var(--fi-speed)
+}
+#overlay aside button[aria-pressed=true]{background:var(--marker)}
+#removeBinding button[value=forget] {background:var(--signal)}
+:is(#nameDialog,#removeBinding,dialog.studioDialog) :is(form,footer) button:hover,
+#overlay :is(aside button,button[data-create]):hover,:is(body,#overlay,#detail) > .inlineName button:hover {translate:0 -1px;box-shadow:var(--fi-hover)}
+:is(#nameDialog,#removeBinding,dialog.studioDialog) :is(form,footer) button:active,
+#overlay :is(aside button,button[data-create]):active,:is(body,#overlay,#detail) > .inlineName button:active {translate:var(--fi-press);box-shadow:none}
+
+/* The action editor may be attached to the wheel, library or detail dialog.
+   Its commands have no selected state. Use the shared button travel in every host. */
+:is(body,#overlay,#detail) > .inlineName{
+ position:fixed;top:0;left:0;z-index:1000;box-sizing:border-box;transition-property:none;
+ width:clamp(286px,22vw,390px);padding:12px;color:var(--ink);font:var(--fi-text);text-align:left;
+ background:var(--face);border:var(--fi-stroke);box-shadow:var(--fi-cast-x,6px) var(--fi-cast-y,7px) var(--ink);
+ & input{
+   box-sizing:border-box;width:100%;height:40px;padding:6px 10px;cursor:text;transition-property:none;
+   background:var(--face);color:var(--ink);border:var(--fi-stroke);font:var(--fi-label)
+ }
+ & > input{font-size:19px}
+ & input:focus{outline:0;box-shadow:0 3px var(--marker)}
+ & input:disabled{cursor:default;color:var(--fi-secondary);border-color:var(--fi-rule)}
+ & input:disabled::selection{background:transparent;color:inherit}
+ & .aliasFields{margin:12px 0}
+ & label{display:block;font:var(--fi-label)}
+ & .aliasFields input{margin-top:6px;font-weight:500}
+ & .nameCommands{display:flex;gap:9px}
+ & button{padding:5px 8px}
+ & [data-save]{background:var(--marker)}
+ & [data-del]{margin-left:auto}
+ & [data-del]:hover{background:var(--signal)}
+ & small:not(:empty){display:block;margin-top:14px;font:var(--fi-text);white-space:pre-line}
+}
+
+#equipment .buildTools {font:var(--fi-key)}
+#overlay .settingsPanel select,#detail #trigger select{
+ color:var(--ink);font:var(--fi-label);border-radius:0;height:40px;box-shadow:var(--fi-lift);border:var(--fi-stroke)
+}
+#detail #trigger select:hover{background:var(--fi-quiet)}
+@supports (appearance:base-select){
+ #detail #trigger select,#detail #trigger select::picker(select){appearance:base-select}
+ #detail #trigger select{display:flex;align-items:center}
+ #detail #trigger select::picker-icon{
+   content:'';margin-left:auto;width:15px;height:9px;background:currentColor;
+   clip-path:polygon(0 0,100% 0,100% 33%,80% 33%,80% 66%,60% 66%,60% 100%,40% 100%,40% 66%,20% 66%,20% 33%,0 33%)
+ }
+ #detail #trigger select:open::picker-icon{rotate:180deg}
+ #detail #trigger select::picker(select){
+   background:var(--face);color:var(--ink);border:var(--fi-stroke);box-shadow:var(--fi-lift);padding:4px;margin-block:5px
+ }
+ #detail #trigger option{padding:8px;gap:9px}
+ #detail #trigger option::checkmark{content:'';width:8px;height:8px;background:currentColor}
+ #detail #trigger option:not(:checked)::checkmark{visibility:hidden}
+ #detail #trigger option:checked{background:var(--marker)}
+ #detail #trigger option:hover:not(:checked){background:var(--fi-quiet)}
+}
+/* The focus ring is a keyboard affordance. Physical controls keep their own
+   silhouette-based feedback, and charts keep their full plotting rectangle. */
+:is(#views,#profiles,.deviceBar,#overlay,#nameDialog,#removeBinding,.studioDialog,.inlineName,#detail article,#strip,.gyroDesk)
+ :is(button,select,input):focus-visible,#scene #add:focus-visible{
+ outline:2px solid var(--ink);outline-offset:3px
+}
+#scene #views button:focus-visible,#overlay [data-close]:focus-visible{outline:2px dashed var(--ink);outline-offset:-5px}
+#detail{color:var(--ink)}
+#detail article:first-child{background:var(--face);color:var(--ink)}
+#detail article:first-child>small {display:none}
+#detail article h2{font:var(--fi-title);margin:0 0 20px;overflow-wrap:anywhere}
+#detail article.glass{background:var(--fi-display);color:var(--face)}
+#detail article.glass small{font:var(--fi-text);color:var(--fi-dark-copy)}
+#detail article input[type=range]::-webkit-slider-thumb{
+ width:27px;height:34px;border:0;box-shadow:inset 0 0 0 2px var(--ink),inset 0 -5px var(--ink);
+ background:linear-gradient(90deg,var(--signal),var(--signal)) center 48%/5px 21px no-repeat,
+            linear-gradient(var(--face) 76%,#cdcbbf 76%);
+ clip-path:polygon(0 3px,3px 3px,3px 0,24px 0,24px 3px,27px 3px,27px 31px,24px 31px,24px 34px,3px 34px,3px 31px,0 31px)
+}
+/* Single commands have one hard edge. Feedback consumes exactly its
+   own shadow and never moves the controller or a containing panel. */
+#detail:is(:not(.gyroFocus),.gyroFocus.depthFocus){
+ & #strip div button[aria-pressed=true]{
+   background:var(--marker);box-shadow:var(--cut);border:var(--fi-stroke)
+ }
+ & #strip div button:not([aria-pressed=true]):hover{text-decoration:underline;text-underline-offset:5px}
+ & #strip div button:active,& #strip #newAction:active{translate:none}
+ & #strip #newAction{font:var(--fi-key);color:var(--ink)}
+ & :is(article,.gyroDesk) #bind{
+   background:var(--signal);border:var(--fi-stroke);box-shadow:var(--cut);font:var(--fi-key);
+   transform:none;transition:box-shadow var(--fi-speed),translate var(--fi-speed)
+ }
+ & article #bind,& article #bind:active{translate:none}
+ & .gyroDesk #bind,& .gyroDesk #bind:active{translate:-50% 0}
+ & :is(article,.gyroDesk) #bind[aria-pressed=true]{background:var(--face)}
+ & :is(article,.gyroDesk) #bind:hover{background:var(--memory)}
+ & :is(article,.gyroDesk) #bind:active{transform:none;box-shadow:none}
+ & article #bind:active{translate:var(--fi-command)}
+ & .gyroDesk #bind:active{translate:calc(-50% + 3px) 4px}
+ & #back{
+   font:var(--fi-label);background:transparent;color:var(--fi-secondary);border:0;box-shadow:none;translate:none;
+ }
+ & #back:hover{text-decoration:underline;text-underline-offset:4px;color:var(--ink)}
+}
+/* An active profile is a selected item. Keep its base fixed on hover. */
+#overlay aside button[aria-pressed=true]:is(:hover,:active){translate:none;box-shadow:var(--fi-lift)}
+#overlay [data-close]:active{translate:var(--fi-press);box-shadow:none}
+@media(prefers-reduced-motion:reduce){
+ :is(#nameDialog,#removeBinding,dialog.studioDialog,#overlay,.inlineName,#detail) button{transition:none!important}
+}
+/* Shared reading and control sizes, including controls inside the shadow root.
+   Device art, action-wheel perspective and inline title editing keep local sizing. */
+#overlay .sheetHead h2{font:var(--fi-window-title)}
+#overlay :is(aside,main,.settingsPanel) h3,#overlay h3{font:var(--fi-subhead)}
+#overlay .rows small,#overlay .settingLine span,#monitorState,
+#scene #equipment .gesture span,#hub #actionTitle>span,
+#scene .devices.deviceBar #deviceOptions.picker button:not([aria-pressed=true],:hover){
+ color:var(--fi-secondary)
+}
+#overlay .rows small{font:13px/1.4 var(--fi-font)}
+#overlay .settingsPanel>div+div,#overlay .rows>button{border-color:var(--fi-rule)}
+#equipment .buildTools select.componentProperty{height:40px;font:var(--fi-label);box-shadow:var(--fi-lift)}
+#equipment .buildTools select,#detail #trigger select,.settingsPanel select{border-radius:0}
+:is(#overlay .settingsPanel,#detail #trigger,#equipment .buildTools) select:is(.componentProperty,:not(.buildSelect,[aria-label="编辑来源"])):open{
+ translate:var(--fi-press);box-shadow:none;background:var(--paper)
+}
+#scene .devices.deviceBar #deviceOptions.picker button:is(:active,[aria-pressed=true]){transform:none;translate:none;box-shadow:none}
+#scene .devices.deviceBar .padChoice button:active{translate:none;transform:none}
+#scene #views{box-shadow:var(--fi-lift);outline:none}
+#scene #views button:is(:active,[aria-pressed=true]){transform:translateY(var(--fi-travel));box-shadow:var(--fi-key-down)}
+#scene :is(.side .ports,.recall) .chip{height:36px}
+#scene .recall>div{--chip-height:36px}
+#scene :is(.side .ports,.recall) .chip button{padding:0 10px;font:var(--fi-label)}
+#scene :is(.side .ports,.recall) .chip button.remove{flex:0 0 32px;padding:0;font-size:20px;line-height:1}
+#scene :is(.side .ports,.recall) .chip:has(button:active){box-shadow:none;translate:var(--fi-press)}
+#scene :is(.side .ports,.recall) .chip button:active{transform:none;translate:none}
+#detail #splitMenu{font:var(--fi-label);color:var(--ink)}
+#detail #splitMenu:active{translate:none;background:var(--face)}

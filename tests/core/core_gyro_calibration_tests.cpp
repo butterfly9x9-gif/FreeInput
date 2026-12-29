@@ -154,8 +154,13 @@ void core_simple_integration(){
         if(event.kind==core::EventKind::MouseMotion && event.x>=9 && event.x<=11)
             correct_motion=true;
     check(correct_motion,"real rotation keeps its magnitude after bias subtraction");
+    profile.bindings[0].gyro->horizontal_counts_per_radian=2000;
+    processor.replace_profile(profile);
+    send(2505,10034*ms,.01f);
+    check(send(2506,10044*ms,.01f).events.empty(),"hot parameter change retains nonzero sensor bias");
+    check(processor.take_calibration_events().empty(),"hot edit does not restart zero-rate calibration");
     processor.recalibrate_gyro();
-    const auto during=send(2505,10034*ms,1.01f);
+    const auto during=send(2507,10054*ms,1.01f);
     check(!during.events.empty(),"manual recalibration keeps the old bias active");
     processor.disconnect({device,0});
     check(send(1,0,.01f).events.empty(),"reconnect cannot reuse a previous bias");

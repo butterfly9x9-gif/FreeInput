@@ -15,7 +15,7 @@ import {createRoot} from 'react-dom/client';
 import {request} from '../bridge';
 import {OutputPicker} from './OutputPicker';
 import {presentOutput,publishOutputSnapshot,type OutputTelemetry} from './OutputMonitor';
-import descriptors from './outputDescriptors.json';
+import descriptors from '../../../shared/outputDescriptors.json';
 import {initial} from './model';
 import {GyroAcceleration} from './GyroAcceleration';
 import {defaultAim} from './AimSettings';

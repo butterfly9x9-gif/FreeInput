@@ -1,0 +1,18 @@
+:is(.poseParam,.customSlider) input[type=range]{
+  appearance:none;width:100%;min-width:0;height:38px;margin:0;padding:0;border:0;
+  background:transparent;cursor:ew-resize;outline-offset:2px
+}
+:is(.poseParam,.customSlider) input[type=range]::-webkit-slider-runnable-track{
+  height:38px;
+  background:
+    linear-gradient(var(--ink) 0 0) center / 100% 6px no-repeat,
+    linear-gradient(var(--fi-bed) 0 0) center / 100% 10px no-repeat,
+    repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px calc((100% - 2px)/4)) center 32px / calc(100% - 28px) 5px no-repeat,
+    repeating-linear-gradient(90deg,var(--fi-bed) 0 2px,transparent 2px calc((100% - 2px)/12)) center 32px / calc(100% - 28px) 3px no-repeat
+}
+:is(.poseParam,.customSlider) input[type=range]::-webkit-slider-thumb{
+  appearance:none;width:30px;height:36px;margin-top:0;border:none;box-shadow:none;
+  background:transparent url('pose-fader.svg') center/contain no-repeat;
+}
+:is(.poseParam,.customSlider) input[type=range]:active::-webkit-slider-thumb{transform:translateY(2px)}
+:is(.poseParam,.customSlider) input[type=range]:disabled{cursor:default}

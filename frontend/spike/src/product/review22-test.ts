@@ -169,8 +169,8 @@ export async function review22(h: Helpers) {
     !!document.querySelector('[data-summary="input"]') &&
       !document.querySelector('[data-summary="output"]'),
   );
-  await click("均衡");
-  check("22均衡两侧展开", !document.querySelector(".expanded-panel[hidden]"));
+  await click("监看");
+  check("22监看两侧展开", !document.querySelector(".expanded-panel[hidden]"));
   const divider = document.querySelector<HTMLElement>(
     "[data-slot=resizable-handle]",
   )!;
@@ -200,7 +200,7 @@ export async function review22(h: Helpers) {
   ])
     for (const scale of [1, 1.5]) {
       await request("test.viewport", { width: w, height: ht, scale });
-      await click("均衡");
+      await click("监看");
       check(
         `22布局 ${w}x${ht} @${scale}`,
         document.documentElement.scrollWidth <= innerWidth + 1,

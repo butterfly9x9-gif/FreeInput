@@ -1,0 +1,5 @@
+/* Spatial composition on the existing faceplate; preserve the controls and their handlers. */
+let rendering26=false;const render26=renderGyro;renderGyro=function(){if(rendering26)return;rendering26=true;try{render26();const ins=$('#rig-inspector');if(!ins?.classList.contains('space-layout25'))return;ins.classList.add('space-layout26');const shape=ins.querySelector('.shape-selector21'),bank=ins.querySelector('.shape-bank21');if(shape&&bank){shape.querySelector(':scope>span').textContent='整形方式';shape.querySelector('.shape-note25')?.remove();bank.prepend(shape);}
+const group=ins.querySelector('.response-layout25');if(group){const interval=group.querySelector('.interval20'),gains=group.querySelector('.gain-pair22'),ends=document.createElement('div');ends.className='speed-ends26';gains.querySelectorAll('.endpoint25').forEach(e=>{ends.append(e.querySelector('.motion-number'));e.querySelector('header')?.remove();});interval.querySelector('header').after(ends);group.prepend(interval);}
+}finally{rendering26=false}};
+

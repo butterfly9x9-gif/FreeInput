@@ -6,6 +6,7 @@ enum class Mode { HoldOff, HoldOn, Toggle };
 struct Settings {
  Mode mode{Mode::HoldOff}; bool unipolar{}; int direction{1};
  double press{0.5}, release{0.4};
+ bool operator==(const Settings&) const = default;
 };
 inline void validate(const Settings& s) {
  if((s.mode!=Mode::HoldOff&&s.mode!=Mode::HoldOn&&s.mode!=Mode::Toggle)||

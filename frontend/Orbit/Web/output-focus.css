@@ -1,0 +1,127 @@
+/* The scope uses the input instrument's type, mechanical controls and camera. */
+/* The output command describes this configuration only. History stays on the device. */
+#scene[data-mode=out] ~ #detail :is(article,.gyroDesk) #bind[aria-pressed]{
+  background:var(--face);
+  &[aria-pressed=true]{background:var(--signal)}
+  &:hover{text-decoration:underline;text-underline-offset:4px}
+}
+/* Keep the original SVG as the moving face. Both walls use its exact stepped
+   outline, so wheel and side buttons never acquire a rectangular shadow. */
+@property --cap-lift{syntax:"<number>";inherits:true;initial-value:0}
+#scene #equipment .optical button.control.mouseFocus{
+  clip-path:none!important;overflow:visible;isolation:isolate;will-change:auto;
+  --wall-color:#9b9895;--depth:calc(var(--cap-height) * var(--cap-lift));
+  --rise:calc(var(--depth) * -.065);
+  &::before,&::after{
+    content:'';position:absolute;inset:0;clip-path:var(--cap-path);
+    background:var(--ink);translate:0 calc(var(--depth) * .04)
+  }
+  &::after{background:var(--wall-color);translate:0 calc(var(--depth) * .01);scale:.94 1}
+  & svg{clip-path:var(--cap-path);z-index:1}
+  & span{z-index:2}
+  & :is(svg,span){translate:0 var(--rise)}
+  &:is(.mouse2,.mouse5,.mouse6){--wall-color:#708191}
+  &:is(.known,.bound){--wall-color:color-mix(in srgb,var(--key-face) 64%,var(--ink))}
+  &.pressing :is(svg,span){transform:translateY(calc(var(--depth) * .083))}
+}
+#scene.focusing:not(.returning) .optical .control.mouseFocus{--cap-lift:1}
+#detail.portFocus:has(#press.mouseHit) .gyroActions span{
+  top:-392px;background:var(--paper);color:var(--ink)
+}
+#detail.portFocus #press.mouseHit::before{content:'';position:absolute;inset:-7% 0 -4%}
+#detail.portFocus #press.mouseHit{overflow:visible}
+#detail.portFocus .gyroDesk:has(.scrollRig) :is(#bind,#back){margin-top:24px}
+@media(prefers-reduced-motion:no-preference){
+  #scene #equipment .optical button.control.mouseFocus{
+    transition:--cap-lift 250ms 340ms ease-out;
+    & :is(svg,span){transition:transform 44ms ease-out}
+  }
+  #scene.returning #equipment .optical button.control.mouseFocus{transition:--cap-lift 175ms ease-in}
+}
+#detail.buttonFocus {
+ & .releaseInfo{gap:23px}
+}
+#detail.buttonFocus.portFocus {
+ & .gyroActions span{max-width:365px;overflow:hidden;text-overflow:ellipsis}
+ & .portRig{
+   left:478px;width:950px;grid-template-columns:1fr;grid-template-rows:314px auto;
+   min-height:0;top:calc(50% + 18px)
+ }
+ & .portRig .keyScope{grid-template-rows:76px 1fr 58px;padding:0 36px}
+ & .keyReadout{gap:20px}
+ & .portStatus{font:var(--fi-key);color:var(--fi-dark-copy)}
+ & .portStatus.lit{color:var(--marker)}
+ & .keyControls{padding:10px 36px;gap:0}
+ & .effectRow,& .keyControls>.poseParam{min-height:88px}
+ & .effectRow{display:grid;grid-template-columns:245px 1fr;align-items:center}
+ & .effectRow>b{font:var(--fi-subhead)}
+ & .effectRow+.effectRow,& .keyControls>.poseParam+.poseParam{border-top:1px solid var(--fi-rule)}
+ & .effectRow .poseParam{grid-template-columns:58px 1fr 112px}
+ & .effectRow .poseParam:has(:disabled){opacity:.45}
+ & .outputSwitch{
+   display:flex;align-items:center;justify-self:start;height:52px;gap:15px;
+   color:var(--ink);font:var(--fi-subhead)
+ }
+ & .outputSwitch:hover i{outline:2px solid var(--ink);outline-offset:2px}
+ & .signalChart{display:grid;grid-template-columns:100px 1fr;padding-right:18px;align-content:start}
+ & .traceLabels{display:grid;align-items:center;height:150px;font:var(--fi-subhead)}
+ & .traceLabels b{display:flex;align-items:center;gap:12px}
+ & .traceLabels b::before{content:'';width:11px;height:11px;background:currentColor}
+ & .traceLabels b+b::before{background:var(--signal)}
+ & .traceGrid{
+   position:relative;height:150px;
+   background:linear-gradient(90deg,#ffffff20 1px,transparent 1px) left / 25% 100%,
+     var(--fi-scope-grid);
+   border-right:1px solid #ffffff20
+ }
+ & .traceGrid svg{width:100%;height:100%;display:block;overflow:visible}
+ & .traceGrid path{stroke:var(--face);stroke-width:3;fill:none;shape-rendering:crispEdges}
+ & .traceGrid .outWave{stroke:var(--signal)}
+ & .traceGrid .cursor{stroke:var(--marker);stroke-width:2}
+ & .traceScale{
+   position:absolute;top:100%;left:0;width:100%;display:flex;
+   color:var(--fi-dark-copy);font:var(--fi-label);justify-content:space-between
+ }
+ & .rateHandle{
+   position:absolute;left:50%;top:50%;translate:-50% -50%;color:var(--face);font:bold 19px var(--fi-font);
+   padding:5px 11px;background:var(--fi-display);cursor:ew-resize;touch-action:none
+ }
+ & .rateHandle::before{content:'‹';margin-right:10px;color:var(--signal)}
+ & .rateHandle::after{content:'›';margin-left:10px;color:var(--signal)}
+ & .rateHandle:hover{color:var(--marker)}
+}
+/* Mouse movement and scrolling use a single scope footprint and aligned rails. */
+#detail.buttonFocus :is(.scrollRig.portRig,.analogRig:has([data-output=mouse])){
+  left:416px;top:calc(50% + 20px);width:auto;min-height:576px;
+  grid-template-columns:690px 416px;grid-template-rows:1fr;
+  & .keyScope{padding:0 30px;grid-template-rows:60px 1fr 68px}
+  & .keyReadout{border-bottom:1px solid #ffffff29;justify-content:space-between}
+  & .keyFoot{font:var(--fi-key);color:var(--fi-dark-copy);border-top:1px solid #ffffff29}
+}
+#detail.buttonFocus .portRig.scrollRig{
+  & .portStatus{color:var(--signal);font:700 19px var(--fi-font)}
+  & .portStatus.lit{color:var(--marker)}
+  & .signalChart{align-self:center;grid-template-columns:90px 1fr;padding:0 18px 28px 0}
+  & :is(.traceLabels,.traceGrid){height:244px}
+  & .traceScale{padding-top:14px}
+  & .traceGrid path{vector-effect:non-scaling-stroke}
+  & .keyControls{display:grid;grid-template-rows:60px 1fr 68px;padding:0 26px;gap:0}
+  & .aoBank{margin-inline:-26px}
+  & .wheelParams{align-self:center}
+  & .poseParam:not([hidden]){grid-template-columns:1fr 128px;gap:18px}
+  & .poseParam+.poseParam{border-top:1px solid var(--fi-rule);padding-top:36px;margin-top:36px}
+  & .poseParam:has(:disabled){opacity:.45}
+  & .poseParam input[type=range]{grid-column:1/-1;grid-row:2}
+  & .poseParam input[type=range]::-webkit-slider-runnable-track{
+    background:linear-gradient(var(--ink) 0 0) center / 100% 6px no-repeat,
+      linear-gradient(var(--fi-bed) 0 0) center / 100% 10px no-repeat
+  }
+  & .wheelScale{grid-column:1/-1;grid-row:3;display:flex;justify-content:space-between;margin:-18px 15px 0;color:var(--fi-secondary);font:var(--fi-label)}
+  & .wheelScale span{width:0;display:grid;justify-content:center;text-align:center}
+  & .wheelScale span::before{content:'';height:6px;width:2px;justify-self:center;margin-bottom:6px;background:var(--ink)}
+  & .wheelScale span:empty::before{height:3px;background:var(--fi-bed)}
+  & .poseParam label{height:44px}
+  & .poseParam input[type=number]{font-size:22px}
+  & .keyControls>p{display:flex;align-items:center;font:var(--fi-text);border-top:1px solid var(--fi-rule)}
+}
+

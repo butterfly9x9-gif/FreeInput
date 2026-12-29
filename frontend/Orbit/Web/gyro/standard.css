@@ -1,0 +1,340 @@
+/* The unpainted inspector is only a positioning surface. Each functional
+   group owns one square, shadowed plate. No plates inside plates. */
+body.standard.flow.paired[data-design=refined] #gyro-page .instrument {
+ --ui:var(--fi-font); --screen-ink:var(--fi-display);
+ --fi-heading:700 17px/24px var(--ui);
+ & #rig-inspector{
+   width:526px;top:183px;left:98px;height:607px;
+   color:var(--ink);font:var(--fi-text);
+   & .platehead9 {height:42px;margin:0 0 22px}
+   & .platehead9 h2 {font:var(--fi-title);letter-spacing:0}
+   & >.hardware-toggle.plate-power9 {top:0;right:6px;width:auto;padding:0;gap:10px}
+   & .hardware-toggle span {font:var(--fi-key)}
+   & .plate-tabs9 {margin:0 6px 24px 0;height:48px;gap:2px;flex:none;
+     isolation:isolate;border:var(--fi-stroke);padding:2px 2px 7px;background:var(--ink);
+     outline:1px solid #56545a;outline-offset:-2px;box-shadow:1px 2px var(--ink)}
+   & .plate-tabs9 button {
+     border:0!important;translate:none;transform:none!important;min-height:0;height:35px;
+     background:var(--face)!important;box-shadow:var(--fi-key-up)!important;
+     transition:transform var(--fi-speed),box-shadow var(--fi-speed),background var(--fi-speed)
+   }
+   & .plate-tabs9 button span{font:var(--fi-key)}
+   & .plate-tabs9 button:hover:not(.selected,:active){transform:translateY(1px)!important;background:#fff!important;box-shadow:0 4px var(--fi-bed)!important}
+   & .plate-tabs9 button:is(.selected,:active,.selected:hover) {
+     color:var(--ink)!important;transform:translateY(var(--fi-travel))!important;background:var(--signal)!important;
+     box-shadow:var(--fi-key-down)!important;padding-top:0!important;
+     & span {color:inherit!important}
+   }
+   & .instrument-help{font:var(--fi-text);color:#494851;text-align:center;margin:0;padding:0}
+ }
+ & #rig-inspector[id] .controlbody9 {
+   --fi-panel:var(--face);
+   flex:1 1 auto;min-height:0;overflow:auto!important;scrollbar-width:thin;scrollbar-color:#797782 transparent;
+   padding:0 6px 8px 0!important;
+   & :is(.threshold-layout31 section,.panel-card49,.filter-block,.telemetry10){
+     position:relative;color:var(--ink);font:var(--fi-text);
+     background:var(--fi-panel)!important;border:var(--fi-stroke)!important;
+     box-shadow:var(--cut)!important;border-radius:0;flex:none;
+     &::before,&::after {content:none}
+   }
+   & :is(.panel-card49>header,.telemetry10 header b){color:var(--ink);font:var(--fi-heading)}
+   & :is(.physical49,.mode-stop52,.detent27,.filterdesc9,.knob-unit b,.wheel-cell49 label,.value49,.route-row49 label){
+     font:var(--fi-label)!important
+   }
+   & .hardware-toggle {cursor:pointer}
+   & .hardware-toggle:has(input:disabled){cursor:default}
+   & :is(.detent27,.mode-stop52) {font-weight:400!important;letter-spacing:0}
+   /* The dial index is fixed. Only the selected legend takes the accent. */
+   & :is(.detent27,.mode-stop52)::after{background:var(--fi-bed)}
+   & :is(.detent27,.mode-stop52)[aria-pressed=true]{
+     font-weight:900!important;background:none;color:var(--signal)
+   }
+   & .detent27-1{left:50%}
+   & .detent27-0:after,& .detent27-2:after {top:calc(100% + 4px)}
+   & .detent27-1:after {bottom:-10px}
+   & .threshold-layout31 {
+     grid-template-columns:191px minmax(0,1fr);gap:var(--fi-frame-gap);
+     margin:10px 0 27px;grid-template-rows:268px;
+     & .selector-title27,& section>header{font:var(--fi-heading)!important}
+     & section {padding:19px 12px!important}
+     & .mode-section31 {height:229px;padding:17px 10px!important}
+     & .rotary-face27 {height:151px;width:153px}
+     & .rotary-handle27 {top:69px;width:75px;height:75px}
+     & .master-controls31{padding-top:22px}
+     & .master-controls31 .knob-unit {gap:23px}
+     & .master-controls31 .knob{width:92px;height:92px}
+     & .master-controls31 .knob-unit label span {height:44px!important}
+     & .axis-controls31 {padding-top:30px;gap:7px}
+     & .axis-controls31 .knob-unit {gap:19px}
+     & .axis-controls31 .knob-unit label span {height:37px!important}
+   }
+   & .readout-heading9{display:none}
+   & .six-axis-block{padding:0;gap:var(--fi-frame-gap)}
+   & .telemetry10{padding:18px 21px!important}
+   & .telemetry10 header{margin:0 0 8px}
+   & .telemetry10 .axisrow10 {font:var(--fi-label)}
+   & .telemetry10 .axisrow10 small {font:13px var(--ui)}
+   & .telemetry10 output {font:700 16px var(--ui)}
+   & .filterdeck9 {gap:var(--fi-frame-gap)!important;padding:0!important}
+   & .filter-block {padding:21px 19px!important;min-height:0}
+   & .filter-block .knob-unit {padding:14px 0!important;gap:12px}
+   & .filter-block .filterdesc9 {font:var(--fi-text)!important}
+   & .filter-block .advanced-fields25 {gap:11px}
+   & .filter-block .motion-number{font:var(--fi-text);gap:6px;padding:0;border:0}
+   & .filter-block .motion-number>span:first-child{font:var(--fi-label)}
+ }
+ & .scope-bezel {
+   top:203px;right:96px;width:547px;height:509px;
+   & .scope-screen {box-shadow:var(--cut);border:var(--fi-stroke);background:var(--fi-display);padding:12px 15px 9px}
+   & .scope-screen #vector-scope {image-rendering:auto;background:radial-gradient(circle,#4d4b5c 1px,transparent 1.25px) center/24px 24px!important}
+   & .scope-bottom{font:14px/23px var(--ui);color:#c4c1d3;padding-left:4px}
+   & .trace-header{padding:18px 0 0;gap:9px}
+   & .trace-header :is(button,span) {font:var(--fi-key)}
+   & .trace-header i{border:1px solid var(--ink)}
+   & .trace-header button:hover{background:none;text-decoration:underline;text-underline-offset:4px}
+   & .trace-header output{min-width:65px;font:700 18px var(--ui)}
+   &.monitorOpen {height:622px;top:155px}
+   &.monitorOpen .trace-header {padding:14px 0 8px}
+   &.monitorOpen .trace-header :is(button,span){font:var(--fi-label)}
+   &.monitorOpen .trace-header output{font-size:16px;min-width:54px}
+   & #readouts18,& #rig-wave{background:var(--fi-display)!important;box-shadow:var(--cut);padding-inline:12px}
+   & #rig-wave {padding:0}
+   & #readouts18 .tele-row18 :is(small,span){color:#c4c1d3!important}
+   & #readouts18 .tele-row18 b{color:var(--face)}
+   & .scope-foot {height:46px;margin-top:18px}
+   & .scope-foot :is(button,select){font:var(--fi-key);box-shadow:var(--fi-lift);border:var(--fi-stroke)}
+ }
+}
+body.standard.flow.paired[data-design=refined] #gyro-page .instrument #rig-inspector[id].panels49 .controlbody9{
+ gap:16px!important;padding:0 6px 9px 0!important;
+ & .panel-card49{padding:17px 19px!important}
+ & .panel-card49:has(.node-tools49){padding:12px 15px 7px!important}
+ & .panel-card49:has(.actions49){padding:0!important;box-shadow:none!important;border:none!important;background:transparent!important}
+ & .actions49 button {height:32px;font:var(--fi-label)!important}
+ & .node-tabs49{padding-bottom:6px}
+ & .mode-card49 {padding:15px 18px!important}
+ & .algorithm-keys49 .physical49 {padding:6px 4px;white-space:nowrap}
+ & .algorithm-source49 small {font:12px var(--ui)}
+ & .mode-stop52 {padding:4px}
+ & .mode-choices51 button{font:var(--fi-label)}
+ & .route-row49 .source-keys49{gap:9px}
+ & .route-row49 .direction49 label {font:var(--fi-label)!important}
+ & .gain-grid49{margin-top:9px;padding-top:10px}
+ & .value49,.wheel-cell49{gap:6px}
+ & .range49 text{font:14px var(--ui)!important}
+ & .node-knobs49{padding:16px 0 9px;margin-top:10px;border-top:1px solid var(--fi-rule)}
+ & .bend-row49 {gap:8px;padding:6px}
+ & .bend-row49 b {font:var(--fi-label)}
+ & .bend-shapes52 span {font:12px/1.35 var(--ui)}
+}
+body.standard.flow.paired[data-design=refined][data-module=accel] #gyro-page .instrument #rig-inspector[id].panels49 .controlbody9{gap:13px!important}
+@media(prefers-reduced-motion:reduce){
+ body.standard #gyro-page #rig-inspector .plate-tabs9 button {transition:none}
+}
+/* The screen and the physical instrument share one origin, seam and edge.
+   All dimensions use the existing focal camera's 1650 × 930 coordinates. */
+body {
+ --desk-x:530px; --desk-y:190px; --desk-width:1060px; --desk-height:604px;
+ --panel-width:400px; --graph-width:calc(var(--desk-width) - var(--panel-width));
+ --rim-size:calc(2px / var(--fi-local,1));
+ --dock-rule:1px solid #c9c8bd;
+}
+body.standard.flow.paired[data-design=refined] main.nativeTuning #gyro-page .instrument #rig-inspector[id] {
+ visibility:visible;left:calc(var(--desk-x) + var(--graph-width));top:var(--desk-y);
+ width:var(--panel-width);height:var(--desk-height);box-sizing:border-box;
+ background:var(--face);padding:0;box-shadow:none;container-type:normal;
+ & > :is(.platehead9,.plate-power9,.platefoot9){display:none!important}
+ & .plate-tabs9{margin:0;height:60px;box-shadow:none;outline:none;border:0;border-bottom:2px solid var(--ink);padding:0 0 5px}
+ & .plate-tabs9 button{height:53px;gap:8px!important}
+ & .plate-tabs9 button.selected{box-shadow:var(--fi-key-down)!important}
+ & .plate-tabs9 button:focus-visible{outline:2px dashed currentColor;outline-offset:-5px}
+ & .controlbody9{
+   padding:0 25px!important;gap:0!important;min-width:0;scrollbar-width:thin;
+   & :is(.threshold-layout31 section,.panel-card49,.filter-block,.telemetry10){
+     border:none!important;box-shadow:none!important;background:none!important;padding:0!important;
+     min-width:0
+   }
+   & > fieldset:disabled,& .panel-card49.bypassed49{opacity:1!important}
+   & .panel-card49.bypassed49>:not(.actions49){opacity:.52}
+   & .threshold-layout31{
+     margin:0;display:flex;flex-direction:column;gap:0;
+     & section{display:flex;align-items:center;justify-content:center;flex-direction:column;height:249px!important;width:100%}
+     &.perAxis .master-section31{display:none!important}
+     & .mode-section31{height:220px!important;border-bottom:var(--dock-rule)!important}
+     & .selector-title27,& section>header{font:var(--fi-subhead)!important}
+     & .rotary-face27{margin:6px auto 0!important;width:185px}
+     & .master-controls31{padding-top:16px}
+     & .master-controls31 .knob-unit{gap:16px}
+     & .axis-controls31{width:100%;padding-top:24px;gap:14px}
+     & .axis-controls31 .knob-unit{min-width:0;gap:15px}
+     & .axis-controls31 button.knob{width:72px;height:72px}
+   }
+   & .instrument-help{border-top:var(--dock-rule);padding-top:17px;font:var(--fi-text)}
+   & .six-axis-block{display:grid;grid-template-rows:1fr 1fr;height:100%;gap:0}
+   & .six-axis-block .telemetry10{
+     display:grid;grid-template-rows:54px repeat(3,1fr);margin:0;padding:38px 4px 32px!important;
+     & header{padding:0;margin:0 0 14px}
+     & header b{font:var(--fi-subhead)}
+     & header small{font:var(--fi-text);color:var(--fi-secondary)}
+     & .axisrow10{grid-template-columns:20px 1fr 78px 26px;gap:9px;padding:0;font-size:16px}
+     & output{font-size:18px}
+     & .axistrack10{height:12px}
+   }
+   & .telemetry10:last-child .axistrack10 i{background:var(--signal)}
+   & .telemetry10+.telemetry10{border-top:var(--dock-rule)!important}
+   & .panel-card49.mode-card49{grid-template-columns:208px 1fr;gap:16px;padding:0!important;border-bottom:var(--dock-rule)!important}
+   & .mode-card49+.panel-card49{padding-top:0!important}
+   & .route-row49{grid-template-columns:minmax(0,1fr) 156px;gap:20px}
+   & .direction49{grid-column:auto}
+   & .route-row49 :is(.source-cell49,.direction49){min-width:0;padding:0;border:0}
+   & .route-row49 .source-keys49{gap:8px}
+   & .source-keys49{gap:5px}
+   & .algorithm-keys49{grid-template-columns:repeat(3,1fr);gap:8px}
+   & .filterdeck9{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0!important;margin:0 -25px!important;width:auto;align-items:stretch}
+   & .filterdeck9 .filter-block{padding:21px 18px 12px!important}
+   & .filterdeck9:has(.advanced-fields25) .filter-block .manual-strength25{padding-block:3px!important}
+   & .filterdeck9:has(.advanced-fields25) .filter-block .knob-unit{padding-block:3px!important}
+   & .filterdeck9 .filter-block+.filter-block{border-left:var(--dock-rule)!important}
+   & .advanced-fields25{max-height:202px;overflow:auto;scrollbar-width:thin;padding-right:7px;overscroll-behavior:contain}
+   & .filter-block:has(.advanced-fields25) .manual-strength25{padding-block:4px!important}
+ }
+}
+body.standard.flow.paired[data-design=refined][data-module=accel] main.nativeTuning #gyro-page .instrument #rig-inspector[id].panels49 .controlbody9{
+  padding:16px 20px!important;gap:9px!important;
+  & .panel-card49{padding:0!important}
+  & .gain-grid49{gap:16px;margin-top:6px;padding-top:8px}
+  & .endpoints49{gap:15px}
+  & .range49{margin:9px 0 1px}
+  & .node-tools49{margin-bottom:0}
+  & .node-knobs49{margin:0;padding:8px 0 3px;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+  & .node-knobs49 .knob-unit{gap:6px;min-width:0}
+  & .node-knobs49 .knob{width:61px;height:61px}
+  & .node-knobs49 .knob-unit label{max-width:100%;gap:6px}
+  & .node-knobs49 .knob-unit label>span{width:100%!important;max-width:100%;box-sizing:border-box}
+  & .bend-row49{min-width:0;gap:5px;padding:4px}
+  & .bend-shapes52{gap:2px}
+  & .actions49{padding:0;gap:8px}
+  & .actions49 button{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+  & .actions49 button::before{margin:0}
+  & .reverse49::before{content:'';background:currentColor;width:16px;height:16px;clip-path:polygon(0 25%,65% 25%,65% 5%,100% 35%,65% 60%,65% 42%,0 42%,0 25%,0 67%,35% 45%,35% 59%,100% 59%,100% 76%,35% 76%,35% 95%,0 67%)}
+  & .panel-card49:has(.actions49){margin-top:auto}
+  & .panel-card49:has(.node-tools49){border-top:var(--dock-rule)!important;padding-top:12px!important}
+}
+body.standard.flow.paired[data-design=refined] main.nativeTuning #gyro-page .instrument #rig-inspector[id] .controlbody9 {
+ & .mode-card49{margin-top:10px}
+ & .axis-controls31 label b{min-width:24px;text-align:center}
+
+ & .motion-number span:has(input){max-width:100%;min-width:0}
+ & .motion-number span input{min-width:0}
+   & .motion-number [data-idle]{position:relative}
+   & .motion-number [data-idle]:not(:focus-within) input[type=number]{color:transparent!important}
+   & .motion-number [data-idle]:not(:focus-within):after{
+     content:attr(data-idle);display:block!important;pointer-events:none;position:absolute;left:10px;top:50%;translate:0 -50%;
+     font:700 16px var(--fi-font);color:var(--fi-digit)
+   }
+}
+body.standard.flow.paired[data-design=refined][data-module=project] main.nativeTuning #gyro-page .instrument #rig-inspector[id] .controlbody9{
+ /* Keep the dial, divider and lower heading stationary in every mode. */
+ padding-block:28px 20px!important;
+ & .panel-card49.mode-card49{height:231px;align-content:start;margin:0;flex:none}
+ & .mode-face52{height:154px}
+ & .mode-face52 .mode-handle52{width:75px;height:75px;left:calc(50% - 37.5px);top:65px}
+ & .mode-face52 .mode-stop52{margin-top:8px}
+ & .mode-choices51{padding-left:16px;gap:4px;border-color:var(--fi-rule)}
+ & .mode-choices51 button.physical49{height:35px;font:var(--fi-key)!important}
+ & .mode-choices51 button.physical49::before{width:11px;height:11px;margin-right:4px}
+ & .mode-card49+.panel-card49,& .channelMeter{margin:32px 0 0}
+ & .channelMeter{display:grid;gap:0;grid-template-rows:44px 36px repeat(3,60px)}
+ & .channelMeter h3{margin:0;font:var(--fi-subhead)}
+ & .channelMeter div{display:grid;grid-template-columns:38px 1fr 1fr;align-items:center;text-align:right;font:var(--fi-key);gap:14px}
+ & .channelMeter b{text-align:left}
+ & .channelMeter output{font:700 19px var(--ui);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ & .channelMeter output:last-child{border-left:var(--dock-rule)}
+ & .channelMeter div:not(:first-of-type){border-top:var(--dock-rule)}
+ & .channelMeter div:first-of-type{font:var(--fi-label);color:var(--fi-secondary)}
+ & .channelMeter div b{font-size:16px}
+ & .panel-card49:has(.route-row49) header{margin:0 0 25px;display:flex;align-items:center;justify-content:space-between}
+ & .swapAxes{display:inline-flex;align-items:center;gap:7px;padding:0;border:0;background:none;color:var(--ink);font:var(--fi-label);cursor:pointer}
+ & .swapAxes:enabled:hover{text-decoration:underline;text-underline-offset:4px}
+ & .swapAxes:enabled:active{translate:0 1px}
+ & :is(.swapAxes,.source-keys49 .physical49):disabled{cursor:not-allowed;opacity:.38;box-shadow:none;transform:none;translate:none}
+ & .route-row49{padding-bottom:24px;margin-bottom:23px;align-items:start}
+ & .route-row49:last-child{margin:0;padding:0}
+ & .route-row49 :is(.source-cell49,.direction49){grid-template-rows:20px 48px;gap:10px}
+ & .route-row49 :is(.source-cell49,.direction49)>label{margin:0;color:var(--ink);font:var(--fi-key)!important}
+ & .route-row49 .source-keys49 button{height:42px;font:var(--fi-key)!important}
+ & .route-row49 .polarity49{margin:0}
+ & .projectionDirections label{font:var(--fi-key)}
+ & .algorithm-keys49 button{min-height:42px}
+}
+
+body.standard.flow.paired[data-design=refined] main.nativeTuning #gyro-page .instrument #rig-inspector[id] .controlbody9 {
+ & .instrument-help{margin-top:23px}
+ & .node-knobs49 .node-knob49 {
+   gap:9px!important;
+   & .knob{width:64px!important;height:64px!important}
+   & label{width:100%!important;min-width:0;gap:7px!important}
+   & label>span{justify-content:center;gap:3px!important;width:calc(100% - 8px)!important;min-width:0!important;padding-inline:2px!important;font-size:11px!important}
+   & label>span input{width:64px!important;min-width:0!important;font-size:14px!important}
+ }
+ & .value49[data-linked] .value-window49,
+ & .wheel-cell49[data-linked] .wheel49,
+ & .node-knobs49 .knob-unit[data-linked] label span{outline:2px solid var(--signal);outline-offset:1px}
+ & .node-tabs49 button[data-linked]{background:var(--signal)!important}
+ & .filterdeck9:not(:has(.advanced-fields25)) .filter-block .knob-unit{padding-block:53px!important;gap:16px}
+ & .filterdeck9:not(:has(.advanced-fields25)) .filter-block .knob{width:86px;height:86px}
+ & .filter-block .advanced-fields25 {max-height:201px}
+ & .motion-number input[type=number]{font-size:14px!important}
+}
+body.standard.flow.paired[data-design=refined][data-module=filter] main.nativeTuning #gyro-page .instrument #rig-inspector[id] .controlbody9:not(:has(.advanced-fields25)){
+ justify-content:safe center;
+ & .filterdeck9 .filter-block{padding-block:48px 31px!important}
+ & .filterdeck9{margin-block:0!important}
+ & > :last-child:empty{display:none}
+}
+body.standard.flow.paired[data-design=refined][data-module=accel] main.nativeTuning #gyro-page .instrument #rig-inspector[id].panels49 .controlbody9:not(:has(.node-knob49 button:enabled)){
+ padding-block:32px!important;gap:24px!important;justify-content:space-between;
+ & .panel-card49:has(.actions49){margin-top:0}
+ & .range49{margin-block:19px 12px}
+ & .gain-grid49{padding-top:20px}
+ & .panel-card49:has(.node-tools49){padding-top:22px!important}
+}
+
+/* The enable switch lives upstream of both processing stages. */
+body.standard.flow.paired[data-design=refined] main.nativeTuning #gyro-page .instrument #rig-inspector[id] .controlbody9 .six-axis-block:has(.motionGate){
+  grid-template-rows:192px repeat(2,minmax(0,1fr));
+  & .telemetry10{
+    padding:21px 2px 18px!important;
+    grid-template-rows:40px repeat(3,minmax(0,1fr));min-height:0;
+    border-top:var(--dock-rule)!important
+  }
+  & .motionGate{
+    display:grid;grid-template-rows:30px 42px 42px;gap:14px;align-content:center;
+    color:var(--ink);padding:0 2px
+  }
+  & .motionGate div{display:flex;align-items:center;gap:10px}
+  & .motionGate .gateLabel{justify-content:space-between}
+  & .motionGate b{font:var(--fi-subhead)}
+  & .motionGate output{font:var(--fi-label);color:var(--fi-secondary)}
+  & .motionGate output:before{content:'';display:inline-block;width:10px;height:10px;background:var(--fi-bed);margin-right:8px}
+  & .motionGate output[data-on=true]:before{background:var(--signal)}
+  & .motionGate :is(button.physical49,select){
+    background:var(--face);color:var(--ink);box-sizing:border-box;padding:0 8px;
+    height:40px;min-width:0;margin:0;border:var(--fi-stroke);box-shadow:var(--fi-lift);
+    font:var(--fi-key);cursor:pointer;flex:1;border-radius:0
+  }
+  & .motionGate select.members{font-size:var(--member-field);height:42px;padding:0 12px;overflow:hidden;text-align:left;align-items:center;
+    text-overflow:ellipsis;width:100%;white-space:nowrap}
+  & .motionGate .members:hover{background:var(--paper)}
+  & .motionGate .members:active{box-shadow:none;translate:var(--fi-press)}
+  & .motionGate button:disabled{opacity:.45;cursor:default}
+  & .motionGate button.physical49{padding:0 2px;white-space:nowrap}
+  & .motionGate button.physical49:before{
+    content:"";display:inline-block;box-sizing:border-box;width:var(--fi-indicator);height:var(--fi-indicator);
+    border:2px solid var(--ink);margin-right:6px;background:var(--face)
+  }
+  & .motionGate button.physical49[aria-pressed=true]{
+    background:var(--face);color:var(--ink);box-shadow:none;translate:var(--fi-press)
+  }
+  & .motionGate button.physical49[aria-pressed=true]:before{background:var(--signal)}
+}

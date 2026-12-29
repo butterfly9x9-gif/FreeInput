@@ -1,0 +1,71 @@
+/* Closed: the settings entry is a reserved footer. Open: reserve enough of
+   the actual content viewport for a normal button editor before sizing panes. */
+.revision21 #main-content.mapping-scroll-shell{display:flex;flex-direction:column;min-height:0;overflow-y:auto}
+.revision21 #main-content.mapping-scroll-shell:not(:has(.mapping-composer[open])){overflow:hidden}
+.revision21 .mapping-scroll-shell .focus-workspace{height:0;min-height:0;flex:1 1 0;overflow:hidden}
+.revision21 .mapping-scroll-shell .focus-workspace[data-editing=true]{height:var(--mapping-edit-height,460px)!important;min-height:0!important;flex:0 0 var(--mapping-edit-height,460px)!important}
+.revision21 .mapping-scroll-shell .focus-workspace>[data-group]{height:100%!important;min-height:0!important;align-items:flex-start}
+.revision21 .mapping-scroll-shell .focus-workspace .is-summary{height:auto!important;min-height:0!important;max-height:100%!important;align-self:flex-start}
+.revision21 .mapping-scroll-shell .focus-workspace .is-summary .mapping-panel-content{height:auto;flex:0 1 auto;min-height:0!important;overflow:hidden!important;display:flex;flex-direction:column;padding:0}
+.revision21 .mapping-scroll-shell .focus-workspace .is-summary .compact-summary{padding:18px 20px;height:auto;min-height:0;flex:0 1 auto;overflow:hidden;justify-content:flex-start;align-items:stretch}
+.revision21 .mapping-scroll-shell .focus-workspace .is-summary .relation-navigator{height:auto;min-height:0;flex:0 1 auto;overflow:hidden;gap:10px}
+.revision21 .mapping-scroll-shell .focus-workspace .is-summary .relation-details{height:auto;min-height:0;flex:0 1 auto;overflow:hidden;display:flex;flex-direction:column;margin:0;padding-top:10px}
+.revision21 .mapping-scroll-shell .focus-workspace .is-summary .relation-details-heading{flex:none;font-size:12px;padding:0 0 8px}
+/* Sources are a compact vertical list; targets remain wrapping cards. */
+.revision21 .relation-detail-list{display:block;height:auto;max-height:204px;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+.revision21 .relation-detail-row{position:relative;display:flex;border:0;border-bottom:1px solid var(--border);border-radius:0;padding:8px 4px!important;min-width:0;align-items:center;gap:8px;background:transparent}
+.revision21 .relation-detail-row.is-current{background:transparent;border-color:var(--border)}
+.revision21 .relation-detail-row>button:first-child{min-width:0;flex:1;text-align:left;font-size:13px;font-weight:600;overflow-wrap:anywhere}
+.revision21 .relation-detail-row small{font-size:11px;font-weight:400;line-height:1.4;margin-top:3px}
+.revision21 .relation-detail-row .current-relation{font-size:10px;line-height:1.4;margin-top:3px}
+.revision21 .relation-detail-row .remove-relation{width:22px;height:22px;flex:none}
+.revision21 .mapping-scroll-shell .is-summary .relation-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:84px;align-content:start;gap:8px;overflow-x:hidden;overflow-y:auto;max-height:268px;flex:0 1 auto;min-height:84px}
+.revision21 .is-summary .relation-card,.revision21 .is-summary .relation-card:only-child{width:auto;min-width:0;max-width:100%;height:84px;min-height:84px;max-height:84px;overflow:auto;padding:8px}
+.revision21 .is-summary .relation-card .endpoint-choice{width:100%;min-width:0;text-align:left;justify-content:space-between;gap:6px}
+.revision21 .is-summary .relation-card .endpoint-choice>span{white-space:normal;overflow-wrap:normal;word-break:normal;text-align:left}
+.revision21 .is-summary .relation-mode{min-width:0;gap:4px}
+.revision21 .is-summary .relation-mode>button:first-child{min-width:0;text-align:left;word-break:normal;overflow-wrap:normal}
+.revision21 .is-summary .new-mapping-trigger{padding:7px 12px;margin:0;min-height:32px;width:auto;align-self:flex-start;font-size:12px}
+.revision21 .is-summary .panel-capture-action{padding:10px 14px;flex:none;max-height:none}
+.revision21 .is-summary .panel-capture-action>button{height:36px}
+.revision21 .shared-mapping-composer:not(:has(.mapping-composer[open])){min-height:0!important;height:auto!important;flex:none;margin-top:12px}
+.revision21 .mapping-scroll-shell .focus-workspace.stacked>[data-group]{display:flex;flex-direction:column;gap:12px}
+.revision21 .mapping-scroll-shell .focus-workspace.stacked>[data-group]>[data-panel]{flex:1 1 0!important;min-height:0!important}
+.revision21 .mapping-scroll-shell .focus-workspace.stacked .mapping-side{height:100%!important}
+
+/* Keep the expanded frame inside its assigned viewport, including its border. */
+.revision21 .mapping-scroll-shell .focus-workspace .mapping-side:not(.is-summary){height:100%!important;min-height:0!important;max-height:100%!important}
+
+.revision21 .relation-pager{min-height:0;flex:none}
+.revision21 .relation-page-controls{display:flex;justify-content:flex-end;align-items:center;gap:10px;font-size:12px;color:var(--muted-foreground)}
+.revision21 .relation-page-controls button{width:26px;height:26px;border:1px solid var(--border);border-radius:6px;font-size:20px;line-height:1}
+.revision21 .relation-page-controls button:disabled{opacity:.3;cursor:default}
+.revision21 .relation-pager .relation-detail-list{max-height:96px}
+.revision21 .mapping-scroll-shell .focus-workspace .is-summary .relation-details{flex:none}
+.revision21 .is-summary .relation-card .relation-endpoint{font-size:13px;padding:0;min-height:30px}
+.revision21 .is-summary .relation-card .relation-endpoint svg{flex:none;width:14px}
+.revision21 .is-summary .relation-mode{font-size:11px}
+
+.revision21 .mapping-scroll-shell .is-summary .relation-cards{width:100%;justify-content:stretch;padding-bottom:0;scrollbar-gutter:auto}
+.revision21 .is-summary .relation-card{justify-self:stretch;align-self:stretch}
+.revision21 .is-summary .relation-mode{flex-wrap:nowrap;padding:0}
+.revision21 .mapping-scroll-shell .focus-workspace .is-summary .compact-summary{padding:12px 14px}
+.revision21 .mapping-scroll-shell .focus-workspace .is-summary .relation-navigator{gap:8px}
+
+/* Expanded content owns its wheel scrolling, including short windows. */
+.revision21 .mapping-scroll-shell .focus-workspace .mapping-side:not(.is-summary) .mapping-panel-content{flex:1 1 0;min-height:0!important;max-height:100%;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain}
+.revision21 .mapping-scroll-shell .focus-workspace .mapping-side:not(.is-summary) .expanded-panel{min-height:0;overflow:visible}
+/* In short panes keep every summary control reachable instead of clipping it.
+   The capture action stays outside this internal scroller. */
+.revision21 .mapping-scroll-shell .focus-workspace .is-summary .mapping-panel-content{overflow-y:auto!important;overscroll-behavior:contain}
+.revision21 .mapping-scroll-shell .focus-workspace .is-summary .compact-summary{flex:none;min-height:0;overflow:visible}
+.revision21 .mapping-scroll-shell .focus-workspace .is-summary .relation-navigator{flex:none;overflow:visible}
+
+/* ResizablePanel supplies an inner flex wrapper with auto height. Stretch both
+   layers so percentage-sized content never collapses to its minimum padding. */
+.revision21 .mapping-scroll-shell .focus-workspace:not(.stacked)>[data-group]>[data-panel]{height:100%!important;align-self:stretch;overflow:hidden!important}
+.revision21 .mapping-scroll-shell .focus-workspace:not(.stacked)>[data-group]>[data-panel]>div{height:100%;min-height:0;overflow:hidden!important}
+
+/* Button gestures keep a bounded editor; advanced chord fields scroll locally. */
+.revision21 .shared-mapping-composer:has(.button-behavior-settings):not(:has(.mapping-region-visual)){padding:10px 16px}
+.revision21 .shared-mapping-composer:has(.button-behavior-settings):not(:has(.mapping-region-visual)) .composer-scroll{max-height:160px!important;overflow-y:auto!important;overscroll-behavior:contain}

@@ -89,8 +89,13 @@ begin
     Result := '此版本目录已存在不同内容。请使用新的构建编号；不会覆盖现有版本。';
 end;
 function HasPrevious: Boolean;
+var Directory: String;
 begin
-  Result := ValidVersion(PreviousVersion) and FileExists(ExpandConstant('{app}\versions\')+PreviousVersion+'\Mapper.Frontend.exe');
+  Result := False;
+  if not ValidVersion(PreviousVersion) then exit;
+  Directory := ExpandConstant('{app}\versions\')+PreviousVersion+'\';
+  { Match the launcher's HostPath policy. A mixed directory is ambiguous. }
+  Result := FileExists(Directory+'FreeInput.Orbit.exe') <> FileExists(Directory+'Mapper.Frontend.exe');
 end;
 function PreviousValue(Param: String): String;
 begin

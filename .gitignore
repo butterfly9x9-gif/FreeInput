@@ -10,7 +10,10 @@
 /evidence/
 /personal/
 /local-archive/
-/.agents/
+/.agents/*
+!/.agents/skills/
+/.agents/skills/*
+!/.agents/skills/freeinput-ui/
 /stub.exp
 /stub.lib
 /frontend/spike/node_modules/

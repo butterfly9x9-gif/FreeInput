@@ -1,3 +1,8 @@
+import {useMappingViewport} from './useMappingViewport';
+import {ControlDeadzoneFields} from './ControlDeadzoneFields';
+import {reachableLimits} from './regionGeometry';
+import {MappingRegionVisual,AxisRegionVisual} from './MappingRegionVisual';
+import {AxisMappingSettings,defaultAxisMapping,type AxisMapping} from './AxisMappingSettings';
 import {CardHeading} from './CardHeading';
 import {ButtonBehaviorSettings} from './ButtonBehaviorSettings';
 import {useControlLayouts} from './useControlLayouts';
@@ -6,7 +11,6 @@ import {outputName} from "./outputName";
 import {InputSnapshotScope} from './InputMonitor';
 import {ringDefaults,partitionRing,type StickRing} from './stickRingModel';
 import {StickRingEditor} from './StickRingEditor';
-import {MappingSelectionSummary} from './MappingSelectionSummary';
 import {StickDirections,directionDefaults} from './StickDirections';
 import {RelationNavigator,type Relation} from "./RelationNavigator";
 import {realBackend} from './runtimeMode';
@@ -45,8 +49,12 @@ import {
 import type { Workspace } from "./state";
 export function MappingEditor({ ws }: { ws: Workspace }) {
   useControlLayouts();
+  useMappingViewport();
   const inputKind=(id:string)=>catalogInputKind(id,ws.draft.device);
   const inputName=(id:string)=>mappingInputControls(devices.find(d=>d.id===ws.draft.device)!).find(c=>c.id===id)?.label??resolvePair(id,devices.find(d=>d.id===ws.draft.device)?.controls??[])?.label??names[id]??id;
+  const [region,setRegion]=useState({inner:0,outer:100,center:0,width:360});
+  const [addingRegion,setAddingRegion]=useState(false);
+  const [axisMapping,setAxisMapping]=useState<AxisMapping>(defaultAxisMapping);
   const [cameraDegrees,setCameraDegrees]=useState(90);
   const [wheelSteps,setWheelSteps]=useState(1);
   const replacement=useRef<string|null>(null);
@@ -82,29 +90,40 @@ export function MappingEditor({ ws }: { ws: Workspace }) {
       end: 95,
       hysteresis: 3,
     });
-  function resetParameters() {
-    setStick(defaults());
+  const scalar=(id:string)=>['axis','trigger'].includes(inputKind(id));
+  function axisDefaults(id:string):AxisMapping {
+    const device=devices.find(d=>d.id===ws.draft.device);
+    const c=device?.controls?.find(c=>c.id===id)??resolvePair(id,device?.controls??[])??(device?inputControls(device).find(c=>c.id===id):undefined);
+    const oneWay=c?.unipolar||c?.kind==='trigger'||c?.semantic?.endsWith('_trigger')||device?.clutchControls?.find(c=>c.id===id)?.unipolar;
+    return {...defaultAxisMapping(),domain:oneWay?'unipolar':'signed'};
+  }
+  function resetParameters(id=input) {
+    setRegion({inner:0,outer:100,center:0,width:360});
+    setStick(structuredClone(ws.draft.controlResponses?.[id]??defaults()));
     setTrigger({ start: 10, end: 95, hysteresis: 3 });
-    setParameter(50);setCameraDegrees(90);setWheelSteps(1);
+    setAxisMapping(axisDefaults(id));setParameter(50);setCameraDegrees(90);setWheelSteps(1);
   }
   const [direction,setDirection]=useState<DirectionMap>(()=>directionDefaults('four')),[directionSector,setDirectionSector]=useState(0);
   const directionRelations:Relation[]=Object.entries(ws.draft.stickDirections??{}).filter(([,v])=>v.enabled).flatMap(([input,v])=>v.sectors.filter(s=>s.target).map(s=>({input,b:{id:`direction-${input}-${s.id}`,type:'press' as const,ms:0,target:s.target,directionSector:s.id}})));
   const [ringOpen,setRingOpen]=useState(false);
   const ringRelations:Relation[]=Object.entries(ws.draft.stickRings??{}).filter(([,r])=>r.enabled).flatMap(([input,r])=>r.sectors.filter(s=>s.target).map(s=>({input,b:{id:`ring-${input}-${s.id}`,type:'press' as const,ms:0,target:s.target,ringSector:s.id}})));
-  const allRelations=Object.entries(ws.draft.buttons).flatMap(([input,bs])=>bs.map(b=>({input,b}))).concat(directionRelations,ringRelations);
+  const allRelations=Object.entries(ws.draft.buttons).flatMap(([input,bs])=>bs.map(b=>({input,b}))).concat(directionRelations,ringRelations,Object.entries(ws.draft.regionDrafts??{}).flatMap(([input,bs])=>bs.map(b=>({input,b}))));
   const rows=allRelations.filter(r=>r.input===input).map(r=>r.b);
-  const active=rows.filter(b=>b.ringSector===undefined).find(b=>b.target===target&&b.type===type&&(type!=="chord"||(b.chord||"L1")===chord));
+  const active=replacement.current?rows.find(b=>b.id===replacement.current):rows.filter(b=>b.ringSector===undefined).find(b=>b.target===target&&b.type===type&&(type!=="chord"||(b.chord||"L1")===chord));
   const chordMembers=mappingInputControls(devices.find(d=>d.id===ws.draft.device)!).filter(c=>c.id!==input&&c.id!=='Touch'&&c.kind==='digital');
   const support=mappingSupport(input,target,ws.draft.output,ws.draft.device);
   const destinations=[...Object.values(ws.draft.stickDirections??{}).filter(v=>v.enabled).flatMap(v=>v.sectors.map(s=>s.target)),...allRelations.map(r=>r.b.target),...(ws.draft.gyroEnabled?[ws.draft.routes[ws.draft.gyro.module]]:[]),...(ws.draft.touch?(ws.draft.touchRegions?.flatMap(r=>r.actions.flatMap(a=>a.mode==='directional'?Object.values(a.directions??{}):[a.target]))??Object.values(ws.draft.routes.touch)):[])];
   const categories=new Set(destinations.map(t=>t.split(':')[0]));
   const outputTitle=[ws.draft.output==='仅键鼠'?'':outputName(ws.draft.output),categories.has('key')?'键盘':'',categories.has('mouse')?'鼠标':''].filter(Boolean).join(' + ')||'无';
-  const directional=support.level==='direction'||(!target&&inputKind(input)==='stick'&&!!ws.draft.stickDirections?.[input]?.enabled);
+  const directional=!!replacement.current?.startsWith('direction-');
   function loadDirection(id:string,destination:string,sector?:number){
     const cfg=structuredClone(ws.draft.stickDirections?.[id]??directionDefaults('four'));
     setDirection(cfg);setDirectionSector(sector===undefined?Math.max(0,cfg.sectors.findIndex(s=>s.target===destination)):Math.max(0,cfg.sectors.findIndex(s=>s.id===sector)));
   }
   function selectTarget(v:string,stay=false){
+    if(addingRegion){setTarget(v);setAddingRegion(false);setRingOpen(false);setComposerOpen(true);return;}
+    if(stay&&(scalar(input)||inputKind(input)==='stick')){replacement.current=crypto.randomUUID();resetParameters();setTarget(v);setType('press');setMs(200);setComposerOpen(true);return;}
+
     replacement.current=null;setRingOpen(false);
     if(!stay && target){
       const relation=allRelations.find(r=>r.b.target===v);
@@ -120,22 +139,26 @@ export function MappingEditor({ ws }: { ws: Workspace }) {
     .map(c=>c.id).filter(n=>n!=='Touch')
     .filter(n=>filter==='all'||inputKind(n)===filter||(filter==='stick'&&inputKind(n)==='axis')||(filter==='trigger'&&inputControls(devices.find(d=>d.id===ws.draft.device)!).find(c=>c.id===n)?.role==='trigger'));
   function selectInput(id:string,stay=false){
+    if(stay&&(scalar(id)||inputKind(id)==='stick')){replacement.current=crypto.randomUUID();setInput(id);resetParameters(id);setType('press');setMs(200);setAddingRegion(false);setRingOpen(false);setComposerOpen(true);return;}
+    setAddingRegion(false);
     replacement.current=null;setRingOpen(false);
     const existing=allRelations.find(r=>r.input===id&&(!stay||r.b.target===target));
     if(existing)editBehavior(id,existing.b);
-    else{setInput(id);if(!stay&&input)setTarget('');resetParameters();setType('press');setMs(200);loadDirection(id,stay?target:'')}
+    else{setInput(id);if(!stay&&input)setTarget('');resetParameters(id);setType('press');setMs(200);loadDirection(id,stay?target:'')}
     setComposerOpen(true);if(!stay)zoom('input');
   }
   function editBehavior(id: string, b: Behavior) {
+    setRegion(b.region??{inner:0,outer:100,center:0,width:360});setAddingRegion(!b.target);
     setRingOpen(b.ringSector!==undefined);setComposerOpen(true);
     loadDirection(id,b.target,b.directionSector);
     setInput(id);
+    setAxisMapping({...axisDefaults(id),...b.axisMapping,whole:b.axisMapping?.whole??false,domain:axisDefaults(id).domain,range:b.axisMapping?.range??{start:b.triggerOutput?.start??0,end:b.triggerOutput?.end??(b.axisMapping?.direction===-1&&axisDefaults(id).domain==='signed'?-100:100)}});
     setTarget(b.target);
     setType(b.type);
     replacement.current=b.id;setMs(b.ms);setCameraDegrees(b.cameraDegrees??90);setWheelSteps(b.wheelSteps??1);
     setChord(b.chord || "");setChordMode(b.chordMode??"unordered");setChordMatch(b.chordMatch??"all");if(b.type==="chord"&&!b.chordMode)setMs(80);
     setParameter(b.conversion?.threshold ?? 50);
-    setStick({...structuredClone(b.stickOutput ?? defaults()),...(ws.draft.stickRings?.[id]?.enabled&&/^pad:(left|right)-stick(?:-[xy])?$/.test(b.target)?{outer:ws.draft.stickRings[id].inner}:{})});
+    setStick({...structuredClone(b.stickOutput ?? defaults()),});
     setTrigger(
       structuredClone(
         b.triggerOutput ?? {
@@ -147,7 +170,8 @@ export function MappingEditor({ ws }: { ws: Workspace }) {
     );
   }
   function assign() {
-    if (!input || support.level === "blocked") return;
+    if (!input || !target || support.level === "blocked") return;
+    if(scalar(input)&&!rows.some(b=>b.id===(replacement.current||active?.id))&&rows.length>=3){ws.setNotice('每个单轴最多设置三个范围，请修改已有范围');return;}
     if(directional){
       ws.edit(d=>{const cfg=structuredClone(direction);cfg.enabled=true;cfg.sectors[directionSector].target=target;(d.stickDirections??={})[input]=cfg});
       setDirection(v=>{const n=structuredClone(v);n.enabled=true;n.sectors[directionSector].target=target;return n});
@@ -156,19 +180,22 @@ export function MappingEditor({ ws }: { ws: Workspace }) {
     const id = replacement.current || active?.id || crypto.randomUUID();
     replacement.current=id;
     ws.edit((d) => {
+      if(d.regionDrafts?.[input])d.regionDrafts[input]=d.regionDrafts[input].filter(b=>b.id!==id);
       const a = (d.buttons[input] ??= []);
+      if(!a.length&&(scalar(input)||inputKind(input)==='stick')&&!d.controlResponses?.[input]){
+        (d.controlResponses??={})[input]=scalar(input)?{inner:0,outer:100,points:[{x:0,y:0},{x:1,y:1}]}:structuredClone(stick);
+      }
       const b: Behavior = {
         id,
         type: inputKind(input) === "digital" ? type : "press",
         target,
+        ...(inputKind(input)==='stick'?{region}:{}),
+        ...(scalar(input)?{axisMapping:{...axisMapping,whole:axisMapping.domain==='signed'&&(targetInfo(target,ws.draft.output)?.kind==='stick'||targetInfo(target,ws.draft.output)?.kind==='axis'||target==='mouse:move')?axisMapping.whole!==false:false}}:{}),
         ms,
         ...(target.startsWith("mouse:wheel")?{wheelSteps}:{}),
         ...(["mouse:angle","mouse:center"].includes(target)?{cameraDegrees}:{}),
-        ...(["stick","axis"].includes(inputKind(input))
-          ? { stickOutput: {...structuredClone(stick),...(analogStickTarget(target)&&ws.draft.stickRings?.[input]?.enabled?{outer:ws.draft.stickRings[input].inner}:{})} }
-          : {}),
-        ...(inputKind(input) === "trigger"
-          ? { triggerOutput: structuredClone(trigger) }
+        ...(inputKind(input)==="stick"
+          ? { stickOutput: {...structuredClone(stick),} }
           : {}),
         ...(type === "chord" ? { chord,chordMode,chordMatch } : {}),
         ...(support.level === "parameter"
@@ -189,6 +216,7 @@ export function MappingEditor({ ws }: { ws: Workspace }) {
 
   async function captureInput(){if("preview" in ws&&!['running','preview'].includes(ws.session.state))await ws.preview();setCapture("input")}
   function removeRelation(r:Relation){
+    if(!r.b.target){ws.edit(d=>{if(d.regionDrafts?.[r.input])d.regionDrafts[r.input]=d.regionDrafts[r.input].filter(b=>b.id!==r.b.id)});if(replacement.current===r.b.id){replacement.current=null;setAddingRegion(false);setComposerOpen(false)}return;}
     if(r.input===input&&r.b.target===target){setTarget('');replacement.current=null;}
     if(r.b.ringSector!==undefined){ws.edit(d=>{const sector=d.stickRings?.[r.input]?.sectors.find(s=>s.id===r.b.ringSector);if(sector)sector.target=''});
     }else if(r.b.directionSector!==undefined){
@@ -201,6 +229,7 @@ export function MappingEditor({ ws }: { ws: Workspace }) {
   }
   function replaceRelation(r:Relation,side:'input'|'output',value:string){
     const nextInput=side==='input'?value:r.input,nextTarget=side==='output'?value:r.b.target;
+    if(!r.b.target&&side==='output'){const b={...r.b,target:value};if(mappingSupport(r.input,value,ws.draft.output,ws.draft.device).level==='blocked'){ws.setNotice('此输入与输出不兼容，请选择其他控件');return;}ws.edit(d=>{d.regionDrafts![r.input]=d.regionDrafts![r.input].filter(x=>x.id!==b.id);(d.buttons[r.input]??=[]).push(b)});editBehavior(r.input,b);return;}
     const nextSupport=mappingSupport(nextInput,nextTarget,ws.draft.output,ws.draft.device);
     if(nextSupport.level==='blocked'){ws.setNotice('此输入与输出不兼容，请选择其他控件');return;}
     if(r.b.directionSector!==undefined&&side==='output'&&nextSupport.level!=='direction'){
@@ -208,7 +237,7 @@ export function MappingEditor({ ws }: { ws: Workspace }) {
       ws.edit(d=>{const sector=d.stickDirections?.[r.input]?.sectors.find(s=>s.id===r.b.directionSector);if(sector)sector.target='';(d.buttons[nextInput]??=[]).push(b)});
       editBehavior(nextInput,b);return;
     }
-    if(r.b.ringSector===undefined&&r.b.directionSector===undefined&&nextSupport.level==='direction'){
+    if(!r.b.region&&r.b.ringSector===undefined&&r.b.directionSector===undefined&&nextSupport.level==='direction'){
       const cfg=structuredClone(ws.draft.stickDirections?.[nextInput]??directionDefaults('four'));
       const index=cfg.sectors.findIndex(s=>!s.target);
       if(index<0){ws.setNotice('方向区域已全部映射，请选择需要修改的区域');return;}
@@ -240,31 +269,42 @@ export function MappingEditor({ ws }: { ws: Workspace }) {
     editBehavior(nextInput,{...r.b,target:nextTarget});
   }
   const regionNames:Record<string,string>=Object.fromEntries([...Object.entries(ws.draft.stickDirections??{}).map(([id,c])=>['direction:'+id,c.mode==='four'?'四方向区域':c.mode==='eight'?'八方向区域':'四键重叠区域']),...Object.entries(ws.draft.stickRings??{}).map(([id,c])=>['ring:'+id,c.sectors.length===1?'整个外环':'外环分区'])]);
-  const navigator=(side:'input'|'output')=><RelationNavigator activeId={active?.id} device={ws.draft.device} key={side+':'+(side==='input'?target:input)} {...{side,input,target,output:ws.draft.output,relations:allRelations,regionNames}} onSelect={id=>side==='input'?selectInput(id,true):selectTarget(id,true)} onEdit={r=>editBehavior(r.input,r.b)} onRemove={removeRelation} onReplace={(r,v)=>replaceRelation(r,side,v)}/>;
+  const navigator=(side:'input'|'output')=><RelationNavigator activeId={active?.id} device={ws.draft.device} key={side+':'+(side==='input'?target:input)} {...{side,input,target,output:ws.draft.output,relations:allRelations,regionNames}} requestPick={false} onSelect={id=>side==='input'?selectInput(id,true):selectTarget(id,true)} onEdit={r=>editBehavior(r.input,r.b)} onRemove={removeRelation} onReplace={(r,v)=>replaceRelation(r,side,v)}/>;
   const [composerOpen,setComposerOpen]=useState(false);
   const introduced=useRef(false);
   const ready=!!input&&!!target;
+  const editable=ready||addingRegion;
   useEffect(()=>{if(ready&&directional)setComposerOpen(true)},[input,target,directional]);
   useEffect(()=>{if(ready&&!introduced.current){introduced.current=true;setComposerOpen(true)}if(!input)setComposerOpen(false)},[ready]);
-  useEffect(()=>{const dismiss=(e:PointerEvent)=>{if(!(e.target as Element).closest('.shared-mapping-composer,.mapping-selection-summary,[role="dialog"],[role="listbox"],[data-radix-popper-content-wrapper]'))setComposerOpen(false)};document.addEventListener('pointerdown',dismiss);return()=>document.removeEventListener('pointerdown',dismiss)},[]);
-  const settingsKey=JSON.stringify([input,target,type,ms,chord,chordMode,chordMatch,parameter,cameraDegrees,wheelSteps,stick,trigger,direction,directionSector]);
+  const settingsKey=JSON.stringify([input,target,type,ms,chord,chordMode,chordMatch,parameter,cameraDegrees,wheelSteps,stick,trigger,direction,directionSector,axisMapping,region]);
   useEffect(()=>{if(ready&&!ringOpen&&support.level!=='blocked')assign()},[settingsKey]);
-  const selectionSummary=ready&&composerOpen&&['stick','axis'].includes(inputKind(input));
+  useEffect(()=>{if(addingRegion&&input&&replacement.current){const id=replacement.current;ws.edit(d=>{const b=d.regionDrafts?.[input]?.find(b=>b.id===id);if(b){if(scalar(input))b.axisMapping=structuredClone(axisMapping);else b.region={...region}}})}},[settingsKey,addingRegion]);
+  const selectionSummary=false;
   const analogStickTarget=(v:string)=>/^pad:(left|right)-stick(?:-[xy])?$/.test(v);
   const analogSettings=analogStickTarget(target)?stick:(ws.draft.buttons[input]?.find(b=>analogStickTarget(b.target))?.stickOutput??defaults());
   const ringValue=ws.draft.stickRings?.[input]??{...ringDefaults(),inner:directional?Math.min(99,direction.outer??80):Math.min(99,analogSettings.outer),sectors:directional?partitionRing(direction.sectors.map(s=>({...s,target:''}))):ringDefaults().sectors};
-  function changeRing(r:StickRing){
-    const minInner=Math.max(0,...(ws.draft.buttons[input]??[]).filter(b=>analogStickTarget(b.target)).map(b=>(b.stickOutput??defaults()).inner+1),analogStickTarget(target)?stick.inner+1:0);
-    r={...r,inner:Math.max(minInner,Math.min(r.inner,r.outer-1))};r.outer=Math.max(r.outer,r.inner+1);
-    if(analogStickTarget(target)&&r.enabled)setStick(v=>({...v,outer:r.inner}));
-    ws.edit(d=>{(d.stickRings??={})[input]=r;if(r.enabled)for(const b of d.buttons[input]??[])if(analogStickTarget(b.target))b.stickOutput={...(b.stickOutput??defaults()),outer:r.inner}});
+  function changeRing(r:StickRing){ws.edit(d=>{(d.stickRings??={})[input]=r})}
+  function changeStick(s:StickSettings){setStick(s)}
+  function addRegion(){
+    if(scalar(input)&&rows.length>=3){ws.setNotice('每个单轴最多设置三个范围，请修改已有范围');return;}
+    const id=crypto.randomUUID(),r={inner:0,outer:100,center:0,width:360},axis={...axisDefaults(input),whole:false};
+    replacement.current=id;setTarget('');setRegion(r);setAxisMapping(axis);setAddingRegion(true);setRingOpen(false);setComposerOpen(true);zoom('input');
+    ws.edit(d=>{(d.regionDrafts??={});(d.regionDrafts[input]??=[]).push({id,type:'press',target:'',ms:0,...(scalar(input)?{axisMapping:axis}:{region:r,stickOutput:structuredClone(stick)})})});
   }
-  function changeStick(s:StickSettings){setStick(s);const r=ws.draft.stickRings?.[input];if(analogStickTarget(target)&&r?.enabled)changeRing({...r,inner:Math.min(99,s.outer),outer:Math.max(r.outer,Math.min(100,s.outer+1))})}
-  const editingSummary=(side:'input'|'output')=><MappingSelectionSummary {...{side,input,target,device:ws.draft.device,output:ws.draft.output,relations:allRelations,regionNames}} wide={side==='input'?!inputCollapsed:!outputCollapsed} onEdit={editBehavior}/>;
-  const relationEditor=<details className="mapping-composer" data-compact={inputKind(input)==='digital'} open={composerOpen&&!!input&&(ready||directional)} onClick={e=>e.stopPropagation()}>
-    <summary aria-disabled={!input} onClick={e=>{e.preventDefault();if(input)setComposerOpen(!composerOpen)}}>映射设置 <span>{input ? inputName(input) : "待选输入"} → {target ? labelTarget(target,ws.draft.output) : "待选输出"}</span></summary>
+  function selectRegion(id:string){const b=rows.find(b=>b.id===id);if(b){editBehavior(input,b)}}
+  const regionTabs=<div className="region-tabs">{rows.filter(b=>b.region||b.axisMapping).map((b,i)=><button key={b.id} aria-pressed={replacement.current===b.id} onClick={()=>selectRegion(b.id)}>范围 {i+1}</button>)}<button disabled={scalar(input)&&rows.length>=3} onClick={()=>{addRegion()}}>＋ 新范围</button></div>;
+  const controlDeadzone=ws.draft.controlResponses?.[input]??(scalar(input)?{inner:axisMapping.deadzone?.inner??0,outer:100-(axisMapping.deadzone?.outer??0),points:[{x:0,y:0},{x:1,y:1}]}:stick);
+  const deadzoneFields=<ControlDeadzoneFields value={controlDeadzone} onChange={value=>{ws.edit(d=>{(d.controlResponses??={})[input]={...structuredClone(controlDeadzone),...value}});if(inputKind(input)==='stick')setStick(v=>({...v,...value}))}}/>;
+  const relationEditor=<details className="mapping-composer" data-compact={inputKind(input)==='digital'} open={composerOpen&&editable} onClick={e=>e.stopPropagation()}>
+    <summary aria-disabled={!editable} onClick={e=>{e.preventDefault();if(editable)setComposerOpen(!composerOpen)}}>映射设置 <span>{input ? inputName(input) : "待选输入"} → {target ? labelTarget(target,ws.draft.output) : "待选输出"}</span></summary>
     <div className="composer-scroll">
-      {inputKind(input)==='stick'&&<details className="stick-ring-section" open={ringOpen} onToggle={e=>setRingOpen(e.currentTarget.open)}><summary>外环区域 · 额外映射{ws.draft.stickRings?.[input]?.enabled?' · 已启用':''}</summary><StickRingEditor key={input} value={ringValue} device={ws.draft.device} input={input} output={ws.draft.output} onChange={changeRing}/></details>}
+      {inputKind(input)==='stick'&&!directional&&!ringOpen&&<section><h3>生效区域</h3>
+      <div className="region-editor-body"><MappingRegionVisual limits={reachableLimits(mappingInputControls(devices.find(d=>d.id===ws.draft.device)!).find(c=>c.id===input)??resolvePair(input,devices.find(d=>d.id===ws.draft.device)?.controls??[])??undefined)} value={region} deadzone={ws.draft.controlResponses?.[input]??stick} onChange={setRegion} others={rows.filter(b=>b.id!==replacement.current&&b.region).map(b=>({id:b.id,label:labelTarget(b.target,ws.draft.output),value:b.region!}))} onSelect={selectRegion}/><div className="region-editor-fields">{regionTabs}<Choice label="区域" value={region.inner===0&&region.outer===100&&region.width===360?'整个摇杆':region.width===360?'外环':'方向区域'} options={['整个摇杆','外环','方向区域']} onChange={v=>setRegion(v==='整个摇杆'?{inner:0,outer:100,center:0,width:360}:v==='外环'?{inner:80,outer:100,center:0,width:360}:{inner:0,outer:100,center:0,width:90})}/><div className="region-number-pair"><NumberField slider={false} label="区域起点" value={region.inner} min={0} max={region.outer-1} unit="%" onChange={inner=>setRegion({...region,inner})}/><NumberField slider={false} label="区域终点" value={region.outer} min={region.inner+1} max={100} unit="%" onChange={outer=>setRegion({...region,outer})}/>
+      </div>{region.width<360&&<div className="region-number-pair"><NumberField slider={false} label="中心方向" value={region.center} min={0} max={360} unit="°" onChange={center=>setRegion({...region,center})}/><NumberField slider={false} label="方向宽度" value={region.width} min={1} max={360} unit="°" onChange={width=>setRegion({...region,width})}/></div>}
+      {deadzoneFields}</div></div><p className="hint">区域使用死区处理后的输入。重叠区域同时生效，不会修改其他映射。</p></section>}
+
+
+      {inputKind(input)==='stick'&&ws.draft.stickRings?.[input]?.enabled&&<details className="stick-ring-section" open={ringOpen} onToggle={e=>setRingOpen(e.currentTarget.open)}><summary>外环区域 · 额外映射{ws.draft.stickRings?.[input]?.enabled?' · 已启用':''}</summary><StickRingEditor key={input} value={ringValue} device={ws.draft.device} input={input} output={ws.draft.output} onChange={changeRing}/></details>}
 
               <div className="behavior-context">
                 <h3>{active ? "编辑已有关系" : "映射设置"}</h3>
@@ -272,7 +312,7 @@ export function MappingEditor({ ws }: { ws: Workspace }) {
                   {input ? inputName(input) : "未选择输入"} →{" "}
                   {labelTarget(target, ws.draft.output)}
                 </p>
-                {directional&&<StickDirections value={direction} output={ws.draft.output} target={target} selected={directionSector} onSelect={i=>{setDirectionSector(i);setTarget(direction.sectors[i]?.target??'');replacement.current=null}} onChange={v=>{setDirection(v);ws.edit(d=>{(d.stickDirections??={})[input]=structuredClone(v)})}}/>}
+                {directional&&<StickDirections value={direction} output={ws.draft.output} target={target} selected={directionSector} onSelect={i=>{setDirectionSector(i);setTarget(direction.sectors[i]?.target??'');replacement.current=null}} onChange={v=>{setDirection(v);setTarget(v.sectors[directionSector]?.target??'');ws.edit(d=>{(d.stickDirections??={})[input]=structuredClone(v)})}}/>}
                 {target.startsWith("mouse:wheel")&&<NumberField label="每次滚动格数" value={wheelSteps} min={1} max={100} step={1} onChange={v=>setWheelSteps(Math.max(1,Math.min(100,Math.round(v))))}/>}
                 {input&&inputKind(input)==='digital'&&<ButtonBehaviorSettings
                   type={type} onType={kind=>{
@@ -281,6 +321,13 @@ export function MappingEditor({ ws }: { ws: Workspace }) {
                     else{setType(kind);setMs(200);if(kind==='chord'){setChord('');setChordMode('held');setChordMatch('all')}}
                   }} exclusive={!!ws.draft.exclusive[input]} onExclusive={v=>ws.edit(d=>{d.exclusive[input]=v})}
                   ms={ms} onMs={setMs} chord={chord} onChord={setChord} chordMode={chordMode} onChordMode={setChordMode} chordMatch={chordMatch} onChordMatch={setChordMatch} members={chordMembers}/>}
+                {scalar(input)&&<section className="axis-range-editor">
+ <div className="region-editor-body">
+ <AxisRegionVisual start={axisMapping.whole?-100:(axisMapping.range?.start??0)} end={axisMapping.whole?100:(axisMapping.range?.end??100)} unipolar={axisMapping.domain==='unipolar'} deadzone={ws.draft.controlResponses?.[input]??{inner:axisMapping.deadzone?.inner??0,outer:100-(axisMapping.deadzone?.outer??0)}} onChange={(start,end)=>setAxisMapping({...axisMapping,whole:false,range:{start,end}})} others={rows.filter(b=>b.id!==replacement.current&&b.axisMapping?.range).map(b=>({id:b.id,label:labelTarget(b.target,ws.draft.output),value:b.axisMapping!.range!}))} onSelect={selectRegion}/>
+ <div className="region-editor-fields">{regionTabs}<AxisMappingSettings value={{...axisMapping,whole:axisMapping.domain==='signed'&&(targetInfo(target,ws.draft.output)?.kind==='stick'||target==='mouse:move')?axisMapping.whole!==false:false}} onChange={setAxisMapping} digital={targetInfo(target,ws.draft.output)?.kind==='digital'} stick={targetInfo(target,ws.draft.output)?.kind==='stick'} oneWayOutput={targetInfo(target,ws.draft.output)?.kind==='trigger'} motion={target==='mouse:move'}/>{deadzoneFields}</div></div>
+ {['axis','stick','trigger'].includes(targetInfo(target,ws.draft.output)?.kind??'')||target==='mouse:move'?<StickEditor curveOnly value={{inner:0,outer:100,points:axisMapping.curve??[{x:0,y:0},{x:1,y:1}]}} onChange={v=>setAxisMapping({...axisMapping,curve:v.points})}/>:null}
+ {active&&<button onClick={()=>removeRelation({input,b:active})}>删除这个范围</button>}
+ </section>}
                 <FieldGroup>
                   {support.level === "parameter" &&
                     inputKind(input) === "stick" &&
@@ -303,9 +350,9 @@ export function MappingEditor({ ws }: { ws: Workspace }) {
                       />
                     )}
                 </FieldGroup>
-                {["stick","axis"].includes(inputKind(input)) &&
+                {inputKind(input)==="stick" &&
                   support.level !== "blocked" && !directional &&
-                  target && (
+                  (['axis','stick','trigger'].includes(targetInfo(target,ws.draft.output)?.kind??'')||['mouse:move','mouse:flick','mouse:snap'].includes(target)) && (
                     <div
                       className="output-parameters"
                       data-kind="stick"
@@ -322,84 +369,22 @@ export function MappingEditor({ ws }: { ws: Workspace }) {
 
                       </div>
                       {["mouse:flick","mouse:snap"].includes(target) && <Calibration360 ws={ws}/>}
-                      <StickEditor
-                        value={{...stick,...(analogStickTarget(target)&&ws.draft.stickRings?.[input]?.enabled?{outer:ws.draft.stickRings[input].inner}:{}),flickTuning:{snap:80,sweep:70,releaseSpeed:2.5,inner:50,outer:90,...stick.flickTuning,snapOnly:target==="mouse:snap"}}}
+                      <StickEditor curveOnly
+                        value={{...stick,flickTuning:{snap:80,sweep:70,releaseSpeed:2.5,inner:50,outer:90,...stick.flickTuning,snapOnly:target==="mouse:snap"}}}
                         onChange={changeStick}
                         flick={["mouse:flick","mouse:snap"].includes(target)}
                       />
                     </div>
                   )}
-                {inputKind(input) === "trigger" &&
-                  support.level !== "blocked" && !directional &&
-                  target && (
-                    <div className="output-parameters" data-kind="trigger">
-                      <div className="parameter-caption">
-                        <strong>
-                          {targetInfo(target, ws.draft.output)?.kind ===
-                          "trigger"
-                            ? "模拟行程重映射"
-                            : "区间数字触发"}
-                        </strong>
 
-                      </div>
-                      <FieldGroup>
-                        <NumberField
-                          label="触发起点"
-                          value={trigger.start}
-                          min={0}
-                          max={trigger.end - 1}
-                          unit="%"
-                          onChange={(v) =>
-                            setTrigger((t) => ({
-                              ...t,
-                              start: v,
-                              hysteresis: Math.min(t.hysteresis, v),
-                            }))
-                          }
-                        />
-                        <NumberField
-                          label="完全触发位置"
-                          value={trigger.end}
-                          min={trigger.start + 1}
-                          max={100}
-                          unit="%"
-                          onChange={(v) =>
-                            setTrigger((t) => ({ ...t, end: v }))
-                          }
-                        />
-                        <NumberField
-                          label="释放迟滞"
-                          value={trigger.hysteresis}
-                          min={0}
-                          max={trigger.start}
-                          unit="%"
-                          onChange={(v) =>
-                            setTrigger((t) => ({ ...t, hysteresis: v }))
-                          }
-                        />
-                      </FieldGroup>
-                      <div className="trigger-range">
-                        <span
-                          style={{
-                            left: trigger.start + "%",
-                            right: 100 - trigger.end + "%",
-                          }}
-                        />
-                      </div>
-                      <p className="hint">
-                        有效区间 {trigger.start}–{trigger.end}
-                        %；调整后自动保存。
-                      </p>
-                    </div>
-                  )}
                 {["mouse:angle","mouse:center"].includes(target)&&<section><h3>{target==='mouse:angle'?'旋转角度':'视角回中'}</h3><Calibration360 ws={ws}/>{target==='mouse:angle'?<NumberField label="水平旋转角度" value={cameraDegrees} min={-3600} max={3600} unit="°" onChange={setCameraDegrees}/>:<p className="hint">快速回中：向上 100° 后向下 45°，按共用 360° count 换算。</p>}</section>}
-                <p
+                {target&&<p
                   className={
                     "hint " + (support.level === "blocked" ? "warning" : "")
                   }
                 >
                   {support.text}
-                </p>
+                </p>}
 
               </div>
     </div>
@@ -416,7 +401,6 @@ export function MappingEditor({ ws }: { ws: Workspace }) {
           onChange={(v) => zoom(v, true)}
           items={[
             { value: "input", label: "输入优先" },
-            { value: "balanced", label: "均衡" },
             { value: "output", label: "输出优先" },
           ]}
         />
@@ -424,6 +408,7 @@ export function MappingEditor({ ws }: { ws: Workspace }) {
       <div
         className={"bidirectional focus-workspace " + (narrow ? "stacked" : "")}
         data-selection-summary={selectionSummary}
+        data-editing={editable&&composerOpen}
         data-moving={moving}
         data-focus={focus}
         data-manual={manual}
@@ -436,7 +421,7 @@ export function MappingEditor({ ws }: { ws: Workspace }) {
         <ResizablePanelGroup
           orientation={narrow ? "vertical" : "horizontal"}
           groupRef={group}
-          defaultLayout={{ input: 50, output: 50 }}
+          defaultLayout={{ input: 70, output: 30 }}
         >
           <ResizablePanel
             id="input"
@@ -445,16 +430,17 @@ export function MappingEditor({ ws }: { ws: Workspace }) {
               maxHeight: "none",
               touchAction: "pan-y",
             }}
-            minSize={narrow ? "160px" : "25%"}
+            minSize={narrow ? "160px" : "300px"}
           >
             <InputSnapshotScope device={ws.draft.device}><MappingPane
               moving={moving}
+              editing={editable&&composerOpen}
               action={!selectionSummary&&inputCollapsed ? <Button onClick={captureInput}>识别实体输入</Button> : undefined}
               side="input"
               collapsed={inputCollapsed||selectionSummary}
               focused={focus === "input"}
-              onFocus={() => {if(selectionSummary){setComposerOpen(false);zoom("input",true)}else zoom("input")}}
-              summary={selectionSummary&&!inputCollapsed?editingSummary("input"):navigator("input")}
+              onFocus={() => {if(!selectionSummary)zoom("input")}}
+              summary={navigator("input")}
             >
               <CardHeading title="实体输入" value={ws.selectedDevice?devices.find(d=>d.id===ws.draft.device)?.name??"未知设备":"离线编辑"}/>
               <div className="mapping-category-tools"><Segments
@@ -518,17 +504,18 @@ export function MappingEditor({ ws }: { ws: Workspace }) {
               maxHeight: "none",
               touchAction: "pan-y",
             }}
-            minSize={narrow ? "160px" : "25%"}
+            minSize={narrow ? "160px" : "300px"}
           >
             <MappingPane
               moving={moving}
+              editing={editable&&composerOpen}
               action={!selectionSummary&&outputCollapsed ? <Button onClick={() => setCapture("target")}>录入映射目标</Button> : undefined}
 
               side="output"
               collapsed={outputCollapsed||selectionSummary}
               focused={focus === "output"}
-              onFocus={() => {if(selectionSummary){setComposerOpen(false);zoom("output",true)}else zoom("output")}}
-              summary={selectionSummary&&!outputCollapsed?editingSummary("output"):navigator("output")}
+              onFocus={() => {if(!selectionSummary)zoom("output")}}
+              summary={navigator("output")}
             >
               <CardHeading title="输出配置" value={outputTitle}/>
               <OutputPicker
@@ -544,6 +531,7 @@ export function MappingEditor({ ws }: { ws: Workspace }) {
           </ResizablePanel>
         </ResizablePanelGroup>
       </div>
+
       <section className="shared-mapping-composer" aria-label="映射设置">{relationEditor}</section>
       {capture && (
         <CaptureDialog

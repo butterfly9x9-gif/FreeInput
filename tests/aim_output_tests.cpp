@@ -391,21 +391,37 @@ void legacy_and_lifecycle_filter(){
    near(actual.x,y.x,1e-14,"legacy projection filter H");near(actual.y,y.y,1e-14,"legacy projection filter V");
   }
  }
- // Source identity and strategy changes are tested against a clean Pipeline,
- // using the production calibrated state, not hand-created filter statistics.
+ // A strategy change resets projection history but preserves physical attitude.
+ // Compare against an uninterrupted sensor stream and an independent filter.
  auto q=config();q.filter.mode=gyro_filter::Mode::Wdp;q.mouse_mapping=gyro_motion::MouseMapping{12000,1};
  q.laser_pointer=qm::Config::LaserConfig{qm::Config::LaserConfig::Target::Mouse,pi/3};q.laser_pointer->gravity_ray_mouse=true;
  pipeline->clear();fresh->clear();
+ const auto uninterrupted=q;
+ auto isolated=std::make_unique<qm::Pipeline>();
+ auto reference=std::make_unique<gyro_filter::Engine>();
  for(unsigned i=0;i<=650;++i){
   ns+=1000000;auto f=frame(d,++sequence,ns,ns,{.03*std::sin(i*.2),.05*std::cos(i*.17),0},{0,g,0},101);
   input_core.process(f);SourceKey key{f.identity,0};const auto& state=*input_core.input_state().find(key);
-  if(i==300){q.laser_pointer->strategy=qm::RayStrategy::LocalPitch;fresh->clear();}
-  if(i==450){q.laser_pointer->strategy=qm::RayStrategy::UsbLatitude;fresh->clear();}
-  const auto a=pipeline->consume(q,key,state).at(0),b=fresh->consume(q,key,state).at(0);
-  check(a.aim_filter_output==b.aim_filter_output,"strategy inherited history");
+  if(i==300)q.laser_pointer->strategy=qm::RayStrategy::LocalPitch;
+  if(i==450)q.laser_pointer->strategy=qm::RayStrategy::UsbLatitude;
+  const auto a=pipeline->consume(q,key,state).at(0),b=fresh->consume(uninterrupted,key,state).at(0);
+  const auto solo=isolated->consume(q,key,state).at(0);
+  check(a.aim_filter_input==solo.aim_filter_input&&a.aim_filter_output==solo.aim_filter_output,
+        "unrelated source affected projection");
+  check(a.physical.w==b.physical.w&&a.physical.x==b.physical.x&&
+        a.physical.y==b.physical.y&&a.physical.z==b.physical.z,"projection interrupted sensor attitude");
+  if(i==0||i==300||i==450||i==551){
+   reference->reset();
+   check(a.aim_filter_input==std::array<double,2>{}&&a.aim_filter_output==std::array<double,2>{},
+         "motion leaked into projection rebase");
+  }else{
+   const auto expected=reference->process({a.aim_filter_input[0],a.aim_filter_input[1]},.001,q.filter);
+   near(a.aim_filter_output[0],expected.x,1e-15,"strategy inherited horizontal history");
+   near(a.aim_filter_output[1],expected.y,1e-15,"strategy inherited vertical history");
+  }
   // Feed an unrelated source into the shared pipeline; it must not affect key 0.
   auto other=key;other.instance=99;pipeline->consume(q,other,state);
-  if(i==550){pipeline->erase(key);fresh->clear();}
+  if(i==550){pipeline->erase(key);fresh->clear();isolated->clear();}
  }
  input_core.shutdown();std::cout<<"15 legacy projections/modes; strategy/source/erase isolation passed\n";
 }

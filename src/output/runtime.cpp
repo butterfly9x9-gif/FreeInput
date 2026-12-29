@@ -376,7 +376,8 @@ bool OutputRuntime::consume_one() {
     { std::lock_guard lock(mutex_);
       const auto now=monotonic_clock_();
       const auto scheduled=fixed_tick_?tick_clock_.at_or_after(queue_.empty()?now:queue_.front().ready_ns):queue_.empty()||!queue_.front().delivery.frame.sensor_delivery_time?now:sample_pacer_.deadline(*queue_.front().delivery.frame.sensor_delivery_time,now,queue_.front().origin.time_ns);
-      if(queue_.empty() || now<scheduled) {
+      const bool scheduled_frame=!queue_.empty() && now>=scheduled;
+      if(!scheduled_frame) {
           const auto deadline=visibility_deadline();if(!deadline||monotonic_clock_()<*deadline)return false;
           next.delivery.frame=last_delivery_frame_;next.delivery.frame.events.clear();
           next.delivery.frame.hid_sensor_samples.clear();next.delivery.frame.quaternion_motion_samples.clear();
@@ -405,10 +406,16 @@ bool OutputRuntime::consume_one() {
               }
           }
           last_delivery_frame_=next.delivery.frame;
-          if(fixed_tick_){tick_clock_.advance(now);++stats_.paced_samples;stats_.pacing_lateness_max_ns=std::max(stats_.pacing_lateness_max_ns,now-scheduled);}
       }
       busy_=true;
       next.delivery.dequeued_ns=monotonic_clock_();
+      // Advance the grid through the actual dequeue. Preparation can span
+      // multiple ticks. Visibility-only frames never spend a queued slot.
+      if(scheduled_frame&&fixed_tick_){
+          tick_clock_.advance(next.delivery.dequeued_ns);
+          ++stats_.paced_samples;
+          stats_.pacing_lateness_max_ns=std::max(stats_.pacing_lateness_max_ns,next.delivery.dequeued_ns-scheduled);
+      }
       if(next.delivery.frame.sensor_delivery_time){
           // Queue preparation can itself be preempted. Recovery spacing must
           // start at the actual handoff boundary, not the earlier readiness

@@ -1,3 +1,4 @@
+import {CapabilityNotice} from './CapabilityNotice';
 import {TouchContacts} from './TouchContacts';
 import {subscribeInput,getInputSnapshot} from './InputMonitor';
 import {useEffect,useRef,useState,useSyncExternalStore} from 'react';
@@ -34,9 +35,9 @@ export function TouchEditor({ws}:{ws:Workspace}){
  const editAction=(fn:(a:NonNullable<typeof action>)=>void)=>editRegion(r=>{const a=r.actions.find(a=>a.id===actionId);if(a)fn(a)});
  const addRegion=(rect:TouchRegion['rect'])=>{if(!allowed(rect)){setNotice('此位置与已有区域重叠，请调整已有区域。');return '';}setNotice('');const id=uid();ws.edit(d=>{d.touchRegions??=[];d.touchRegions.push({id,name:`区域 ${d.touchRegions.length+1}`,rect,actions:[]})});setSelected(id);setAction('');return id};
  const field=(label:string,value:number,onChange:(n:number)=>void,min=0,max=100000,step=.01)=><label className="touch-number">{label}<input aria-label={label} type="number" min={min} max={max} step={step} value={Number(value.toFixed(3))}  onChange={e=>{const n=e.currentTarget.valueAsNumber;if(Number.isFinite(n))onChange(Math.min(max,Math.max(min,n)))}}/></label>;
- return <div className="two-column touch-editor"><Section title="区域与行为" description="添加区域并拖动调整，为每个区域添加独立行为。">
+ return <>{!touchCapable&&<CapabilityNotice>当前来源未声明触摸板能力，配置保留；请选择支持触摸板的来源。</CapabilityNotice>}<div className="two-column touch-editor"><Section title="区域与行为" description="添加区域并拖动调整，为每个区域添加独立行为。">
  <div className="touch-tools" role="group" aria-label="触摸板模式">{['关闭','穿透','区域映射'].map((label,i)=><Button key={label} variant="outline" aria-pressed={i===(ws.draft.touchPassthrough?1:ws.draft.touch?2:0)} disabled={i>0&&(!touchCapable||(i===1&&!supportsTouch(ws.draft.output)))} onClick={()=>ws.edit(d=>{d.touchConfigured=true;d.touchPassthrough=i===1;d.touch=i===2})}>{label}</Button>)}</div>
- {!touchCapable&&<p className="hint">当前来源没有可用触摸板，不能启用触摸板映射。</p>}<p className="hint">穿透与区域映射互斥，切换不会删除已编辑的区域和行为。</p>
+ <p className="hint">穿透与区域映射互斥，切换不会删除已编辑的区域和行为。</p>
  <label className="row">允许区域重叠<Switch aria-label="允许区域重叠" checked={ws.draft.touchAllowOverlap??false} onCheckedChange={v=>{if(!v&&regions.some((r,i)=>regions.some((b,j)=>j<i&&overlaps(r.rect,b.rect)))){setNotice('请先调整已有重叠区域，再关闭叠加。');return;}setNotice('');ws.edit(d=>{d.touchAllowOverlap=v})}}/></label>
  <div className="touch-tools"><Button variant="outline" onClick={()=>{const r=ws.draft.touchAllowOverlap?[.1,.1,.35,.65] as TouchRegion['rect']:freeRect(regions);if(r)addRegion(r);else setNotice('没有足够的空白区域，请缩小已有区域或开启叠加。')}}>添加区域</Button></div>
  <svg ref={canvas} viewBox="0 0 600 300" preserveAspectRatio="none" style={{width:'100%',background:'var(--canvas)',border:'1px solid var(--border)',borderRadius:18,margin:'20px 0',touchAction:'none',userSelect:'none'}} aria-label="触摸区域编辑画布"
@@ -72,5 +73,5 @@ export function TouchEditor({ws}:{ws:Workspace}){
  {!['mouse','flick'].includes(action.mode)&&<TouchTargetCapture key={action.id+action.mode+captureDirection} kind={action.mode==='stick'?'stick':'digital'} output={ws.draft.output} onSelect={v=>editAction(a=>{if(a.mode==='directional'||a.mode.startsWith('swipe_')){if(a.mode.startsWith('swipe_'))a.directions={...a.directions,[a.mode.slice(6)]:a.target};a.mode='directional';a.directions={...a.directions,[captureDirection]:v}}else a.target=v})}/>}
  <Button variant="outline" onClick={()=>{editRegion(r=>{r.actions=r.actions.filter(a=>a.id!==actionId)});setAction('')}}>删除行为</Button></div></div>}
  </>:<p className="hint">在左侧添加或选择区域。编辑自动进入当前草稿，使用下方保存并编译。</p>}
- </Section></div>
+ </Section></div></>
 }

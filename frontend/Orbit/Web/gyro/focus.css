@@ -1,0 +1,164 @@
+/* F7 alternates with the last floating version. Keep the canvas and physical
+   parts independent; the host's dimmed controller remains visible between them. */
+body.paired[data-design=refined] #gyro-page {
+ & .instrument #rig-inspector{left:111px;width:499px;top:192px}
+ & .instrument .scope-bezel{right:111px;top:192px;width:514px;height:520px;--screen-ink:#1e1d2a}
+ & .instrument .scope-bezel.monitorOpen{height:607px}
+ & .instrument .scope-bezel .scope-title,& #rig-inspector .platehead9 h2{
+   font:900 23px/1.25 "Microsoft YaHei",sans-serif;color:var(--ink)
+ }
+ & .scope-bezel .scope-title svg{width:21px;fill:var(--ink)}
+ & .scope-bezel .scope-title #scope-space{color:#605f67;font:700 13px var(--mono)}
+ & .instrument .scope-bezel .scope-screen #vector-scope{
+   background:radial-gradient(circle,#494859 1px,transparent 1.25px) center/24px 24px!important
+ }
+ & .scope-bezel .scope-bottom{font:13px/20px var(--mono);color:#c7c5d2}
+ & .scope-bezel .trace-header{padding-top:10px}
+ & .scope-bezel .trace-header span,& .scope-bezel .trace-header button{font:700 14px var(--mono)}
+ & .scope-bezel .trace-header output{font:700 16px var(--mono)}
+ & #rig-inspector>.hardware-toggle.plate-power9{right:0}
+ & #rig-inspector .plate-power9 span{font-size:14px}
+ & #rig-inspector .plate-tabs9{
+   height:44px;box-shadow:2px 3px var(--ink);margin-bottom:23px
+ }
+ & #rig-inspector .plate-tabs9 button{box-shadow:inset 0 -4px #c5c2b9}
+ & #rig-inspector .plate-tabs9 button.selected{
+   box-shadow:inset 0 3px #19182035;padding-top:3px!important
+ }
+ & #rig-inspector .plate-tabs9 button.selected:hover{transform:none}
+ & #rig-inspector .instrument-help{font:13px/1.5 var(--mono);color:#53525b}
+ & #rig-inspector[id] .controlbody9 :is(.threshold-layout31 section,.panel-card49,.filter-block,.telemetry10)::before{
+   inset:0 -2px -3px 0
+ }
+ & #rig-inspector[id] .controlbody9 :is(.threshold-layout31 section,.panel-card49,.filter-block,.telemetry10)::after{
+   box-shadow:inset 0 -3px #d4d2ca
+ }
+ & #rig-inspector[id] .controlbody9 .threshold-layout31{
+   position:relative;display:grid;grid-template-columns:182px 1fr;grid-template-rows:324px;
+   gap:21px;margin:3px 0 23px;
+   & section{padding:19px 14px!important}
+   & .mode-section31{grid-area:1/1}
+   & .master-section31,& .axes-section31{grid-area:1/2}
+   & .master-section31{gap:0}
+   & .selector-title27,& section>header{
+     font:700 16px var(--mono)!important;text-align:center;width:100%;margin:0!important
+   }
+   & .rotary-selector27{gap:8px}
+   & .rotary-face27{width:147px;margin:auto}
+   & .rotary-handle27{width:66px;height:66px;left:calc(50% - 33px)}
+   & .master-controls31{display:flex;flex-direction:column;align-items:center;gap:0;padding-top:22px}
+   & .master-controls31 .knob-unit{gap:17px}
+   & .master-controls31 label b{display:none}
+   & .master-controls31 .knob{width:82px;height:82px}
+   & .knob-unit input[type=number]{width:48px!important;text-align:center}
+   & .knob-unit label span{border:2px solid var(--ink);padding:0 4px;height:31px!important}
+   & .axis-controls31{padding-top:32px;gap:3px}
+   & .axis-controls31 .knob-unit{gap:14px}
+   & .axis-controls31 label{display:flex;flex-direction:column;gap:5px}
+   & .axis-controls31 .knob-unit input[type=number]{width:43px!important}
+   & .axis-controls31 .knob{width:59px;height:59px}
+   &.perAxis .master-section31,&.perAxis .master-controls31{display:contents}
+   &.perAxis .master-section31::before,&.perAxis .master-section31::after,
+   &.perAxis .master-section31>header,&.perAxis .master-controls31 .knob-unit,
+   &:not(.perAxis) .axes-section31{display:none!important}
+   & :is(.mode-screen31,.threshold-screen31){
+     position:absolute;bottom:20px;top:auto;left:16px;right:16px;display:flex;
+     align-items:center;justify-content:center;flex-direction:column;
+     min-height:0;height:81px;width:auto;gap:5px;margin:0;padding:9px 10px;
+     background:#151b19;border:0;border-bottom:3px solid #898d82;box-shadow:inset 0 3px #0c100f
+   }
+   & .mode-screen31 strong{font-size:22px;line-height:26px}
+   & .threshold-screen31 [data-values31]{line-height:28px}
+   & .threshold-screen31 .screen-unit31{position:absolute;right:10px;bottom:9px;font-size:12px}
+   & .threshold-screen31 small,& .mode-screen31 small{font:13px var(--mono);color:#bbc4aa}
+   &.perAxis .threshold-screen31{left:219px;right:16px;z-index:2;padding-right:29px;pointer-events:none}
+   &.perAxis .threshold-screen31 [data-screen-title31]{display:none}
+   &.perAxis .axis-readings31{display:flex;width:100%;gap:5px;justify-content:space-evenly}
+   &.perAxis .axis-readings31 span{display:grid;gap:4px;justify-items:center}
+   &.perAxis .axis-readings31 span b{font-size:17px;line-height:1.25}
+ }
+}
+
+/* The left group begins at the device name. The plot and dials follow the
+   centre of the part, rather than forming three parallel title rows. */
+body.flow.paired[data-design=refined] #gyro-page .instrument{
+ & #rig-inspector{top:177px;left:108px;width:499px;height:608px}
+ & #rig-inspector .platehead9{height:53px;margin:0 0 21px}
+ & #rig-inspector .platehead9 h2{
+   font:900 39px/1.24 "Microsoft YaHei",sans-serif;letter-spacing:-1px;
+   overflow:hidden;text-overflow:ellipsis;max-width:333px;white-space:nowrap
+ }
+ & #rig-inspector>.hardware-toggle.plate-power9 {top:9px;right:0;padding-right:0}
+ & #rig-inspector .plate-power9 span{font-size:16px}
+ & #rig-inspector .plate-tabs9{margin-bottom:27px}
+ & #rig-inspector .plate-tabs9 button span{font-size:17px}
+ & #rig-inspector[id] .controlbody9 .threshold-layout31{
+   grid-template-columns:184px 1fr;gap:24px;grid-template-rows:277px;
+   margin:14px 0 26px;
+   & .mode-section31{align-self:center;height:228px;padding:19px 12px!important}
+   & .mode-section31 .rotary-selector27{gap:9px}
+   & .mode-screen31,& .threshold-screen31{display:none!important}
+   & .selector-title27,& section>header{font:bold 18px/25px "Microsoft YaHei"!important}
+   & .rotary-face27{width:154px;height:151px}
+   & .rotary-handle27{width:74px;height:74px;left:calc(50% - 37px);top:67px}
+   & .detent27{font-size:15px}
+   & .detent27-1{left:calc(50% - 18px)}
+   & .detent27-1:after{left:17px}
+   & .master-controls31{padding-top:23px}
+   & .master-controls31 .knob-unit{gap:26px}
+   & .master-controls31 .knob{width:96px;height:96px}
+   & .knob-unit label span{
+     display:flex;align-items:center;gap:6px;min-height:0;height:49px!important;
+     padding:0 12px;border:2px solid #13171a;border-bottom:3px solid #777972;
+     background:#151b19!important;color:#b6bfaa;font:14px Consolas,monospace;cursor:text
+   }
+   & .knob-unit label span:focus-within{outline:2px solid var(--signal);outline-offset:2px}
+   & .knob-unit label span:hover{border-bottom-color:var(--signal)}
+   & .knob-unit label span input[type=number]{
+     font:bold 25px/1 Consolas,monospace;color:#d0e49b!important;caret-color:var(--face);
+     background:none!important;width:100px!important;padding:0;border:0;outline:0;height:100%;cursor:text;
+   }
+   & .knob-unit input[type=number]::-webkit-inner-spin-button{appearance:none}
+   & .axis-controls31{gap:5px;padding-top:33px}
+   & .axis-controls31 .knob-unit{gap:20px}
+   & .axis-controls31 label{gap:9px}
+   & .axis-controls31 .knob-unit label b{font-size:15px}
+   & .axis-controls31 .knob-unit label span{height:39px!important;gap:0;font-size:0;padding:0 2px}
+   & .axis-controls31 .knob-unit label span input[type=number]{width:73px!important;font-size:17px}
+   & .axes-section31>header:after{content:' °/s';font:14px Consolas,monospace;color:#62616b}
+ }
+ & #rig-inspector .instrument-help{font:15px/1.6 "Microsoft YaHei";color:#494851;text-align:center}
+ & .scope-bezel{top:225px;right:95px;width:542px;height:484px}
+ & .scope-bezel .scope-title{display:none}
+ & .scope-bezel .scope-screen{
+   flex:1;min-height:0;margin:0;padding:10px 17px 11px;box-shadow:3px 4px var(--ink);
+ }
+ & .scope-bezel.monitorOpen{top:165px;height:613px}
+ & .scope-bezel .scope-bottom{font:14px/23px var(--mono)}
+ & .scope-bezel .trace-header{padding:18px 0 0;gap:4px}
+ & .scope-bezel .trace-header span,& .scope-bezel .trace-header button{font-size:15px}
+ & .scope-bezel .trace-header output{font-size:18px;min-width:65px}
+ & .scope-bezel.monitorOpen .trace-header{padding:9px 0 4px}
+ & .scope-bezel.monitorOpen .trace-header span,& .scope-bezel.monitorOpen .trace-header button{font-size:14px}
+ & .scope-bezel.monitorOpen .trace-header output{min-width:57px;font-size:16px}
+ & .scope-bezel .trace-header .unit{color:#505059;margin-right:auto}
+ & .scope-bezel .trace-header i{height:11px;width:11px}
+ & #rig-inspector .actions49 button{font-size:15px}
+}
+body.flow.paired[data-design=refined][data-module=accel] #gyro-page .instrument #rig-inspector .plate-tabs9{margin-bottom:18px}
+
+body.flow.paired[data-design=refined] #gyro-page .instrument #rig-inspector[id] .controlbody9 .threshold-layout31{
+ & .knob-unit label span{position:relative;color:#b9c4b4!important;font:14px Consolas,monospace!important}
+ & .knob-unit label span input[type=number]{font:bold 26px/1 Consolas,monospace!important}
+ & .axis-controls31 .knob-unit label span{color:transparent!important;font-size:0!important}
+ & .axis-controls31 .knob-unit label span input[type=number]{font-size:17px!important}
+ & .knob-unit label span[data-reading]:not(:focus-within) input{color:transparent!important}
+ & .knob-unit label span[data-reading]:not(:focus-within)::after{
+   content:attr(data-reading);position:absolute;display:grid;place-items:center;inset:0 34px 0 4px;
+   font:bold 26px/1 Consolas,monospace;color:#d0e49b;pointer-events:none
+ }
+ & .axis-controls31 .knob-unit label span[data-reading]:not(:focus-within)::after{inset:0;font-size:17px}
+ & .knob-unit label span:focus-within{outline:2px solid var(--signal);outline-offset:2px}
+ & .knob-unit label span input:focus{color:#d0e49b!important}
+}
+body.flow.paired[data-design=refined] #gyro-page .instrument .scope-bezel .scope-screen{padding:10px 17px}

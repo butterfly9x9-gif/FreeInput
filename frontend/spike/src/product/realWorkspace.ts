@@ -28,6 +28,7 @@ export function useRealWorkspace(){
  const autoSavePausedRef=useRef(autoSavePaused);autoSavePausedRef.current=autoSavePaused;
  const deleting=useRef(new Map<string,{revision:string}>()),deleted=useRef(new Set<string>());
  const [available,setAvailable]=useState(false),[notice,setNotice]=useState('正在连接 FreeInput 应用服务…'),[busy,setBusy]=useState(false),[session,setSession]=useState<Session>({state:'idle',log:[]});
+ const sessionRef=useRef(session);sessionRef.current=session;
  const [launching,setLaunching]=useState(false);const launchingRef=useRef(false);
  const {autoSave,setAutoSave}=useAutoSaveSetting(setNotice);
  const [autoSaveState,setAutoSaveState]=useState<AutoSaveState>('saved');
@@ -87,7 +88,7 @@ export function useRealWorkspace(){
  const inputDevice=devices.find(d=>d.id===snapshot.selectedDevice);
  if(inputDevice?.controls?.length===0){setAutoSaveState('waiting');if(!automatic)setNotice('正在读取设备控件，请等待输入监看就绪。');return false;}
  if(inputDevice&&inputConversionRows(snapshot.draft,inputDevice).length){setAutoSaveState('invalid');if(!automatic)setNotice('当前设备缺少配置中的输入，请在工作台点击“处理不兼容输入”选择替换或删除。');return false;}
- const errors=validate(snapshot.draft);if(errors.length){setAutoSaveState('invalid');if(!automatic)setNotice('配置校验失败：'+errors.join('；'));return false;}
+ const errors=validate(snapshot.draft);if(errors.length){setAutoSaveState('invalid');if(!automatic)setNotice('请先补全配置：'+errors.join('；'));return false;}
  if(!automatic){autoSavePausedRef.current=false;setAutoSavePaused(false)}
  saveCount.current++;setBusy(true);setAutoSaveState('saving');
  try {
@@ -102,10 +103,14 @@ export function useRealWorkspace(){
  failedSave.current=null;setRevision(result.revision);setSaved(JSON.stringify(snapshot.draft));
  latest.current={...latest.current,revision:result.revision,saved:JSON.stringify(snapshot.draft)};
  setAutoSaveState('saved');
- if(!automatic)setNotice('配置已保存并编译通过；如有正在运行的会话，请先停止再重新启动。');
+ if(sessionRef.current.state==='running'&&!launchingRef.current&&JSON.stringify(latest.current.draft)===JSON.stringify(snapshot.draft)){
+ const applied=await request<Session&{cancelled?:boolean;draft?:Draft;feedback?:boolean}>('service.apply',{id:result.id,revision:result.revision,feedback},60000);
+ if(applied.cancelled){if(isCurrent()&&applied.draft){const prior=applied.draft;selected.current=applied.deviceKey??null;setSelectedDevice(applied.deviceKey??null);setFeedback(applied.feedback??false);updateDraft(prior)}setNotice('已取消更换，原映射继续运行');}
+ else{setSession(applied);setNotice(applied.state==='running'?'修改已生效':'正在准备新映射…');}
+ }else if(!automatic)setNotice('配置已保存并编译通过');
  }
  return isCurrent()?result:false;
- }catch(e){if(isCurrent()){failedSave.current=JSON.stringify(snapshot);setNotice('保存失败：'+String(e));setAutoSaveState('error')}return false}
+ }catch(e){if(isCurrent()){failedSave.current=JSON.stringify(snapshot);setNotice((latest.current.saved===JSON.stringify(snapshot.draft)?'配置已保存，但应用失败：':'保存失败：')+String(e));setAutoSaveState('error')}return false}
  finally{saveCount.current--;if(mounted.current)setBusy(saveCount.current>0)}
  }
  const draftText=JSON.stringify(draft);
@@ -115,7 +120,7 @@ export function useRealWorkspace(){
  if(deleting.current.has(id)||deleted.current.has(id))return;
  if(draftText===saved){setAutoSaveState('saved');return}
  const errors=validate(draft);
- if(errors.length){setAutoSaveState('invalid');return debounceSave(()=>{if(invalidNotice.current!==draftText){invalidNotice.current=draftText;setNotice('配置校验失败，暂未编译；草稿已保留：'+errors.join('；'))}})}
+ if(errors.length){setAutoSaveState('invalid');if(sessionRef.current.state!=='running')return;return debounceSave(()=>{if(invalidNotice.current!==draftText){invalidNotice.current=draftText;setNotice('原映射继续运行，补全后自动替换：'+errors.join('；'))}})}
  invalidNotice.current=null;
  if(!available||!selectedDevice){failedSave.current=null;setAutoSaveState('offline');return}
  const currentInput=devices.find(d=>d.id===selectedDevice);
@@ -161,7 +166,7 @@ export function useRealWorkspace(){
 
  return {autoSave,setAutoSave,autoSaveState,recalibrate:async()=>{try{setSession(await request<Session>('service.session.recalibrate',{},10000));setNotice('已请求重新校准，请将手柄放稳并保持静止。')}catch(e){setNotice('重新校准失败：'+String(e))}},deleteProfile,feedback,setFeedback,draft,setDraft:updateDraft,edit,save:()=>save(),replace,library:library.map(x=>({id:x.id,draft:x.document.draft})),id,selectProfile,selectedDevice,selectDevice:(key:string)=>{if(online.includes(key)){preferredSource.current=key;publishInputSnapshot(null);publishOutputSnapshot();selected.current=key;setSelectedDevice(key);edit(d=>{d.device=key})}},online,simulateDevices:()=>{},available,setAvailable,dirty:JSON.stringify(draft)!==saved,applied:session.state==='running'&&session.appliedRevision===revision&&JSON.stringify(draft)===saved,notice,setNotice,errors:validate(draft),busy,session,
  preview:async()=>{if(!selectedDevice)return;try{setSession(await request<Session>('service.preview',{deviceKey:selectedDevice},60000));setNotice('已开始真实输入监看；此会话不创建任何输出。')}catch(e){setNotice(String(e))}},
- retryMonitor:async()=>{setBusy(true);try{await request("service.stop",{},30000);monitorRecovery.current.reset();setNotice("正在重新连接输入…")}catch(e){setNotice(String(e))}finally{setBusy(false)}},stop:async()=>{monitorRecovery.current.stop();setBusy(true);try{setSession(await request<Session>('service.stop',{},30000));setNotice('会话已停止，App 清理已完成')}catch(e){setNotice(String(e))}finally{setBusy(false)}},
+ retryMonitor:async()=>{setBusy(true);try{await request("service.reconnect",{deviceKey:selectedDevice},30000);monitorRecovery.current.reset();setNotice("正在重新连接输入…")}catch(e){setNotice(String(e))}finally{setBusy(false)}},stop:async()=>{monitorRecovery.current.reset();setBusy(true);try{setSession(await request<Session>('service.stop',{},30000));setNotice('映射已停止，输入监看继续')}catch(e){setNotice(String(e))}finally{setBusy(false)}},
  launching,
  apply:async()=>{
   if(launchingRef.current||session.state==='running')return;
@@ -174,7 +179,9 @@ export function useRealWorkspace(){
    const result=cached||await save();
    if(!result)return;
    if(epoch.current!==applyEpoch||JSON.stringify(latest.current.draft)!==body){setNotice('配置已更改，请确认当前配置后重新应用。');return}
-   setSession(await request<Session>('service.start',{id:result.id,revision:result.revision,feedback},300000));
+     const started=await request<Session&{cancelled?:boolean;draft?:Draft;feedback?:boolean}>('service.start',{id:result.id,revision:result.revision,feedback},300000);
+     if(started.cancelled){if(started.draft){selected.current=started.deviceKey??null;setSelectedDevice(started.deviceKey??null);setFeedback(started.feedback??false);updateDraft(started.draft)}setNotice('已取消更换，保留原来的选择');return;}
+     setSession(started);
    setNotice(result.document.draft.gyroEnabled?'已提交启动请求；可直接使用手柄，如需改善漂移，请将手柄放稳或重新静止校准。':'已提交启动请求，正在等待映射就绪。');
   }catch(e){setNotice(String(e).includes('USER_CANCELLED')?'已取消启动。':String(e))}
   finally{launchingRef.current=false;setLaunching(false)}

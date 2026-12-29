@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <RuntimeFrameworkVersion>10.0.15</RuntimeFrameworkVersion>
+    <AssemblyName>FreeInput.Orbit</AssemblyName><StartupObject>OrbitMonitor</StartupObject>
+    <ApplicationIcon>../shared/Freeinput.ico</ApplicationIcon>
+    <ApplicationManifest>Shell/app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <Content Include="../../sdk/mapping/examples/*.fifilter" Link="Web/filters/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../../third_party/lua/LICENSE.txt" Link="licenses/lua/LICENSE.txt" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="Web/**/*" Exclude="Web/**/*.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Compile Include="../../sdk/mapping/dotnet/MappingClient.cs" Link="Mapping/MappingClient.cs" />
+    <Compile Include="../../sdk/runtime/dotnet/RuntimeClient.cs" Link="Mapping/RuntimeClient.cs" />
+    <Compile Include="../../sdk/runtime/dotnet/SourceClient.cs" Link="Mapping/SourceClient.cs" />
+    <Compile Include="../shared/maintenance/*.cs" Link="Maintenance/%(Filename)%(Extension)" />
+    <Compile Include="../shared/OutputPreparation.cs" Link="Maintenance/OutputPreparation.cs" />
+    <Compile Include="../shared/OutputLease.cs" Link="Maintenance/OutputLease.cs" />
+    <Compile Include="../shared/OutputEnvironment.cs" Link="OutputEnvironment.cs" />
+    <Content Include="../../profiles/hidmaestro203-source-follow/*" Link="profiles/%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="$(BehaviorCoreDirectory)/OfficialBridge.dll" Condition="Exists('$(BehaviorCoreDirectory)/OfficialBridge.dll')" Link="OfficialBridge.dll" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="mapping-test.js" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="Capture/recognize.py" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="$(BehaviorCoreDirectory)/../sdk/mapping/Release/freeinput_mapping.dll"
+             Condition="'$(BehaviorCoreDirectory)' != ''" Link="freeinput_mapping.dll" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="$(BehaviorCoreDirectory)/freeinput_runtime.dll"
+             Condition="'$(BehaviorCoreDirectory)' != ''" Link="freeinput_runtime.dll" CopyToPublishDirectory="PreserveNewest" />
+    <Resource Include="../shared/Freeinput.ico" Link="Freeinput.ico" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3650.58" />
+  </ItemGroup>
+</Project>

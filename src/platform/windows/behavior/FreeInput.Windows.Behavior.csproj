@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../../frontend/BehaviorMapping/BehaviorMapping.csproj" />
+    <Compile Include="../../../../frontend/shared/OutputLease.cs" Link="OutputLease.cs" />
+    <EmbeddedResource Include="../../../../frontend/shared/outputDescriptors.json" LogicalName="FreeInput.outputDescriptors.json" />
+  </ItemGroup>
+</Project>

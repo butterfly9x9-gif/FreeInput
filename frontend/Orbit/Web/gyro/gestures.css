@@ -1,0 +1,89 @@
+@import url("fader.css");
+.posePlot{
+  container-type:size;
+  position:absolute;inset:0;display:grid;grid-template-rows:repeat(3,minmax(0,1fr));padding:4px 26px;
+  background:radial-gradient(#ffffff16 1px,transparent 1.4px) 0 0/22px 22px var(--fi-display);
+  color:var(--face);font:var(--fi-key);z-index:1
+}
+.posePlot>div{display:grid;grid-template-columns:1fr 118px 1fr;align-items:center;min-height:0}
+.posePlot>div+div{border-top:1px solid #ffffff24}
+.poseAxis{grid-column:2;grid-row:1;text-align:center;display:grid;gap:9px}
+.poseAxis b{font-size:18px}
+.poseAxis output{font:var(--fi-label);color:var(--fi-dark-copy)}
+.posePlot button{
+  cursor:pointer;display:grid;min-width:0;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;
+  gap:10px;padding:10px 8px;border:none;background:none;text-align:left;color:var(--fi-dark-copy);
+  font:var(--fi-key);box-shadow:none
+}
+.posePlot button strong{display:grid;place-items:center;width:24px;height:24px;background:#454452;color:var(--face);font-size:18px}
+.posePlot button span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:17px}
+.posePlot button:is(:hover,[aria-pressed=true],.assigned){color:var(--face)}
+/* Selection follows the direction, binding color follows the action only. */
+.posePlot button[aria-pressed=true]{
+  background:#ffffff16;
+  box-shadow:inset 4px 0 var(--face)
+}
+.posePlot button[aria-pressed=true] strong{background:var(--face);color:var(--ink)}
+.posePlot button.assigned span{
+  color:var(--signal);font:900 22px/1.1 var(--fi-font)
+}
+.posePlot button:focus-visible{outline:2px dashed var(--face);outline-offset:-3px}
+.posePlot button:hover span{text-decoration:underline;text-underline-offset:3px}
+.posePlot button small{
+  grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;
+  color:var(--fi-dark-copy);font:var(--fi-label)
+}
+.poseTracks{
+  display:grid;align-content:center;gap:7px;height:26px;
+  grid-column:1/-1;--ticks:repeating-linear-gradient(to right,#000 0 4px,transparent 4px 7px)
+}
+.posePlot button:first-of-type .poseTracks{transform:scaleX(-1)}
+.poseTracks i{position:relative;display:block;height:11px}
+.poseTracks i:before,.poseTracks i:after{content:"";position:absolute}
+.poseTracks i:before{
+  inset:0;mask-image:var(--ticks);
+  background:linear-gradient(to right,var(--lit) var(--fill),var(--unlit) var(--fill))
+}
+.poseTracks .outbound{--lit:var(--face);--unlit:#555463;--fill:var(--travel)}
+.poseTracks .outbound:after{left:var(--trigger);top:-2px;width:4px;height:15px;translate:-2px 0;background:var(--signal)}
+.poseTracks .returning{height:5px;transform:scaleX(-1);--lit:var(--marker);--unlit:#464553;--fill:0%}
+.poseTracks .returning:after{
+  left:var(--release);top:50%;translate:-100% -50%;width:12px;height:10px;background:var(--fi-dark-copy);
+  clip-path:polygon(0 40%,50% 40%,50% 0,71% 0,71% 20%,86% 20%,86% 40%,100% 40%,100% 60%,86% 60%,86% 80%,71% 80%,71% 100%,50% 100%,50% 60%,0 60%)
+}
+.posePlot button.tapOnly .returning{display:none}
+.posePlot button.hit .outbound{--fill:var(--trigger);--lit:var(--marker)}
+.posePlot button.held .returning{--fill:var(--travel);--unlit:#696776}
+.posePlot button.held .returning:after{background:var(--marker)}
+.posePlot button.held small b:last-child,.posePlot button.hit:not(.held) small b:first-child{color:var(--marker)}
+@container (max-height:365px){
+  .posePlot button{gap:5px;padding-block:3px}
+  .poseTracks{height:22px;gap:5px}
+}
+@container (max-height:280px){
+  .posePlot button{gap:4px}
+  .posePlot button strong{width:19px;height:19px}
+  .posePlot button.assigned span{font-size:19px}
+  .posePlot button small{font-size:13px}
+}
+.poseEditor{border-top:var(--dock-rule);padding-top:22px;display:grid;gap:20px;color:var(--ink)}
+.poseEditor header{display:flex;gap:18px;align-items:center;justify-content:space-between;font:var(--fi-subhead)}
+.poseEditor header b{white-space:nowrap}
+.poseEditor header small{font:var(--fi-label);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.poseEditor header small.assigned{color:var(--signal);font:900 19px/1.2 var(--fi-font)}
+.poseStyle{display:flex;gap:10px;margin-bottom:6px}
+.poseStyle button{flex:1;cursor:pointer;background:var(--face);font:var(--fi-key);color:var(--ink);border:var(--fi-stroke);box-shadow:var(--fi-lift);height:38px}
+.poseStyle button[aria-pressed=true]{background:var(--signal);color:var(--ink);box-shadow:none;translate:var(--fi-press)}
+.poseParam{display:grid;grid-template-columns:72px minmax(0,1fr) 82px;align-items:center;gap:15px;font:var(--fi-key)}
+.poseParam:has(:disabled){opacity:.43}
+#gyro-page #rig-inspector .poseEditor .poseParam input[type=number]{background:transparent!important;box-shadow:none!important;color:var(--fi-digit)!important;font:bold 17px var(--fi-font);border:none;padding:0}
+/* The native range retains its full hit area and keyboard controls. */
+.posePlot :is(.poseTracks,small b){cursor:ew-resize;touch-action:none;user-select:none}
+.posePlot button.adjusting{translate:none;transform:none}
+.posePlot button .poseTracks:hover .outbound:after{width:6px;translate:-3px 0}
+.posePlot button:not(.held) .poseTracks:hover .returning:after{background:var(--face)}
+.poseTracks .outbound:after,.poseTracks .returning:after{pointer-events:none}
+.poseWindow{font:var(--fi-label);color:var(--fi-dark-copy);cursor:ew-resize;touch-action:none;white-space:nowrap;user-select:none}
+.poseWindow:hover{text-decoration:underline;color:var(--face)}
+.poseTracks .returning{height:7px}
+.poseTracks{height:32px}

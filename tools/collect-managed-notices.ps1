@@ -1,5 +1,5 @@
 #requires -Version 7.0
-param([Parameter(Mandatory)][string]$Assets,[Parameter(Mandatory)][string]$Stage)
+param([Parameter(Mandatory)][string]$Assets,[Parameter(Mandatory)][string]$Stage,[string]$RuntimeName='Mapper.Frontend')
 $ErrorActionPreference='Stop'
 $assetsData=Get-Content -LiteralPath $Assets -Raw|ConvertFrom-Json -AsHashtable
 $roots=@($assetsData.packageFolders.Keys)
@@ -7,7 +7,7 @@ $packages=@{}
 foreach($entry in $assetsData.libraries.GetEnumerator()){
  if($entry.Value.type -eq 'package'){$packages[$entry.Key.ToLowerInvariant()]=$entry.Value.path}
 }
-$config=Get-Content -LiteralPath (Join-Path $Stage 'Mapper.Frontend.runtimeconfig.json') -Raw|ConvertFrom-Json
+$config=Get-Content -LiteralPath (Join-Path $Stage "$RuntimeName.runtimeconfig.json") -Raw|ConvertFrom-Json
 foreach($framework in $config.runtimeOptions.includedFrameworks){
  $name=([string]$framework.name).ToLowerInvariant()+'.runtime.win-x64'
  $packages["$name/$($framework.version)"]="$name/$($framework.version)"

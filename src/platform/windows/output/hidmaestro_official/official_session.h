@@ -1,4 +1,5 @@
 #pragma once
+#include "output/live/report.h"
 #include "output/runtime.h"
 #include "contracts/hid_semantics.h"
 #include <filesystem>
@@ -6,11 +7,7 @@
 #include <string>
 #include <vector>
 
-namespace mapper::core { class CompiledPlan; }
 namespace mapper::platform::windows::output::official {
-// The same compiled-plan target selection is used by the App, read-only
-// validation, and offline tests. Disabled bindings never own output fields.
-std::vector<core::HidOutputValue> required_targets(const core::CompiledPlan& plan);
 struct CatalogEntry {
     std::string id, type, backend, name;
     bool deployable{};
@@ -29,17 +26,8 @@ public:
     std::vector<std::uint8_t> descriptor(std::size_t index) const;
     int can_control(std::size_t index,std::uint16_t page,std::uint16_t usage,int kind) const;
     int open(int slot,const std::string& id,const std::string& custom_dir,bool authorized) const;
-    struct Field { std::uint16_t page{},usage{};std::int32_t kind{},value{};float normalized{}; };
-    struct SensorSample {
-        std::uint16_t page{},usage{};
-        std::int32_t micro_si{};
-        std::uint64_t timestamp_ns{},host_arrival_ns{},measurement_ns{},segment{};
-        std::uint64_t source_lo{},source_hi{},source_instance{},report_sequence{};
-        std::uint16_t ordinal{};
-        std::uint8_t basis{};
-        double matched_si{},matched_interval{};
-        std::uint64_t motion_id{},trajectory_segment{};
-    };
+    using Field=mapper::output::live::Field;
+    using SensorSample=mapper::output::live::SensorSample;
     int submit(int slot,const std::vector<Field>& fields,const std::vector<SensorSample>& samples={},bool reset_motion_history=false) const;
     int close(int slot) const;
     void feedback_sink(void (*sink)(int,std::uint8_t,std::uint8_t,void*),void* context) const;

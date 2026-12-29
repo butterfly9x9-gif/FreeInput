@@ -1,0 +1,1180 @@
+{
+  "actionIds": [
+    "beaeb500-af52-47f7-99c1-010c48210ef6",
+    "ae6f8d43-3d7b-4a4a-a9e3-e6f884805360",
+    "d606ed84-b3fe-4c1b-ad00-7e3e06133690",
+    "31041d43-b7c8-4bb6-9ca0-142ef0cde880",
+    "3dc81784-f579-46a1-8d06-29aaaa35ca92",
+    "b24c6e6f-1e0a-4f5a-a0f7-992c77057068",
+    "d9baf54b-5b4e-47c1-9f68-33117403a6ab",
+    "c4a8a779-517e-4b2a-9dd6-94c86a0ba6a6",
+    "cf65c51d-393d-4990-baaa-c8ef619e93ce",
+    "4a00313a-5ab0-4878-8f8e-272e8338e13a"
+  ],
+  "aliases": {
+    "beaeb500-af52-47f7-99c1-010c48210ef6": [
+      "举枪"
+    ]
+  },
+  "history": {
+    "0": {
+      "in": [
+        "B",
+        "陀螺仪"
+      ],
+      "out": [
+        "鼠标 / 左键",
+        "鼠标 / 右键",
+        "鼠标 / 移动"
+      ],
+      "settings": {
+        "0|in|B": {
+          "gain": 100,
+          "hold": 400,
+          "threshold": 20,
+          "trigger": "按下"
+        },
+        "0|in|陀螺仪": {
+          "gain": 100,
+          "hold": 400,
+          "motion": {
+            "mode": "四元数",
+            "stages": {
+              "flat": {
+                "dead": 5,
+                "on": true
+              }
+            }
+          },
+          "threshold": 20,
+          "trigger": "按下"
+        },
+        "0|out|鼠标 / 右键": {},
+        "0|out|鼠标 / 左键": {},
+        "0|out|鼠标 / 移动": {
+          "analogOutput": {
+            "paths": {
+              "xy": {
+                "counts": 36000,
+                "mode": "angle"
+              }
+            },
+            "route": "xy"
+          },
+          "gain": 100,
+          "hold": 400,
+          "threshold": 20,
+          "trigger": "按下"
+        }
+      }
+    },
+    "1": {
+      "in": [
+        "X",
+        "R3",
+        "陀螺仪"
+      ],
+      "out": [
+        "鼠标 / 左键",
+        "键盘 / E",
+        "键盘 / Q"
+      ],
+      "poses": {
+        "4": {
+          "hold": true,
+          "release": 20,
+          "threshold": 29,
+          "window": 3
+        }
+      },
+      "settings": {
+        "1|in|R3": {},
+        "1|in|X": {
+          "gain": 100,
+          "hold": 400,
+          "threshold": 20,
+          "trigger": "按下"
+        },
+        "1|in|陀螺仪": {
+          "instanceId": "e9bd7489-ea4a-463d-8215-b7ac763ae7f9",
+          "operationTemplate": {
+            "common": {
+              "motion": {
+                "mode": "姿态",
+                "stages": {
+                  "flat": {
+                    "dead": 13,
+                    "on": true
+                  }
+                }
+              }
+            },
+            "endpoint": "陀螺仪",
+            "kind": "pose",
+            "slots": {
+              "4": {
+                "hold": true,
+                "release": 20,
+                "threshold": 29,
+                "window": 3
+              }
+            }
+          },
+          "slotIds": [
+            "4"
+          ]
+        },
+        "1|out|键盘 / E": {
+          "gain": 100,
+          "hold": 400,
+          "threshold": 20,
+          "trigger": "按下"
+        },
+        "1|out|键盘 / Q": {
+          "gain": 100,
+          "hold": 400,
+          "threshold": 20,
+          "trigger": "按下"
+        },
+        "1|out|鼠标 / 左键": {}
+      },
+      "variants": {
+        "in|陀螺仪": [
+          {
+            "instanceId": "e9bd7489-ea4a-463d-8215-b7ac763ae7f9",
+            "operationTemplate": {
+              "common": {
+                "motion": {
+                  "mode": "姿态",
+                  "stages": {
+                    "flat": {
+                      "dead": 8,
+                      "on": true
+                    }
+                  }
+                }
+              },
+              "endpoint": "陀螺仪",
+              "kind": "pose",
+              "slots": {
+                "4": {
+                  "hold": true,
+                  "release": 20,
+                  "threshold": 21,
+                  "window": 3
+                }
+              }
+            },
+            "slotIds": [
+              "4"
+            ]
+          }
+        ]
+      }
+    },
+    "2": {
+      "in": [
+        "A",
+        "陀螺仪"
+      ],
+      "out": [
+        "鼠标 / 左键",
+        "键盘 / E"
+      ],
+      "poses": {
+        "5": {
+          "hold": true,
+          "release": 20,
+          "threshold": 22,
+          "window": 3
+        }
+      },
+      "settings": {
+        "2|in|A": {
+          "gain": 100,
+          "hold": 400,
+          "threshold": 20,
+          "trigger": "按下"
+        },
+        "2|in|陀螺仪": {
+          "instanceId": "e9bd7489-ea4a-463d-8215-b7ac763ae7f9",
+          "operationTemplate": {
+            "common": {
+              "motion": {
+                "mode": "姿态",
+                "stages": {
+                  "flat": {
+                    "dead": 13,
+                    "on": true
+                  }
+                }
+              }
+            },
+            "endpoint": "陀螺仪",
+            "kind": "pose",
+            "slots": {
+              "5": {
+                "hold": true,
+                "release": 20,
+                "threshold": 22,
+                "window": 3
+              }
+            }
+          },
+          "slotIds": [
+            "5"
+          ]
+        },
+        "2|out|键盘 / E": {
+          "gain": 100,
+          "hold": 400,
+          "threshold": 20,
+          "trigger": "按下"
+        },
+        "2|out|鼠标 / 左键": {}
+      }
+    },
+    "3": {
+      "in": [],
+      "out": []
+    },
+    "4": {
+      "in": [],
+      "out": [
+        "键盘 / E"
+      ],
+      "settings": {
+        "4|out|键盘 / E": {}
+      }
+    },
+    "5": {
+      "in": [],
+      "out": [
+        "键盘 / E"
+      ],
+      "settings": {
+        "5|out|键盘 / E": {}
+      }
+    },
+    "6": {
+      "in": [
+        "A"
+      ],
+      "out": [
+        "键盘 / Space"
+      ],
+      "settings": {
+        "6|in|A": {
+          "gain": 100,
+          "hold": 400,
+          "releaseMs": 350,
+          "threshold": 20,
+          "trigger": "松开"
+        },
+        "6|out|键盘 / Space": {
+          "gain": 100,
+          "hold": 400,
+          "threshold": 20,
+          "trigger": "按下"
+        }
+      }
+    },
+    "7": {
+      "in": [
+        "LS"
+      ],
+      "out": [
+        "Xbox / LS"
+      ],
+      "settings": {
+        "7|in|LS": {
+          "gain": 100,
+          "hold": 400,
+          "threshold": 20,
+          "trigger": "按下"
+        },
+        "7|out|Xbox / LS": {
+          "analogOutput": {
+            "imuMode": "raw",
+            "paths": {
+              "xy": {
+                "counts": 12000,
+                "full": 360,
+                "inverse": false,
+                "limit": 100,
+                "mode": "continuous",
+                "nodes": [
+                  {
+                    "x": 0.5,
+                    "y": 0.5
+                  }
+                ],
+                "reverseX": false,
+                "reverseY": false,
+                "scale": 100,
+                "smooth": false,
+                "speed": 1200,
+                "x": 100,
+                "y": 0
+              }
+            },
+            "reverseH": false,
+            "reverseV": false,
+            "route": "xy",
+            "space": "local_yaw",
+            "type": "stick"
+          },
+          "gain": 100,
+          "hold": 400,
+          "threshold": 20,
+          "trigger": "按下"
+        }
+      }
+    },
+    "8": {
+      "in": [
+        "触摸板"
+      ],
+      "out": [
+        "键盘 / T"
+      ],
+      "settings": {
+        "8|in|触摸板": {
+          "gain": 100,
+          "hold": 400,
+          "threshold": 20,
+          "touchInput": [
+            {
+              "area": {
+                "h": 100,
+                "id": "c0edb189-2362-44d7-a107-e049adfead41",
+                "name": "补给",
+                "w": 50,
+                "x": 0,
+                "y": 0
+              },
+              "op": {
+                "any": false,
+                "chordMs": 80,
+                "doubleMs": 300,
+                "exclusive": false,
+                "hold": 300,
+                "id": "43b0bd8a-90d5-4f1d-a837-7d8557847ad2",
+                "members": [],
+                "order": "held",
+                "releaseMs": 100,
+                "trigger": "长按",
+                "type": "contact"
+              }
+            }
+          ],
+          "trigger": "按下"
+        },
+        "8|out|键盘 / T": {
+          "gain": 100,
+          "hold": 400,
+          "threshold": 20,
+          "trigger": "按下"
+        }
+      }
+    },
+    "9": {
+      "in": [
+        "触摸板"
+      ],
+      "out": [
+        "键盘 / R"
+      ],
+      "settings": {
+        "9|in|触摸板": {
+          "gain": 100,
+          "hold": 400,
+          "threshold": 20,
+          "touchInput": [
+            {
+              "area": {
+                "h": 100,
+                "id": "845c3efb-c4bd-4358-a309-ce83a8886d49",
+                "name": "换弹",
+                "w": 50,
+                "x": 50,
+                "y": 0
+              },
+              "op": {
+                "direction": 2,
+                "distance": 15,
+                "id": "30e9c7ab-4786-4bc3-a433-cd113121d9ea",
+                "once": true,
+                "outside": "stop",
+                "speed": 0,
+                "type": "swipe",
+                "ways": "4"
+              }
+            }
+          ],
+          "trigger": "按下"
+        },
+        "9|out|键盘 / R": {
+          "gain": 100,
+          "hold": 400,
+          "threshold": 20,
+          "trigger": "按下"
+        }
+      }
+    }
+  },
+  "lastViewedPad": "Switch 2",
+  "names": [
+    "瞄准",
+    "交互",
+    "喝药",
+    "双手柄",
+    "使用",
+    "复活队友",
+    "跳跃",
+    "移动",
+    "补给",
+    "换弹"
+  ],
+  "palette": "berry",
+  "parts": [],
+  "profile": 5,
+  "profiles": [
+    {
+      "bindings": {
+        "0": {
+          "auto": {
+            "choices": [
+              "鼠标 / 左键"
+            ],
+            "out": "鼠标 / 左键",
+            "settings": {}
+          },
+          "in": [
+            "B"
+          ],
+          "out": [
+            "鼠标 / 左键"
+          ]
+        },
+        "1": {
+          "in": [
+            "X"
+          ],
+          "out": [
+            "键盘 / E"
+          ]
+        },
+        "2": {
+          "in": [
+            "A"
+          ],
+          "out": []
+        }
+      },
+      "layout": {
+        "boards": {
+          "扩展 9 键": {
+            "dpadRadius": 25,
+            "labels": {},
+            "offsets": {},
+            "open": []
+          }
+        },
+        "open": []
+      },
+      "name": "顺序测试",
+      "params": {
+        "0|in|B": {
+          "gain": 100,
+          "hold": 400,
+          "threshold": 20,
+          "trigger": "按下"
+        },
+        "0|out|鼠标 / 左键": {},
+        "1|in|X": {
+          "gain": 100,
+          "hold": 400,
+          "threshold": 20,
+          "trigger": "按下"
+        },
+        "1|out|键盘 / E": {
+          "gain": 100,
+          "hold": 400,
+          "threshold": 20,
+          "trigger": "按下"
+        },
+        "2|in|A": {
+          "gain": 100,
+          "hold": 400,
+          "threshold": 20,
+          "trigger": "按下"
+        }
+      },
+      "profileId": "3e384fa0-c064-40a6-9d9b-6d5c7f2d98f0"
+    },
+    {
+      "bindings": {
+        "0": {
+          "auto": {
+            "choices": [
+              "鼠标 / 左键"
+            ],
+            "out": "鼠标 / 左键",
+            "settings": {}
+          },
+          "in": [
+            "B"
+          ],
+          "out": [
+            "鼠标 / 左键"
+          ]
+        },
+        "1": {
+          "in": [
+            "X"
+          ],
+          "out": []
+        },
+        "2": {
+          "in": [
+            "A"
+          ],
+          "out": []
+        }
+      },
+      "layout": {
+        "boards": {
+          "扩展 9 键": {
+            "dpadRadius": 25,
+            "labels": {},
+            "offsets": {},
+            "open": []
+          }
+        },
+        "open": []
+      },
+      "name": "冲突测试",
+      "params": {
+        "0|in|B": {
+          "gain": 100,
+          "hold": 400,
+          "threshold": 20,
+          "trigger": "按下"
+        },
+        "0|out|鼠标 / 左键": {},
+        "1|in|X": {
+          "gain": 100,
+          "hold": 400,
+          "threshold": 20,
+          "trigger": "按下"
+        },
+        "2|in|A": {
+          "gain": 100,
+          "hold": 400,
+          "threshold": 20,
+          "trigger": "按下"
+        }
+      },
+      "profileId": "f75fc82a-f721-4446-9de6-6f91726fd7ef"
+    },
+    {
+      "bindings": {
+        "0": {
+          "in": [
+            "LT"
+          ],
+          "out": [
+            "鼠标 / 右键"
+          ]
+        },
+        "1": {
+          "in": [
+            "A"
+          ],
+          "out": [
+            "键盘 / E"
+          ]
+        },
+        "2": {
+          "in": [
+            "B"
+          ],
+          "out": [
+            "键盘 / Q"
+          ]
+        },
+        "3": {
+          "in": [
+            "X"
+          ],
+          "out": [
+            "Xbox / A",
+            "DSE / ×"
+          ]
+        }
+      },
+      "layout": {
+        "boards": {
+          "扩展 9 键": {
+            "dpadRadius": 25,
+            "labels": {},
+            "offsets": {},
+            "open": []
+          }
+        },
+        "open": []
+      },
+      "name": "按键测试",
+      "params": {
+        "0|out|鼠标 / 右键": {},
+        "1|in|A": {
+          "releaseMs": 350,
+          "trigger": "松开"
+        },
+        "1|out|键盘 / E": {
+          "gain": 100,
+          "hold": 400,
+          "threshold": 20,
+          "trigger": "按下"
+        },
+        "2|out|键盘 / Q": {
+          "hz": 10,
+          "latch": true,
+          "repeat": true
+        }
+      },
+      "profileId": "6c9fb952-b2c0-47b5-a105-f47d8624d341"
+    },
+    {
+      "bindings": {
+        "0": {
+          "auto": {
+            "choices": [
+              "B"
+            ],
+            "in": "B",
+            "settings": {
+              "gain": 100,
+              "hold": 400,
+              "threshold": 20,
+              "trigger": "按下"
+            }
+          },
+          "in": [
+            "B"
+          ],
+          "out": [
+            "鼠标 / 右键"
+          ]
+        },
+        "3": {
+          "in": [],
+          "out": []
+        },
+        "4": {
+          "clearedout": true,
+          "in": [],
+          "out": []
+        },
+        "5": {
+          "in": [],
+          "out": [
+            "键盘 / E"
+          ]
+        }
+      },
+      "gameNames": {
+        "3dc81784-f579-46a1-8d06-29aaaa35ca92": "使用",
+        "b24c6e6f-1e0a-4f5a-a0f7-992c77057068": "复活队友"
+      },
+      "gameWords": {
+        "[\"\",\"使用\"]": "3dc81784-f579-46a1-8d06-29aaaa35ca92",
+        "[\"\",\"复活队友\"]": "b24c6e6f-1e0a-4f5a-a0f7-992c77057068"
+      },
+      "layout": {
+        "boards": {
+          "扩展 9 键": {
+            "dpadRadius": 25,
+            "labels": {},
+            "offsets": {},
+            "open": []
+          }
+        },
+        "open": []
+      },
+      "name": "导入验证",
+      "params": {
+        "0|in|B": {
+          "gain": 100,
+          "hold": 400,
+          "threshold": 20,
+          "trigger": "按下"
+        },
+        "0|out|鼠标 / 右键": {},
+        "4|out|键盘 / E": {},
+        "5|out|键盘 / E": {}
+      },
+      "profileId": "0d990e7c-c661-4793-8077-9a6c3bee4092"
+    },
+    {
+      "bindings": {
+        "1": {
+          "in": [
+            "R3"
+          ],
+          "out": [
+            "键盘 / E"
+          ]
+        },
+        "5": {
+          "in": [],
+          "out": []
+        }
+      },
+      "layout": {
+        "boards": {
+          "扩展 9 键": {
+            "dpadRadius": 25,
+            "labels": {},
+            "offsets": {},
+            "open": []
+          }
+        },
+        "open": []
+      },
+      "name": "共用按键验证",
+      "params": {
+        "1|in|R3": {},
+        "1|out|键盘 / E": {
+          "gain": 100,
+          "hold": 400,
+          "threshold": 20,
+          "trigger": "按下"
+        }
+      },
+      "profileId": "c2d7d618-00b8-41dd-ae52-ef1ae3f1fc0f"
+    },
+    {
+      "bindings": {
+        "0": {
+          "in": [
+            "陀螺仪"
+          ],
+          "out": [
+            "鼠标 / 移动"
+          ]
+        },
+        "1": {
+          "in": [
+            "陀螺仪"
+          ],
+          "out": [
+            "键盘 / Q"
+          ]
+        },
+        "2": {
+          "in": [
+            "陀螺仪"
+          ],
+          "out": [
+            "键盘 / E"
+          ]
+        },
+        "6": {
+          "in": [
+            "A"
+          ],
+          "out": [
+            "键盘 / Space"
+          ]
+        },
+        "7": {
+          "in": [
+            "LS"
+          ],
+          "out": [
+            "Xbox / LS"
+          ]
+        },
+        "8": {
+          "in": [
+            "触摸板"
+          ],
+          "out": [
+            "键盘 / T"
+          ]
+        },
+        "9": {
+          "in": [
+            "触摸板"
+          ],
+          "out": [
+            "键盘 / R"
+          ]
+        }
+      },
+      "controller": {
+        "accel": true,
+        "contacts": 2,
+        "gyro": true,
+        "kind": "DSE",
+        "ports": [
+          "A",
+          "触摸板",
+          "LS",
+          "陀螺仪"
+        ]
+      },
+      "layout": {
+        "boards": {
+          "DSE": {
+            "dpadRadius": 25,
+            "labels": {},
+            "offsets": {},
+            "open": []
+          }
+        },
+        "open": []
+      },
+      "name": "原生链路",
+      "operationInstances": {
+        "e9bd7489-ea4a-463d-8215-b7ac763ae7f9": {
+          "common": {
+            "motion": {
+              "mode": "姿态",
+              "stages": {
+                "flat": {
+                  "dead": 13,
+                  "on": true
+                }
+              }
+            }
+          },
+          "endpoint": "陀螺仪",
+          "kind": "pose",
+          "slots": {
+            "4": {
+              "hold": true,
+              "release": 20,
+              "threshold": 29,
+              "window": 3
+            },
+            "5": {
+              "hold": true,
+              "release": 20,
+              "threshold": 22,
+              "window": 3
+            }
+          }
+        }
+      },
+      "params": {
+        "0|in|陀螺仪": {
+          "gain": 100,
+          "hold": 400,
+          "motion": {
+            "mode": "四元数",
+            "stages": {
+              "flat": {
+                "dead": 5,
+                "on": true
+              }
+            }
+          },
+          "threshold": 20,
+          "trigger": "按下"
+        },
+        "0|out|鼠标 / 移动": {
+          "analogOutput": {
+            "paths": {
+              "xy": {
+                "counts": 36000,
+                "mode": "angle"
+              }
+            },
+            "route": "xy"
+          },
+          "gain": 100,
+          "hold": 400,
+          "threshold": 20,
+          "trigger": "按下"
+        },
+        "1|in|陀螺仪": {
+          "instanceId": "e9bd7489-ea4a-463d-8215-b7ac763ae7f9",
+          "slotIds": [
+            "4"
+          ]
+        },
+        "1|out|键盘 / Q": {
+          "gain": 100,
+          "hold": 400,
+          "threshold": 20,
+          "trigger": "按下"
+        },
+        "2|in|陀螺仪": {
+          "instanceId": "e9bd7489-ea4a-463d-8215-b7ac763ae7f9",
+          "slotIds": [
+            "5"
+          ]
+        },
+        "2|out|键盘 / E": {
+          "gain": 100,
+          "hold": 400,
+          "threshold": 20,
+          "trigger": "按下"
+        },
+        "6|in|A": {
+          "gain": 100,
+          "hold": 400,
+          "releaseMs": 350,
+          "threshold": 20,
+          "trigger": "松开"
+        },
+        "6|out|键盘 / Space": {
+          "gain": 100,
+          "hold": 400,
+          "threshold": 20,
+          "trigger": "按下"
+        },
+        "7|in|LS": {
+          "gain": 100,
+          "hold": 400,
+          "threshold": 20,
+          "trigger": "按下"
+        },
+        "7|out|Xbox / LS": {
+          "analogOutput": {
+            "imuMode": "raw",
+            "paths": {
+              "xy": {
+                "counts": 12000,
+                "full": 360,
+                "inverse": false,
+                "limit": 100,
+                "mode": "continuous",
+                "nodes": [
+                  {
+                    "x": 0.5,
+                    "y": 0.5
+                  }
+                ],
+                "reverseX": false,
+                "reverseY": false,
+                "scale": 100,
+                "smooth": false,
+                "speed": 1200,
+                "x": 100,
+                "y": 0
+              }
+            },
+            "reverseH": false,
+            "reverseV": false,
+            "route": "xy",
+            "space": "local_yaw",
+            "type": "stick"
+          },
+          "gain": 100,
+          "hold": 400,
+          "threshold": 20,
+          "trigger": "按下"
+        },
+        "8|in|触摸板": {
+          "gain": 100,
+          "hold": 400,
+          "threshold": 20,
+          "touchInput": [
+            {
+              "area": {
+                "h": 100,
+                "id": "c0edb189-2362-44d7-a107-e049adfead41",
+                "name": "补给",
+                "w": 50,
+                "x": 0,
+                "y": 0
+              },
+              "op": {
+                "any": false,
+                "chordMs": 80,
+                "doubleMs": 300,
+                "exclusive": false,
+                "hold": 300,
+                "id": "43b0bd8a-90d5-4f1d-a837-7d8557847ad2",
+                "members": [],
+                "order": "held",
+                "releaseMs": 100,
+                "trigger": "长按",
+                "type": "contact"
+              }
+            }
+          ],
+          "trigger": "按下"
+        },
+        "8|out|键盘 / T": {
+          "gain": 100,
+          "hold": 400,
+          "threshold": 20,
+          "trigger": "按下"
+        },
+        "9|in|触摸板": {
+          "gain": 100,
+          "hold": 400,
+          "threshold": 20,
+          "touchInput": [
+            {
+              "area": {
+                "h": 100,
+                "id": "845c3efb-c4bd-4358-a309-ce83a8886d49",
+                "name": "换弹",
+                "w": 50,
+                "x": 50,
+                "y": 0
+              },
+              "op": {
+                "direction": 2,
+                "distance": 15,
+                "id": "30e9c7ab-4786-4bc3-a433-cd113121d9ea",
+                "once": true,
+                "outside": "stop",
+                "speed": 0,
+                "type": "swipe",
+                "ways": "4"
+              }
+            }
+          ],
+          "trigger": "按下"
+        },
+        "9|out|键盘 / R": {
+          "gain": 100,
+          "hold": 400,
+          "threshold": 20,
+          "trigger": "按下"
+        }
+      },
+      "profileId": "2b50084a-76d1-4d3d-8d0c-71ea2bd155f3",
+      "touchBoard": {
+        "angle": 0,
+        "flipX": false,
+        "flipY": false,
+        "overlap": false,
+        "raw": false,
+        "version": 6,
+        "zones": [
+          {
+            "h": 100,
+            "id": "c0edb189-2362-44d7-a107-e049adfead41",
+            "input": {
+              "gestures": {
+                "双击": {
+                  "any": false,
+                  "chordMs": 80,
+                  "doubleMs": 300,
+                  "exclusive": false,
+                  "hold": 400,
+                  "id": "cdbfffa4-b05c-4dc7-8691-840abf0eb0fb",
+                  "members": [],
+                  "order": "held",
+                  "releaseMs": 100,
+                  "trigger": "双击",
+                  "type": "contact"
+                },
+                "按下": {
+                  "any": false,
+                  "chordMs": 80,
+                  "doubleMs": 300,
+                  "exclusive": false,
+                  "hold": 400,
+                  "id": "5a6efb9b-8370-4a17-84fa-95cc482d4b5e",
+                  "members": [],
+                  "order": "held",
+                  "releaseMs": 100,
+                  "trigger": "按下",
+                  "type": "contact"
+                },
+                "松开": {
+                  "any": false,
+                  "chordMs": 80,
+                  "doubleMs": 300,
+                  "exclusive": false,
+                  "hold": 400,
+                  "id": "fd963cf8-2ce7-494d-9ed4-64f873c402d1",
+                  "members": [],
+                  "order": "held",
+                  "releaseMs": 100,
+                  "trigger": "松开",
+                  "type": "contact"
+                },
+                "组合键": {
+                  "any": false,
+                  "chordMs": 80,
+                  "doubleMs": 300,
+                  "exclusive": false,
+                  "hold": 400,
+                  "id": "b157a0bf-e60e-4d9b-9378-bf5eec68c77f",
+                  "members": [],
+                  "order": "held",
+                  "releaseMs": 100,
+                  "trigger": "组合键",
+                  "type": "contact"
+                },
+                "长按": {
+                  "any": false,
+                  "chordMs": 80,
+                  "doubleMs": 300,
+                  "exclusive": false,
+                  "hold": 300,
+                  "id": "43b0bd8a-90d5-4f1d-a837-7d8557847ad2",
+                  "members": [],
+                  "order": "held",
+                  "releaseMs": 100,
+                  "trigger": "长按",
+                  "type": "contact"
+                }
+              },
+              "type": "contact"
+            },
+            "name": "补给",
+            "w": 50,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "h": 100,
+            "id": "845c3efb-c4bd-4358-a309-ce83a8886d49",
+            "input": {
+              "distance": 15,
+              "once": true,
+              "outside": "stop",
+              "slots": [
+                {
+                  "direction": 0,
+                  "id": "55b939dc-be99-428c-8596-01a4f13ac32c"
+                },
+                {
+                  "direction": 2,
+                  "id": "30e9c7ab-4786-4bc3-a433-cd113121d9ea"
+                },
+                {
+                  "direction": 4,
+                  "id": "a1b4e4ce-ee59-471c-a101-860aa8677369"
+                },
+                {
+                  "direction": 6,
+                  "id": "0ac40f54-7e07-4df0-aaf9-e20126d92e9d"
+                }
+              ],
+              "speed": 0,
+              "type": "swipe",
+              "ways": "4"
+            },
+            "name": "换弹",
+            "w": 50,
+            "x": 50,
+            "y": 0
+          }
+        ]
+      }
+    }
+  ],
+  "quickMapping": true
+}

@@ -457,7 +457,7 @@ core::BasicProfile profile(const J& j){auto& o=object(j,"basic_controls",{"bindi
             "basic_controls.quaternion_motions["+std::to_string(p.quaternion_motions.size())+"]"));
     }
     for(const auto& v:as<J::Array>(field(o,"layers","basic_controls"),"layers")){auto& l=object(v,"layer",{"id","source","mode"});core::LayerActivation a;a.layer=static_cast<core::LayerId>(integer(field(l,"id","layer"),"layer.id",UINT32_MAX));a.button=source(field(l,"source","layer"),"layer.source");auto mode=as<std::string>(field(l,"mode","layer"),"layer.mode");if(mode=="momentary")a.mode=core::LayerMode::Momentary;else if(mode=="toggle")a.mode=core::LayerMode::Toggle;else error("invalid layer mode");p.layers.push_back(a);}
-    for(const auto& v:as<J::Array>(field(o,"bindings","basic_controls"),"bindings")){auto path="bindings["+std::to_string(p.bindings.size())+"]";auto& b=object(v,path,{"id","enabled","priority","source","target","condition","processing","axis_digital","axis_motion","relative_motion","gyro","button_behavior","stick_processing","trigger_processing","flick","touch_action","camera_action"});auto get=[&](const char* k)->const J&{return field(b,k,path);};core::BasicBinding x;x.id=integer(get("id"),path+".id");x.enabled=as<bool>(get("enabled"),path+".enabled");x.priority=sint(get("priority"),path+".priority");x.source=source(get("source"),path+".source");
+    for(const auto& v:as<J::Array>(field(o,"bindings","basic_controls"),"bindings")){auto path="bindings["+std::to_string(p.bindings.size())+"]";auto& b=object(v,path,{"id","enabled","priority","source","target","condition","processing","axis_digital","axis_motion","relative_motion","gyro","button_behavior","stick_processing","trigger_processing","axis_range","scalar_control","output_curve","flick","touch_action","camera_action"});auto get=[&](const char* k)->const J&{return field(b,k,path);};core::BasicBinding x;x.id=integer(get("id"),path+".id");x.enabled=as<bool>(get("enabled"),path+".enabled");x.priority=sint(get("priority"),path+".priority");x.source=source(get("source"),path+".source");
         if(b.contains("touch_action")) {
             const auto& a=object(b.at("touch_action"),path+".touch_action",{"rect","mode","gain","radius","minimum_speed","swipe_distance","geometry","center_size","flick_mode","outside","shape","surface_aspect","origin_zone","origin_circle","origin_any","flick_tuning"});
             core::TouchActionConfig c;
@@ -586,8 +586,17 @@ core::BasicProfile profile(const J& j){auto& o=object(j,"basic_controls",{"bindi
         }
         if(b.contains("stick_processing")) {
             const auto name=path+".stick_processing";
-            const auto& a=object(b.at("stick_processing"),name,{"other_axis","component","deadzone","inner","outer","curve","sector","region","region_magnitude"});
+            const auto& a=object(b.at("stick_processing"),name,{"other_axis","component","deadzone","inner","outer","curve","sector","region","region_magnitude","unipolar_x","unipolar_y","sources"});
             core::StickProcessingConfig config;config.other_axis=source(field(a,"other_axis",name),name+".other_axis");
+            if(a.contains("sources"))for(const auto& entry:as<J::Array>(a.at("sources"),name)) {
+                const auto& part=object(entry,name+".sources",{"source","unipolar","component","sign","positive_half"});
+                const auto component=as<std::string>(field(part,"component",name),name);
+                if(component!="x"&&component!="y")error("axis source component must be x/y");
+                config.sources.push_back({source(field(part,"source",name),name),as<bool>(field(part,"unipolar",name),name),
+                    component=="y",static_cast<int>(sint(field(part,"sign",name),name)),as<bool>(field(part,"positive_half",name),name)});
+            }
+            if(a.contains("unipolar_x"))config.unipolar_x=as<bool>(a.at("unipolar_x"),name);
+            if(a.contains("unipolar_y"))config.unipolar_y=as<bool>(a.at("unipolar_y"),name);
             const auto component=as<std::string>(field(a,"component",name),name+".component");
             if(component!="x"&&component!="y")error(name+": component must be x/y");config.vertical=component=="y";
             const auto mode=as<std::string>(field(a,"deadzone",name),name+".deadzone");
@@ -604,6 +613,35 @@ core::BasicProfile profile(const J& j){auto& o=object(j,"basic_controls",{"bindi
             if(a.contains("region")){const auto& z=as<J::Array>(a.at("region"),name);if(z.size()!=4)error("region requires inner/outer/center/half-width");config.region=std::array<double,4>{numeric(z[0],name),numeric(z[1],name),numeric(z[2],name),numeric(z[3],name)};}
             if(a.contains("region_magnitude"))config.region_magnitude=as<bool>(a.at("region_magnitude"),name);
             x.stick_processing=std::move(config);
+        }
+        if(b.contains("output_curve")) {
+            core::stick_processing::Config c;c.curve.clear();const auto name=path+".output_curve";
+            for(const auto& point:as<J::Array>(b.at("output_curve"),name)){
+                const auto& v=object(point,name,{"x","y","bend","smooth"});
+                c.curve.push_back({numeric(field(v,"x",name),name),numeric(field(v,"y",name),name),v.contains("bend")?numeric(v.at("bend"),name):0,v.contains("smooth")?as<bool>(v.at("smooth"),name):false});
+            }
+            x.output_curve=std::move(c);
+        }
+        if(b.contains("scalar_control")) {
+            const auto name=path+".scalar_control";
+            const auto& a=object(b.at("scalar_control"),name,{"unipolar","inner","outer","curve","sources"});
+            core::ScalarControlConfig config;config.unipolar=as<bool>(field(a,"unipolar",name),name);
+            config.shape.inner=numeric(field(a,"inner",name),name);config.shape.outer=numeric(field(a,"outer",name),name);config.shape.curve.clear();
+            for(const auto& point:as<J::Array>(field(a,"curve",name),name)) {
+                const auto& v=object(point,name,{"x","y","bend","smooth"});
+                config.shape.curve.push_back({numeric(field(v,"x",name),name),numeric(field(v,"y",name),name),v.contains("bend")?numeric(v.at("bend"),name):0,v.contains("smooth")?as<bool>(v.at("smooth"),name):false});
+            }
+            if(a.contains("sources"))for(const auto& entry:as<J::Array>(a.at("sources"),name)) {
+                const auto& v=object(entry,name,{"source","unipolar","component","sign","positive_half"});
+                if(as<std::string>(field(v,"component",name),name)!="x")error("scalar composition requires x components");
+                config.sources.push_back({source(field(v,"source",name),name),as<bool>(field(v,"unipolar",name),name),false,static_cast<int>(sint(field(v,"sign",name),name)),as<bool>(field(v,"positive_half",name),name)});
+            }
+            x.scalar_control=std::move(config);
+        }
+        if(b.contains("axis_range")) {
+            const auto name=path+".axis_range";
+            const auto& a=object(b.at("axis_range"),name,{"unipolar","start","end","inner","outer"});
+            x.axis_range=core::AxisRangeConfig{as<bool>(field(a,"unipolar",name),name),numeric(field(a,"start",name),name),numeric(field(a,"end",name),name),a.contains("inner")?numeric(a.at("inner"),name):0,a.contains("outer")?numeric(a.at("outer"),name):0};
         }
         if(b.contains("trigger_processing")) {
             const auto name=path+".trigger_processing";
@@ -714,7 +752,7 @@ void ProfileDocument::save(const std::filesystem::path& path) const {
     catch(...){std::error_code ec;std::filesystem::remove(temp,ec);std::filesystem::remove(directory,ec);throw;}
     std::error_code ec;std::filesystem::remove(directory,ec);
 }
-void ProfileDocument::validate_capabilities(const input::DeviceCapabilities& c) const {auto check=[&](const core::SourceReference& s){if(s.hid)return;if(s.kind==core::SourceKind::TouchRegion){if(!c.touch_contacts)error("selected device has no touch contacts");return;}auto count=s.kind==core::SourceKind::Button?c.button_count:s.kind==core::SourceKind::Axis?c.axis_count:c.hat_count;if(s.channel>=count)error("source channel "+std::to_string(s.channel)+" unavailable on selected device");};for(auto& b:plan_.configuration().bindings){check(b.source);if(b.stick_processing)check(b.stick_processing->other_axis);if(b.button_behavior)for(const auto& member:b.button_behavior->chord)check(member);for(auto n:b.condition.chord_buttons)if(n>=c.button_count)error("chord channel unavailable");}for(auto& l:plan_.configuration().layers)check(l.button);if(plan_.configuration().gyro_clutch)check(plan_.configuration().gyro_clutch->source);}
+void ProfileDocument::validate_capabilities(const input::DeviceCapabilities& c) const {auto check=[&](const core::SourceReference& s){if(s.hid)return;if(s.kind==core::SourceKind::TouchRegion){if(!c.touch_contacts)error("selected device has no touch contacts");return;}auto count=s.kind==core::SourceKind::Button?c.button_count:s.kind==core::SourceKind::Axis?c.axis_count:c.hat_count;if(s.channel>=count)error("source channel "+std::to_string(s.channel)+" unavailable on selected device");};for(auto& b:plan_.configuration().bindings){check(b.source);if(b.scalar_control)for(const auto& part:b.scalar_control->sources)check(part.source);if(b.stick_processing){check(b.stick_processing->other_axis);for(const auto& part:b.stick_processing->sources)check(part.source);}if(b.button_behavior)for(const auto& member:b.button_behavior->chord)check(member);for(auto n:b.condition.chord_buttons)if(n>=c.button_count)error("chord channel unavailable");}for(auto& l:plan_.configuration().layers)check(l.button);if(plan_.configuration().gyro_clutch)check(plan_.configuration().gyro_clutch->source);}
 void ProfileService::select(ProfileDocument d,const Apply& apply){if(!apply)error("apply callback required");apply(d);current_.emplace(std::move(d));}
 void ProfileService::reload(const std::filesystem::path& p,const Apply& apply){select(ProfileDocument::load(p),apply);}
 void ProfileService::save(const std::filesystem::path& p) const {if(!current_)error("no selected Profile");current_->save(p);}

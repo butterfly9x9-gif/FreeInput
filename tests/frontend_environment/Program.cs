@@ -14,6 +14,9 @@ Check(!EnvironmentChecks.ReadFlag("--cloak-off\r\n","cloak"),"Read false state")
 Reject(()=>EnvironmentChecks.ReadFlag("not enabled","cloak"),"Unknown flag must not become false");
 var journal=EnvironmentChecks.JournalHeader+"\nmapper_executable=C:\\Tools\\mapper_pc_app.exe preexisting=1\ncloak_preexisting=1\nselected_hid_interface=\\\\?\\hid#new\nhidden_device_instance=HID\\NEW preexisting=0\nselected_hid_interface=\\\\?\\hid#old\nhidden_device_instance=HID\\OLD preexisting=1\n";
 var record=EnvironmentChecks.ReadRecovery(journal);
+var orbit=EnvironmentChecks.ReadRecovery(journal.Replace("mapper_pc_app.exe","FreeInput.Orbit.exe"));
+Check(EnvironmentChecks.Differences(orbit,apps,hidden,false,false).Count()==2,"Orbit app and cloak recovery steps");
+Reject(()=>EnvironmentChecks.ReadRecovery(journal.Replace("mapper_pc_app.exe","unknown.exe")),"Unknown owner");
 var newRecord=EnvironmentChecks.ReadRecovery(journal+"cloak_existing_device=HID\\OTHER\n");
 Check(EnvironmentChecks.IsRestored(newRecord,apps,hidden,true,false),"New journal preserves unrelated preexisting entries");
 hidden.Remove(@"HID\OTHER");Check(!EnvironmentChecks.IsRestored(newRecord,apps,hidden,true,false),"Original global list is verified before archiving recovery");hidden.Add(@"HID\OTHER");

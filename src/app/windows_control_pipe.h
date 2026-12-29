@@ -33,7 +33,7 @@ public:
                 auto line=pending_.substr(0,end);
                 pending_.erase(0,end+1);
                 if(!line.empty() && line.back()=='\r')line.pop_back();
-                if(line.size()!=1 || (line[0]!='Q' && line[0]!='q' && line[0]!='C' && line[0]!='c')) {
+                if(line.size()!=1 || (line[0]!='Q' && line[0]!='q' && line[0]!='C' && line[0]!='c' && line[0]!='R' && line[0]!='r' && line[0]!='P' && line[0]!='p')) {
                     error=ERROR_INVALID_DATA;return Result::Invalid;
                 }
                 commands.push_back(line[0]);

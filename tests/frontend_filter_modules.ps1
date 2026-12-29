@@ -11,6 +11,8 @@ foreach($case in (Get-Content -LiteralPath $Cases -Raw|ConvertFrom-Json)) {
   $r=Compile $draft ([pscustomobject]@{Driver='ps5-wired-dualsense-edge';Fields=@()})
   if($r.logical.gyro.filter_parameter_version -ne 6){throw 'Independent module schema lost'}
   $parameters=$r.logical.gyro.filter_parameters
+  $expectedCap=if($null -ne $case.expectedCorrection){$case.expectedCorrection}else{$case.modules.shared.correction_limit}
+  if([Math]::Abs($parameters.correction_limit-$expectedCap) -gt 1e-10){throw 'Automatic correction limit differs from frontend policy'}
   if($parameters.sample_count -ne $case.modules.shared.sample_count){throw 'Shared sample count changed'}
   if($case.modules.wdp.version -eq 2){
    $reference=if($case.modules.schema -eq 1){$case.modules.shared.sample_reference}else{$case.modules.wdp.v2.values.sample_reference}

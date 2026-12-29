@@ -431,8 +431,29 @@ void measurement_clock_cases() {
     invalid=estimated(1,100*ms,0);invalid.sensor_samples[0].measurement_time->segment=0;
     rejects([&]{Rig bad(profile());bad.run(invalid);});
 }
+void live_clutch_configuration(){
+ auto p=profile();Rig r(p);r.run(frame(1,{10*ms},1,0,0));
+ check(motion(r.run(frame(2,{20*ms},1,0,0))).first!=0,"unclutched gyro moves");
+ p.gyro_clutch=GyroClutchConfig{{SourceKind::Button,7},{gyro_clutch::Mode::HoldOff}};
+ r.core.replace_profile(p);
+ check(motion(r.run(frame(3,{30*ms},1,0,0,true))).first==0,"hot-added hold-off blocks actual mouse output");
+ r.run(frame(4,{40*ms},1,0,0,false));
+ check(motion(r.run(frame(5,{50*ms},1,0,0,false))).first!=0,"release resumes motion");
+ p.gyro_clutch->settings.mode=gyro_clutch::Mode::HoldOn;r.core.replace_profile(p);
+ check(motion(r.run(frame(6,{60*ms},1,0,0,false))).first==0,"hot-changed hold-on blocks unheld input");
+ r.run(frame(7,{70*ms},1,0,0,true));
+ check(motion(r.run(frame(8,{80*ms},1,0,0,true))).first!=0,"hold-on admits held motion");
+ p.gyro_clutch.reset();r.core.replace_profile(p);
+ r.run(frame(9,{90*ms},1,0,0,false));
+ check(motion(r.run(frame(10,{100*ms},1,0,0,false))).first!=0,"hot removal restores unconditional motion");
+ p.gyro_clutch=GyroClutchConfig{{SourceKind::Button,7},{gyro_clutch::Mode::Toggle}};r.core.replace_profile(p);
+ r.run(frame(11,{110*ms},1,0,0,true));r.run(frame(12,{120*ms},1,0,0,false));
+ check(motion(r.run(frame(13,{130*ms},1,0,0,false))).first==0,"toggle disabled");
+ p.bindings[0].gyro->horizontal_counts_per_radian=200;r.core.replace_profile(p);
+ check(motion(r.run(frame(14,{140*ms},1,0,0,false))).first==0,"sensitivity edit preserves disabled toggle state");
+}
 int main() {
-    try { integration(); target_mapping(); joystick_source_composition(); target_policy_without_gyro(); batch_precision(); anomalies(); activation_lifecycle(); isolation_and_composition(); replay(); residual_cleanup();measurement_clock_cases();
+    try { live_clutch_configuration();integration(); target_mapping(); joystick_source_composition(); target_policy_without_gyro(); batch_precision(); anomalies(); activation_lifecycle(); isolation_and_composition(); replay(); residual_cleanup();measurement_clock_cases();
         std::cout << "Core Gyro Foundation PASS: formal Core -> Fake Output, deterministic time and exact counts\n"; return 0;
     } catch(const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }
 }

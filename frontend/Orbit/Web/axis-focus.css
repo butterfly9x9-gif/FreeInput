@@ -1,0 +1,73 @@
+/* Focus labels describe the hardware channel. Testing remains on the part. */
+#detail.depthFocus .gyroDesk .gyroActions span::before{
+  width:8px;height:8px;clip-path:none;background:currentColor
+}
+#detail.depthFocus:has(#press:active) .gyroDesk .gyroActions span{visibility:visible}
+#scene .pad.editable .control.shoulder:is(.travel,.digital) span{
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:56px
+}
+#detail.axisFocus.buttonFocus{
+ & .buttonRig{height:558px}
+ & .keyTrace{grid-template-rows:60px minmax(0,1fr) 44px;gap:12px;min-width:0;min-height:0}
+ & .bandList,& .plotRows{overflow:auto;position:relative;scrollbar-width:thin;overscroll-behavior:contain}
+ & .bandList{padding:1px 6px 6px 0}
+ & .keyLane{position:relative;margin-bottom:12px}
+ & .laneName{height:62px}
+ & .laneName b{font-size:17px}
+ & .laneName em{font-style:normal}
+ & .laneName span{white-space:nowrap}
+ & .keyLane:has(.removeBand) .laneName{padding-right:49px}
+ & .removeBand{position:absolute;right:6px;top:13px;width:34px;height:36px;font-size:21px}
+ & .removeBand:hover{background:var(--memory)}
+ & .addBand{width:calc(100% - 4px);border:var(--fi-stroke);box-shadow:var(--fi-lift);font:var(--fi-key);background:var(--face)}
+ & .addBand:hover{background:var(--paper)}
+ & .addBand:active{box-shadow:none;translate:var(--fi-press)}
+ & .axisValue{font:var(--fi-window-title);font-variant-numeric:tabular-nums}
+ & .keyEditor{grid-template-rows:338px 220px;min-height:0}
+ & .keyScope{grid-template-rows:68px minmax(0,1fr) 54px;min-height:0}
+ & .bandPlot{background:var(--fi-scope-grid);--indent:117px;--tail:34px;display:grid;grid-template-rows:36px minmax(0,1fr);user-select:none;min-height:0;padding-bottom:10px}
+ & .bandTicks{position:relative;margin:0 var(--tail) 0 var(--indent)}
+ & .bandTicks i{position:absolute;top:0;translate:-50% 0;font:var(--fi-label);color:var(--fi-dark-copy)}
+ & .bandTicks i:after{content:'';position:absolute;top:27px;left:50%;height:5px;width:2px;background:#868593;translate:-50% 0}
+ & .bandTicks i:nth-child(5n+1):after{height:10px;top:22px;background:var(--face)}
+ & .plotRows{display:grid;align-content:stretch;grid-auto-rows:1fr;scrollbar-color:#797886 transparent}
+ & .plotRows:has(>:nth-child(4)){align-content:start;grid-auto-rows:42px}
+ & .plotRows:has(>:nth-child(5)){margin-right:-10px;scrollbar-gutter:stable}
+ & .bandLane{position:relative;min-height:0;display:grid;grid-template-columns:var(--indent) 1fr;align-items:center;min-width:0;padding:0 var(--tail) 0 0;width:100%;color:var(--fi-dark-copy);font:var(--fi-key);text-align:left;translate:none}
+ & .bandLane span{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;padding-right:18px}
+ & .bandLane[aria-current=true] span{color:var(--face)}
+ & .bandLane.inBand span{color:var(--marker)}
+ & .bandScale{position:relative;width:100%;height:100%;touch-action:none;cursor:ew-resize;
+    background:repeating-linear-gradient(90deg,#ffffff22 0 1px,transparent 1px 25%);box-shadow:inset -1px 0 #ffffff22}
+ & .bandScale:before{content:"";position:absolute;inset:calc(50% - 3px) 0;height:6px;background:#484754}
+ & .bandRegion,& .bandHandle{position:absolute;top:50%;translate:0 -50%}
+ & .bandRegion{left:var(--start);right:calc(100% - var(--end));height:16px;background:#9796a6;cursor:grab}
+ & .assigned .bandRegion{background:var(--memory)}
+ & .bandLane[aria-current=true] .bandRegion{background:var(--signal);height:20px}
+ & .bandRegion:active{cursor:grabbing}
+ & .bandHandle{width:14px;height:30px;background:linear-gradient(var(--ink) 0 0) center / 2px 12px no-repeat,var(--face);border:2px solid var(--fi-display);opacity:0}
+ & .bandLane:is([aria-current=true],:hover) .bandHandle{opacity:1}
+ & .bandHandle.start{left:var(--start);translate:-96% -50%}
+ & .bandHandle.end{left:var(--end);translate:-4% -50%}
+ & .travelHead{position:absolute;top:0;bottom:0;left:var(--live);width:2px;translate:-50% 0;background:var(--marker);pointer-events:none}
+ & .inBand .travelHead:after{content:"";position:absolute;top:50%;translate:-4px -50%;width:10px;height:10px;background:var(--marker);box-shadow:0 0 0 2px var(--ink)}
+ & .keyControls{gap:18px;padding:22px 32px}
+ & .bandFields{display:flex;justify-content:space-between}
+ & .poseParam:not([hidden]){grid-template-columns:auto 96px;gap:14px}
+ & .keyOption{grid-template-columns:108px 1fr}
+ & .keyOption b{font:var(--fi-subhead)}
+ & .keyOption .keyGroup button{
+    transition:translate var(--fi-speed),box-shadow var(--fi-speed);
+    &:active{background:var(--face);box-shadow:none;translate:var(--fi-press)}
+ }
+ & .range49{position:relative;margin:0 30px;height:46px;cursor:ew-resize;touch-action:none;user-select:none;
+   background:repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 25%) left bottom / 100% 7px no-repeat,
+     repeating-linear-gradient(90deg,var(--fi-bed) 0 1px,transparent 1px 5%) bottom / 100% 4px no-repeat}
+ & .faderTrack{position:absolute;top:12px;left:-2px;right:-2px;height:14px;background:var(--ink);border:3px solid #cfcec3;outline:1px solid var(--fi-bed)}
+ & .faderTrack i{position:absolute;left:var(--start);right:calc(100% - var(--end));height:100%;background:var(--signal);cursor:grab}
+ & .grip47{position:absolute;width:32px;height:39px;top:0;left:var(--start);translate:-25px 0}
+ & .grip47:last-child{left:var(--end);translate:-7px 0;transform:scaleX(-1)}
+ & .grip47 svg{width:100%;height:100%;pointer-events:none}
+ & .grip47:active svg{transform:translateY(2px)}
+}
+

@@ -1,0 +1,28 @@
+/* Labels are attached to their controls rather than used as centered headings. */
+body[data-design=refined] #gyro-page #rig-inspector.shape-layout27 .rotary-selector27{display:grid;grid-template-columns:76px 238px;align-items:center;justify-content:start;gap:12px;margin:0 0 22px;padding:0;border:0}
+body[data-design=refined] #gyro-page #rig-inspector.shape-layout27 .selector-title27{font:10px var(--mono);align-self:center;text-align:left;padding-top:24px}
+body[data-design=refined] #gyro-page #rig-inspector.shape-layout27 .slide-selector28{display:grid;grid-template-columns:76px minmax(0,238px);align-items:center;justify-content:start;gap:12px;min-height:120px;margin:0 0 22px;padding:0}
+body[data-design=refined] #gyro-page #rig-inspector.shape-layout27 .slide-selector28>span{font:10px var(--mono);padding-top:19px;text-align:left}
+body[data-design=refined] #gyro-page #rig-inspector.shape-layout27 .slide-selector28>div{width:100%;padding:0 12px}
+body[data-design=refined] #gyro-page #rig-inspector.shape-layout27 .shape-bank21 label{gap:7px;font-size:10px}
+body[data-design=refined] #gyro-page #rig-inspector.shape-layout27 .shape-bank21>.knob-unit{gap:10px}
+body[data-design=refined] #gyro-page #rig-inspector.shape-layout27 .shape-bank21 .knob{margin-bottom:20px}
+body[data-design=refined] #gyro-page #rig-inspector.shape-layout27 .shape-bank21[data-layout27=knobs] .knob{margin-bottom:3px}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout26 .response-layout25>.interval20{padding:8px 0 12px}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout26 .interval20>header{font:10px var(--mono);text-align:left;margin:0 0 14px;color:#6d7563}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout26 .speed-ends26>.motion-number{flex-direction:row;align-items:baseline;gap:7px;font-size:10px}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout26 .speed-ends26>.motion-number:last-child{align-items:baseline}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout26 .speed-ends26 input{width:48px}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout26 .gain-pair22{padding:14px 0 10px;gap:20px}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout26 .endpoint25>.knob-unit{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:13px;padding:0!important}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout26 .endpoint25 .knob{width:64px;height:64px;margin:0}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout26 .endpoint25 .knob-unit label{display:grid;align-items:start;justify-items:start;gap:9px;text-align:left}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout26 .endpoint25 .knob-unit label b{font:10px var(--mono)}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout26 .endpoint25 input{width:48px;max-width:48px}
+@media(max-width:600px){body[data-design=refined] #gyro-page #rig-inspector.shape-layout27 .rotary-selector27{grid-template-columns:52px minmax(0,238px);gap:0}.rotary-face27{max-width:100%}body[data-design=refined] #gyro-page #rig-inspector.shape-layout27 .slide-selector28{grid-template-columns:60px minmax(0,238px);gap:4px}body[data-design=refined] #gyro-page #rig-inspector.space-layout26 .gain-pair22{gap:12px}body[data-design=refined] #gyro-page #rig-inspector.space-layout26 .endpoint25>.knob-unit{grid-template-columns:48px minmax(0,1fr);gap:8px}body[data-design=refined] #gyro-page #rig-inspector.space-layout26 .endpoint25 .knob{width:48px;height:48px}body[data-design=refined] #gyro-page #rig-inspector.space-layout26 .speed-ends26>.motion-number{flex-direction:column;gap:5px}body[data-design=refined] #gyro-page #rig-inspector.space-layout26 .endpoint25 input{width:36px;max-width:36px}}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout26 .speed-ends26 input{width:64px;padding-left:5px;padding-right:5px;appearance:textfield}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout26 .speed-ends26 input::-webkit-inner-spin-button{appearance:none}
+/* V30: dock the shaping master to the right without stretching the control. */
+body[data-design=refined] #gyro-page #rig-inspector.shape-layout27 .rotary-selector27,
+body[data-design=refined] #gyro-page #rig-inspector.shape-layout27 .slide-selector28{width:326px;max-width:100%;margin-left:auto;box-sizing:border-box}
+@media(max-width:600px){body[data-design=refined] #gyro-page #rig-inspector.shape-layout27 .rotary-selector27{width:290px}body[data-design=refined] #gyro-page #rig-inspector.shape-layout27 .slide-selector28{width:302px}}

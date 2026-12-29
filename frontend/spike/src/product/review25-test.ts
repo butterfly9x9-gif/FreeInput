@@ -42,11 +42,11 @@ export async function review25(h:Helpers & {select:(label:string,option:string)=
    if(d.visualModel) await capture("ux25-"+d.visualModel);
    else await capture("ux25-fallback-"+d.id);
  }
- await device("dse");await route("mapping");await click("均衡");
+ await device("dse");await route("mapping");await click("监看");
  check("25 输入输出独立",document.querySelector('.input-side [data-asset="dualsense-edge"]')!==null&&document.querySelector('.output-side [data-asset="switch-pro"]')!==null);
  await capture("ux25-input-output");
  await route("home");await h.select("虚拟输出目标","DualShock 4");await click("生成适配副本");
- await route("mapping");await click("均衡");
+ await route("mapping");await click("监看");
  check("25 实际DS4输出独立于DSE输入",!!document.querySelector('.output-side [data-asset="dualshock-4"]')&&!!document.querySelector('.input-side [data-asset="dualsense-edge"]'));
  await capture("ux25-dse-to-ds4");
  for(const [target,key] of [["DualShock 4","dualshock-4"],["Xbox 360","xbox-one"],["Xbox One","xbox-one"],["DualSense Edge","dualsense-edge"],["Switch Pro","switch-pro"]])

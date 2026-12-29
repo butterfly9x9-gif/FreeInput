@@ -1,62 +1,44 @@
-# Building FreeInput / 构建 FreeInput
+# Build FreeInput Orbit / 构建新版
 
-These instructions are for developers. Players can use the installer in [Releases](https://github.com/butterfly9x9-gif/FreeInput/releases).
+[Candidate packaging / 候选包](ORBIT-RELEASE.zh-CN.md) · [P7 交付与边界](REFACTOR-P7.zh-CN.md) · [V1 build / 旧版构建](BUILDING-V1.md)
 
-以下为开发者构建说明；普通玩家可直接使用 Releases 安装包。
+## Desktop / 桌面开发
 
-## Requirements / 依赖
+Use a fresh build path inside the source tree. Install Windows x64, PowerShell 7, Visual Studio C++ tools with Windows SDK, CMake, .NET 10 SDK with NativeAOT prerequisites, Node.js, Edge, WebView2 Evergreen and x64 CPython with pip. Use a Python version with wheels for every [pinned OCR dependency](../frontend/Orbit/Capture/requirements.txt). The reference build uses CPython 3.14. NuGet, GameInput and Python packages must be available through configured sources or local caches.
 
-- Windows x64, PowerShell 7;
-- Visual Studio C++ tools and Windows SDK;
-- CMake 3.24+, .NET 10 SDK, Node.js/npm, Python 3, Git.
+以下命令在仓库根目录使用 PowerShell 7 执行。开发构建目录需在仓库内且尚未创建。首次需要恢复依赖。完整 OCR 依赖可用 `-OcrRuntime` 指向已准备的本地 `ocr-runtime.json`，仅供构建，勿放入发行包。使用 GameInput SDK 缓存时传入 `-GameInputDirectory`。
 
-Frontend and Host dependencies are restored from lock files. The pinned HIDMaestro SDK sources, assemblies, and licenses are under `third_party/hidmaestro203`.
-
-前端和 Host 按 lock 文件恢复依赖。HIDMaestro SDK 的固定源码、程序集和许可证位于上述目录。
-
-## Complete build / 完整构建
-
-From the repository root / 在仓库根目录运行：
+Check `dotnet --list-sdks` first. A runtime-only installation also provides `dotnet.exe`. If the SDK is installed elsewhere, pass its full executable path via `-Dotnet` to the build or release script. For manual CMake tests, use that path for `FI_TEST_DOTNET`.
 
 ```powershell
-./tools/build.ps1 -BuildDirectory build/public-preview -CMake <cmake.exe> -Dotnet <dotnet.exe> -Node <node.exe>
+dotnet --list-sdks
+./tools/build-mapping.ps1 -BuildDirectory build/orbit-dev
+./build/orbit-dev/standalone/FreeInput.Orbit.exe
 ```
 
-Replace the placeholders with the corresponding executable paths. Use a new build directory; the build does not overwrite an existing release. This runs native Debug/Release tests, builds the NativeAOT bridge and self-contained Host, builds the production frontend, and creates integrity manifests and the application entry point.
+This is a development build. For a distributable build use the release workflow below. The Orbit release workflow adds the launcher, guides, licenses and inventory. Run browser tests with Node able to resolve `playwright` from the **external build tree**. For example, install the dependency in your external tools directory and point `NODE_PATH` to its `node_modules` folder.
 
-将占位符替换为对应工具路径。使用新的构建目录；脚本不会覆盖已有发布目录。完整流程包括原生 Debug/Release 测试、NativeAOT Bridge、自包含 Host、生产前端和完整性登记。
+## Backend without the desktop / 独立后端
 
-`-SkipTests` is for development only. `-ResumeNativeBuild` can resume an interrupted native build before release staging has started; it rebuilds and reruns the tests. Verification-only frontend resources are built separately with `vite build --mode verification` and must not ship in the production bundle.
-
-`-SkipTests` 仅供开发。原生构建中断、尚未进入发布阶段时，可用 `-ResumeNativeBuild` 恢复并重跑测试。验证页面必须与生产页面分开。
-
-The standard package uses shared WebView2 Evergreen. A fixed browser runtime can optionally be supplied with `-WebViewRuntime <runtime-directory>`. .NET is bundled; building does not install system drivers.
-
-标准包使用共享 WebView2 Evergreen；可通过上述参数选择固定浏览器版本。.NET 随包，构建不安装系统驱动。
-
-## Packaging / 打包
-
-`tools/build-installer.ps1` creates the installer from a verified runtime package. See [installation and version recovery](INSTALLATION.md) for pinned installer tooling and commands.
-
-安装包从通过校验的运行包生成，工具版本及命令见上述文档。
-
-Useful checks / 常用检查：
+The public C ABI exposes the mapping workspace, plan validation, replay and Windows runtime. The example below runs the offline tests and installs the SDK in a separate directory. It does not start live mapping. The Windows tests use .NET tooling. The official desktop frontend is optional.
 
 ```powershell
-./tools/check-source-hygiene.ps1
-./tools/verify-release.ps1 -Package <runtime-package-directory>
+cmake -S . -B build/backend -A x64 -DFI_TEST_LIVE=ON -DBUILD_TESTING=ON -DFI_TEST_DOTNET="$((Get-Command dotnet).Source)"
+cmake --build build/backend --config Release --parallel 6
+ctest --test-dir build/backend -C Release --output-on-failure
+cmake --install build/backend --config Release --prefix build/sdk
 ```
 
-Public source exports use `tools/export-source.ps1 -Destination <new-external-directory>`. They exclude private profiles, captures, archived UI prototypes, downloaded toolchains, and the paused calibration plugin. Do not publish the whole development workspace or its unaudited Git history.
+[Mapping SDK](../sdk/mapping/README.md) · [Windows runtime](../sdk/runtime/README.md) · [Portable modules](../sdk/README.md) · [FreeHid](../sdk/hid/README.md) · [Spatial aiming](SPATIAL_AIM.md)
 
-公开源码通过导出工具生成，排除个人配置、实测记录、旧 UI、下载工具链和暂停的校准插件；不要直接发布整个开发工作区或未审查的历史。
+## Candidate / 发行候选
 
-## Standalone modules / 独立模块
+Choose a **new external** path, preferably short. Include both installer arguments only when building setup. Source snapshots may include uncommitted files. Inspect the exported inventory before sharing.
 
-- [FreeHid](https://github.com/butterfly9x9-gif/FreeHid): input-protocol translation / 输入协议翻译。
-- [Spatial aiming](SPATIAL_AIM.md): independent projection functions, mathematical contracts, and attribution / 独立空间投影、数学约定与署名。
-- [SDK overview](../sdk/README.md): export and integration details / 导出与接入细节。
+```powershell
+node -p "require.resolve('playwright')"
+./tools/release-mapping.ps1 -Destination X:/fi-rc -Version 0.2.0
+./tools/verify-release.ps1 -Package X:/fi-rc/portable
+```
 
-Portable builds may disable `MAPPER_BUILD_WINDOWS_PLATFORM`. A portable build on Windows does not establish hardware support on other operating systems.
-
-仅构建可移植库时可以关闭上述选项，但在 Windows 编译通过不代表其他系统实机验证通过。
+Use [the release procedure](ORBIT-RELEASE.zh-CN.md) for the pinned installer compiler and translation, file lists, and pre-release checks. Do not publish the working directory, local Git history or test logs. [Player installation](INSTALLATION.md) uses the complete packaged build.

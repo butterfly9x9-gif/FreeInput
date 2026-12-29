@@ -1,0 +1,15 @@
+.dialArt,.sliderArt{display:none}
+body.pixelParts[data-design=refined] #gyro-page #rig-inspector[id] .controlbody9{
+ & :is(button.knob,.rotary-handle27,.mode-handle52):has(.dialArt){
+   border:0!important;box-shadow:none!important;background:transparent!important;
+   outline-offset:4px
+ }
+ & :is(button.knob,.rotary-handle27,.mode-handle52):has(.dialArt)>i,
+ & :is(button.knob,.rotary-handle27,.mode-handle52):has(.dialArt)::before,
+ & :is(button.knob,.rotary-handle27,.mode-handle52):has(.dialArt)::after{visibility:hidden}
+ & canvas.dialArt{display:block;position:absolute;inset:-5%;width:110%;height:110%;image-rendering:pixelated;pointer-events:none}
+ & button:active>.dialArt{translate:1px 2px}
+ & .range49 .grip47:has(.sliderArt)>:not(.sliderArt){opacity:0}
+ & .sliderArt{display:block}
+ & .range49{shape-rendering:crispEdges}
+}

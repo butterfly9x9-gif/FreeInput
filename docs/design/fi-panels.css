@@ -1,0 +1,32 @@
+/* Shared by Orbit, top-layer dialogs and the motion rack's shadow root.
+   Sizes are viewport CSS pixels. Keep the two strokes outside the content
+   so fractional local border widths are not truncated before the zoom. */
+:root, :host {
+  --fi-edge: 2px;
+  --fi-cast-x: 6px;
+  --fi-cast-y: 7px;
+}
+#scene { --fi-local: var(--scale, 1) }
+
+:is(#overlay, #nameDialog, #removeBinding, dialog.studioDialog,
+    #equipment .buildTools, #scene .devices.deviceBar #deviceOptions.picker,
+    #detail article, #detail #splitMenu,
+    .surface .tile:not(.tile .tile), .surface .display, .surface .tele,
+    .surface .monitor slot[name=wave]) {
+  --stroke-out: calc(var(--fi-edge) / var(--fi-local, 1));
+  --right: calc(var(--fi-cast-x) / var(--fi-local, 1));
+  --down: calc(var(--fi-cast-y) / var(--fi-local, 1));
+  border: 0;
+  border-radius: 0;
+  box-shadow: 0 0 0 var(--stroke-out) var(--ink),
+              var(--right) var(--down) 0 var(--stroke-out) var(--ink);
+}
+
+/* Pickers escape transforms into the browser's top layer. */
+@supports (appearance: base-select) {
+  :is(#overlay .settingsPanel, #equipment .buildTools, #detail #trigger, .surface .monitor) select::picker(select) {
+    border: var(--fi-edge) solid var(--ink);
+    border-radius: 0;
+    box-shadow: var(--fi-cast-x) var(--fi-cast-y) 0 var(--ink);
+  }
+}

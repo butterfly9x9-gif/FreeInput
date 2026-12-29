@@ -15,7 +15,7 @@ for(const mode of ['Raw','WDP','Peak Stop（实验）','WDP + Peak Stop（实验
  const before=JSON.stringify(t),m=f.independentFilters(t,mode);
  assert.equal(JSON.stringify(t),before,'migration mutates legacy draft');
  assert.equal(f.independentMode(m),mode);
- assert.equal(m.shared.correction_limit,t[kind].values.correction_limit);
+ assert.equal(m.shared.correction_limit,f.automaticCorrectionLimit(m));
  for(const k of ['wdp','peak'])if(m[k].version){assert.deepEqual(m[k].v1.values,t[kind].values);assert.equal(m[k].v1.level,level*.6);}
  assert.ok(f.validModules(m));
  assert.deepEqual(f.migrateFilterTuning({...t,modules:m},mode).modules,m,'saved module settings lost');
@@ -74,7 +74,7 @@ for(const w of [0,1,2])for(const p of [0,1,2]) {
  assert.equal(current.wdp.version,w?1:0);assert.equal(current.peak.version,p?1:0);
  assert.deepEqual(current.wdp.v1.values,m.wdp.v1.values);assert.deepEqual(current.peak.v1.values,m.peak.v1.values);
  assert.deepEqual(current.wdp.v2,m.wdp.v2);assert.deepEqual(current.peak.v2,m.peak.v2);
- assert.deepEqual(current.shared,m.shared);
+ assert.equal(current.shared.sample_count,m.shared.sample_count);assert.equal(current.shared.correction_limit,f.automaticCorrectionLimit(current));
  assert.deepEqual(f.migrateFilterTuning({...t,modules:current},f.independentMode(current)).modules,current,'retirement must be idempotent');
  if(w===2||p===2){assert.ok(html.includes('旧版滤波已停用'));cases.push({wdp:current.wdp.version,peak:current.peak.version,modules:current});}
  assert.ok(!f.independentSummary(t,f.independentMode(m)).includes('v'));
@@ -82,6 +82,24 @@ for(const w of [0,1,2])for(const p of [0,1,2]) {
 }
 for(const level of [70,100]){const m=f.independentFilters(f.defaultFilterTuning(),'Raw');m.wdp.version=1;m.peak.version=1;f.setIndependentLevel(m,'wdp',level);f.setIndependentLevel(m,'peak',level);cases.push({wdp:1,peak:1,modules:m});}
 legacy.wdp.version=2;legacy.peak.version=2;cases.push({wdp:1,peak:1,modules:f.currentFilterModules(legacy)});
+// Unequal / fractional strengths must not depend on the order of edits.
+for(const levels of [[20,90],[90,20],[40,76.4],[0,100]])for(const enabled of [[1,0],[0,1],[1,1],[0,0]]){
+ const make=()=>{const m=f.independentFilters(f.defaultFilterTuning(),'Raw');m.wdp.version=1;m.peak.version=1;return m};
+ const a=make(),b=make();
+ f.setIndependentLevel(a,'wdp',levels[0]);f.setIndependentLevel(a,'peak',levels[1]);
+ f.setIndependentLevel(b,'peak',levels[1]);f.setIndependentLevel(b,'wdp',levels[0]);
+ assert.equal(a.shared.correction_limit,b.shared.correction_limit,'edit order changed final cap');
+ a.wdp.version=enabled[0];a.peak.version=enabled[1];f.syncCorrectionLimit(a);
+ const candidates=['wdp','peak'].filter((_,i)=>enabled[i]).map((k)=>f.expandedValues(levels[k==='wdp'?0:1],k,'joint').correction_limit);
+ const expected=candidates.length?Math.max(...candidates):.3;
+ assert.equal(a.shared.correction_limit,expected);
+ a.shared.correction_limit=.001; // stale/manual cache must not become authoritative
+ assert.equal(f.currentFilterModules(a).shared.correction_limit,expected);
+ cases.push({wdp:enabled[0],peak:enabled[1],expectedCorrection:expected,modules:a});
+ const t=f.defaultFilterTuning();t.modules=a;
+ const html=f.renderToStaticMarkup(f.createElement(f.FilterTuning,{ws:{draft:{filterTuning:t,gyro:{filter:f.independentMode(a)}},edit(){}},disabled:false}));
+ assert.ok(!html.includes('总修正上限（共用）'),'manual override UI remains');
+}
 const invalid=structuredClone(cases.at(-1).modules);invalid.shared.sample_count=8.5;assert.equal(f.validModules(invalid),false);
 const out=process.argv[2];if(out){fs.mkdirSync(path.dirname(out),{recursive:true});fs.writeFileSync(out,JSON.stringify(cases));}
 console.log('Filter module migration, strength anchors, mixed versions, shared values and UI rendering passed');

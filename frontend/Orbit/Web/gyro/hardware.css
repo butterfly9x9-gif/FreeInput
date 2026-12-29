@@ -1,0 +1,108 @@
+/* Hardware is drawn on a stepped grid. Surfaces, text and fields stay square.
+   Preserve the real hit targets even when an original SVG primitive is hidden. */
+.fi-art {display:none}
+body.standard.pixelParts[data-design=refined] #gyro-page .instrument #rig-inspector[id]{
+ & .fi-art {display:block}
+ & .hardware-toggle:has(input:focus-visible){outline:2px solid var(--ink);outline-offset:3px}
+ & .controlbody9{
+   & :is(.wheel49,.polarity49)>g:has(.fi-art)>:not(.fi-art),
+   & .bend-shapes52 svg>path{visibility:hidden}
+   & .wheel49 input.number47{
+     font:bold 14px/18px var(--ui)!important;background:transparent!important;
+     color:var(--fi-digit)!important;caret-color:var(--face);border:0!important
+   }
+   & .wheel49:focus-within{outline:2px solid var(--signal);outline-offset:1px}
+   & .wheel49 .hit47:hover{fill:#ff719a26}
+   & .wheel49 .hit47:active{fill:#ff719a56}
+   & .polarity49>rect:nth-of-type(2){fill:#373640}
+   & .polarity49>text{font-family:var(--ui);font-size:13px}
+   & .direction49 .polarity49 {max-width:100%}
+   & .range49 .grip47 .sliderArt path{stroke:none}
+   & .range49 .grip47:active .sliderArt{transform:translateY(2px)}
+   & .range49 .grip47:focus-visible{outline-offset:2px}
+   & .axistrack10{
+     height:9px;background:#e5e3db;border:none;box-shadow:none;
+     mask:repeating-linear-gradient(90deg,#000 0 5px,transparent 5px 7px)
+   }
+   & .axistrack10 i{background:var(--ink);height:100%;top:0}
+   & .axistrack10 span{width:2px;background:var(--signal)}
+   & .physical49[aria-pressed]::before{
+     width:9px;height:9px;box-sizing:border-box;border-radius:0;border:2px solid var(--ink);margin-right:8px;
+     background:var(--face);box-shadow:none;vertical-align:0
+   }
+   & .physical49[aria-pressed=true]::before{background:var(--signal)}
+   & .physical49.reset49::before{
+     display:inline-block;width:15px;height:15px;content:'';margin-right:7px;
+     vertical-align:-2px;background:var(--ink);
+     clip-path:polygon(0 8%,17% 8%,17% 25%,33% 25%,33% 8%,84% 8%,84% 25%,100% 25%,100% 84%,84% 84%,84% 100%,25% 100%,25% 84%,84% 84%,84% 25%,33% 25%,33% 42%,50% 42%,50% 58%,0 58%)
+   }
+   & .node-tools49>button{font-size:0!important;position:relative;color:transparent!important}
+   & .node-tools49>button::before{content:'';position:absolute;left:calc(50% - 6px);top:calc(50% - 1.5px);width:12px;height:3px;background:var(--ink)}
+   & .node-tools49>button:first-of-type::after{content:'';position:absolute;left:calc(50% - 1.5px);top:calc(50% - 6px);width:3px;height:12px;background:var(--ink)}
+ }
+}
+body.standard.flow.paired[data-design=refined] #gyro-page .instrument #rig-inspector[id] .controlbody9 {
+ & :is(.value-window49,.filter-block .motion-number>span:last-child,.knob-unit label>span){
+   background:var(--fi-lcd)!important;color:var(--fi-lcd-unit)!important;border:var(--fi-lcd-frame)!important;
+   border-bottom:var(--fi-lcd-bottom)!important;box-shadow:none!important;min-height:0;
+   padding:0 9px;height:var(--fi-lcd-height)!important;
+   display:inline-flex;align-items:center;gap:4px;font:13px var(--ui);cursor:text
+ }
+ & .value-window49 small{font:13px var(--ui);color:var(--fi-lcd-unit)}
+ & :is(.value-window49,.filter-block .motion-number>span:last-child,.knob-unit label>span) input[type=number] {
+   background:none!important;box-shadow:none!important;color:var(--fi-digit)!important;
+   padding:0!important;min-height:0!important;height:100%!important;min-width:0;
+   border:0!important;font:bold 17px var(--ui)!important;max-width:100%;cursor:text;
+ }
+ & :is(.value-window49,.filter-block .motion-number>span:last-child,.knob-unit label>span):focus-within{
+   outline:2px solid var(--signal);outline-offset:2px
+ }
+ & input[type=number]::-webkit-inner-spin-button{appearance:none}
+ & .threshold-layout31 .master-controls31 .knob-unit label span{height:44px!important}
+ & .threshold-layout31 .master-controls31 .knob-unit label span input[type=number]{font-size:26px!important}
+ & .threshold-layout31 .axes-section31>header::after{content:none}
+ & .threshold-layout31 .axis-controls31 .knob-unit label span{
+   width:104px!important;max-width:100%;padding:0 6px;gap:3px;
+   color:var(--fi-lcd-unit)!important;font:12px var(--ui)!important;white-space:nowrap;
+   & input[type=number]{flex:1;width:0!important;text-align:center}
+   &[data-reading]:not(:focus-within)::after{inset:0 30px 0 3px;font-size:16px}
+   &[data-reading][data-long]:not(:focus-within)::after{font-size:14px}
+ }
+ & .projectionSource{
+   display:grid;gap:12px;background:var(--fi-lcd);color:var(--fi-lcd-unit);
+   border:var(--fi-lcd-frame);border-bottom:var(--fi-lcd-bottom);padding:14px 17px;
+   & div{display:flex;align-items:center;gap:14px;font:var(--fi-key)}
+   & span{border-right:1px solid #555b52;padding-right:14px}
+   & b{color:var(--fi-digit)}
+ }
+ & .projectionDirections{
+   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:38px;margin:20px 0 0;
+   & label{display:block;font:var(--fi-label);margin-bottom:6px}
+   & svg{width:100%;display:block}
+ }
+ & .panel-card49:has(.projectionSource) .algorithm-keys49{border:0;margin-bottom:18px;padding:0}
+ & .mode-choices51 button.physical49[aria-pressed]{
+   background:transparent!important;border-color:transparent;box-shadow:none;color:var(--ink)
+ }
+ & .mode-choices51 button.physical49[aria-pressed=true]::before{background:var(--signal)}
+ & .mode-choices51 button.physical49:enabled:hover{text-decoration:underline;text-underline-offset:3px}
+ & .threshold-layout31 .knob-unit label span[data-reading]:not(:focus-within) input[type=number]{color:transparent!important}
+ & .filter-block .motion-number>span:last-child {display:flex;width:100%;font:12px var(--ui)!important}
+ & .filter-block .knob-unit label span input[type=number]{width:59px!important;text-align:center!important}
+ & .filter-block .motion-number span:first-child {color:var(--ink)}
+ & .filter-block .motion-number span:last-child{min-width:0}
+ & .node-tools49>button.physical49 {font-size:0!important}
+ & .filter-block .motion-number input[type=number]{width:auto!important;flex:1;font-size:15px!important}
+ & .value49 .value-window49{justify-content:space-between}
+ & .value49 .number49{width:83px!important}
+ & .node-knob49 label span{padding:0 6px}
+ & .node-knob49 label span input[type=number]{width:81px!important;font-size:16px!important}
+ & .physical49:not(.actions49 button,.mode-choices51 button) {
+   border:var(--fi-stroke);box-shadow:var(--fi-lift);background:var(--face);transform:none;translate:none;
+   transition:translate var(--fi-speed),box-shadow var(--fi-speed)
+ }
+ & .physical49:not(.actions49 button,.mode-choices51 button):enabled:hover:not([aria-pressed=true]){translate:0 -1px;box-shadow:var(--fi-hover)}
+ & .physical49:not(.actions49 button,.mode-choices51 button):is([aria-pressed=true],:active:enabled){
+   translate:var(--fi-press);box-shadow:none
+ }
+}

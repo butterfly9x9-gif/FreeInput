@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- V1 projection is retained only as a regression fixture. -->
+    <Compile Remove="DesktopProfile.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../src/contracts/VirtualGyro.cs" Link="Contracts/VirtualGyro.cs" />
+  </ItemGroup>
+</Project>

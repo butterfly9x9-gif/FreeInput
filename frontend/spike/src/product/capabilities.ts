@@ -1,7 +1,7 @@
 import {pairMembers} from './controlLayouts';
 import {realBackend} from './runtimeMode';
 import {supportsImu,supportsTouch} from "./AimSettings";
-import {devices,names,type Draft } from "./model";
+import {devices,names,mappingInputControls,type Draft } from "./model";
 // Presentation descriptors for supported personas. The production compiler and
 // native target preflight remain authoritative; export-persona-targets tests
 // every control here against that path.
@@ -202,9 +202,11 @@ export function labelTarget(id: string, output: string) {
   return targetInfo(id, output)?.label ?? "待指定目标";
 }
 export function inputKind(input: string,device?:string) {
+  if(input.startsWith("Bipolar:")&&pairMembers(input))return "axis";
   if(pairMembers(input))return "stick";
   if(/^(LS|RS)[XY]$/.test(input))return 'axis';
-  const declared=devices.find(d=>d.id===device)?.controls?.find(c=>c.id===input);
+  const dev=devices.find(d=>d.id===device);
+  const declared=dev?mappingInputControls(dev).find(c=>c.id===input):undefined;
   if(declared)return declared.kind;
   return (["LS", "RS"].includes(input) || input.startsWith("HidAxis"))
     ? "stick"
@@ -216,7 +218,7 @@ export function mappingSupport(input: string, target: string, output: string,dev
   if(realBackend&&target.startsWith('key:')&&target.includes('+'))return {level:'blocked',text:'组合键输出尚未接入正式配置适配器；可用多条普通目标映射。'};
   const from = inputKind(input,device),
     to = targetInfo(target, output)?.kind;
-  if(from==='axis')return to==='axis'?{level:'direct',text:'单轴 → 单轴；可把 X 映射到 Y，另一轴不会输出。'}:{level:'blocked',text:'单轴摇杆输入只能映射到单轴摇杆输出，请选择 X 或 Y。'};
+  if(from==='axis'||from==='trigger')return (to==='stick'||to==='axis'||to==='trigger'||to==='digital'||target==='mouse:move')?{level:'direct',text:'按轴值映射；每个生效范围可分别选择输出。'}:{level:'blocked',text:'请选择单轴、扳机、按键或鼠标移动目标。'};
   if(from==='stick'&&to==='axis')return {level:'direct',text:`双轴 → 单轴：取输入的 ${target.endsWith('-y')?'Y':'X'} 分量，保留双轴死区与曲线处理；另一输出轴不受此映射影响。`};
   if(['mouse:angle','mouse:center'].includes(target))return from==='digital'?{level:'direct',text:'按触发方式执行一次视角动作，使用共用 360° count。'}:from==='trigger'?{level:'parameter',text:'扳机越过阈值时执行一次视角动作。'}:{level:'blocked',text:'旋转角度与视角回中需要选择按键或扳机输入。'};
   if (!to) return { level: "blocked", text: "请选择当前目标支持的输出。" };
@@ -229,7 +231,7 @@ export function mappingSupport(input: string, target: string, output: string,dev
       level: "parameter",
       text: "有损：行程转为数字按压，请确认触发阈值。",
     };
-  if (from === "stick" && to === "digital" && ["LS","RS"].includes(input)) return {level:"direction",text:"选择四向或八向的区域，将当前按键映射到该方向。"};
+  if (from === "stick" && to === "digital") return {level:"direction",text:"选择四向或八向的区域，将当前按键映射到该方向。"};
     if (from === "stick" && to === "motion")
     return {
       level: "parameter",

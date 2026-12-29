@@ -20,8 +20,9 @@ public sealed class ProductChrome
  public ProductChrome(Window w,UIElement page,bool selfTest){
   window=w;test=selfTest;SetTheme("dark");
   WindowChrome.SetWindowChrome(w,new WindowChrome {CaptionHeight=0,ResizeBorderThickness=new Thickness(6),GlassFrameThickness=new Thickness(0),CornerRadius=new CornerRadius(0),UseAeroCaptionButtons=false});
-  layout.Children.Add(page);w.Content=layout;
-  w.StateChanged+=(_,_)=>layout.Margin=w.WindowState==WindowState.Maximized?new Thickness(6):new Thickness(0);
+  // Reserve native resize edges: WebView2 owns a child HWND and otherwise intercepts side/corner hits.
+  layout.Margin=new Thickness(6);layout.Children.Add(page);w.Content=layout;
+  w.StateChanged+=(_,_)=>layout.Margin=new Thickness(6);
   w.SourceInitialized+=(_,_)=>{var hwnd=new WindowInteropHelper(w).Handle;HwndSource.FromHwnd(hwnd).AddHook(Hook);int dark=1;DwmSetWindowAttribute(hwnd,20,ref dark,4);if(!test)Restore();};
   w.Closing+=(_,_)=>{if(!test)Save();};
  }
@@ -30,7 +31,8 @@ public sealed class ProductChrome
   return IntPtr.Zero;
  }
  void Save(){try{var r=window.RestoreBounds;if(r.IsEmpty)return;Directory.CreateDirectory(Path.GetDirectoryName(placement)!);File.WriteAllText(placement,JsonSerializer.Serialize(new {left=r.Left,top=r.Top,width=r.Width,height=r.Height,maximized=window.WindowState==WindowState.Maximized}));}catch(Exception e) when(e is IOException or UnauthorizedAccessException){}}
- void Restore(){try{if(!File.Exists(placement))return;using var doc=JsonDocument.Parse(File.ReadAllText(placement));var d=doc.RootElement;double x=d.GetProperty("left").GetDouble(),y=d.GetProperty("top").GetDouble(),width=d.GetProperty("width").GetDouble(),height=d.GetProperty("height").GetDouble();if(!double.IsFinite(x+y+width+height)||width<760||height<600||width>5000||height>4000)return;
+ void Restore(){try{if(!File.Exists(placement))return;using var doc=JsonDocument.Parse(File.ReadAllText(placement));var d=doc.RootElement;double x=d.GetProperty("left").GetDouble(),y=d.GetProperty("top").GetDouble(),width=d.GetProperty("width").GetDouble(),height=d.GetProperty("height").GetDouble();if(!double.IsFinite(x+y+width+height)||width<100||height<100||width>5000||height>4000)return;
+  width=Math.Max(width,window.MinWidth);height=Math.Max(height,window.MinHeight);
   // Restore dimensions, then constrain the title to the nearest monitor work area at current DPI.
   var dpi=VisualTreeHelper.GetDpi(window);var r=new NativeRect{Left=(int)(x*dpi.DpiScaleX),Top=(int)(y*dpi.DpiScaleY),Right=(int)((x+width)*dpi.DpiScaleX),Bottom=(int)((y+height)*dpi.DpiScaleY)};var mi=new MonitorInfo{Size=Marshal.SizeOf<MonitorInfo>()};if(GetMonitorInfo(MonitorFromRect(ref r,2),ref mi)){window.Width=Math.Min(width,(mi.Work.Right-mi.Work.Left)/dpi.DpiScaleX);window.Height=Math.Min(height,(mi.Work.Bottom-mi.Work.Top)/dpi.DpiScaleY);window.Left=Math.Clamp(x,mi.Work.Left/dpi.DpiScaleX,Math.Max(mi.Work.Left/dpi.DpiScaleX,mi.Work.Right/dpi.DpiScaleX-window.Width));window.Top=Math.Clamp(y,mi.Work.Top/dpi.DpiScaleY,Math.Max(mi.Work.Top/dpi.DpiScaleY,mi.Work.Bottom/dpi.DpiScaleY-window.Height));}if(d.GetProperty("maximized").GetBoolean())window.WindowState=WindowState.Maximized;
  }catch(Exception e) when(e is IOException or UnauthorizedAccessException or JsonException or KeyNotFoundException or InvalidOperationException or ArgumentException){}}

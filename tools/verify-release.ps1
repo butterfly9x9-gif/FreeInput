@@ -2,6 +2,11 @@
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path -LiteralPath $Package).Path
 $release=Get-Content -LiteralPath (Join-Path $root 'RELEASE.json') -Raw|ConvertFrom-Json
+if($release.product -ceq 'FreeInput.Orbit'){
+ & python -B "$PSScriptRoot/orbit-release.py" verify $root
+ if($LASTEXITCODE){throw 'Orbit release integrity check failed'}
+ return
+}
 $trust=Get-Content -LiteralPath (Join-Path $root 'INTEGRATION.json') -Raw|ConvertFrom-Json
 if($release.version -notin @('0.1','0.3-test') -or $release.source_head -ne $trust.source_head){throw 'Release/source identity mismatch'}
 foreach($entry in @($release.files)+@($trust.trusted)){

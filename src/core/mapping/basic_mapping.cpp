@@ -185,8 +185,8 @@ std::vector<MappingContribution> BasicMapping::evaluate(const BasicProfile& prof
             if(b.axis_digital) {
                 const auto& d=*b.axis_digital;
                 const auto normalized=basic_axis_value(b,source);if(!normalized)continue;
-                v=d.release_threshold ? 1 : *normalized*d.direction>=d.threshold ? 1 : 0;
-            } else if(b.stick_processing||b.trigger_processing) {
+                v=b.axis_range ? 1 : d.release_threshold ? 1 : *normalized*d.direction>=d.threshold ? 1 : 0;
+            } else if(b.stick_processing||b.trigger_processing||b.axis_range||b.scalar_control||b.output_curve) {
                 const auto normalized=basic_axis_value(b,source);if(!normalized)continue;
                 v=static_cast<std::int32_t>(std::lround(*normalized*(*normalized<0?32768:32767)));
             } else if (b.processing) v = b.processing->apply_axis(static_cast<std::int16_t>(v));

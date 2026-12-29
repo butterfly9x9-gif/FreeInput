@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- P6 mixed surface executor only. Do not link its workspace or resolver. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../BehaviorMapping/DigitalPlan.cs;../BehaviorMapping/InputLayout.cs;../BehaviorMapping/BindingCompatibility.cs" />
+    <Compile Include="../BehaviorMapping/PhysicalFrame.cs;../BehaviorMapping/TouchRegions.cs;../BehaviorMapping/OutputChange.cs;../BehaviorMapping/OutputPorts.cs" />
+    <Compile Include="../BehaviorMapping/MappingSession.cs;../BehaviorMapping/SessionPlan.cs" />
+    <Compile Include="../../src/contracts/VirtualGyro.cs;../shared/OutputLease.cs" />
+    <Compile Include="../../src/platform/windows/behavior/DesktopOutputs.cs;../../src/platform/windows/behavior/NativeSources.cs" />
+    <Compile Include="../../src/platform/windows/behavior/OutputPump.cs;../../src/platform/windows/behavior/VirtualPads.cs" />
+    <EmbeddedResource Include="../shared/outputDescriptors.json" LogicalName="FreeInput.outputDescriptors.json" />
+    <InternalsVisibleTo Include="FreeInput.Orbit" />
+    <InternalsVisibleTo Include="SurfaceChecks" />
+  </ItemGroup>
+</Project>

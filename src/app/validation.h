@@ -221,6 +221,7 @@ public:
     Orchestrator& session() { return session_; }
     std::shared_ptr<ValidationObservation> observation() const { return observation_; }
     void print_applied_profile(std::ostream&) const;
+    void pause_mapping(); // neutral outputs, retain the input stream and calibration
     void apply_user_profile(const config::ProfileDocument&); // owner thread; no disk/JSON in callbacks
     void stop_desktop_motion(); // owner thread before shutdown; queued motion never injected
     bool desktop_stopped() const;

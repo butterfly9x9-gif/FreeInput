@@ -1,0 +1,64 @@
+/* Instrument variant. All rules are scoped; switching back restores the classic composition. */
+body[data-design=instrument] #gyro-page .rig-workbench{display:grid;grid-template-columns:150px minmax(0,1fr);column-gap:22px;padding:0 20px 20px;border-width:3px;box-shadow:7px 8px #191820}
+body[data-design=instrument] #gyro-page .machine-cap,body[data-design=instrument] #gyro-page .machine-header,body[data-design=instrument] #gyro-page .rig-caption{grid-column:1/-1}
+body[data-design=instrument] #gyro-page .machine-cap{margin:0 -20px;background:#191820;padding:12px 17px}
+body[data-design=instrument] #gyro-page .module-head11{padding:22px 0;border-bottom:2px solid #191820;margin-bottom:20px}
+body[data-design=instrument] #gyro-page .module-head11 .folder{border-left:0;padding:0}
+body[data-design=instrument] #gyro-page .module-tag11>b{font-size:32px!important}
+body[data-design=instrument] #gyro-page .module-word11{width:160px}
+body[data-design=instrument] #gyro-page .rack-path{grid-column:1;grid-row:3;display:flex;flex-direction:column;align-self:start;position:sticky;top:12px;gap:10px;padding:37px 10px 14px;min-width:0;border-width:3px}
+body[data-design=instrument] #gyro-page .rack-path:before{content:'SIGNAL PATH';font-size:8px;left:10px}body[data-design=instrument] #gyro-page .rack-path:after{display:none}
+body[data-design=instrument] #gyro-page .path-slot{width:100%;flex:none;border-width:3px;min-width:0}
+body[data-design=instrument] #gyro-page .path-slot>button:first-child{width:100%;min-height:86px;padding:12px 8px 10px;gap:8px}
+body[data-design=instrument] #gyro-page .path-slot b{font-size:12px}body[data-design=instrument] #gyro-page .path-slot small{font-size:8px}body[data-design=instrument] #gyro-page .path-slot span{font-size:9px}
+body[data-design=instrument] #gyro-page .path-join{align-self:center;transform:rotate(90deg)}
+body[data-design=instrument] #gyro-page .instrument{grid-column:2;grid-row:3;display:flex;flex-direction:column;gap:22px;padding:0;min-width:0}
+body[data-design=instrument] #gyro-page .scope-bezel{width:100%;padding:13px 15px;display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:10px 14px}
+body[data-design=instrument] #gyro-page .scope-title{grid-column:1/-1;margin:0 0 3px;padding:9px 12px}
+body[data-design=instrument] #gyro-page .scope-screen{grid-column:1;grid-row:2/5;min-width:0;border-width:5px}
+body[data-design=instrument] #gyro-page #vector-scope{height:260px}
+body[data-design=instrument] #gyro-page .trace-header{grid-column:2;grid-row:2;flex-direction:column;gap:10px;align-self:end;margin:0;font-size:8px}
+body[data-design=instrument] #gyro-page #rig-wave{grid-column:2;grid-row:3;height:110px;width:100%}
+body[data-design=instrument] #gyro-page .scope-foot{grid-column:2;grid-row:4;display:flex;flex-direction:column;justify-content:flex-end;gap:16px;padding-bottom:5px;font-size:10px}
+body[data-design=instrument] #gyro-page .scope-bottom{font-size:8px}
+body[data-design=instrument] #gyro-page #readouts18{padding:10px;gap:6px}.design-switch19 select{min-width:95px}
+body[data-design=instrument] #gyro-page #rig-inspector{max-height:none;overflow:visible;min-height:0;margin:0;box-shadow:5px 6px #191820;border:2px solid #191820}
+body[data-design=instrument] #gyro-page .platehead9{padding:18px 22px;background:#e9e7da;border-bottom:2px solid #191820}
+body[data-design=instrument] #gyro-page .platehead9 h2{font-size:23px;margin:6px 0 0}
+body[data-design=instrument] #gyro-page .controlbody9{padding:20px 22px}
+body[data-design=instrument] #gyro-page .plate-tabs9{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:12px 20px 16px;background:#33372e;border:0}
+body[data-design=instrument] #gyro-page .plate-tabs9 button{background:#fffdf7!important;border:1px solid #191820!important;box-shadow:0 4px #9eaa93!important;padding:12px 5px;color:#191820}
+body[data-design=instrument] #gyro-page .plate-tabs9 button.selected{background:var(--marker)!important;transform:translateY(3px);box-shadow:0 1px #171c15!important}
+body[data-design=instrument] #gyro-page .hardware-toggle i{width:30px!important;height:27px!important;position:relative;background:#191820!important;border:2px solid #191820!important;box-shadow:inset 0 0 0 2px #7d8575!important;border-radius:1px!important;overflow:visible}
+body[data-design=instrument] #gyro-page .hardware-toggle i:after{width:10px!important;height:24px!important;left:8px!important;top:7px!important;background:#fffdf7!important;border:1px solid #191820!important;box-shadow:2px 2px #111!important;transform:rotate(12deg);transform-origin:50% 30%;transition:transform .12s,top .12s}
+body[data-design=instrument] #gyro-page .hardware-toggle input:checked+i:after{top:-9px!important;transform:rotate(-12deg);background:var(--marker)!important}
+body[data-design=instrument] #gyro-page .hardware-toggle{padding-top:19px!important;padding-bottom:19px!important;gap:16px!important}
+body[data-design=instrument] #gyro-page .selector19{display:grid;grid-template-columns:120px 1fr;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid #cccfc1}
+body[data-design=instrument] #gyro-page .native-choice19{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;opacity:0;pointer-events:none}
+.detents19{display:flex;gap:5px;flex-wrap:wrap;padding:6px;background:#282e25;border:1px solid #191820;min-width:0}
+.detents19 button{flex:1;min-width:62px;border:1px solid #191820;background:#fffdf7;box-shadow:0 3px #8c9480;padding:10px 8px;font:10px var(--mono);color:#191820}
+.detents19 button[aria-pressed=true]{background:var(--marker);transform:translateY(2px);box-shadow:0 1px #111}
+body[data-design=instrument] #gyro-page .rotary-selector19{grid-template-columns:120px 75px 1fr}.rotary19{appearance:none;width:65px;height:65px;border:2px solid #191820;border-radius:50%;background:#e9e7da;box-shadow:4px 4px #191820;cursor:ew-resize}.rotary19::-webkit-slider-thumb{appearance:none;width:12px;height:38px;border:2px solid #191820;background:var(--marker);transform:rotate(var(--angle));box-shadow:2px 2px #191820}
+body[data-design=instrument] #gyro-page .master-fader19{min-height:235px;background:#e9e7da;border:1px solid #c4c6b9;padding:15px!important}
+body[data-design=instrument] #gyro-page .master-fader19 input[type=range]{appearance:none;writing-mode:vertical-lr;direction:rtl;width:10px;height:150px;flex:none;background:#22281e;border:2px solid #191820;box-shadow:2px 0 #a7ae9a;cursor:ns-resize}
+.master-fader19 input[type=range]::-webkit-slider-thumb{appearance:none;width:42px;height:22px;border:2px solid #191820;background:linear-gradient(#fffdf7 40%,#191820 40% 50%,#fffdf7 50%);box-shadow:3px 3px #191820}
+body[data-design=instrument] #gyro-page .master-fader19 [hidden]{display:none!important}
+.range-pair19{margin:15px 0 20px;border:2px solid #191820;padding:16px 20px 12px;box-shadow:3px 3px #191820;background:#e9e7da}.range-pair19 header{display:flex;justify-content:space-between;gap:12px;font:11px var(--mono)}.range-pair19 header span{font-weight:bold}.range-track19{position:relative;height:9px;margin:33px 0 20px;background:linear-gradient(90deg,#252b21 0 var(--low),var(--marker) var(--low) var(--high),#252b21 var(--high));border:1px solid #191820}.range-track19 input{position:absolute;inset:-9px 0 auto;width:100%;height:26px;appearance:none;background:transparent;border:0;padding:0;margin:0;pointer-events:none;box-shadow:none}.range-track19 input::-webkit-slider-thumb{appearance:none;width:15px;height:32px;background:#fffdf7;border:2px solid #191820;box-shadow:3px 3px #191820;pointer-events:auto;cursor:ew-resize}.range-track19 input:last-child::-webkit-slider-thumb{background:var(--marker)}.range-track19 input:focus-visible{outline:2px solid #191820;outline-offset:6px}.range-labels19{display:flex;justify-content:space-between;font:9px var(--mono)}body[data-design=instrument] .range-numeric19{align-self:start}body[data-design=instrument] .range-numeric19 [hidden]{display:none!important}
+.xy-module19{display:grid;grid-template-columns:130px minmax(150px,250px) 1fr;align-items:center;gap:20px;padding:18px 0;border-bottom:1px solid #c4c6b9}.xy-module19 label{display:grid;gap:12px;font:11px var(--mono)}.xy-module19 select{padding:9px;background:#fffdf7;border:1px solid #191820}.xy-module19 p{font:10px var(--mono);line-height:1.8;color:#697160}.xy-pad19{height:160px;background:#171e18;border:4px solid #333d30;border-bottom-color:#8d9882;position:relative;touch-action:none;cursor:crosshair;box-shadow:inset 1px 1px #000}.xy-pad19:before,.xy-pad19:after{content:'';position:absolute;background:#607054;pointer-events:none}.xy-pad19:before{left:50%;width:1px;top:0;bottom:0}.xy-pad19:after{top:50%;height:1px;left:0;right:0}.xy-pad19 i{position:absolute;width:16px;height:16px;left:var(--x);top:var(--y);transform:translate(-50%,-50%);background:var(--marker);border:2px solid #fffdf7;z-index:1}.xy-pad19 span,.xy-pad19 small{position:absolute;color:#c4d5b2;font:9px var(--mono);pointer-events:none}.xy-pad19 span{left:6px;top:6px}.xy-pad19 small{right:6px;bottom:6px}.console-help19{border-top:1px solid #191820;padding:12px 20px;font:9px var(--mono);background:#e9e7da;color:#65715c}
+body[data-design=instrument] #gyro-page .telemetry10{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+@media(max-width:1200px){body[data-design=instrument] #gyro-page .rig-workbench{grid-template-columns:125px minmax(0,1fr);column-gap:15px}body[data-design=instrument] #gyro-page .scope-bezel{grid-template-columns:1fr}body[data-design=instrument] #gyro-page .scope-screen{grid-row:auto;grid-column:1}body[data-design=instrument] #gyro-page .trace-header{grid-row:auto;grid-column:1;flex-direction:row}body[data-design=instrument] #gyro-page #rig-wave{grid-row:auto;grid-column:1;height:65px}body[data-design=instrument] #gyro-page .scope-foot{grid-row:auto;grid-column:1;flex-direction:row;justify-content:space-between}body[data-design=instrument] #gyro-page .selector19{grid-template-columns:90px 1fr}.xy-module19{grid-template-columns:110px 1fr}.xy-module19 p{grid-column:1/-1;margin:0}}
+@media(max-width:700px){body[data-design=instrument] #gyro-page .rig-workbench{display:block;padding:0 10px 15px}body[data-design=instrument] #gyro-page .machine-cap{margin:0 -10px}body[data-design=instrument] #gyro-page .rack-path{position:relative;top:0;flex-direction:row;overflow:auto;margin-bottom:20px;padding-top:32px}body[data-design=instrument] #gyro-page .path-slot{width:100px;flex:0 0 100px}body[data-design=instrument] #gyro-page .path-join{transform:none}body[data-design=instrument] #gyro-page .controlbody9{padding:15px 12px}body[data-design=instrument] #gyro-page .selector19,body[data-design=instrument] #gyro-page .rotary-selector19{grid-template-columns:1fr}.rotary19{justify-self:center}.xy-module19{grid-template-columns:1fr}.xy-pad19{width:100%}body[data-design=instrument] #gyro-page .telemetry10{display:block}.design-switch19 select{min-width:0;width:68px}body[data-design=instrument] #gyro-page .plate-tabs9{gap:5px;padding:10px 8px 14px}body[data-design=instrument] #gyro-page .plate-tabs9 small{display:none}body[data-design=instrument] #gyro-page .module-word11{width:105px}}
+/* One composition: bold page structure, tactile controls, terminal feedback. */
+body[data-design=instrument] #gyro-page #rig-inspector{width:100%;max-width:none;flex:none;align-self:stretch}
+body #gyro-page .platehead9:after{display:none}
+body[data-design=instrument] #gyro-page .telemetry10{display:block}
+body[data-design=instrument] #gyro-page .controlbody9:has(.telemetry10){display:grid;grid-template-columns:1fr 1fr;gap:22px}
+body[data-design=instrument] #gyro-page .readout-heading9{grid-column:1/-1;margin:0}
+body[data-design=instrument] #gyro-page .telemetry10{border-bottom:0;margin:0}
+body[data-design=instrument] #gyro-page .platehead9{border-left:7px solid var(--marker)}
+body[data-design=instrument] #gyro-page .controlbody9:before{content:'> EDIT / 参数调节';display:block;font:9px var(--mono);letter-spacing:1px;color:#67705e;margin-bottom:18px;grid-column:1/-1}
+body[data-design=instrument] #gyro-page .controlbody9:has(.telemetry10):before{content:'> READ / 六轴信号'}
+body[data-design=instrument] #gyro-page .master-fader19 input[type=range]{width:10px!important;padding:0!important;background:#22281e!important;border:2px solid #191820!important}
+@media(max-width:700px){body[data-design=instrument] #gyro-page .controlbody9:has(.telemetry10){grid-template-columns:1fr}}
+body[data-design=instrument] #gyro-page .scope-bezel,body[data-design=instrument] #gyro-page #rig-inspector{position:relative;top:auto;bottom:auto}
+body[data-design=instrument] #gyro-page .rack-path{position:relative;top:auto}

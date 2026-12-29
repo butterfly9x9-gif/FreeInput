@@ -63,7 +63,8 @@ export function independentFilters(t:FilterTuningState,mode:string):FilterModule
    v1:{...source,presetRevision:3,values:{...source.values},level:source.level*.6,custom:true},
    v2:{advanced:false,level:3,custom:true,values:Object.fromEntries(sampleFields.map(([k,,v])=>[k,v]))}};
  };
- return {schema:2,wdp:module('wdp'),peak:module('peak'),shared:{sample_count:128,correction_limit:active.values.correction_limit}};
+ const result:FilterModules={schema:2,wdp:module('wdp'),peak:module('peak'),shared:{sample_count:128,correction_limit:.3}};
+ syncCorrectionLimit(result);return result;
 }
 // Earlier test drafts stored one speed reference for both modules. Preserve its
 // effective value in each new owner; only explicit slider edits retune values.
@@ -92,11 +93,11 @@ export function currentFilterModules(value:FilterModules):FilterModules {
  const source=migrateFilterModules(value);
  if(!source||source.schema!==2)return source;
  const retired=(['wdp','peak'] as const).filter(k=>source[k]?.version===2);
- if(!retired.length)return source;
+ if(!retired.length){const m=structuredClone(source);syncCorrectionLimit(m);return m;}
  const m=structuredClone(source);
  for(const k of retired){m[k].version=1;m[k].v1.custom=true;}
  m.retiredV2=Array.from(new Set([...(m.retiredV2??[]),...retired]));
- return m;
+ syncCorrectionLimit(m);return m;
 }
 export function independentSummary(t:FilterTuningState,mode:string){
  const m=independentFilters(t,mode);
@@ -107,18 +108,23 @@ export function expandedValues(level:number,kind:ModuleKind,family:FilterFamily=
  const i=Math.max(0,Math.min(100,level)),lo=Math.floor(i),hi=Math.ceil(i),u=i-lo;
  return Object.fromEntries(Object.keys(rows[lo]).map(k=>[k,(rows[lo] as Record<string,number>)[k]*(1-u)+(rows[hi] as Record<string,number>)[k]*u]));
 }
+// Derived product policy. Raw mode ignores the finite fallback required by the native schema.
+export function automaticCorrectionLimit(m:FilterModules){
+ const limits=(['wdp','peak'] as const).filter(k=>m[k].version!==0)
+  .map(k=>expandedValues(m[k].v1.level,k,'joint').correction_limit);
+ return limits.length?Math.max(...limits):.3;
+}
+export function syncCorrectionLimit(m:FilterModules){m.shared.correction_limit=automaticCorrectionLimit(m);}
 export function setIndependentLevel(m:FilterModules,kind:ModuleKind,level:number){
  const item=m[kind],n=Math.max(0,Math.min(100,level));
- if(item.version===1){const values=expandedValues(n,kind,'joint');item.v1={...item.v1,level:n,curveVersion:3,presetRevision:3,curveFamily:'joint',custom:false,values};m.shared.correction_limit=values.correction_limit;}
+ if(item.version===1){const values=expandedValues(n,kind,'joint');item.v1={...item.v1,level:n,curveVersion:3,presetRevision:3,curveFamily:'joint',custom:false,values};}
  else {
   const u=n/100;item.v2={...item.v2,level:n,custom:false,values:{...item.v2.values,
    ...(kind==='wdp'?{sample_reference:60+660*u,base_alpha:.04-.035*u,confidence_delta:.1+.2*u,rise_tau:50-49*u,strength_limit:.99}:{peak_min:60-50*u,confirm:3-2.9*u})}};
   m.shared.sample_count=Math.round(128+896*u);
-  m.shared.correction_limit=.3+.69*u;
+
  }
- // A changed shared setting is visible to both modules; don't present the other
- // slider as a complete preset when its shared settings have been changed.
- const other=m[kind==='wdp'?'peak':'wdp'];other.v1.custom=true;other.v2.custom=true;
+ syncCorrectionLimit(m);
 }
 export function validModules(value:FilterModules){
  const m=migrateFilterModules(value);

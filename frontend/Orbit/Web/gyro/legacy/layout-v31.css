@@ -1,0 +1,34 @@
+.threshold-layout31{display:grid;grid-template-columns:minmax(100px,.7fr) minmax(0,2fr);gap:16px;align-items:stretch;margin:10px 0 26px}
+.threshold-layout31 section{min-width:0;padding:14px}
+.threshold-layout31 section>header{font:9px var(--mono);color:#616067;margin-bottom:20px}
+.threshold-layout31.panel31 section{background:#f8f6ee;border:2px solid #191820;box-shadow:3px 4px #191820,inset 1px 1px #fffdf0,inset -2px -2px #afb29f}
+.threshold-layout31 .mode-section31{grid-column:1;grid-row:1/3;display:flex;flex-direction:column;gap:20px}
+.threshold-layout31 .master-section31{grid-column:2;grid-row:1}
+.threshold-layout31 .axes-section31{grid-column:2;grid-row:2}
+body[data-design=refined] #gyro-page #rig-inspector.shape-layout27 .threshold-layout31 .rotary-selector27{display:flex;flex-direction:column;align-items:stretch;width:100%;gap:8px;margin:0;padding:0}
+body[data-design=refined] #gyro-page #rig-inspector.shape-layout27 .threshold-layout31 .selector-title27{padding:0;font:10px var(--mono);text-align:left}
+.threshold-layout31 .rotary-face27{width:100%;height:134px}
+.threshold-layout31 .rotary-handle27{width:60px;height:60px;left:calc(50% - 30px);top:65px}
+.threshold-layout31 .rotary-handle27 i{height:46px;width:16px;left:19px;top:5px}
+.threshold-layout31 .rotary-handle27 i:before{left:3px;width:6px;height:10px}
+.threshold-layout31 .detent27{font-size:9px;min-width:0;padding:3px}
+.threshold-layout31 .detent27-0{left:0;top:35px}.threshold-layout31 .detent27-1{left:calc(50% - 12px);top:12px}.threshold-layout31 .detent27-2{right:0;top:35px}
+.threshold-layout31 .detent27-0:after{top:23px;right:2px}.threshold-layout31 .detent27-1:after{left:12px;bottom:-10px}.threshold-layout31 .detent27-2:after{top:23px;left:2px}
+.mode-screen31,.threshold-screen31{background:#141b15;color:#d0e49b;border:3px solid #191820;border-top-color:#101610;border-left-color:#101610;border-bottom-color:#8a9380;box-shadow:inset 0 2px 4px #090d09;padding:12px;font-family:var(--mono)}
+.mode-screen31{display:grid;gap:12px;margin-top:auto;min-height:72px;align-content:center}.mode-screen31 small{font-size:8px;color:#bbc4aa}.mode-screen31 strong{font-size:13px;font-weight:400}
+.master-controls31{display:grid;grid-template-columns:minmax(62px,.8fr) minmax(0,1.3fr);align-items:center;gap:14px}
+.threshold-screen31{min-width:0;min-height:100px;display:grid;gap:8px;align-content:center}
+.threshold-screen31 small{font-size:8px;color:#bbc4aa}.threshold-screen31 b{font-size:clamp(18px,2vw,30px);font-weight:400;font-variant-numeric:tabular-nums}.threshold-screen31 .screen-unit31{text-align:right}.axis-readings31{display:grid;gap:5px}.axis-readings31>span{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.threshold-screen31 .axis-readings31 b{font-size:15px}
+.axis-controls31{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:start}
+body[data-design=refined] #gyro-page #rig-inspector .threshold-layout31 .knob-unit{padding:8px 0!important;gap:12px;min-width:0}
+body[data-design=refined] #gyro-page #rig-inspector .threshold-layout31 .knob{width:58px;height:58px;margin:0}
+body[data-design=refined] #gyro-page #rig-inspector .threshold-layout31 .master-controls31 .knob{width:72px;height:72px}
+body[data-design=refined] #gyro-page #rig-inspector .threshold-layout31 .knob-unit label{gap:8px;font:10px var(--mono)}
+body[data-design=refined] #gyro-page #rig-inspector .threshold-layout31 .knob-unit label span{display:flex;align-items:center;gap:2px;max-width:100%;font-size:8px}
+body[data-design=refined] #gyro-page #rig-inspector .threshold-layout31 input[type=number]{width:48px!important;min-width:0;padding:5px 2px!important;text-align:center;font-size:11px;appearance:textfield}
+.threshold-layout31 input::-webkit-inner-spin-button{appearance:none}
+.threshold-layout31.open31 section{padding:14px 4px;border:0;background:transparent;box-shadow:none}
+@media(max-width:1600px){.threshold-layout31{grid-template-columns:102px minmax(0,1fr);gap:12px}.threshold-layout31 section{padding:10px}.master-controls31{grid-template-columns:60px minmax(0,1fr);gap:8px}body[data-design=refined] #gyro-page #rig-inspector .threshold-layout31 .knob{width:44px;height:44px}body[data-design=refined] #gyro-page #rig-inspector .threshold-layout31 .master-controls31 .knob{width:54px;height:54px}.threshold-screen31{padding:8px}.axis-controls31{gap:5px}body[data-design=refined] #gyro-page #rig-inspector .threshold-layout31 input[type=number]{width:38px!important}}
+@media(max-width:600px){.threshold-layout31{grid-template-columns:86px minmax(0,1fr);gap:8px}.threshold-layout31 section{padding:8px 5px}.master-controls31{grid-template-columns:1fr}.threshold-layout31 .master-controls31 .knob-unit{justify-self:start}.threshold-screen31{min-height:84px}.axis-controls31{grid-template-columns:1fr;gap:8px}body[data-design=refined] #gyro-page #rig-inspector .threshold-layout31 .axis-controls31 .knob-unit{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px}.mode-screen31{padding:7px}.threshold-layout31 .detent27{font-size:8px}}
+
+@media(min-width:601px){.axis-controls31[data-axes="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}}

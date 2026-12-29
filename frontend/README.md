@@ -1,6 +1,8 @@
-# 当前前端
+# 桌面客户端
 
-正式入口、构建与交付说明见仓库 README；这里不再保留旧产品启动入口。
+新版 [Orbit](Orbit/Orbit.csproj) 的构建、可选模块、回退与验收见 [P7](../docs/REFACTOR-P7.zh-CN.md)。前后端接口见 [映射 SDK](../sdk/mapping/README.md) 和 [运行库 SDK](../sdk/runtime/README.md)。
+
+## 旧版 V1
 
 React 负责配置/展示，Host 的 ApplicationService 负责真实服务请求和会话关闭；service/profileCompiler.ps1 负责配置翻译。Input/Core/Output 由独立 App 执行。
 

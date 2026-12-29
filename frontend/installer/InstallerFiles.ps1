@@ -4,7 +4,8 @@
  New-Item -ItemType Directory -Force -Path $Work,$Output | Out-Null
  $release=Get-Content -LiteralPath (Join-Path $Package 'RELEASE.json') -Raw|ConvertFrom-Json
  $releaseHash=(Get-FileHash -LiteralPath (Join-Path $Package 'RELEASE.json')).Hash
- $values=[ordered]@{ProductVersion=$Version;BuildId=$BuildId;ProductIcon="$Root/frontend/host/Freeinput.ico";InstallerOutput=$Output;LicensePath="$Root/LICENSE";InstallInfo="$Root/frontend/installer/INSTALL-INFO.txt";ChineseMessages=$ChineseMessages;ReleaseHash=$releaseHash}
+ $values=[ordered]@{ProductVersion=$Version;BuildId=$BuildId;ProductIcon="$Root/frontend/shared/Freeinput.ico";InstallerOutput=$Output;LicensePath="$Root/LICENSE";InstallInfo="$Root/frontend/installer/INSTALL-INFO.txt";ChineseMessages=$ChineseMessages;ReleaseHash=$releaseHash}
+ if($release.product -eq 'FreeInput.Orbit'){$values.InstallInfo="$Root/frontend/installer/ORBIT-INFO.txt"}
  $defines=@($values.GetEnumerator()|ForEach-Object {'#define '+$_.Key+' "'+$_.Value+'"'})
  if($Fixture){$defines+='#define InstallerTest'}
  $defines|Set-Content -LiteralPath "$Work/payload.iss" -Encoding utf8BOM

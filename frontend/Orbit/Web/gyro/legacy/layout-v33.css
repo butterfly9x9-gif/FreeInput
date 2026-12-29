@@ -1,0 +1,45 @@
+.layout-compare27{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:16px}
+/* Restore the pointer's full rotational box; the short box distorted its pivot. */
+body[data-design=refined] #gyro-page #rig-inspector .svg-layout32 .knob i{height:auto;inset:7px}
+body[data-design=refined] #gyro-page #rig-inspector .svg-layout32 .knob{border:2px solid #191820!important;background:#fffdf7!important;box-shadow:5px 5px #191820!important}
+#rig-inspector{container-type:inline-size;container-name:inspector33}
+body[data-design=refined] #gyro-page #rig-inspector .svg-v32 .master-controls31>.knob-unit{grid-template-columns:minmax(64px,.7fr) minmax(0,1fr);gap:16px}
+body[data-design=refined] #gyro-page #rig-inspector .svg-layout32 .knob-unit label>span{box-sizing:border-box;width:100%;min-width:0}
+body[data-design=refined] #gyro-page #rig-inspector .svg-layout32 input[type=number]{max-width:100%;flex:1 1 0;width:0!important;min-width:0}
+body[data-design=refined] #gyro-page #rig-inspector .svg-layout32 .axis-controls31{gap:14px}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout25 .filterdeck9.filter-blocks33{gap:14px;align-items:start}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout25 .filter-blocks33 .filter-block,body[data-design=refined] #gyro-page #rig-inspector.space-layout25 .filter-blocks33 .filter-block:nth-child(2){padding:12px;background:#f8f6ee;border:2px solid #191820;box-shadow:3px 4px #191820,inset 1px 1px #fffdf0,inset -2px -2px #afb29f}
+@container inspector33 (max-width:440px){
+body[data-design=refined] #gyro-page #rig-inspector .svg-v32{grid-template-columns:120px minmax(0,1fr)}
+body[data-design=refined] #gyro-page #rig-inspector .svg-v32 .master-controls31>.knob-unit{grid-template-columns:1fr;gap:14px}
+body[data-design=refined] #gyro-page #rig-inspector .svg-v32 .axis-controls31{grid-template-columns:1fr;gap:18px}
+body[data-design=refined] #gyro-page #rig-inspector .svg-v32 .axis-controls31 .knob-unit{display:grid;grid-template-columns:44px minmax(0,1fr);gap:16px}
+body[data-design=refined] #gyro-page #rig-inspector .svg-v32 .axis-controls31 .knob{width:40px;height:40px}
+body[data-design=refined] #gyro-page #rig-inspector .svg-v32 .axis-controls31 label{justify-items:start}
+body[data-design=refined] #gyro-page #rig-inspector .svg-v32 .rotary-face27{width:102px;transform:none;margin:6px 0 0;max-width:100%}
+body[data-design=refined] #gyro-page #rig-inspector .svg-v32 .rotary-handle27{left:calc(50% - 23px)}
+body[data-design=refined] #gyro-page #rig-inspector .svg-v32 .detent27-1{left:calc(50% - 12px)}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout25 .filterdeck9.filter-blocks33{gap:10px}
+body[data-design=refined] #gyro-page #rig-inspector.space-layout25 .filter-blocks33 .filter-block{padding:8px!important}
+}
+/* Only the shared correction value is recessed; its label stays on the faceplate. */
+body[data-design=refined] #gyro-page #rig-inspector .motion-number>.correction-screen34{background:#141b15;color:#d0e49b;border:3px solid #191820;border-top-color:#101610;border-left-color:#101610;border-bottom-color:#8a9380;box-shadow:inset 0 2px 4px #090d09;display:flex;align-items:center;min-width:100px;padding:10px 12px}
+body[data-design=refined] #gyro-page #rig-inspector .correction-screen34:before,body[data-design=refined] #gyro-page #rig-inspector .correction-screen34:after{display:none}
+body[data-design=refined] #gyro-page #rig-inspector .correction-screen34 input{color:#d0e49b!important;background:transparent!important;border:0!important;box-shadow:none!important;font:20px var(--mono);padding:0!important;width:100%;min-width:0;text-align:right}
+body[data-design=refined] #gyro-page #rig-inspector .motion-number>.correction-screen34{background:#141b15!important;border:3px solid #191820!important;border-top-color:#101610!important;border-left-color:#101610!important;border-bottom-color:#8a9380!important;box-shadow:inset 0 2px 4px #090d09!important}
+body[data-design=refined] #gyro-page #rig-inspector .motion-number.correction-block35{display:grid;grid-template-columns:minmax(0,1fr) minmax(160px,1.1fr);gap:16px;align-items:center;margin:20px 0 14px;padding:18px 14px;background:#f8f6ee;border:2px solid #191820;box-shadow:3px 4px #191820,inset 1px 1px #fffdf0,inset -2px -2px #afb29f}
+body[data-design=refined] #gyro-page #rig-inspector .correction-block35>.correction-register35{display:flex;align-items:center;gap:7px;min-width:0;background:transparent;border:0;padding:0;box-shadow:none}
+body[data-design=refined] #gyro-page #rig-inspector .correction-register35:before,body[data-design=refined] #gyro-page #rig-inspector .correction-register35:after{display:none}
+body[data-design=refined] #gyro-page #rig-inspector .correction-register35 .correction-screen34{display:flex;flex:1;min-width:0;padding:10px 8px;background:#141b15;border:3px solid #191820;border-top-color:#101610;border-left-color:#101610;border-bottom-color:#8a9380;box-shadow:inset 0 2px 4px #090d09}
+body[data-design=refined] #gyro-page #rig-inspector .correction-register35 button{flex:0 0 26px;width:26px;height:30px;padding:0;background:#fffdf7;border:0;border-bottom:2px solid #939c84;box-shadow:2px 2px #191820;color:#191820;font:18px var(--mono);cursor:pointer}
+body[data-design=refined] #gyro-page #rig-inspector .correction-register35 button:active{transform:translate(1px,1px);box-shadow:none}
+body[data-design=refined] #gyro-page #rig-inspector .correction-screen34 input{appearance:textfield}
+.correction-screen34 input::-webkit-inner-spin-button,.correction-screen34 input::-webkit-outer-spin-button{appearance:none;margin:0}
+@container inspector33 (max-width:380px){body[data-design=refined] #gyro-page #rig-inspector .motion-number.correction-block35{grid-template-columns:1fr;gap:12px}}
+
+/* Compact register: screen width follows its readable digits, not the panel width. */
+body[data-design=refined] #gyro-page #rig-inspector .motion-number.correction-block35{grid-template-columns:minmax(0,1fr) auto;padding:14px;gap:18px}
+body[data-design=refined] #gyro-page #rig-inspector .correction-block35>.correction-register35{width:174px;max-width:100%;justify-self:end;gap:6px}
+body[data-design=refined] #gyro-page #rig-inspector .correction-register35 .correction-screen34{padding:7px 8px}
+body[data-design=refined] #gyro-page #rig-inspector .correction-screen34 input{font-size:18px;font-variant-numeric:tabular-nums}
+@container inspector33 (max-width:330px){body[data-design=refined] #gyro-page #rig-inspector .motion-number.correction-block35{grid-template-columns:1fr;gap:10px}}

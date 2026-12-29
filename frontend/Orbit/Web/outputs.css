@@ -1,0 +1,97 @@
+/* Fixed cap geometry keeps the same 87 targets in the device and behaviour views. */
+#scene .keyboard.tkl{
+  width:801px;height:304px;padding:0;
+  --housing:#e2e0d5;--edge:#485469;--lip:#acb1ba;--rim-light:#fffdf6;--well:#30313e;
+  --plastic:var(--face);--skirt:#c8c5bd
+}
+#scene .tkl .control{
+  position:absolute;min-width:0;height:36px;padding:0 0 4px;font:bold 13px Consolas,monospace;
+  border:2px solid var(--ink);color:var(--ink);
+  --surface-shadow:0 3px var(--ink),inset 0 -4px var(--skirt),inset 2px 2px #ffffff91,inset -2px 0 #19182019;
+  box-shadow:var(--surface-shadow)
+}
+#scene .tkl .control:not(:is(:hover,:focus-visible,.live,.known,.bound)){background:var(--plastic)}
+#scene .tkl .control:is(.bound,.known,:hover,:focus-visible){--skirt:#19182038}
+#scene .tkl .control.narrow{font-size:11px}
+#scene .tkl .control.wide{padding-inline:5px}
+#scene .tkl .control.arrow{font-size:18px}
+#scene .tkl .control.home-key::before{
+  content:'';position:absolute;bottom:6px;left:calc(50% - 5px);width:10px;height:2px;background:currentColor;opacity:.32
+}
+#scene .tkl .control:is(:active,.pressing,.live){padding-bottom:0}
+#scene .mouse.optical{
+  display:block;padding:0;border-radius:0;--plastic:var(--face);--shade:#d8d2c5
+}
+/* State colors belong to the SVG face, never the rectangular hit box. */
+#scene .optical button.control{
+  position:absolute;display:grid;place-items:center;min-width:0;border:0;border-radius:0;
+  margin:0;padding:0;box-shadow:none;background:transparent!important;color:var(--ink);
+  font:bold 18px Consolas,monospace
+}
+#scene .optical .control svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#scene .optical button.control:is(.mouse2,.mouse3,.mouse4){--plastic:#384750;color:var(--face)}
+#scene .optical button.control.mouse2{--plastic:#232228}
+#scene .optical button.control:is(.mouse5,.mouse6){--plastic:#445969;--shade:#304452;color:var(--face);font-size:14px}
+#scene .optical button.control.mouse7{--plastic:#faf7ef;--shade:#d1cbbf;--rim:var(--shade);color:#445969}
+#scene .optical button.control:is(.known,.bound),
+#scene .optical:not(:has(.wheel-active)) button.control:is(:hover,:focus-visible){color:var(--ink);--rim:var(--ink);--shade:#19182030}
+#scene .optical .control:focus-visible{--rim:var(--ink)}
+#scene .optical .control:has(span):not(.wheel-active) .wheelArrow,
+#scene .optical .wheel-active span{display:none}
+#scene .optical .wheel-active .wheelArrow{
+  fill:currentColor;stroke:none
+}
+#scene #equipment .optical .control.wheel-active,
+#scene #right .optical .control.wheel-active{opacity:1!important;transition:none}
+#scene .optical .control.bound{--key-face:var(--signal)}
+#scene .optical .control span{position:absolute;display:block;width:65%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;pointer-events:none}
+#scene .optical :is(.mouse2,.mouse3,.mouse4,.mouse5,.mouse6) span{
+  width:calc(100% - 5px);text-align:center;font:700 10px/12px "Microsoft YaHei",sans-serif
+}
+#scene .optical :is(.mouse5,.mouse6) span{
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+  white-space:normal;overflow-wrap:anywhere;margin-bottom:4px
+}
+#scene .optical .mouse2 span{background:var(--key-face,var(--plastic))}
+#scene .side .world.closeup .tkl .control.featured{box-shadow:var(--surface-shadow)}
+/* The common pressed transform already supplies the full downward travel. */
+#scene :is(.tkl,.optical) .control:active{translate:none}
+/* Brand accents belong to the chassis, never the binding overlay. */
+#scene .pad.editable{
+  --left:var(--housing);--right:var(--left);
+  --socket:#8984dc
+}
+#scene .pad.replica.Xbox{--housing:#505463;--edge:#707583;--socket:#282936;--left:#9de956;--wall:#191b23;}
+#scene .pad.replica.Switch1{--housing:#42465a;--edge:#515468;--socket:#2a3041;--left:#41cdea;--right:#ff5957;}
+#scene .pad.replica.Switch2{--housing:#505466;--edge:#727588;--socket:#292b38;--left:#41cdea;--right:#ff5957;}
+#scene .pad.replica.DS4{
+  --housing:#456ad6;--edge:#2f4eac;--socket:#2d50ad;--wall:#233772;
+  --grip-light:#6085e8;--end-cap:#304da4;
+  --deck:#5076dc;--deck-line:#2a4596;--deck-light:#7797ec;
+}
+#scene .pad.replica.DSE{--housing:#e1e8fa;--edge:#acb8d4;--wall:#1a1b26;--socket:#181924;--left:#5684ff;}
+body[data-palette=berry] #scene .pad.editable:not(.replica){--socket:#5999e8;}
+#scene :is(.replica,.sonyInput) .control .symbol{display:block;width:15px;height:15px;margin:auto}
+#scene .pad:is(.replica,.sonyInput) .control.face .symbol{width:17px;height:17px;stroke-width:2.5}
+/* The pad itself owns the major control dimensions. */
+#scene .pad.replica .control.aux{width:28px;height:21px;font-size:11px}
+#scene .pad.replica:is(.Switch1,.Switch2) .control.small{font-size:16px}
+
+/* DS4 / DSE keep the standard direction buttons and paint each cap in place. */
+#scene .pad.editable.replica:is(.DS4,.DSE) .direction[data-unit=dpad]{
+  transform:none;clip-path:none;overflow:visible;border:0;pointer-events:none;
+  background:transparent!important;box-shadow:none!important
+}
+/* The SVG extends beyond the hit area. Keep the original clipped corners
+   so the four neighbouring 26-unit hit boxes never overlap. */
+#scene .pad.editable.replica:is(.DS4,.DSE) .direction[data-unit=dpad]::before{
+  inset:0;rotate:none;scale:none;background:transparent;
+  clip-path:polygon(13% 0,87% 0,100% 13%,100% 87%,87% 100%,13% 100%,0 87%,0 13%)
+}
+#scene:not(.focusing) :is(.object,.mini.shown) .pad:is(.DS4,.DSE) .direction[data-unit=dpad]::before{pointer-events:auto}
+#scene .pad:is(.DS4,.DSE) .direction.bound{--key-face:var(--signal)}
+#scene .pad .compass-key{
+  inset:0;width:100%;height:100%;overflow:visible;pointer-events:none
+}
+.compass-key .direction-top{transition:transform 85ms ease-out}
+.control:is(:active,.live,.pressing) .compass-key .direction-top{transform:translateY(var(--key-travel))}

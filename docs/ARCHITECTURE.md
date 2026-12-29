@@ -1,6 +1,23 @@
-# FreeInput v0.1 架构规范
+# FreeInput 架构与版本边界
 
-权威源码为本仓库。运行链为 React → WPF Host → 配置/会话服务 → Windows App；实时链为 **Input → Core → Output**。UI 的刷新频率不是采样频率，Host 不运行映射算法。
+## 新版 Orbit
+
+行为目录、参数历史、设备转换、兼容性和唯一性补齐由 [C++ 工作区](../src/config/workspace) 与 [核心规则](../src/core/workspace) 管理。编辑器向 [映射 SDK](../sdk/mapping/README.md) 发送草稿差异或命令。宿主展示结果，管理用户授权和会话生命周期。执行时按独立操作实例与槽位区分公共状态和私有参数。行为名称和相同的设备端点都不能决定是否共享实例。
+
+[Windows 运行库](../sdk/runtime/README.md) 提供设备枚举、预览、准备、启动、暂停、停止和诊断。FreeHid 在输入边界翻译私有协议。FreeInput 消费标准 HID 数据。实体摇杆、触摸数据处理和通用区域判定独立。常规路径从标准报告进入 C++ 执行计划，再向桌面或虚拟设备交付。界面刷新与设备报告分开排队。
+
+所有配置经由同一个 [C++ 执行器](../src/core/execution)。触摸板由 [独立接触处理器](../src/core/touch/contact.cpp) 生成位置、位移、速度和手势。物理摇杆与区域摇杆各自完成输入处理，随后使用 [同一套区域判定](../src/core/geometry/regions.h)。旧的 C# 触摸执行模块仅供离线对照。见 [P7 验证范围、构建和回退](REFACTOR-P7.zh-CN.md)。
+
+### 自定义滤波
+
+- `src/config/filter_package.cpp` 解析滤波清单。`behavior_plan.cpp` 将阶段配置解码为有序的版本引用和参数。
+- `src/core/filters/contract.h` 定义采样、处理实例与工厂。运动处理管线只了解数值、时钟和滤波顺序。一个操作的多个行为槽共享一次处理结果，独立操作、处理阶段与回放会话分别持有状态。
+- `src/app/filters` 管理本地库、受限 Lua 执行、验证和诊断。预览、回放与实时映射使用同一工厂。准备执行图时固定目录快照，采样期间无需查找脚本文件或访问界面。
+- SDK 的宿主提供可信目录。Orbit 负责文件选择、界面和附件确认。配置内只记录版本与参数，脚本附件与配置文档分离。第三方宿主可直接使用[映射 SDK](../sdk/mapping/README.md)。
+
+## V1 独立构建
+
+以下章节记录旧版 React、WPF Host 和 Windows App 的运行链。新版客户端无需启动这条链路。
 
 ## 模块树与状态所有权
 

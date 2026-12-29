@@ -1,0 +1,12 @@
+/* Match the accepted raised filter/threshold plates; leave all control geometry in SVG. */
+body[data-design=refined] #gyro-page .instrument.reference-room48{grid-template-columns:minmax(400px,1.2fr) minmax(620px,1fr);align-items:start;gap:28px}
+body[data-design=refined] #gyro-page .instrument.reference-stack48{grid-template-columns:minmax(0,1fr)}
+body[data-design=refined] #gyro-page #rig-inspector.replica47.room48{max-height:none;overflow:visible;min-width:0;align-self:start}
+body[data-design=refined] #gyro-page #rig-inspector.replica47.room48 .controlbody9{padding:24px 8px 26px!important;overflow:visible!important}
+body[data-design=refined] #gyro-page #rig-inspector.replica47.room48 .reference47{min-width:0;max-width:900px;width:100%;margin:0 auto}
+body[data-design=refined] #gyro-page #rig-inspector.replica47.room48 .art47{overflow:visible}
+body[data-design=refined] #gyro-page #rig-inspector.replica47.room48 .switches47{padding:16px 24px;gap:24px;flex-wrap:wrap;justify-content:flex-start}
+body[data-design=refined] #gyro-page #rig-inspector.replica47.room48 .platefoot9{padding-top:16px;padding-bottom:16px}
+@media(max-width:620px){body[data-design=refined] #gyro-page #rig-inspector.replica47.room48 .controlbody9{overflow-x:auto!important}body[data-design=refined] #gyro-page #rig-inspector.replica47.room48 .reference47{min-width:540px}}
+body[data-design=refined] #gyro-page .instrument.reference-stack48>.scope-bezel{position:relative;top:auto;bottom:auto;grid-column:1;grid-row:auto}
+body[data-design=refined] #gyro-page .instrument.reference-stack48>#rig-inspector{grid-column:1;grid-row:auto}

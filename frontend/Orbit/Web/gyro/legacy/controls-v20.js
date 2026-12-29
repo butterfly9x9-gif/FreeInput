@@ -1,0 +1,46 @@
+/* V20 uses the accepted composition; controls are grouped by the quantity they express. */
+function locked20(el){return el.disabled||!!el.closest('fieldset:disabled')}
+function set20(key,value){writeRig(key,value);refreshRigLive();}
+function mountStepRegister(input,title,adjust){
+  input.closest('.motion-number').classList.add('register20');
+  const register=input.parentElement;
+  for(const sign of [-1,1]){
+    const key=document.createElement('button');
+    key.type='button';
+    key.textContent=sign<0?'−':'+';
+    key.setAttribute('aria-label',(sign<0?'减少':'增加')+title);
+    key.onclick=event=>{
+      event.preventDefault();
+      if(locked20(input))return;
+      checkpoint('调整'+title);
+      adjust(sign,event);
+    };
+    if(sign<0)register.prepend(key);else register.append(key);
+  }
+}
+function dial20(num){const label=num.closest('.motion-number'),channel=num.closest('.fader-channel11'),rail=label.nextElementSibling,title=num.getAttribute('aria-label'),unit=label.querySelector('small')?.textContent||'';if(rail?.classList.contains('parameter-rail10'))rail.remove();const host=document.createElement('div');host.innerHTML=rigKnob(num.dataset.rig,title,+num.value,+num.min,+num.max,unit,+num.step||1);const knob=host.firstElementChild;knob.classList.add('instrument-dial11');(channel||label).replaceWith(knob);return knob;}
+function fader20(num){const key=num.dataset.rig,knob=num.closest('.knob-unit'),label=knob?.querySelector('label'),unit=document.createElement('div');unit.className='amount20';unit.innerHTML='<div class="fader-track20"><input type="range" aria-orientation="vertical"><span>'+num.max+'</span><small>'+num.min+'</small></div>';const f=unit.querySelector('input');f.min=num.min;f.max=num.max;f.step=num.step;f.value=num.value;f.dataset.fader20=key;f.setAttribute('aria-label',(num.getAttribute('aria-label')||key).replace('数值','')+'推子');f.onpointerdown=()=>checkpoint('调整幅度');f.onkeydown=()=>checkpoint('调整幅度');f.oninput=()=>set20(key,+f.value);unit.append(label);knob.replaceWith(unit);}
+const render20Base=renderGyro;
+renderGyro=function(){const old=document.querySelector('#rig-inspector'),active=document.activeElement,focusKey=active?.dataset.rig,scroll=old?.scrollTop||0;render20Base();if(document.body.dataset.design!=='refined')return;const ins=$('#rig-inspector'),r=rigState();
+// A single selector family: previous / current-value window with menu / next.
+ins.querySelectorAll('.rig-select').forEach(row=>{const select=row.querySelector('select');if(!select)return;const key=select.dataset.rig,title=select.getAttribute('aria-label');row.classList.add('choice20');if(key==='mode'||key==='output')row.classList.add('primary-choice20');const housing=document.createElement('span');housing.className='selector-housing20';select.before(housing);housing.append(select);const previous=document.createElement('button'),next=document.createElement('button');for(const [button,delta,text]of [[previous,-1,'‹'],[next,1,'›']]){button.type='button';button.textContent=text;button.setAttribute('aria-label',title+(delta<0?'上一项':'下一项'));button.disabled=select.disabled||[...select.options].filter(o=>!o.disabled).length<2;button.onclick=e=>{e.preventDefault();if(locked20(select))return;const count=select.options.length;let i=select.selectedIndex;for(let tries=0;tries<count;tries++){i=(i+delta+count)%count;if(!select.options[i].disabled)break;}if(i===select.selectedIndex||select.options[i].disabled)return;select.selectedIndex=i;select.dispatchEvent(new Event('change',{bubbles:true}));const target=[...document.querySelectorAll('#rig-inspector select')].find(s=>s.dataset.rig===key);target?.focus({preventScroll:true});}}housing.prepend(previous);housing.append(next);const indicator=document.createElement('small');indicator.className='choice-index20';indicator.textContent=String(select.selectedIndex+1).padStart(2,'0')+' / '+String(select.options.length).padStart(2,'0');row.append(indicator);});
+// Thresholds: one radius is a characteristic dial; separate axes use aligned faders for comparison.
+if(['space','flat'].includes(r.selected)&&['dead','reduction'].includes(r.focus)){const radial=['球形','圆形'].includes(r.stages[r.selected].shape),group=ins.querySelector('.motion-fields');group.classList.add('parameter-bank20');group.dataset.caption=radial?'THRESHOLD / 响应边界':'AXES / 分轴边界';if(radial){const n=group.querySelector('.motion-number input');if(n)dial20(n);group.classList.remove('channelbank11');}else{group.querySelectorAll('.knob-unit input[data-rig]').forEach(fader20);group.querySelectorAll('.fader-channel11').forEach(c=>c.classList.add('compare20'));}}
+// Main output is an amount, vertical ratio remains a characteristic.
+const sensitivity=ins.querySelector('[data-rig=sensitivity]');if(sensitivity?.closest('.knob-unit')){const group=sensitivity.closest('.motion-fields');group.classList.add('output-bank20','parameter-bank20');group.dataset.caption='RESPONSE / 输出与比例';fader20(sensitivity);}
+// Endpoints share a scale and numeric endpoints. Gain remains beside the interval.
+const pairs=[['stages.'+r.selected+'.accelMin','stages.'+r.selected+'.accelMax','加速生效区间'],['minSpeed','maxSpeed','输入角速度区间'],['inner','outer','输出半径区间']];
+for(const [a,b,title]of pairs){const lo=ins.querySelector('[data-rig="'+a+'"]'),hi=ins.querySelector('[data-rig="'+b+'"]');if(!lo||!hi)continue;const group=lo.closest('.motion-fields'),range=document.createElement('section');range.className='interval20';range.dataset.low=a;range.dataset.high=b;range.innerHTML='<header>'+title+'</header><div class="endpoints20"></div><div class="interval-track20"></div><footer><span>'+lo.min+'</span><span>'+hi.max+' '+(lo.closest('.motion-number').querySelector('small')?.textContent||'')+'</span></footer>';const first=lo.closest('.fader-channel11')||lo.closest('.motion-number');first.before(range);for(const [n,key,low]of [[lo,a,true],[hi,b,false]]){const l=n.closest('.motion-number'),channel=n.closest('.fader-channel11'),rail=l.nextElementSibling;if(rail?.classList.contains('parameter-rail10'))rail.remove();range.querySelector('.endpoints20').append(l);channel?.remove();const input=document.createElement('input');input.type='range';input.min=lo.min;input.max=hi.max;input.step=n.step;input.value=n.value;input.dataset.interval20=key;input.setAttribute('aria-label',title+(low?'起点':'终点'));input.onpointerdown=()=>checkpoint('调整区间');input.onkeydown=()=>checkpoint('调整区间');input.oninput=()=>{const gap=+n.step||1,other=+readRig(low?b:a);set20(key,low?Math.min(+input.value,other-gap):Math.max(+input.value,other+gap))};range.querySelector('.interval-track20').append(input);}group.classList.add('interval-bank20');}
+// One compact numeric register for precise calibration, instead of a long scale to ten million.
+const counts=ins.querySelector('[data-rig=counts360]');
+if(counts){
+  mountStepRegister(counts,'标定 Counts',(sign,event)=>set20('counts360',Math.max(+counts.min,Math.min(+counts.max,+readRig('counts360')+sign*(event.shiftKey?1:100)))));
+  counts.closest('.register20').title='点击数字直接输入；加减每次100，Shift加减每次1';
+}
+
+// All dials share vertical relative movement; no circular dragging or special-case fine mode.
+ins.addEventListener('pointerdown',e=>{const knob=e.target.closest('[data-knob]');if(!knob||locked20(knob))return;e.preventDefault();e.stopImmediatePropagation();knob.focus({preventScroll:true});checkpoint('调节旋钮');const key=knob.dataset.knob,min=+knob.dataset.min,max=+knob.dataset.max,step=+knob.dataset.step;let y=e.clientY,v=+readRig(key);knob.setPointerCapture(e.pointerId);knob.onpointermove=ev=>{v=Math.max(min,Math.min(max,max===thresholdMax&&key.startsWith("stages.")?Math.expm1(Math.log1p(v)+(y-ev.clientY)*Math.log1p(max)/420*(ev.shiftKey?.1:1)):v+(y-ev.clientY)*(max-min)/240*(ev.shiftKey?.1:1)));y=ev.clientY;set20(key,+Math.max(min,Math.min(max,Math.round(v/step)*step)).toFixed(6));};knob.onpointerup=knob.onpointercancel=()=>{knob.onpointermove=null;saveLab()};},true);
+ins.addEventListener('wheel',e=>{const c=e.target.closest('[data-knob],[data-fader20],[data-interval20]');if(!c||document.activeElement!==c||locked20(c))return;e.preventDefault();const key=c.dataset.knob||c.dataset.fader20||c.dataset.interval20,step=+(c.dataset.step||c.step),min=+(c.dataset.min??c.min),max=+(c.dataset.max??c.max);checkpoint('步进调节');const v=Math.max(min,Math.min(max,+(+readRig(key)+(e.deltaY<0?step:-step)).toFixed(6)));if(c.dataset.knob)set20(key,v);else{c.value=v;c.dispatchEvent(new Event('input',{bubbles:true}));}},{passive:false});
+ins.querySelector('.platefoot9 span:last-child').textContent=r.selected==='raw'?'±2000°/s / ±4g':'拖动 · Shift 精调旋钮 · 数值直输';ins.scrollTop=scroll;if(focusKey){[...ins.querySelectorAll('[data-rig]')].find(e=>e.dataset.rig===focusKey)?.focus({preventScroll:true});}sync20();};
+function sync20(){if(document.body.dataset.design!=='refined')return;document.querySelectorAll('[data-fader20],[data-interval20]').forEach(e=>e.value=readRig(e.dataset.fader20||e.dataset.interval20));document.querySelectorAll('.interval20').forEach(e=>{const i=e.querySelector('input[type=range]'),min=+i.min,max=+i.max;e.style.setProperty('--lo',100*(readRig(e.dataset.low)-min)/(max-min)+'%');e.style.setProperty('--hi',100*(readRig(e.dataset.high)-min)/(max-min)+'%');});}
+const refresh20=refreshRigLive;refreshRigLive=function(){refresh20();sync20()};

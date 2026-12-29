@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="freeinput-mark.svg"><title>FreeInput · Orbit</title><link rel="stylesheet" href="orbit.css">
+<link rel="stylesheet" href="workspace.css">
+<link rel="stylesheet" href="live.css">
+<link rel="stylesheet" href="studio.css">
+<link rel="stylesheet" href="outputs.css">
+<link rel="stylesheet" href="pad.css">
+<link rel="stylesheet" href="device-bar.css">
+<link rel="stylesheet" href="axes.css">
+<link rel="stylesheet" href="motion.css">
+<link rel="stylesheet" href="gyro-host.css">
+<link rel="stylesheet" href="filters/library.css">
+<link rel="stylesheet" href="ui-system.css">
+<link rel="stylesheet" href="diagnostics.css">
+<link rel="stylesheet" href="device-library.css">
+<script defer src="diagnostics.js"></script>
+<script defer src="maintenance.js"></script>
+<link rel="stylesheet" href="fi-panels.css">
+<link rel="stylesheet" href="button-focus.css">
+<link rel="stylesheet" href="member-picker.css">
+<link rel="stylesheet" href="axis-focus.css">
+<link rel="stylesheet" href="stick-zones.css">
+<link rel="stylesheet" href="output-focus.css">
+<link rel="stylesheet" href="stick-focus.css">
+<link rel="stylesheet" href="instrument-tabs.css">
+<link rel="stylesheet" href="instrument-switch.css">
+<link rel="stylesheet" href="instrument-choice.css">
+<script src="instrument-switch.js"></script>
+<link rel="stylesheet" href="key-directions.css">
+<script src="instrument-art.js"></script><script src="instrument-tabs.js"></script>
+<script src="scope-motion.js"></script>
+<script src="stick-motion.js"></script>
+<script src="stick-regions.js"></script>
+<script src="stick-focus.js"></script>
+<script src="output-focus.js"></script>
+<link rel="stylesheet" href="analog-output.css">
+<script src="response-curve.js"></script>
+<script src="instrument-wheel.js"></script>
+<script src="analog-controls.js"></script>
+<script src="motion-art.js"></script>
+<script src="imu-output.js"></script>
+<script src="analog-output.js"></script>
+<link rel="stylesheet" href="touch-focus.css">
+<script src="touch-model.js"></script>
+<script src="touch-region-view.js"></script>
+<script src="touch-monitor.js"></script>
+<script src="touch-focus.js"></script>
+<body data-palette="berry">
+<header class="top"></header>
+<main id="scene" data-mode="intro" class="physical">
+<button id="logo" title="返回开场" aria-label="FreeInput · 返回开场">
+<svg aria-hidden="true" viewBox="0 0 52 42"><g id="freeinput-mark"><path d="M10 2H42V6H46V14H49V24H52V36H48V40H40V36H36V32H32V29H20V32H16V36H12V40H4V36H0V24H3V14H6V6H10Z"/>
+<path fill="var(--paper,#f8f6ed)" d="M11 8H27V13H17V16H24V21H17V26H11Z"/>
+<path fill="var(--signal,#ff683e)" d="M36 9H42V15H36ZM28 17H34V23H28Z"/></g></svg>
+<img src="freeinput-wordmark.svg" alt="FREEINPUT" draggable="false">
+</button>
+<span id="palette" aria-hidden="true"></span>
+<section id="welcome">
+<div class="cross"></div><div class="cross"></div>
+<button id="start" aria-label="点击手柄，开始映射"><canvas width="960" height="540"></canvas>
+<strong><img src="freeinput-wordmark.svg" alt="FREEINPUT" draggable="false"></strong><span>点击手柄进入　↗</span></button>
+<div class="motto">FREE TO USE.　 FREE TO MODIFY.　 FREE TO PLAY.</div>
+</section>
+<section id="studio">
+<div id="mappingDock">
+<div id="views"><button data-mode="in">输入优先</button><button data-mode="both">行为</button><button data-mode="out">输出优先</button></div>
+<button id="finish" aria-label="启动映射" title="单击或向左推入启动映射，切出 FreeInput 后生效。配置修改自动保存。">
+  <span class="cartridge">
+    <svg class="cartShell" viewBox="0 0 148 72" aria-hidden="true" shape-rendering="crispEdges">
+      <path fill="var(--ink)" d="M0 7H22V0H140V6H147V47H139V58H132V65H67V59H60V52H53V48H22V42H0Z"/>
+      <path fill="#0b4938" d="M25 6H143V43H135V54H128V61H70V55H63V48H56V44H25Z"/>
+      <path fill="var(--pcb-mask)" d="M3 10H25V3H137V9H143V39H135V50H128V57H70V51H63V44H56V40H25V38H3Z"/>
+      <path fill="#64c395" d="M25 3H137V5H25ZM137 9H143V11H137Z"/>
+      <path fill="var(--marker)" d="M1 10H23V14H1ZM1 16H23V20H1ZM1 22H23V26H1ZM1 28H23V32H1ZM1 34H23V38H1Z"/>
+      <path fill="#ffed93" d="M1 10H23V11H1ZM1 16H23V17H1ZM1 22H23V23H1ZM1 28H23V29H1ZM1 34H23V35H1Z"/>
+      <g fill="none" stroke="var(--pcb-track)" stroke-width="2">
+        <path d="M23 12H50M23 18H36M23 24H36M23 30H60L77 47H103M133 23V34L120 47H88M123 22H132M123 32H128L113 47"/>
+        <path class="pcbBus" d="M23 36H58L74 52H95L99 48H104"/>
+      </g>
+      <circle cx="133" cy="22" r="4" fill="var(--ink)" stroke="#ffd05b" stroke-width="2"/>
+      <path fill="var(--marker)" d="M43 7h5v34h-5zM54 7h5v34h-5zM65 7h5v34h-5zM76 7h5v34h-5zM87 7h5v34h-5zM98 7h5v34h-5zM109 7h5v34h-5z"/>
+      <path fill="var(--ink)" d="M33 10H123V38H33Z"/>
+      <path fill="#393943" d="M35 12H121V34H35Z"/>
+      <path fill="#eee6ca" d="M81 44h12v6H81Z"/>
+      <path fill="var(--ink)" d="M84 44h6v6h-6zM99 43h26v11H99z"/>
+      <g class="pcbLeds">
+        <path d="M102 46h5v5h-5z"/>
+        <path d="M109 46h5v5h-5z"/>
+        <path d="M116 46h5v5h-5z"/>
+      </g>
+    </svg>
+    <span class="cartLabel">
+      <svg aria-hidden="true" viewBox="0 0 12 12"><path class="push" d="M0 5h1V4h1V3h1V2h3v2H5v1H4v2h1v1h1v2H3V9H2V8H1V7H0ZM6 5h1V4h1V3h1V2h3v2h-1v1h-1v2h1v1h1v2H9V9H8V8H7V7H6Z"/><path class="tick" d="M0 5h3v2h2V5h2V3h2V1h3v4h-2v2H8v2H6v2H4V9H2V7H0z"/></svg>
+      <span class="chipLabel">启动映射</span>
+    </span>
+  </span>
+</button>
+<div id="finishResult" role="status" hidden></div>
+</div>
+<div id="profiles"><button id="library">配置库</button><button id="settings">设置</button></div>
+<div id="monitorState">
+  <span id="monitorText" title="深粉表示当前绑定，浅粉表示常用候选"></span>
+</div>
+<div id="ghostPlane" aria-hidden="true"><canvas id="ghost" width="210" height="46"></canvas></div>
+<div id="equipment"></div>
+<div id="wheel"><div id="ticks"></div><div id="actions"></div><div id="hub"></div></div>
+<div id="left" class="side"></div><div id="right" class="side"></div>
+<button id="add">＋ 新建行为</button>
+<button id="scopeChoice" type="button"></button>
+<div id="mappingTools">
+  <button id="quickPair" type="button" role="switch" aria-checked="true"><i aria-hidden="true"></i>快速映射</button>
+  <button id="captureTable" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M0 1h6v2H2v3H0zm10 0h6v5h-2V3h-4zM0 10h2v3h4v2H0zm14 0h2v5h-6v-2h4zM4 5h8v2H4zm0 4h8v2H4z"/></svg><span>截取按键表</span></button>
+</div>
+<div id="pairNotice" hidden><span role="status"></span><button type="button" hidden>撤销</button></div>
+</section>
+</main>
+<dialog id="nameDialog"><form><label for="newName"></label><input id="newName" required maxlength="16" autocomplete="off"><div class="aliasFields" hidden></div><button>创建</button><button type="button">取消</button></form></dialog>
+<dialog id="overlay"></dialog><dialog id="detail"></dialog>
+<script src="workspace-draft.js"></script>
+<script src="operation-editor.js"></script>
+<script src="behavior-link.js"></script>
+<script src="mapping-review.js"></script>
+<script src="mapping-chip.js"></script>
+<link rel="stylesheet" href="quick-map.css">
+<script src="action-catalog.js"></script>
+<script src="quick-pair.js"></script>
+<script src="game-table.js"></script>
+<script src="table-import.js"></script>
+<script src="mapping-trace.js"></script>
+<script src="source-model.js"></script>
+<script src="device-library.js"></script>
+<script src="profile-library.js"></script>
+<script src="window-controls.js"></script><script src="outputs.js"></script><script src="gyro-dismiss.js"></script><script src="gyro-bindings.js"></script><script src="filters/library.js"></script><script src="gyro-host.js"></script>
+<script src="devices.js"></script><script src="parts.js"></script><script src="workspace.js"></script><script src="layout.js"></script><script src="live.js"></script><script src="cutaway.js"></script><script src="structure.js"></script><script src="studio.js"></script><script src="reel.js"></script><script src="device-bar.js"></script><script src="axes.js"></script><script src="focus-dial.js"></script><script src="button-timeline.js"></script><script src="member-picker.js"></script><script src="rocker-focus.js"></script><script src="button-focus.js"></script><script src="range-grip.js"></script><script src="axis-focus.js"></script><script src="key-directions.js"></script><script src="orbit.js"></script><script src="binding-hint.js"></script><script>
+const previewMode=new URLSearchParams(location.search).get('v')
+if(['touch-input','touch-output'].includes(previewMode)){
+  family='DSE'
+  const side=previewMode==='touch-input'?'in':'out'
+  changeMode(side)
+  setTimeout(()=>{
+    const pad=$('#equipment .control.touch')
+    if(mode===side&&pad&&!document.querySelector('dialog[open]'))inspect(pad)
+  },1100)
+}
+if(previewMode==='imu-instrument'||previewMode==='stick-output'){
+  const stick=previewMode==='stick-output'
+  current=Math.max(0,db.names.indexOf(stick?'移动':'瞄准'))
+  family='DSE'
+  changeMode('out')
+  setTimeout(()=>{
+    const control=$('#equipment [data-id="DSE / '+(stick?'RS':'陀螺仪')+'"]')
+    if(mode==='out'&&control&&!document.querySelector('dialog[open]'))inspect(control)
+  },1100)
+}
+if(previewMode==='analog-instrument'||previewMode==='turn-instrument'){
+  current=Math.max(0,db.names.indexOf(previewMode==='turn-instrument'?'转向':'移动'))
+  family='鼠标'
+  changeMode('out')
+  setTimeout(()=>{
+    const palm=$('#equipment .mouse7')
+    if(mode==='out'&&palm&&!document.querySelector('dialog[open]'))inspect(palm)
+  },1100)
+}
+if(previewMode==='keyboard-instrument'){
+  current=Math.max(0,db.names.indexOf('移动'))
+  family='键盘'
+  changeMode('out')
+}
+if(previewMode==='output-instrument'){
+  family='键盘'
+  changeMode('out')
+  setTimeout(()=>{
+    const key=$('#equipment [data-id="键盘 / A"]')
+    if(mode==='out'&&key&&!document.querySelector('dialog[open]'))inspect(key)
+  },1100)
+}
+if(previewMode==='stick-instrument')current=Math.max(0,db.names.indexOf('移动'))
+if(previewMode==='stick-instrument'||previewMode==='axis-instrument'||previewMode==='gyro-instrument'||previewMode==='button-instrument'){
+  $('#start').click()
+  setTimeout(()=>{
+    if(mode!=='in'||document.querySelector('dialog[open]'))return
+    const keys=[...document.querySelectorAll('#equipment .control[data-id]')]
+    const part=previewMode==='gyro-instrument'?$('#equipment .gyro'):
+      previewMode==='stick-instrument'?keys.find(b=>b.matches('.stick')):
+      previewMode==='axis-instrument'?keys.find(b=>b.matches('.travel,.rail')):
+      keys.find(b=>b.dataset.id==='A')||keys.find(b=>isDigital(b.dataset.id))
+    if(part)inspect(part)
+  },1100)
+}
+</script></body></html>

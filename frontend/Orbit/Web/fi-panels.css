@@ -1,0 +1,54 @@
+/* Shared by Orbit, top-layer dialogs and the motion rack's shadow root.
+   Sizes are viewport CSS pixels. Keep the two strokes outside the content
+   so fractional local border widths are not truncated before the zoom. */
+:root, :host {
+  --fi-edge: 2px;
+  --fi-cast-x: 6px;
+  --fi-cast-y: 7px;
+}
+#scene { --fi-local: var(--scale, 1) }
+
+:is(#overlay, #nameDialog, #removeBinding, dialog.studioDialog,
+    #equipment .buildTools, #scene .devices.deviceBar #deviceOptions.picker,
+    #detail article, #detail #splitMenu, #detail .buttonRig,
+    .surface .tile:not(.tile .tile), .surface .display, .surface .tele,
+    .surface .monitor slot[name=wave]) {
+  --stroke-out: calc(var(--fi-edge) / var(--fi-local, 1));
+  --right: calc(var(--fi-cast-x) / var(--fi-local, 1));
+  --down: calc(var(--fi-cast-y) / var(--fi-local, 1));
+  border: 0;
+  border-radius: 0;
+  box-shadow: 0 0 0 var(--stroke-out) var(--ink),
+              var(--right) var(--down) 0 var(--stroke-out) var(--ink);
+}
+
+/* Pickers escape transforms into the browser's top layer. */
+@supports (appearance: base-select) {
+  :is(#overlay .settingsPanel, #equipment .buildTools, .surface .monitor) select::picker(select) {
+    border: var(--fi-edge) solid var(--ink);
+    border-radius: 0;
+    box-shadow: var(--fi-cast-x) var(--fi-cast-y) 0 var(--ink);
+  }
+}
+/* Shared signal flow for gyro, dual-axis and touch instruments. */
+:is(.surface .process,#detail.stickFocus .stickFlow,#detail.touchFocus .tpFlow){
+  display:grid;gap:31px;
+  & button{background:none;font:var(--fi-key);color:inherit;border:0;box-shadow:none;translate:none;padding:0;box-sizing:border-box}
+  & button:focus-visible{outline:2px dashed var(--ink);outline-offset:-4px}
+  & svg{box-sizing:border-box;shape-rendering:crispEdges}
+  &:before{content:'';background:var(--ink);position:absolute;left:17px;top:25px;bottom:25px;width:2px}
+  & .stage{position:relative;display:flex;align-items:center}
+  & .stage>button:first-child{height:48px;display:flex;align-items:center;gap:11px;font:var(--fi-key);font-size:16px;white-space:nowrap;text-align:left;width:100%;padding-left:5px}
+  & .stage svg{width:26px;height:26px;padding:5px;border:2px solid var(--ink);background:var(--face);flex:none}
+  & .stage>button:first-child[aria-pressed=true]{background:var(--ink);color:var(--face)}
+  & .stage>button:first-child[aria-pressed=true] svg{background:var(--ink)}
+  & .stage>button:first-child[aria-pressed=true]:focus-visible{outline-color:var(--face)}
+  & .stage>button:first-child:hover:enabled:not([aria-pressed=true]) svg{background:var(--paper)}
+  & .stage .bypass{position:absolute;right:2px;height:48px;width:43px;display:grid;place-items:center}
+  & .bypass i{box-sizing:border-box;display:block;background:var(--ink);padding:3px;width:26px;height:17px;clip-path:polygon(0 2px,2px 2px,2px 0,calc(100% - 2px) 0,calc(100% - 2px) 2px,100% 2px,100% calc(100% - 2px),calc(100% - 2px) calc(100% - 2px),calc(100% - 2px) 100%,2px 100%,2px calc(100% - 2px),0 calc(100% - 2px))}
+  & .bypass i:before{content:"";display:block;width:50%;height:100%;background:var(--face);box-shadow:inset 0 -3px #1918203d;transition:translate .1s}
+  & .bypass[aria-pressed=true] i:before{translate:100% 0;background:var(--signal)}
+  & .bypass[aria-pressed=false] i:before{background:var(--fi-bed)}
+  & .stage:has(button:first-child:is([aria-pressed=true],:active)) .bypass i{outline:1px solid var(--face);clip-path:none}
+  & .bypass:hover:not(:disabled) i{background:#474650}
+}

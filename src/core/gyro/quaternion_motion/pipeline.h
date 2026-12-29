@@ -74,6 +74,7 @@ public:
     void erase(const SourceKey&);
     void clear() noexcept { states_.clear(); }
     void swap(Pipeline& other) noexcept {states_.swap(other.states_);}
+    void inherit_sensors(const Pipeline&,const std::vector<Config>& previous,const std::vector<Config>& next);
 private:
     using Key=std::tuple<std::uint16_t,std::uint16_t,std::uint16_t,std::uint16_t,std::uint16_t,std::uint16_t,
                          std::uint16_t,std::uint64_t,std::uint64_t,std::uint16_t,std::uint8_t>;
@@ -100,8 +101,9 @@ private:
         Quat previous_native{};
         std::uint64_t time{},segment{},last_host{},trajectory_segment{};
         input::SensorTiming basis{input::SensorTiming::Unspecified};
-        bool initialized{};
+        bool initialized{},rebase_output{};
     };
+    static void reset_projection(State&);
     std::map<Key,State> states_;
 };
 }

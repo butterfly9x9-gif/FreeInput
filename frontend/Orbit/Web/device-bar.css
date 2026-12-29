@@ -1,0 +1,129 @@
+#scene {--bed:#e6e4da;--cap:#fffdf7;}
+.pixel{width:19px;height:19px;flex:none;fill:currentColor;shape-rendering:crispEdges;pointer-events:none}
+.notch{display:inline-block;flex:none;width:10px;height:6px;background:currentColor;clip-path:polygon(0 0,100% 0,100% 33%,80% 33%,80% 66%,60% 66%,60% 100%,40% 100%,40% 66%,20% 66%,20% 33%,0 33%)}
+#scene #views{
+  isolation:isolate;user-select:none;top:calc(var(--head) - 3px);height:49px;
+  gap:2px;padding:2px 2px 7px;background:var(--ink);border:2px solid var(--ink);
+  box-shadow:1px 2px var(--ink);outline:1px solid #56545a;outline-offset:-2px
+}
+#scene #views button{
+  width:116px;padding:0;position:relative;display:grid;place-items:center;
+  color:var(--ink);font-size:15px;font-weight:700;letter-spacing:1px;
+  border:0;translate:none;transform:none;background:var(--cap);
+  box-shadow:var(--fi-key-up);
+  transition:transform 115ms cubic-bezier(.15,.75,.26,1),box-shadow 115ms,background 90ms
+}
+#scene #views button:hover:not([aria-pressed=true],:active){background:#fff;transform:translateY(1px);box-shadow:0 4px #aaa99e}
+#scene #views button[aria-pressed=true],#scene #views button:active{
+  transform:translateY(5px);background:var(--marker);box-shadow:0 -3px #49474b,inset 0 2px #e9ad1c,inset 0 -2px #f4ba23
+}
+#scene #profiles{gap:12px;height:41px;align-items:stretch;max-width:389px}
+#scene #profiles button{
+  display:flex;align-items:center;justify-content:center;gap:9px;padding:0 14px;border:2px solid var(--ink);
+  font-size:14px;letter-spacing:.25px;white-space:nowrap;background:var(--cap);box-shadow:2px 3px var(--ink);
+  transform:none;translate:none;transition:translate .08s,box-shadow .08s
+}
+#scene #profiles #library{max-width:274px;min-width:0}
+#scene #profiles #library .profileName{overflow:hidden;text-overflow:ellipsis}
+#scene #profiles button:hover{background:#fff;translate:0 -1px;box-shadow:2px 4px var(--ink)}
+#scene #profiles button:active{translate:2px 3px;box-shadow:none}
+#scene #profiles .pixel{width:20px;height:20px}
+#scene #profiles #library{padding-left:11px;gap:10px}
+#profiles .notch{margin-left:4px;width:9px}
+
+
+/* Device selection stays centered on the equipment. */
+#scene #equipment .devices.deviceBar{
+  top:calc(-11px - var(--spread)*.44);height:44px;width:100%;left:0;
+  display:flex;justify-content:center;align-items:center;gap:14px;letter-spacing:0;
+  font:700 14px Consolas,"Microsoft YaHei",sans-serif;z-index:3
+}
+#scene .devices.deviceBar .units{display:flex;align-items:center;flex:none;gap:9px}
+#scene .devices.deviceBar button{
+  display:flex;align-items:center;justify-content:center;gap:8px;flex:none;
+  padding:0 14px;height:38px;white-space:nowrap;font:inherit;letter-spacing:0;
+  background:var(--cap);color:var(--ink);border:2px solid var(--ink);margin:0;
+  box-shadow:2px 2px var(--ink);translate:none;transform:none;
+  transition:box-shadow 75ms,translate 75ms,background 75ms
+}
+#scene .devices.deviceBar .unit{max-width:325px;min-width:71px;gap:0}
+#scene .devices.deviceBar .unit:only-child{max-width:650px}
+#scene .devices.deviceBar .identity{overflow:hidden;text-overflow:ellipsis}
+#scene .devices.deviceBar .suffix{white-space:pre;flex:none}
+#scene .devices.deviceBar .unit .pixel{margin-right:8px;width:20px;height:20px}
+#scene .devices.deviceBar button:hover:not(:disabled,.padChoice button,[aria-pressed=true]){background:#fff;translate:0 -1px;box-shadow:2px 3px var(--ink)}
+#scene .devices.deviceBar .unit[aria-pressed=true]{translate:1px 1px}
+#scene .devices.deviceBar .unit:disabled{cursor:default;opacity:1}
+#scene .devices.deviceBar .unit[aria-pressed=true]{background:var(--ink);color:var(--cap);box-shadow:inset 0 2px #09090f}
+#scene .devices.deviceBar .idle{font-weight:600;color:#585660;display:flex;align-items:center;gap:9px}
+.devices .idle:before{content:"";width:9px;height:9px;border:1.5px solid}
+#scene .devices.deviceBar .morePads{padding:0 10px;height:32px;box-shadow:1px 1px var(--ink)}
+#scene .devices.deviceBar button:active:not(:disabled,.padChoice button),#scene .devices.deviceBar button[aria-expanded=true]:not(.padChoice button){box-shadow:inset 0 2px #0003;translate:0 2px}
+#scene .devices.deviceBar #deviceOptions{
+  display:grid;grid-template-columns:minmax(140px,1fr);gap:0;padding:3px;text-align:left;
+  position:absolute;top:calc(100% + 6px);max-height:350px;overflow:auto;max-width:530px;
+  background:var(--cap);border:2px solid;box-shadow:3px 4px var(--ink);z-index:5;scrollbar-width:thin
+}
+#scene .devices.deviceBar #deviceOptions button{
+  display:block;text-align:left;box-shadow:none;translate:none;padding:9px 14px 9px 30px;position:relative;
+  border:0;white-space:normal;overflow-wrap:anywhere;min-height:36px;height:auto
+}
+#scene .devices.deviceBar #deviceOptions button[aria-pressed=true]:before{content:"";position:absolute;top:calc(50% - 4px);left:10px;width:8px;height:8px;background:var(--ink)}
+#scene .devices.deviceBar #deviceOptions button[aria-pressed=true]{background:var(--bed)}
+#scene .devices.deviceBar #deviceOptions button:hover{background:var(--ink);color:var(--cap)}
+#scene .devices.deviceBar #deviceOptions button:hover:before{background:var(--cap)}
+#scene .devices.deviceBar #deviceOptions button:focus-visible{outline-offset:-3px}
+@media(prefers-reduced-motion:reduce){#scene #views button{transition:none!important}}
+#scene .devices.deviceBar .unit .identity{min-width:0}
+#scene .devices.deviceBar .unit .identity:has(+.suffix){margin-right:2px}
+#scene .devices.deviceBar .unit[aria-pressed=true]:not(:disabled):hover{filter:brightness(1.08)}
+#scene .devices.deviceBar .unit[aria-pressed=true]:disabled{cursor:default;filter:none}
+#scene .devices.deviceBar .picker .sprite{
+  flex:none;display:block;width:40px;height:25px;pointer-events:none;
+  transition:opacity 95ms,filter 95ms,translate 95ms
+}
+#scene .devices.deviceBar .picker button:not(:hover,:focus-visible,[aria-pressed=true]) .sprite{
+  filter:saturate(.73);opacity:.77
+}
+#scene .devices.deviceBar .picker button:is(:hover,:focus-visible) .sprite{translate:0 -2px}
+#scene .devices.deviceBar .picker button:active .sprite{translate:0 1px;transition-duration:45ms}
+#scene .devices.deviceBar #deviceOptions.picker button[aria-pressed=true]:after{
+  content:"";position:absolute;bottom:0;width:18px;height:3px;background:var(--ink)
+}
+
+/* One fixed-size device key with a separate arrow hit area. */
+#scene .devices.deviceBar .padChoice{
+  display:flex;position:relative;gap:0;flex:none;align-items:stretch;
+  width:166px;height:38px;border:2px solid var(--ink);background:var(--cap);
+  color:var(--ink);box-shadow:2px 2px var(--ink)
+}
+#scene .devices.deviceBar .padChoice[data-active=true]{background:var(--ink);color:var(--cap);translate:1px 1px;box-shadow:inset 0 2px #09090f}
+#scene .devices.deviceBar .padChoice .sprite{flex:none;width:32px;height:20px;pointer-events:none}
+#scene .devices.deviceBar .padChoice[data-active=true] .sprite{
+  filter:drop-shadow(1px 0 var(--cap)) drop-shadow(-1px 0 var(--cap)) drop-shadow(0 1px var(--cap)) drop-shadow(0 -1px var(--cap))
+}
+#scene .devices.deviceBar .padChoice button{transform:none;
+  flex:1 1 auto;position:relative;padding:0;height:100%;gap:10px;
+  margin:0;color:inherit;background:transparent;box-shadow:none;translate:none;border:none
+}
+#scene .devices.deviceBar .padChoice .choosePad{width:36px;flex:none}
+#scene .devices.deviceBar .padChoice button:hover{background:#1918200e}
+#scene .devices.deviceBar .padChoice[data-active=true] button:hover{background:#ffffff16}
+/* The shared split-key rule owns travel for both halves. */
+#scene .devices .choosePad[aria-expanded=true] i{rotate:180deg}
+#scene .devices.deviceBar #deviceOptions.picker{
+  top:calc(100% + 6px);grid-template-columns:repeat(5,78px);gap:0;padding:7px;
+  border:1.5px solid var(--ink);box-shadow:2px 3px var(--ink);overflow:visible;
+  animation:openPicker .12s ease-out
+}
+#scene .devices.deviceBar #deviceOptions.picker button{
+  display:flex;position:relative;justify-content:center;align-items:center;gap:4px;
+  flex-direction:column;height:59px;min-width:0;padding:0 0 4px;
+  font:500 14px/18px Consolas,"Microsoft YaHei",monospace;color:#57565e;
+  background:none;white-space:nowrap
+}
+#scene .devices.deviceBar #deviceOptions.picker button[aria-pressed=true]{color:var(--ink);font-weight:900}
+#scene .devices.deviceBar #deviceOptions.picker button:hover{color:var(--ink);background:#1918200c}
+#scene .devices.deviceBar #deviceOptions.picker button:before{display:none}
+@keyframes openPicker{from{opacity:0;translate:0 -3px}to{opacity:1;translate:none}}
+@media(prefers-reduced-motion:reduce){#scene .devices #deviceOptions.picker,#scene .devices .sprite{animation:none!important;transition:none!important}}

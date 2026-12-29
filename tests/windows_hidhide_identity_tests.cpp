@@ -4,28 +4,13 @@
 #include "platform/windows/hidhide/hidhide_host.h"
 #include <iostream>
 #include <stdexcept>
-#include <algorithm>
+#include "hidhide_fixture.h"
 
 using namespace windows_host::hidhide;
 void check(bool value,const char* text){if(!value)throw std::runtime_error(text);}
 void cloak_consent_tests(){
- struct State {
-  std::vector<std::wstring> hidden{L"HID\\OLD"};bool cloak=false;int writes=0;
-  CommandResult run(const std::vector<std::wstring>& args){
-   const auto& op=args.at(0);
-   if(op==L"--app-list")return {0,"",""};
-   if(op==L"--dev-list"){std::string text;for(const auto& p:hidden)text+="--dev-hide \""+std::string(p.begin(),p.end())+"\"\n";return {0,text,""};}
-   if(op==L"--cloak-state")return {0,cloak?"--cloak-on":"--cloak-off",""};
-   if(op==L"--inv-state")return {0,"--inv-off",""};
-   if(op==L"--dev-gaming")return {0,"[]",""};
-   ++writes;
-   if(op==L"--cloak-on"){cloak=true;return {0,"",""};}
-   if(op==L"--cloak-off"){cloak=false;return {0,"",""};}
-   if(op==L"--dev-hide"){hidden.push_back(args.at(1));return {0,"",""};}
-   if(op==L"--dev-unhide"){std::erase(hidden,args.at(1));return {0,"",""};}
-   throw std::runtime_error("unexpected cloak consent command");
-  }
- } state;
+ using State=HidHideFixture;
+ State state;
  const auto executor=[&](const auto& args){return state.run(args);};
  HidHideHost host({},executor,[](const auto& path)->std::optional<GamingDevice>{return GamingDevice{path,L"HID\\NEW",L"USB\\PHYSICAL"};});
  check(!host.ensure_cloak_enabled().success&&!state.cloak&&state.writes==0,"existing entries require consent with zero mutation");

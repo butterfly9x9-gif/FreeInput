@@ -1,0 +1,26 @@
+--[[
+{
+  "apiVersion": 1,
+  "id": "freeinput.smooth",
+  "version": "1.0.0",
+  "name": "低速防抖",
+  "description": "微调时减少抖动，转向加快时逐渐恢复原始响应。",
+  "dimensions": [1, 2, 3],
+  "parameters": [
+    {"key":"tau","label":"平滑时间","min":0,"max":80,"step":1,"unit":"ms","default":18},
+    {"key":"speed","label":"恢复速度","min":1,"max":180,"step":1,"unit":"°/s","default":40},
+    {"key":"curve","label":"过渡方式","type":"choice","options":["线性","平方"],"default":0,"advanced":true}
+  ]
+}
+]]
+function process(input, state, params)
+    local x, y, z = input.x, input.y or 0, input.z or 0
+    local speed = math.sqrt(x*x + y*y + z*z)
+    local weight = math.max(0, 1 - speed / params.speed)
+    if params.curve == 1 then weight = weight * weight end
+    local alpha = input.dt / (input.dt + weight * params.tau / 1000)
+    state.x = (state.x or x) + alpha * (x - (state.x or x))
+    state.y = (state.y or y) + alpha * (y - (state.y or y))
+    state.z = (state.z or z) + alpha * (z - (state.z or z))
+    return state
+end

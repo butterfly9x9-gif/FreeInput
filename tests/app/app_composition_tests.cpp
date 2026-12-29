@@ -72,6 +72,29 @@ void disabled_virtual_target_keeps_desktop_session_alive() {
           "desktop session must keep consuming input");
     r.close();
 }
+void live_edit_and_pause_keep_input() {
+    Rig r;core::BasicProfile p;
+    auto b=binding(1,SourceKind::Button,42,TargetKind::Keyboard,32);
+    b.button_behavior=core::ButtonBehaviorConfig{};
+    b.button_behavior->action=core::button_behavior::Action::Press;
+    b.button_behavior->timing.arbitration=core::button_behavior::Arbitration::Independent;
+    p.bindings={b};r.start(p);r.emit(1,ms,true);
+    check(r.last().events.size()==1&&r.last().events[0].pressed,"Space pressed before edit");
+    p.bindings[0].target.channel=17;
+    check(r.session->replace_profile(p)==Status::Ok,"live Ctrl replacement");r.flush();
+    check(r.last().events.size()==1&&!r.last().events[0].pressed,"old Space released on edit");
+    r.emit(2,2*ms,true);check(r.last().events.empty(),"held input cannot trigger new binding");
+    r.emit(3,3*ms,false);r.emit(4,4*ms,true);
+    check(r.last().events.size()==1&&r.last().events[0].pressed,"fresh press activates Ctrl");
+    check(r.session->replace_profile({})==Status::Ok,"pause clears mapping");r.flush();
+    check(r.last().events.size()==1&&!r.last().events[0].pressed,"pause releases Ctrl");
+    check(r.transport->opened&&r.transport->reading,"pause retains input handle and reader");
+    const auto count=r.session->stats().input_frames;r.emit(5,5*ms,false,20000);
+    check(r.session->stats().input_frames==count+1&&r.last().events.empty(),"input continues without output mapping");
+    check(r.session->replace_profile(p)==Status::Ok,"resume mapping in existing session");r.flush();
+    r.emit(6,6*ms,true);check(r.last().events.size()==1&&r.last().events[0].pressed,"resume processes fresh input");
+    r.close();
+}
 void deadlines_layers_chords() {
     Rig r;core::BasicProfile p;
     auto hold=binding(1,SourceKind::Button,42,TargetKind::Keyboard,65);
@@ -343,7 +366,7 @@ void rejected_core_candidate_keeps_session() {
 }
 int main() {
     try {
-        basic_processing_profile();disabled_virtual_target_keeps_desktop_session_alive();deadlines_layers_chords();multisource_and_disconnect();
+        basic_processing_profile();disabled_virtual_target_keeps_desktop_session_alive();live_edit_and_pause_keep_input();deadlines_layers_chords();multisource_and_disconnect();
         const auto a=gyro_run(false),b=gyro_run(true);check(a==b && a==std::pair{2,3},"batch1/3/7 integration plus residual");
         dse_production_protocol();standard_hid_to_output_closure();backpressure_recovery();persistent_stall_and_bounded_exhaustion();
         stale_analog_backlog();trigger_edges_under_analog_backlog();startup_failure_restart();explicit_cancel();relative_backpressure_and_input_error();deterministic_replay();thousand_hz_fixture_load();rejected_core_candidate_keeps_session();

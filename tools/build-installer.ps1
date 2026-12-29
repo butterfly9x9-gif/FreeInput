@@ -7,6 +7,11 @@ $dest=[IO.Path]::GetFullPath($Destination)
 if(Test-Path -LiteralPath $dest){throw 'Use a new installer destination'}
 if($dest.StartsWith($payload+[IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase)){throw 'Do not put installer output in the runtime payload'}
 & "$root/tools/verify-release.ps1" -Package $payload
+$manifest=Get-Content -LiteralPath "$payload/RELEASE.json" -Raw|ConvertFrom-Json
+if($manifest.product -eq 'FreeInput.Orbit'){
+ if($PSBoundParameters.ContainsKey('Version') -and $Version -ne $manifest.version){throw 'Installer version differs from Orbit payload'}
+ $Version=$manifest.version
+}
 $compilerPath=(Resolve-Path -LiteralPath $Compiler).Path
 if((Get-FileHash -LiteralPath $compilerPath).Hash -ne 'F02FA0E5F237B47D7ED1EDAE9B991866EC94FE02AF61EB6A73E94F92FE8E0604'){throw 'Use the pinned official Inno Setup 6.7.4 compiler'}
 $chinese=(Resolve-Path -LiteralPath $ChineseMessages).Path

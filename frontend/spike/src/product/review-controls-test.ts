@@ -22,7 +22,7 @@ export async function reviewControls({click,route,capture,check,request}:Helpers
   await click('设备线稿');await click('控件布局');
   check('切换保留选择 '+device,document.querySelector('.input-side .control-layout [aria-pressed=true]')?.getAttribute('data-control')===selected);
  }
- await click('均衡');await capture('comparison-balanced');await click('输出优先');await click('鼠标');
+ await click('监看');await capture('comparison-balanced');await click('输出优先');await click('鼠标');
  for(const id of ['left','right','middle','x1','x2']) {
   const c=document.querySelector<SVGGraphicsElement>(`.segmented-mouse [data-control="mouse:${id}"]`)!;
   // Mouse button paths are concave around the wheel; probe known interior points.

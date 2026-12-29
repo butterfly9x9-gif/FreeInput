@@ -18,27 +18,17 @@
 .mapping-side .control-layout-frame,.mapping-side .device-art-frame{width:100%;max-width:680px;margin-inline:auto}
 .mapping-side .control-layout{aspect-ratio:auto;max-height:none!important}
 .mapping-heading,.workspace-title{row-gap:12px}
-@container (max-width:980px){
- .workbench-studio{grid-template-columns:minmax(0,1fr)}
- .two-column,.aim-workspace[data-focus]{grid-template-columns:minmax(0,1fr)}
-}
-/* When height is scarce, the page scrolls instead of squeezing the panels
-   behind the settings. Large windows keep the existing independent panes. */
-@media(max-height:820px),(max-width:1199px){
- #main-content.mapping-scroll-shell{overflow-y:auto;overflow-x:hidden;display:flex}
- .mapping-scroll-shell .focus-workspace{flex:0 0 auto;height:auto;min-height:0;overflow:visible}
- .mapping-scroll-shell .focus-workspace>[data-group]{height:auto!important;min-height:0!important;align-items:stretch}
- .mapping-scroll-shell .focus-workspace [data-panel]{overflow:visible!important}
- .mapping-scroll-shell .mapping-side{height:auto!important;max-height:none!important;min-height:0!important}
- .mapping-scroll-shell .mapping-panel-content{height:auto;max-height:none;overflow:visible!important}
- .mapping-scroll-shell .is-summary .compact-summary{height:auto;overflow:visible}
- .mapping-scroll-shell .relation-details{flex:none;max-height:none;overflow:visible}
- .mapping-scroll-shell .panel-capture-action{max-height:none;overflow:visible}
- .mapping-scroll-shell .shared-mapping-composer{flex:none}
- .mapping-scroll-shell .focus-workspace.stacked>[data-group]{display:flex;flex-direction:column;gap:16px}
- .mapping-scroll-shell .focus-workspace.stacked>[data-group]>[data-panel]{flex:0 0 auto!important}
- .mapping-scroll-shell .focus-workspace.stacked [role=separator]{display:none}
-}
+/* Desktop pages retain their two functional columns at every supported window
+   size. Local fields may wrap, but a viewport breakpoint must not reorder pages. */
+.revision21 .workbench-studio{grid-template-columns:minmax(0,1.15fr) minmax(300px,1fr)}
+.revision21 .aim-workspace[data-focus=motion]{grid-template-columns:minmax(0,2fr) minmax(240px,1fr)}
+.revision21 .aim-workspace[data-focus=processing]{grid-template-columns:minmax(240px,1fr) minmax(0,2fr)}
+.revision21 .aim-workspace>*{min-width:0;max-width:100%}
+.revision21 .aim-focus-panel{min-width:0;overflow:hidden}
+.revision21 .aim-focus-panel>summary{overflow-wrap:anywhere}
+.revision21 .aim-focus-panel>section.panel{min-width:0;max-width:100%;margin-inline:0;padding-inline:16px;box-sizing:border-box}
+.revision21 .aim-focus-panel .two-column{grid-template-columns:repeat(2,minmax(0,1fr))}
+.revision21 .aim-focus-panel input,.revision21 .aim-focus-panel select{min-width:0;max-width:100%}
 
 /* Navigation has a stable readable scale while larger windows reveal more content. */
 @media(min-width:901px){.revision21.product-shell{grid-template-columns:clamp(176px,11vw,224px) minmax(0,1fr)}}
@@ -107,3 +97,22 @@
 
 .output-cadence{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:8px 0 16px;font-size:13px;color:var(--muted)}
 .output-cadence strong{font-size:13px;font-weight:500;color:var(--text)}
+
+/* Layout choice follows the available panel width, with tools wrapping as a group. */
+.revision21 .layout-tools{justify-content:flex-start;align-items:center;gap:8px;margin:12px 0 16px}
+.revision21 .layout-picker{flex:1 1 200px;min-width:0;max-width:360px;margin-right:auto}
+.revision21 .layout-tools>button{min-height:38px;padding:8px 12px;white-space:nowrap;font-size:12px}
+.revision21 .layout-tools .layout-picker-trigger{display:flex;align-items:center;gap:10px;width:100%;min-width:0;min-height:46px;padding:7px 10px;color:var(--foreground);background:var(--card);border:1px solid var(--border);border-radius:8px;text-align:left}
+.revision21 .layout-picker-trigger:hover{border-color:var(--primary)}
+.revision21 .layout-picker-trigger svg{flex:none;color:var(--muted-foreground)}
+.revision21 .layout-picker-value{display:flex;flex:1;min-width:0;flex-direction:column;gap:2px}
+.revision21 .layout-picker-value small{font-size:10px;color:var(--muted-foreground)}
+.revision21 .layout-picker-value strong{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.layout-picker-menu{z-index:80;width:var(--radix-popover-trigger-width);min-width:min(240px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:var(--radix-popover-content-available-height);overflow:auto;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:6px;box-shadow:0 12px 30px #0005}
+.layout-picker-menu .layout-picker-list{position:static;width:auto;min-width:0;max-width:none;max-height:320px;overflow:auto;box-shadow:none;border:0;padding:0}
+.layout-picker-menu .layout-picker-row{display:flex;align-items:center;gap:4px}
+.layout-picker-menu .layout-picker-row>button:first-child{display:flex;flex:1;min-width:0;align-items:center;justify-content:space-between;text-align:left;gap:8px;padding:10px;border-radius:6px;font-size:13px;overflow-wrap:anywhere}
+.layout-picker-menu button:hover,.layout-picker-menu button[aria-pressed=true]{background:var(--accent);color:var(--primary)}
+.layout-picker-menu .layout-delete{flex:none;width:30px;height:30px;border-radius:6px}
+
+.revision21 .capability-notice{color:var(--destructive);background:color-mix(in srgb,var(--destructive) 7%,var(--card));border:1px solid color-mix(in srgb,var(--destructive) 35%,var(--border));border-radius:9px;padding:12px 16px;margin:0 0 16px;font-size:13px;line-height:1.6;overflow-wrap:anywhere}

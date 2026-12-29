@@ -1,0 +1,61 @@
+#pragma once
+#include "app/gesture_visibility.h"
+#include "app/live/delivery.h"
+#include "app/live/sensor_session.h"
+#include "core/execution/session.h"
+#include <atomic>
+#include <memory>
+
+namespace mapper::app::live {
+enum class State { Prepared,Active,Paused,Waiting,Failed,Cleanup,Stopped };
+enum class Reason { None,Permission,Lease,Missing,Layout,Temporary,Overflow,Lost,Output,Input,Environment,Release };
+struct Status {
+    State state{State::Prepared};
+    Reason reason{};
+    Statistics stats;
+    SensorStatus sensors;
+    unsigned retries{};
+    Time retry_at{};
+    bool locked{},visibilityHeld{};
+};
+// Single owner. No platform callbacks into the engine or device writes on
+// the caller's UI thread. A host may drive this with a real or virtual clock.
+class Pump {
+    Clock& clock_;
+    Source& source_;
+    Environment& env_;
+    const Device device_;
+    Status status_;
+    GestureHolds holds_;
+    std::unique_ptr<core::execution::Session> session_;
+    Delivery delivery_;
+    Authorization auth_;
+    SensorSession sensors_;
+    bool needs_gravity_{},processed_motion_{},independent_inputs_{};
+    void check_gravity();
+    void collect();
+    bool ordered_{},connected_{},hidden_{},feedback_{};
+    Time anchor_{},origin_{},previous_{},healthy_{};
+    std::optional<Time> segment_;
+    Reason stage_{};
+    void connect(bool paused=false);
+    void arm();
+    bool silence(bool closing)noexcept;
+    bool cleanup()noexcept;
+    void fail(Reason)noexcept;
+    void exception()noexcept;
+    void lost(Reason);
+    void consume(Frame*,Time);
+public:
+    Pump(core::execution::Program,Device,Clock&,Source&,Environment&,Writer&);
+    Pump(const Pump&)=delete;
+    ~Pump(){if(status_.locked)stop();}
+    const Status& status()const{return status_;}
+    void start(Authorization);
+    bool retune(core::execution::Program) noexcept;
+    bool recalibrate();
+    void pause(bool);
+    void poll(const std::atomic_bool& cancel,const std::atomic_bool& pause_requested);
+    bool stop()noexcept;
+};
+}

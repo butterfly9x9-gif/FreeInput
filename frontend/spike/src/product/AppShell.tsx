@@ -97,7 +97,7 @@ function WorkspaceShell() {
         </div>
       </nav>
       <div className="content-shell">
-        <InputReconnectContext.Provider value={'retryMonitor' in ws?{retry:ws.retryMonitor,disabled:!ws.selectedDevice||ws.busy||['starting','running'].includes(ws.session.state)}:null}>
+        <InputReconnectContext.Provider value={page==='home'&&'retryMonitor' in ws?{retry:ws.retryMonitor,disabled:!ws.selectedDevice||ws.busy||['starting','running'].includes(ws.session.state)}:null}>
         <main id="main-content" aria-label={routes.find(r=>r.id===page)?.name} data-page={page} className={page==="mapping"?"mapping-scroll-shell":""} key={page+language}>
           {page === "home" ? (
             <Home ws={ws} navigate={nav} />
@@ -171,15 +171,15 @@ function WorkspaceShell() {
                   ? (realBackend?"会话运行中":"已模拟应用")
                   : (realBackend?"已保存并编译":"已保存示例")}
             </strong>
-            <small>{realBackend&&ws.autoSave?({saved:'自动保存已开启',waiting:'即将自动保存',saving:'正在保存并编译',invalid:'参数有误 · 草稿已保留',error:'保存失败 · 请查看提示',offline:'等待设备连接',paused:'配置已删除 · 编辑后另存新配置',off:'自动保存已关闭'} as Record<string,string>)[ws.autoSaveState]:'手动保存'}{realBackend&&!ws.applied?(ws.session.state==='running'?' · 停止后重新启动以应用修改':' · 点击应用并启动'):''}</small>
+            <small>{realBackend&&ws.autoSave?({saved:'自动保存已开启',waiting:'即将自动保存',saving:'正在保存并编译',invalid:'待补全 · 草稿已保留',error:'保存或应用失败 · 请查看提示',offline:'等待设备连接',paused:'配置已删除 · 编辑后另存新配置',off:'自动保存已关闭'} as Record<string,string>)[ws.autoSaveState]:'手动保存'}{realBackend&&!ws.applied?(ws.session.state==='running'?(ws.autoSave?' · 保存后自动生效':' · 保存后生效'):' · 点击应用并启动'):''}</small>
           </div>
           <div className="toolbar">
-            {"stop" in ws&&<Button variant="outline" onClick={ws.stop}>停止会话</Button>}
-            {(!realBackend||!ws.autoSave)&&<Button variant="outline" onClick={()=>void ws.save()}>
+            {"stop" in ws&&<Button variant="outline" disabled={ws.session.state!=='running'||('busy' in ws&&ws.busy)} onClick={ws.stop}>停止映射</Button>}
+            {(!realBackend||!ws.autoSave||ws.autoSaveState==='error')&&<Button variant="outline" onClick={()=>void ws.save()}>
               <Save data-icon="inline-start" />
               {realBackend?"保存并编译":"保存示例"}
             </Button>}
-            {realBackend?<SessionStartButton state={ws.session.state} outputName={ws.session.outputName} launching={'launching' in ws&&ws.launching} disabled={!ws.available||!ws.selectedDevice||!!ws.errors.length||('busy' in ws&&ws.busy)} onClick={()=>void ws.apply()}/>:<Button
+            {realBackend?<SessionStartButton state={ws.session.state} outputName={ws.session.outputName} launching={'launching' in ws&&ws.launching} disabled={!ws.available||!ws.selectedDevice||('busy' in ws&&ws.busy)} onClick={()=>void ws.apply()}/>:<Button
               disabled={
                 !ws.available || !ws.selectedDevice || !!ws.errors.length || ('busy' in ws && ws.busy)
               }

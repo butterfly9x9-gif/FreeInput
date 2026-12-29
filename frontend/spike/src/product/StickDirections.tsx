@@ -1,3 +1,4 @@
+import {TouchTargetPicker} from './TouchTargetPicker';
 import {useId,useRef,useState} from 'react';
 import type {DirectionMap} from './model';
 import {labelTarget} from './capabilities';
@@ -39,6 +40,8 @@ export function StickDirections({value:v,output,target,selected,onSelect,onChang
    <label>方向划分<select aria-label="摇杆方向划分" value={v.mode} onChange={e=>changeMode(e.target.value as DirectionMap['mode'])}><option value="four">四向 · 独立扇区</option><option value="eight">八向 · 八个独立扇区</option><option value="overlap">八向 · 四个按键重叠触发</option></select></label>
    <p className="hint">{v.mode==='overlap'?'四个正方向各自映射一个按键。相邻范围相交的斜纹区同时触发两个按键；左右边界对称调整。':'每个扇区独立映射。拖动顺时针边界会同时调整相邻扇区。'} 切换划分会重置边界，保留同方向目标。</p>
    <div className="direction-picks">{v.sectors.map((item,i)=><button key={item.id} aria-pressed={selected===i} onClick={()=>onSelect(i)}><strong>{sectorArrow(item.center)}</strong><span>{item.target?labelTarget(item.target,output):'未映射'}</span><small>{Math.round(item.width)}°</small></button>)}</div>
+   <p className="hint">点击上方任意方向，再在此处选择该方向的按键。每个方向独立保存。</p>
+   <TouchTargetPicker kind="digital" output={output} value={s.target} onSelect={target=>{const next=structuredClone(v);next.sectors[selected].target=target;onChange(next)}}/>
    <NumberField label="所选方向范围" value={Math.round(s.width*10)/10} min={2} max={v.mode==='overlap'?178:s.width+v.sectors[(selected+1)%v.sectors.length].width-2} step={1} unit="°" onChange={w=>onChange(resizeDirection(v,selected,1,v.mode==='overlap'?s.center+w/2:s.center-s.width/2+w))}/>
    <label>触发行程 · {v.threshold}%<input aria-label="方向触发行程" type="range" min="1" max={(v.outer??100)-1} value={v.threshold} onChange={e=>onChange({...v,threshold:+e.target.value})}/></label>
    <label>外边界 · {v.outer??100}%<input aria-label="方向外边界" type="range" min={v.threshold+1} max="100" value={v.outer??100} onChange={e=>onChange({...v,outer:+e.target.value})}/></label><p className="hint">只在触发行程与外边界之间触发方向键。100% 包含满推；更小的值把外侧留给外环，也可与外环重叠。</p>

@@ -1,0 +1,25 @@
+--[[
+{
+  "apiVersion": 1,
+  "id": "freeinput.steady-y",
+  "version": "1.0.0",
+  "name": "垂直微调",
+  "description": "低速时平滑垂直方向，默认保留水平响应。可以在二维处理里对比两轴同时平滑的效果。",
+  "dimensions": [2],
+  "parameters": [
+    {"key":"amount","label":"平滑时间","min":0,"max":60,"step":1,"default":24,"unit":"ms","control":"slider"},
+    {"key":"both","label":"同时处理水平","type":"toggle","default":0}
+  ]
+}
+]]
+function process(input, state, params)
+    local function smooth(current, previous)
+        if not previous or params.amount == 0 or input.dt <= 0 then return current end
+        local weight = math.max(0, 1 - math.abs(current) / 50)
+        local alpha = input.dt / (input.dt + params.amount * 0.001 * weight)
+        return previous + alpha * (current - previous)
+    end
+    state.x = params.both == 1 and smooth(input.x, state.x) or input.x
+    state.y = smooth(input.y, state.y)
+    return state
+end

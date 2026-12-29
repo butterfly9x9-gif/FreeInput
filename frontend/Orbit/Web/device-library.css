@@ -1,0 +1,58 @@
+#overlay .layoutSample .hideController{grid-column:1/-1;justify-self:start}
+#overlay .sourceState{
+  grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;
+  gap:16px;color:var(--fi-muted,#5d5b66);font:var(--fi-text)
+}
+#overlay .sourceState button{color:var(--ink)}
+#overlay[data-page=library] aside{
+  width:254px;display:flex;flex-direction:column;overflow:hidden;padding:18px 19px 20px
+}
+#overlay .profileAdd,#overlay .profileCommands{display:flex;gap:10px;padding:0 4px 5px 0}
+#overlay .profileAdd{padding-bottom:18px;border-bottom:1px solid var(--fi-rule);margin-bottom:12px}
+#overlay .profileCommands{margin:10px 0 20px;scroll-margin-bottom:5px}
+#overlay aside :is(.profileAdd,.profileCommands) button{
+  width:auto;display:flex;align-items:center;justify-content:center;gap:7px;flex:auto;
+  padding:9px 6px;margin:0;text-align:center
+}
+#overlay aside .pixel{width:15px;height:15px;fill:currentColor}
+#overlay aside [data-profile-action=delete]:hover{background:var(--signal)}
+#overlay aside .profileCommands button{gap:4px;padding-inline:3px}
+#overlay .profileCommands{gap:7px}
+#overlay .profileCommands .pixel{width:13px;height:13px}
+#overlay .profileList{overflow:auto;margin:0 -9px 0 -3px;padding:3px 9px 5px 3px;min-height:0}
+#overlay aside .profileTitle{width:calc(100% - 4px);margin:0 0 12px}
+#overlay .profileFeedback:not(:empty){
+  padding-top:12px;border-top:1px solid var(--fi-rule);overflow-wrap:anywhere;font:var(--fi-label);margin-top:auto
+}
+dialog.removeProfile label{display:flex;gap:8px;align-items:center;margin:18px 0;font:var(--fi-label)}
+dialog.studioDialog.removeProfile input[type=checkbox]{width:17px;height:17px;margin:0;padding:0;cursor:pointer}
+dialog.removeProfile p{overflow-wrap:anywhere}
+#overlay .profileTags{
+  border-left:2px solid var(--ink);padding-left:10px;margin:8px 4px 12px 5px;
+  display:grid;gap:4px
+}
+#overlay .profileTags button{
+  margin:0;box-shadow:none;border:0;padding:7px 8px;background:transparent;font:var(--fi-label);
+  width:100%;text-wrap:pretty
+}
+#overlay .profileTags .profileTag[aria-pressed=true]{background:var(--ink);color:var(--face)}
+#overlay .profileTags button:hover:not([aria-pressed=true]){background:var(--marker)}
+dialog.devicePreview{width:min(590px,85vw);max-height:82vh;overflow:auto;padding:0;background:var(--face)}
+.devicePreview header{display:flex;align-items:center;justify-content:space-between;padding:16px 24px;background:var(--ink);color:var(--face)}
+.devicePreview header h3{margin:0;font-size:22px}
+.devicePreview header button{color:var(--ink);box-shadow:2px 3px #aaa99e}
+.devicePreview main{display:grid;gap:15px;padding:24px}
+.devicePreview .route,.devicePreview footer{display:flex;gap:14px;align-items:center;font:var(--fi-key)}
+.devicePreview p{margin:0;font:var(--fi-text);line-height:1.6}
+.devicePreview section{overflow:auto;max-height:36vh}
+.devicePreview section label{
+  display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:16px;
+  padding:12px 4px;border-top:1px solid var(--fi-rule);font:var(--fi-label);overflow-wrap:anywhere
+}
+.devicePreview section select{min-width:0;max-width:100%;border:var(--fi-stroke);background:var(--face);padding:7px;font:var(--fi-label)}
+.devicePreview small{display:block;margin-top:4px;font:var(--fi-text);color:#615f69}
+.devicePreview footer{justify-content:flex-end}
+.devicePreview [role=alert]:empty{display:none}
+.devicePreview [role=alert]{font-weight:bold}
+.devicePreview footer [data-apply]{background:var(--marker)}
+#equipment .hidPage{position:absolute;left:50%;top:265px;translate:-50% 0;font:var(--fi-label);padding:5px 9px;border:var(--fi-stroke);background:var(--face);box-shadow:var(--fi-lift)}

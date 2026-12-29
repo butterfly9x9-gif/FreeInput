@@ -11,8 +11,9 @@ const hooks={
 let now=0,nextTimer=0;const timers=new Map();globalThis.setTimeout=(fn,delay)=>{const id=++nextTimer;timers.set(id,{fn,at:now+delay});return id};globalThis.clearTimeout=id=>timers.delete(id);const intervals=new Map();globalThis.setInterval=(fn,ms)=>{const id=++nextTimer;intervals.set(id,{fn,ms});return id};globalThis.clearInterval=id=>intervals.delete(id);
 const memory=new Map();globalThis.localStorage={getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,v)};globalThis.location={search:'?live-test'};const events=new Map();globalThis.window={dispatchEvent:()=>true,addEventListener:(name,fn)=>events.set(name,fn),removeEventListener:name=>events.delete(name)};globalThis.confirm=()=>true;
 const calls=[],pending=[],pendingDeletes=[];let entries=[],holdDeletes=false,failDelete=false,holdProfileReads=false;const pendingProfileReads=[];
+let cancelLiveApply=false,retainedLiveDraft=null;
 let testControls=[{id:'Cross',label:'Cross',kind:'digital'}];
-globalThis.__request=async(method,params)=>{calls.push({method,params});if(method==='service.profiles'){const snapshot=structuredClone(entries);if(holdProfileReads)return new Promise(resolve=>pendingProfileReads.push({resolve,snapshot}));return snapshot;}if(method==='service.devices')return [{Key:'controller',Id:'1',Driver:'ps5-hid',Raw:' gyro=1 accel=1 ',Controls:testControls}];if(method==='service.delete'){if(failDelete)throw Error('delete failed');if(holdDeletes)return new Promise(resolve=>pendingDeletes.push({params,resolve}));const row=entries.find(x=>x.id===params.id);assert.equal(params.revision,row?.revision,'delete must use latest completed save revision');entries=entries.filter(x=>x.id!==params.id);return {deleted:params.id}}if(method==='service.save')return new Promise((resolve,reject)=>pending.push({params,resolve,reject}));if(method==='service.start')return {state:'running',outputName:'Xbox One',appliedRevision:params.revision,log:[]};return {state:'idle',log:[]}};
+globalThis.__request=async(method,params)=>{calls.push({method,params});if(method==='service.profiles'){const snapshot=structuredClone(entries);if(holdProfileReads)return new Promise(resolve=>pendingProfileReads.push({resolve,snapshot}));return snapshot;}if(method==='service.devices')return [{Key:'controller',Id:'1',Driver:'ps5-hid',Raw:' gyro=1 accel=1 ',Controls:testControls}];if(method==='service.delete'){if(failDelete)throw Error('delete failed');if(holdDeletes)return new Promise(resolve=>pendingDeletes.push({params,resolve}));const row=entries.find(x=>x.id===params.id);assert.equal(params.revision,row?.revision,'delete must use latest completed save revision');entries=entries.filter(x=>x.id!==params.id);return {deleted:params.id}}if(method==='service.save')return new Promise((resolve,reject)=>pending.push({params,resolve,reject}));if(method==='service.apply')return cancelLiveApply?{cancelled:true,draft:retainedLiveDraft,deviceKey:'controller',feedback:false}:{state:'running',deviceKey:'controller',appliedRevision:params.revision,log:[]};if(method==='service.stop')return {state:'preview',deviceKey:'controller',log:[]};if(method==='service.start')return {state:'running',outputName:'Xbox One',appliedRevision:params.revision,log:[]};return {state:'idle',log:[]}};
 const mock={name:'hook-environment',setup(b){b.onResolve({filter:/^(react|.*\/bridge|.*\/OutputMonitor|.*\/InputMonitor|.*\/settings)$/},args=>({path:args.path,namespace:'mock'}));b.onLoad({filter:/.*/,namespace:'mock'},args=>({loader:'js',contents:args.path==='react'?'export const {useState,useRef,useEffect}=globalThis.__hooks':args.path.endsWith('/bridge')?'export const request=globalThis.__request':args.path.endsWith('/settings')?'export function useAutoSaveSetting(){const [autoSave,setAutoSave]=globalThis.__hooks.useState(true);return {autoSave,setAutoSave}}':'export function publishInputSnapshot(){};export function publishOutputSnapshot(){}'}))}};
 const result=await build({stdin:{contents:`export {useRealWorkspace} from './frontend/spike/src/product/realWorkspace';export {initial} from './frontend/spike/src/product/model';`,resolveDir:process.cwd(),loader:'ts'},define:{'import.meta.env.MODE':'"production"'},bundle:true,write:false,format:'esm',platform:'node',plugins:[mock]});
 const m=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].text).toString('base64'));
@@ -24,7 +25,7 @@ await flush();assert.equal(ws.selectedDevice,'controller');
 ws.edit(d=>{d.name='first'});await flush();await advance(400);ws.edit(d=>{d.name='latest'});await flush();await advance(799);assert.equal(pending.length,0);await advance(1);assert.equal(pending[0].params.draft.name,'latest');
 ws.edit(d=>{d.name='edited during compile'});await flush();complete('a1');await flush();assert.equal(ws.draft.name,'edited during compile');assert.equal(ws.dirty,true);await advance(800);assert.equal(pending[0].params.revision,'a1');assert.equal(pending[0].params.draft.name,'edited during compile');
 ws.selectProfile('profile-b');await flush();complete('a2');await flush();assert.equal(ws.id,'profile-b');assert.equal(ws.draft.name,'Profile B');assert.equal(ws.dirty,false);
-ws.edit(d=>{d.name=''});await flush();ws.setNotice('');await flush();await advance(799);assert.equal(ws.notice,'');await advance(1);assert.match(ws.notice,/暂未编译/);assert.equal(pending.length,0);ws.setNotice('');await flush();await advance(1600);assert.equal(ws.notice,'');
+ws.edit(d=>{d.name=''});await flush();ws.setNotice('');await flush();await advance(799);assert.equal(ws.notice,'');await advance(1);assert.equal(ws.notice,'');assert.equal(pending.length,0);ws.setNotice('');await flush();await advance(1600);assert.equal(ws.notice,'');
 ws.edit(d=>{d.name='valid again'});await flush();await advance(800);pending.shift().reject(Error('compile failure'));await flush();assert.match(ws.notice,/保存失败/);await advance(5000);assert.equal(pending.length,0);
 ws.edit(d=>{d.name='retry revised'});await flush();await advance(800);assert.equal(pending[0].params.revision,'b1');complete('b2');await flush();
 assert.equal(calls.some(x=>['service.start','service.stop','service.preview'].includes(x.method)),false);
@@ -101,3 +102,25 @@ ws.edit(d=>{d.name='changed again during compile'});await flush();complete('chan
 assert.equal(calls.slice(beforeStart).filter(c=>c.method==='service.start').length,1,'edit during compilation invalidates start intent');
 assert.equal(ws.launching,false);assert.match(ws.notice,/配置已更改/);
 console.log('PASS start: cached exact revision, no premature monitor stop, duplicate-click guard, running-dirty guard, changed draft compiled, concurrent edit aborts and releases launch state');
+
+// Running edits use the existing runtime, and cancellation restores the active selection.
+await advance(800);if(pending.length)complete('live-base');await flush();
+await ws.apply();await flush();assert.equal(ws.session.state,'running');
+retainedLiveDraft=structuredClone(ws.draft);
+let liveStart=calls.length;
+ws.edit(d=>{d.name='live edit'});await flush();await advance(800);complete('live1');await flush();
+assert(calls.slice(liveStart).some(c=>c.method==='service.apply'));
+assert(!calls.slice(liveStart).some(c=>c.method==='service.start'||c.method==='service.stop'));
+assert.equal(ws.applied,true);
+retainedLiveDraft=structuredClone(ws.draft);cancelLiveApply=true;
+ws.edit(d=>{d.output='none'});await flush();await advance(800);complete('cancelled-resource');await flush();
+assert.equal(ws.draft.output,retainedLiveDraft.output);assert.equal(ws.session.state,'running');
+cancelLiveApply=false;
+await ws.stop();await flush();assert.equal(ws.session.state,'preview');
+console.log('PASS live changes use apply without restart; resource cancellation restores draft; stop keeps monitoring state');// Incomplete running edits retain the old revision and explain the pending fields.
+ws.edit(d=>{d.name='ready for pending test'});await flush();await advance(800);if(pending.length)complete('pending-base');await flush();
+await ws.apply();await flush();const appliedBefore=ws.session.appliedRevision;
+ws.edit(d=>{d.name=''});await flush();await advance(800);
+assert.match(ws.notice,/原映射继续运行，补全后自动替换/);assert(!ws.notice.includes('失败'));
+assert.equal(ws.session.appliedRevision,appliedBefore);assert.equal(pending.length,0);
+console.log('PASS unfinished draft stays quiet before starting; running draft explains missing fields and keeps previous mapping');

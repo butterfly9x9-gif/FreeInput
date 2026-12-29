@@ -1,0 +1,93 @@
+#include "core/execution/program.h"
+#include <stdexcept>
+#include <set>
+
+namespace mapper::core::execution {
+
+Program lower(const planning::Graph& graph){
+    Program p;
+    auto& plan=p.timeline;
+    std::map<std::string,Slot> nodes,ports;
+    auto port=[&](const std::string& name){
+        const auto [it,added]=ports.try_emplace(name,Slot(ports.size()));
+        if(added)p.names.ports.push_back(name);
+        return it->second;
+    };
+    for(const auto& [owner,node]:graph.processors){
+        if(!node||node->owner!=owner)throw std::invalid_argument("unsupported processor");
+        nodes.emplace(owner,plan.channels++);
+        p.names.owners.push_back(owner);
+        p.processors.push_back(node->channel);
+    }
+    size_t links=0;
+    for(const auto& action:graph.actions){
+        const Slot id=plan.actions++,first=Slot(plan.inputs.size()),base=plan.targets;
+        p.names.actions.push_back(action.id);
+        if(action.edges.size()!=action.inputs.size()*action.outputs.size()||
+           (links+=action.edges.size())>65536)throw std::invalid_argument("invalid execution graph");
+        for(const auto& in:action.inputs){
+            if(!in.processor||graph.processors.at(in.processor->owner)!=in.processor)
+                throw std::invalid_argument("processor identity");
+            const auto index=nodes.at(in.processor->owner);
+            if((in.signal==planning::Signal::Vector&&!in.processor->channel.stick)||
+               (in.signal==planning::Signal::Posture)!=in.pose.has_value()||
+               ((in.signal==planning::Signal::AngularRate||in.signal==planning::Signal::SixAxis||in.pose)&&
+                   !in.processor->channel.motion))
+                throw std::invalid_argument("inconsistent input processing");
+            Subscription item{index,in.signal,{},{}};
+            auto rule=in.rule;
+            rule.action=id;
+            // Gesture arbitration and range adjacency are local to a processor.
+            // Pose and region hits are independent channels *after* shaping.
+            using S=planning::Signal;
+            const bool split=in.pose||in.swipe_mask||in.signal==S::Vector||
+                             in.signal==S::TouchVector||in.signal==S::Delta;
+            rule.channel=split?plan.channels++:index;
+            if(in.swipe_mask){
+                auto& t=p.processors[index].touch;
+                if(!t||t->action!=behavior::TouchInput::Action::Swipe||in.swipe_mask>255)
+                    throw std::invalid_argument("invalid swipe selection");
+                item.swipe_mask=in.swipe_mask;
+                t->active_directions|=in.swipe_mask;
+            }
+            rule.members.clear();
+            for(const auto& member:in.member_sources){
+                rule.members.push_back(plan.channels);
+                p.dependencies.emplace_back(plan.channels++,member);
+            }
+            if(in.pose){
+                posture::validate(in.pose->config);
+                item.pose=in.pose->config;
+            }
+            if(in.region){
+                item.regions.add(*in.region);
+                item.restrict_contact=!in.region->whole||in.region->lo>0;
+            }
+            p.names.bindings.push_back(in.binding);
+            p.names.slots.push_back(in.slot);
+            p.subscriptions.push_back(std::move(item));
+            plan.inputs.push_back(std::move(rule));
+        }
+        for(const auto& out:action.outputs){
+            auto effect=out.effect;
+            effect.action=id;
+            effect.target=plan.targets++;
+            plan.outputs.push_back(effect);
+            Destination dest{out.route,out.scalar,{}};
+            auto& route=dest.route;
+            route.action=id;
+            if(route.kind==behavior::Route::Kind::Keys){
+                for(size_t k=0;k<4;k++)route.keys[k]=port(out.resources.at(k));
+            }else route.port=port(out.endpoint);
+            p.names.targets.push_back(out.binding);
+            p.destinations.push_back(std::move(dest));
+        }
+        for(const auto& edge:action.edges){
+            if(edge.input>=action.inputs.size()||edge.output>=action.outputs.size())
+                throw std::invalid_argument("invalid edge");
+            p.destinations[base+edge.output].links.push_back({first+Slot(edge.input),edge.conversion});
+        }
+    }
+    return p;
+}
+}

@@ -14,8 +14,14 @@ public:
             if(!o.code || o.code>254) return Status::Invalid;
             i.type=INPUT_KEYBOARD; i.ki.wVk=o.code;
             i.ki.dwFlags=o.pressed?0:KEYEVENTF_KEYUP;
-            // VK remains a PC target contract, not a physical button meaning.
-            switch(o.code) {
+            if(o.scan_code){
+                const auto scan=MapVirtualKeyW(o.code,MAPVK_VK_TO_VSC_EX);
+                if(scan&&o.code!=VK_PAUSE){
+                    i.ki.wVk=0;i.ki.wScan=WORD(scan&255);
+                    i.ki.dwFlags|=KEYEVENTF_SCANCODE;
+                    if((scan>>8)==0xe0)i.ki.dwFlags|=KEYEVENTF_EXTENDEDKEY;
+                }
+            }else switch(o.code) {
             case VK_RCONTROL:case VK_RMENU:case VK_INSERT:case VK_DELETE:
             case VK_HOME:case VK_END:case VK_PRIOR:case VK_NEXT:
             case VK_LEFT:case VK_RIGHT:case VK_UP:case VK_DOWN:

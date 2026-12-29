@@ -1,0 +1,29 @@
+dialog#filterLibrary.studioDialog {
+  width:min(920px,91vw);padding:0;background:var(--face);font:var(--fi-text);
+  & header{position:static;height:auto;-webkit-app-region:no-drag;display:flex;align-items:center;gap:20px;background:var(--ink);color:var(--face);padding:19px 26px}
+  & h2{font:var(--fi-title);font-size:25px;margin:0}
+  & h3{font:var(--fi-key);margin:0}
+  & header span{color:var(--face);opacity:.8}
+  & button.dismiss{z-index:2;top:16px;right:23px;background:var(--face);color:var(--ink);box-shadow:3px 3px var(--fi-bed)}
+  & .flBody{display:flex;height:min(558px,68vh)}
+  & aside{background:var(--paper);border-right:var(--fi-stroke);padding:20px;width:232px}
+  & aside:not([hidden]){display:flex;flex-direction:column;gap:13px}
+  & aside h3{margin-top:12px}
+  & nav{flex:1;overflow:auto;scrollbar-width:thin;color:var(--fi-secondary)}
+  & nav button{width:100%;text-align:left;box-shadow:none;border:none;overflow-wrap:anywhere}
+  & nav small{display:block;font:var(--fi-text)}
+  & button{font:var(--fi-label);box-shadow:var(--fi-lift)}
+  & button:not(.dismiss):hover{background:var(--face)}
+  & button:not(.dismiss):is(.primary,[aria-pressed=true]){background:var(--marker)}
+  & button:enabled:active{box-shadow:none;translate:var(--fi-press)}
+  & button:disabled{opacity:.5;cursor:default}
+  & main{display:flex;flex:1;min-width:0;flex-direction:column;gap:12px;padding:24px 28px}
+  & main h3{font-size:20px;overflow-wrap:anywhere}
+  & p{margin:0;color:var(--fi-secondary)}
+  & textarea{white-space:pre-wrap;width:100%;flex:1;min-height:74px;resize:none;overflow:auto;background:var(--fi-display);color:var(--face);padding:16px 18px;border:var(--fi-stroke);font:14px/1.6 var(--fi-font);scrollbar-width:thin;user-select:text;cursor:text}
+  & textarea:focus-visible{outline:2px solid var(--signal);outline-offset:1px}
+  & [role=status]{color:var(--fi-secondary);max-height:56px;overflow:auto;min-height:20px;overflow-wrap:anywhere}
+  & footer{display:flex;justify-content:flex-end;gap:12px}
+  & [hidden]{display:none!important}
+  &[aria-busy=true] .flBody {pointer-events:none}
+}

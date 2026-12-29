@@ -1,0 +1,92 @@
+/* Independent of the device selector. Keep the keyboard and wheel stationary. */
+#scene #equipment .directionBar{
+  position:absolute;left:0;right:0;top:53px;height:43px;display:flex;align-items:center;
+  gap:12px;justify-content:flex-start;font:var(--fi-label);z-index:2;
+  & button{
+    padding:0 14px;display:flex;align-items:center;justify-content:center;gap:9px;
+    background:var(--face);font:inherit;white-space:nowrap;height:36px;color:var(--ink);
+    border:var(--fi-stroke);box-shadow:var(--fi-lift);margin:0;transform:none;
+    transition:box-shadow var(--fi-speed),translate var(--fi-speed),background var(--fi-speed)
+  }
+  & button:hover:not(:disabled){background:var(--marker)}
+  & button[aria-pressed=true]{background:var(--marker);translate:var(--fi-press);box-shadow:none}
+  & button:active{translate:var(--fi-press);box-shadow:none}
+  & svg{width:19px;height:13px}
+}
+#scene #equipment .tkl .control.keyPreview{background:var(--marker);filter:none;opacity:1}
+#scene.focusing .directionBar{visibility:hidden}
+#scene .keyboard.tkl .keyOutline{
+  position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;
+  fill:none;stroke:var(--ink);stroke-width:3.5px;z-index:6;
+  & path+path{stroke:var(--face);stroke-width:2px;stroke-dasharray:6 4}
+  &.draft path+path{stroke:var(--marker)}
+}
+#scene.focusing .tkl .keyOutline{opacity:.35}
+#scene.focusing .tkl .keyOutline.focusGroup{opacity:1}
+#detail.directionFocus {
+  & .gyroActions span{background:var(--paper);color:var(--ink);font:var(--fi-label)}
+  & .groupRig{
+    width:978px;height:498px;min-height:0;left:520px;
+    grid-template-columns:560px 1fr;grid-template-rows:100%
+  }
+  & .keyScope{padding-inline:30px;grid-template-rows:70px 1fr 56px}
+  & .keyReadout{justify-content:space-between}
+  & .keyReadout strong{font:var(--fi-subhead);color:var(--marker)}
+  & .directionScreen{
+    display:grid;place-items:center;
+    background:var(--fi-scope-grid)
+  }
+  /* Same stepped caps and press travel as the input gesture preview. */
+  & .directionKeys{
+    display:grid;grid-template-areas:". up ." "left down right";gap:16px;
+  }
+  & .testCap{
+    display:block;border:0;background:none;box-shadow:none;cursor:pointer;
+    margin:0;padding:0;touch-action:none;user-select:none;translate:none;transform:none
+  }
+  & .testCap[data-dir="0"]{grid-area:up;--turn:0deg}
+  & .testCap[data-dir="1"]{grid-area:right;--turn:90deg}
+  & .testCap[data-dir="2"]{grid-area:down;--turn:180deg}
+  & .testCap[data-dir="3"]{grid-area:left;--turn:270deg}
+  & .testCap .capBed{display:block}
+  & .testCap .sampleCap{display:grid;justify-items:center;align-content:center;gap:3px}
+  & .testCap b{font-family:var(--fi-font);font-weight:900;line-height:1;max-width:86px;overflow:hidden;text-overflow:ellipsis}
+  & .testCap i{
+    width:18px;height:16px;background:var(--fi-secondary);rotate:var(--turn);
+    clip-path:polygon(8px 0,10px 0,10px 2px,12px 2px,12px 4px,14px 4px,14px 6px,16px 6px,16px 8px,18px 8px,18px 10px,11px 10px,11px 16px,7px 16px,7px 10px,0 10px,0 8px,2px 8px,2px 6px,4px 6px,4px 4px,6px 4px,6px 2px,8px 2px)
+  }
+  & .testCap:hover i{background:var(--ink)}
+  & .testCap:focus-visible{outline:2px dashed var(--face);outline-offset:5px}
+  & .assignPanel{padding:28px 34px;display:flex;flex-direction:column}
+  & .assignPanel h3{font:var(--fi-window-title);margin:0 0 16px}
+  & .assignPanel p{font:var(--fi-text);color:var(--fi-secondary);margin:16px 0 auto}
+  & .keySlots label{
+    height:63px;display:flex;gap:16px;align-items:center;border-block-end:1px solid var(--fi-rule);font:var(--fi-subhead)
+  }
+  & .keySlots span{display:grid;place-items:center;width:32px;height:32px;font-size:24px}
+  & .keySlots .lit span{background:var(--marker)}
+  & .keySlots select,& .resetKeys{
+    border:var(--fi-stroke);background:var(--face);font:var(--fi-key);height:39px;
+    color:var(--ink);padding:0 16px;box-shadow:var(--fi-lift);cursor:pointer
+  }
+  & .keySlots select{margin-left:auto;width:196px;border-radius:0;align-items:center;font:var(--fi-subhead)}
+  & :is(select,.resetKeys):hover{background:var(--paper)}
+  & .resetKeys:active{translate:var(--fi-press);box-shadow:none}
+  & #press{cursor:pointer}
+}
+@supports (appearance:base-select){
+  #detail.directionFocus .keySlots select,#detail.directionFocus .keySlots select::picker(select){appearance:base-select}
+  #detail.directionFocus .keySlots select::picker-icon{
+    content:"";width:12px;height:8px;background:currentColor;align-self:center;
+    clip-path:polygon(0 0,100% 0,100% 33%,80% 33%,80% 66%,60% 66%,60% 100%,40% 100%,40% 66%,20% 66%,20% 33%,0 33%)
+  }
+  #detail.directionFocus .keySlots select::picker(select){
+    color:var(--ink);background:var(--face);border:calc(2px * var(--rig-scale)) solid;
+    font-size:calc(16px * var(--rig-scale));padding:.25em;border-radius:0;
+    box-shadow:.22em .26em var(--ink);margin-block:.28em;min-width:anchor-size(width)
+  }
+  #detail.directionFocus .keySlots option{font:inherit;cursor:pointer;gap:.5em;padding:.5em .65em}
+  #detail.directionFocus .keySlots option::checkmark{content:"";width:.55em;height:.55em;background:var(--ink)}
+  #detail.directionFocus .keySlots option:is(:hover,:focus){background:var(--marker)}
+}
+

@@ -1,0 +1,186 @@
+/* One 1650 × 930 stage follows the host's focus camera. */
+html,body,main,#gyro-page{
+ margin:0!important;padding:0!important;display:block!important;width:100%!important;max-width:none!important;
+ height:100%!important;min-height:0!important;overflow:hidden!important;position:static!important;
+ box-shadow:none!important;border:0!important;background:transparent!important
+}
+body[data-view=gyro]{
+ --ink:#191820;--paper:#f8f6ee;--face:#fffdf7;--marker:#ffca35;--signal:#ff719a;
+ --housing:#86c3ff;--edge:#4f80ef;--rule:#c7c6be;--muted:#616067;--cut:3px 4px var(--ink);
+ --ink6:var(--ink);--plate:var(--face);--white:var(--face);--orange:var(--marker);--deck:var(--paper);
+ --glass:repeating-linear-gradient(#1c1b28 0 2px,#222132 2px 4px);
+ --mono:Consolas,"Microsoft YaHei",sans-serif;font:14px var(--mono);color:var(--ink)
+}
+#gyro-page :is(.machine-header,.machine-cap,.rig-caption,.fi-section-label,#scope-receipt,.platehead9 small,.scope-controls,.scope-caption,.key-grip,.path-join),
+#gyro-page .rack-path::before,#gyro-page .rack-path::after,
+#gyro-page .rig-workbench::before,#gyro-page .rig-workbench::after{display:none!important}
+body #gyro-page .rig-workbench{position:static;border:0;box-shadow:none;padding:0;background:transparent;margin:0}
+#gyro-page .rig-workbench .instrument{
+ display:grid;grid-template-columns:645px 645px;align-items:start;justify-content:space-between;
+ margin:140px 12px 0;padding:0;height:649px;border:0
+}
+#gyro-page .fi-motion-region{margin:0;padding:0;min-width:0;position:static;overflow:visible}
+/* Same outline and offset as the configuration and settings sheets. */
+#gyro-page .instrument .scope-bezel,#gyro-page .instrument #rig-inspector{
+ box-sizing:border-box;width:100%;height:649px;max-height:none;min-height:0;min-width:0;
+ border:2px solid var(--ink);box-shadow:6px 7px var(--ink);border-radius:0;
+ position:relative;top:0;margin:0;padding:0;background:var(--face);color:var(--ink);
+ display:flex;flex-direction:column;gap:0;overflow:visible
+}
+#gyro-page .scope-bezel .scope-title,#gyro-page #rig-inspector .platehead9{
+ display:flex;align-items:center;justify-content:flex-start;gap:12px;flex:none;
+ margin:0;height:74px;min-height:0;padding:0 28px;border:0;border-bottom:2px solid var(--ink);
+ background:var(--ink);color:var(--face);font:bold 27px var(--mono);letter-spacing:0;box-shadow:none
+}
+#gyro-page .scope-title svg,#gyro-page .platehead9 svg{width:27px;height:27px;fill:currentColor;shape-rendering:crispEdges}
+#gyro-page #rig-inspector .platehead9 h2{font:bold 27px var(--mono);letter-spacing:0;margin:0;color:var(--face)}
+#gyro-page .scope-title #scope-space{margin-left:auto;color:var(--face);font:700 15px var(--mono)}
+#gyro-page #rig-inspector>.hardware-toggle.plate-power9{
+ position:absolute;top:17px;right:28px;z-index:1;display:flex;gap:10px;
+ padding:0;margin:0;height:38px;width:auto;background:transparent;border:0!important;box-shadow:none
+}
+#gyro-page #rig-inspector .plate-power9 span{font:700 16px var(--mono);color:var(--face)}
+#gyro-page #rig-inspector .plate-power9 small{display:none}
+#gyro-page #rig-inspector .plate-power9 i{outline:1px solid var(--face)}
+/* Screen, sensor readout and playback */
+#gyro-page .scope-bezel .scope-screen{
+ margin:20px 24px 0;flex:1;display:flex;flex-direction:column;min-height:0;
+ border:2px solid var(--ink);box-shadow:none;background:var(--glass)!important;border-radius:0
+}
+#gyro-page .scope-bezel .scope-screen:after{background:var(--glass);opacity:.09}
+#gyro-page .scope-bezel #vector-scope{
+ flex:1;height:270px;min-height:0;max-height:none;touch-action:none;
+ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath stroke='%23736f91' opacity='.34' d='M12 9v6m-3-3h6'/%3E%3C/svg%3E") repeat!important
+}
+#gyro-page .scope-bezel .scope-bottom{flex:none;font:13px var(--mono);padding:5px 12px;height:29px;white-space:nowrap;color:var(--housing)}
+#gyro-page .scope-screen .ambient8{inset:0 0 29px;height:auto}
+#gyro-page .scope-bezel #readouts18{
+ margin:0 24px;padding:10px 14px;background:var(--paper);border:1px solid var(--rule);border-top:0;
+ display:grid;gap:4px;flex:none;color:var(--ink)
+}
+#gyro-page .scope-bezel #readouts18 .tele-row18{font:14px/18px var(--mono);height:18px;grid-template-columns:65px repeat(4,1fr)}
+#gyro-page .scope-bezel #readouts18 .tele-row18 :is(small,span){font:14px var(--mono);color:var(--muted)}
+#gyro-page .scope-bezel #readouts18 .tele-row18 b{font:bold 16px var(--mono);color:var(--ink)}
+#gyro-page .scope-bezel .trace-header{margin:0;padding:10px 24px;color:var(--ink);font:700 14px var(--mono)}
+#gyro-page .trace-header i{display:inline-block;width:16px;height:10px;border:1px solid var(--ink);background:var(--housing);vertical-align:middle}
+#gyro-page .trace-header i+i{background:var(--marker)}
+#gyro-page .scope-bezel #rig-wave{flex:0 0 65px;height:65px;margin:0 24px;width:calc(100% - 48px);border:2px solid var(--ink);box-shadow:none}
+#gyro-page .scope-bezel .scope-foot{display:flex;align-items:center;gap:12px;flex:none;margin:14px 24px 20px;padding:0;height:38px;color:var(--ink);font:15px var(--mono)}
+#gyro-page #calibration-state{margin-right:auto;color:var(--ink)}
+#gyro-page .scope-foot :is(button,select){
+ display:block;position:static;margin:0;background:var(--face);color:var(--ink);height:38px;
+ border:2px solid var(--ink);box-shadow:2px 3px var(--ink);font:700 15px var(--mono);padding:0 12px;border-radius:0;cursor:pointer
+}
+#gyro-page .scope-foot :is(button,select):hover:enabled{background:#fff1ba}
+#gyro-page .scope-foot #rig-play[aria-pressed=true]{background:var(--marker)!important;color:var(--ink)!important}
+#gyro-page .scope-foot button:disabled{opacity:.45;cursor:default}
+/* Tuning panel */
+#gyro-page #rig-inspector .plate-tabs9{flex:none;padding:0;height:50px;background:var(--face);margin:0;border-bottom:2px solid}
+#gyro-page #rig-inspector .plate-tabs9 button{height:48px;margin:0;color:var(--ink);border-right:2px solid var(--ink)!important}
+#gyro-page #rig-inspector .plate-tabs9 button:last-child{border-right:0!important}
+#gyro-page #rig-inspector .plate-tabs9 button span{font:700 17px var(--mono)}
+#gyro-page #rig-inspector .plate-tabs9 button small{display:none}
+#gyro-page #rig-inspector .plate-tabs9 button.selected{background:var(--marker)!important;box-shadow:none}
+body[data-design] #gyro-page #rig-inspector[id] .controlbody9{
+ flex:1;min-height:0!important;height:auto;max-height:none;overflow:auto!important;overscroll-behavior:contain;
+ scrollbar-width:thin;scrollbar-color:#98979d transparent;isolation:isolate;
+ padding:16px 24px 12px;background:var(--face)
+}
+#gyro-page #rig-inspector .controlbody9>*{flex-shrink:0}
+#gyro-page #rig-inspector .platefoot9{flex:none;position:static;height:38px;padding:0 23px;display:flex;align-items:center;background:var(--paper);border-top:1px solid var(--rule);color:var(--muted)}
+#gyro-page #rig-inspector .platefoot9 span{font-size:14px}
+#gyro-page #rig-inspector .threshold-layout31{gap:0;grid-template-columns:157px 1fr;margin:0 0 14px}
+#gyro-page #rig-inspector .threshold-layout31 section{padding:12px 16px;background:transparent;border:0;box-shadow:none}
+#gyro-page #rig-inspector .threshold-layout31 .mode-section31{border-right:1px solid var(--rule);padding:12px 15px 12px 0}
+#gyro-page #rig-inspector .threshold-layout31 .master-section31{border-bottom:1px solid var(--rule)}
+#gyro-page #rig-inspector .threshold-layout31 section>header,
+body[data-design] #gyro-page #rig-inspector .controlbody9 :is(.selector-title27,.panel-card49>header){
+ font:700 18px var(--mono)!important;margin-bottom:9px;color:var(--ink)!important
+}
+#gyro-page #rig-inspector .threshold-layout31 .selector-title27{text-align:center!important}
+body[data-design=refined] #gyro-page #rig-inspector .threshold-layout31 .knob-unit{padding:0!important;gap:10px}
+#gyro-page #rig-inspector .threshold-layout31 .knob-unit label span{background:var(--face);border:2px solid var(--ink);box-shadow:2px 3px var(--ink);font-size:12px}
+#gyro-page #rig-inspector .threshold-layout31 .knob-unit input[type=number]{font:bold 15px var(--mono)!important;background:none;border:none}
+body #gyro-page #rig-inspector .controlbody9 :is(.knob-unit b,.wheel-cell49,.wheel-cell49 input,.physical49,.value49,.mode-stop52,.readout-heading9,.enable-row49 .hardware-toggle,.detent27,.filterdesc9){
+ font-size:14px!important;color:var(--ink)
+}
+#gyro-page #rig-inspector .threshold-layout31 .detent27[aria-pressed=true]{font-weight:bold}
+#gyro-page #rig-inspector .threshold-layout31 .detent27-1{left:50%;transform:translateX(-50%)}
+#gyro-page #rig-inspector .controlbody9 :is(.mode-screen31,.threshold-screen31){
+ background:var(--paper);color:var(--ink);border:1px solid var(--rule);box-shadow:none;gap:6px;padding:12px
+}
+#gyro-page #rig-inspector .threshold-layout31 .mode-screen31{text-align:center}
+#gyro-page #rig-inspector .controlbody9 :is(.mode-screen31,.threshold-screen31) small{font-size:14px;color:var(--muted)}
+#gyro-page #rig-inspector .threshold-layout31 .mode-screen31 strong{font:bold 21px var(--mono)}
+#gyro-page #rig-inspector .threshold-layout31 .threshold-screen31 b{font:bold 30px var(--mono)}
+#gyro-page #rig-inspector .threshold-layout31 .axis-readings31 b{font-size:17px}
+#gyro-page #rig-inspector .threshold-layout31 .axis-readings31 span{font:15px var(--mono)}
+#gyro-page #rig-inspector .instrument-help{font-size:14px;line-height:1.5;padding:0;margin:0;color:var(--muted)}
+#gyro-page #rig-inspector .controlbody9 .panel-card49{box-shadow:none!important;border:0!important;background:var(--face)!important;padding:6px 4px 15px!important}
+#gyro-page #rig-inspector .controlbody9 .panel-card49+.panel-card49{border-top:1px solid var(--rule)!important;padding-top:20px!important}
+#gyro-page #rig-inspector .controlbody9 .filter-block{background:var(--face)!important;border:0!important;box-shadow:none!important}
+#gyro-page #rig-inspector .controlbody9 .filter-block+.filter-block{border-left:1px solid var(--rule)!important}
+#gyro-page #rig-inspector .controlbody9 .physical49{font-weight:700}
+#gyro-page #rig-inspector #motion-validation:empty{display:none}
+#notice{position:fixed;bottom:28px;left:50%;translate:-50%;background:#191820;color:white;font-weight:bold;padding:12px 20px;z-index:60}
+#notice:empty{display:none}
+body[data-design] #gyro-page #rig-inspector.panels49 .controlbody9:has(.mode-card49){
+  gap:10px;padding-block:12px!important
+}
+body[data-design] #gyro-page #rig-inspector .controlbody9 .panel-card49:has(.algorithm-keys49){padding-block:12px 0!important}
+body[data-design] #gyro-page #rig-inspector .controlbody9 .panel-card49:has(.algorithm-keys49) header,
+body[data-design] #gyro-page #rig-inspector .controlbody9 .panel-card49.mode-card49 header{margin-bottom:10px}
+body[data-design] #gyro-page #rig-inspector .controlbody9 .algorithm-keys49{margin-bottom:12px;padding-bottom:10px}
+body[data-design] #gyro-page #rig-inspector .controlbody9 .route-row49+.route-row49{margin-top:12px;padding-top:12px}
+body[data-design] #gyro-page #rig-inspector .controlbody9 .route-row49 .algorithm-source49{background:var(--ink);box-shadow:none;border:0}
+body[data-design] #gyro-page #rig-inspector .controlbody9 .route-row49 .algorithm-source49 b{color:var(--face)}
+body[data-design] #gyro-page #rig-inspector .controlbody9 .route-row49 .channel49 b{background:var(--ink);border:0;box-shadow:none}
+body[data-design] #gyro-page #rig-inspector .controlbody9 .route-row49 :is(.source-cell49,.direction49)>label{font-size:12px}
+
+/* The stage selector uses the same latching keys as #views. */
+#gyro-page .rig-workbench .rack-path{
+ display:flex;position:absolute;left:50%;translate:-50%;top:836px;align-items:stretch;
+ margin:0;width:790px;height:60px;isolation:isolate;user-select:none;gap:2px;
+ padding:2px 2px 7px;background:var(--ink);border:2px solid var(--ink);
+ box-shadow:1px 2px var(--ink);outline:1px solid #56545a;outline-offset:-2px
+}
+#gyro-page .rack-path .path-slot{flex:1;min-width:0;height:auto;border:0;box-shadow:none;padding:0;margin:0;background:var(--ink)}
+#gyro-page .rack-path .path-slot [data-stage]{
+ display:flex;justify-content:center;align-items:center;width:100%;height:100%;min-height:0;position:relative;inset:auto;
+ padding:0;margin:0;border:0;translate:none;transform:none;background:var(--face);color:var(--ink);
+ box-shadow:inset 0 -2px #f1efe7,0 5px #aaa99e,inset -3px 0 #e1dfd6,inset 3px 0 var(--paper);
+ transition:transform 115ms cubic-bezier(.15,.75,.26,1),box-shadow 115ms,background 90ms
+}
+#gyro-page .path-slot [data-stage] b{position:static;display:block;font:bold 18px var(--mono);color:inherit;white-space:nowrap;letter-spacing:1px}
+#gyro-page .path-slot [data-stage] :is(span,small){display:none}
+#gyro-page .rack-path .path-slot:has(.slot-switch) [data-stage]{padding-right:34px}
+#gyro-page .rack-path .path-slot:not(.selected) [data-stage]:hover:not(:active){background:#fff;transform:translateY(1px);box-shadow:0 4px #aaa99e}
+#gyro-page .rack-path .path-slot.selected [data-stage],#gyro-page .rack-path .path-slot [data-stage]:active{
+ transform:translateY(5px);background:var(--marker);box-shadow:0 -3px #49474b,inset 0 2px #e9ad1c,inset 0 -2px #f4ba23
+}
+#gyro-page .rack-path .path-slot .slot-switch{position:absolute;top:16px;right:20px;border-radius:0;translate:none;transform:none;background:var(--ink);border:2px solid var(--ink);box-shadow:none}
+#gyro-page .rack-path .path-slot.selected .slot-switch{translate:0 5px}
+#gyro-page .rack-path .path-slot .slot-switch:after{background:var(--face);box-shadow:none}
+#gyro-page .rack-path .path-slot .slot-switch[aria-pressed=true]:after{background:var(--marker)}
+#gyro-page .rack-path .path-slot.unavailable{opacity:.52}
+
+/* The bottom keys are absolute. Reserve their full height and the panel shadows
+   in every ancestor, so clipping happens at the frame edge only. */
+#gyro-page .scope-bezel #readouts18 .tele-row18 small{color:var(--muted)!important}
+#gyro-page #rig-inspector .plate-tabs9 button,#gyro-page #rig-inspector .plate-tabs9 button span{
+ color:var(--ink)!important;border-radius:0!important
+}
+#gyro-page #rig-inspector .plate-tabs9 button{border-bottom:0!important}
+#gyro-page #rig-inspector .plate-tabs9 button:hover:not(.selected){background:#fff1ba!important}
+body[data-design=refined] #gyro-page #rig-inspector .controlbody9 .knob-unit label>span:has(input){
+ background:var(--face)!important;color:var(--ink)!important;border:2px solid var(--ink)!important;
+ box-shadow:2px 3px var(--ink)!important;padding:0 6px!important;min-height:34px;font-size:12px!important
+}
+body[data-design=refined] #gyro-page #rig-inspector .controlbody9 .knob-unit input[type=number]{
+ background:transparent!important;border:0!important;font:700 15px var(--mono)!important;color:var(--ink)!important
+}
+#gyro-page #rig-inspector .controlbody9 .hardware-toggle span{color:var(--ink);font:700 15px var(--mono)}
+#gyro-page #rig-inspector .controlbody9 .hardware-toggle small{display:none}
+#gyro-page #rig-inspector .hardware-toggle input:checked+i::after{border-color:var(--ink);box-shadow:none}
+#gyro-page .rig-workbench .rack-path,#gyro-page .rack-path .path-slot,#gyro-page .rack-path .path-slot [data-stage]{border-radius:0}
+#gyro-page .scope-foot #rig-scenario{padding-right:5px}

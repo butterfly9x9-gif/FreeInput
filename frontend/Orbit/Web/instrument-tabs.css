@@ -1,0 +1,19 @@
+/* Two- and four-key instrument banks share the same travel and keybed. */
+:is(main.nativeTuning #rig-inspector .plate-tabs9,#detail.stickFocus .shapeTabs,#detail.analogFocus .aoBank,#detail.portFocus .scrollRig .aoBank){
+  display:flex;isolation:isolate;box-sizing:border-box;gap:2px;height:60px;flex:none;
+  padding:0 0 5px;border:0;border-bottom:2px solid var(--ink);background:var(--ink);
+  & button{
+    display:flex;align-items:center;justify-content:center;gap:8px;flex:1;min-width:0;
+    height:53px;margin:0;padding:0;border:0;color:var(--ink);font:var(--fi-key);
+    translate:none;transform:none;background:var(--face);box-shadow:var(--fi-key-up);
+    transition:transform var(--fi-speed),box-shadow var(--fi-speed),background var(--fi-speed)
+  }
+  & .modulePixel{width:18px;height:18px;flex:none;fill:currentColor;shape-rendering:crispEdges}
+  & button:hover:not(.selected,[aria-pressed=true],:active){
+    transform:translateY(1px);background:#fff;box-shadow:0 4px var(--fi-bed)
+  }
+  & button:is(.selected,[aria-pressed=true],:active){
+    transform:translateY(var(--fi-travel));background:var(--signal);box-shadow:var(--fi-key-down)
+  }
+  & button:focus-visible{outline:2px dashed currentColor;outline-offset:-5px}
+}

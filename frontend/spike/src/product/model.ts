@@ -17,7 +17,7 @@ export type TriggerSettings = {
   end: number;
   hysteresis: number;
 };
-export type Behavior = {wheelSteps?:number;cameraDegrees?:number;
+export type Behavior = {region?:{inner:number;outer:number;center:number;width:number};axisMapping?:import("./AxisMappingSettings").AxisMapping;wheelSteps?:number;cameraDegrees?:number;
   ringSector?:number;
   directionSector?:number;
   id: string;
@@ -33,7 +33,7 @@ export type Behavior = {wheelSteps?:number;cameraDegrees?:number;
 };
 export type Point = { x: number; y: number; bend?:number; smooth?:boolean };
 export type DirectionMap={enabled:boolean;mode:'four'|'eight'|'overlap';threshold:number;outer?:number;sectors:{id:number;center:number;width:number;target:string}[]};
-export type Draft = {gyroConfigured?:boolean;touchConfigured?:boolean;
+export type Draft = {regionDrafts?:Record<string,Behavior[]>;controlResponses?:Record<string,StickSettings>;gyroConfigured?:boolean;touchConfigured?:boolean;
  stickDirections?:Record<string,DirectionMap>;
  stickRings?:Record<string,StickRing>;
   gyroEnabled?:boolean;
@@ -185,6 +185,8 @@ export function validate(d: Draft) {
     if(issue)e.push(issue);
   }
   for(const [id,v] of Object.entries(d.stickDirections??{}))if((!['LS','RS'].includes(id)&&!pairMembers(id))||!v||!['four','eight','overlap'].includes(v.mode)||!Number.isFinite(v.threshold)||v.threshold<=0||v.threshold>100||(v.outer!==undefined&&(!Number.isFinite(v.outer)||v.outer<=v.threshold||v.outer>100))||!Array.isArray(v.sectors)||v.sectors.length>8||v.sectors.some(s=>!Number.isFinite(s.center+s.width)||s.width<=0||s.width>360||typeof s.target!=='string'))e.push('摇杆方向区域无效');
+  for(const v of Object.values(d.controlResponses??{}))if(!v||!Number.isFinite(v.inner+v.outer)||v.inner<0||v.outer>100||v.inner>=v.outer||!Array.isArray(v.points)||v.points.length<2||v.points.length>64||v.points[0].x!==0||v.points.at(-1)?.x!==1||v.points.some((p,i)=>!Number.isFinite(p.x+p.y)||p.x<0||p.x>1||p.y<0||p.y>1||(i>0&&(p.x<=v.points[i-1].x||p.y<v.points[i-1].y))))e.push('控件死区或曲线无效');
+  for(const b of Object.values(d.buttons).flat())if(b.axisMapping){const a=b.axisMapping;if(a.deadzone&&(!Number.isFinite(a.deadzone.inner+a.deadzone.outer)||a.deadzone.inner<0||a.deadzone.outer<0||a.deadzone.inner+a.deadzone.outer>=100))e.push('轴死区无效');if(a.range&&(!Number.isFinite(a.range.start+a.range.end)||a.range.start===a.range.end||Math.min(a.range.start,a.range.end)<(a.domain==='unipolar'?0:-100)||Math.max(a.range.start,a.range.end)>100))e.push('轴范围无效');if(!['signed','unipolar'].includes(a.domain)||![1,-1].includes(a.direction)||!['x','y'].includes(a.component)||![a.threshold,a.release,a.speed].every(Number.isFinite)||a.threshold<=0||a.threshold>100||a.release<=0||a.release>a.threshold||a.speed<=0||a.speed>100000)e.push('轴映射参数无效');}
   for(const b of Object.values(d.buttons).flat())if(b.target.startsWith('mouse:wheel')&&b.wheelSteps!==undefined&&(!Number.isInteger(b.wheelSteps)||b.wheelSteps<1||b.wheelSteps>100))e.push('滚轮次数需要是 1–100 的整数');
   for(const b of Object.values(d.buttons).flat())if(['mouse:angle','mouse:center'].includes(b.target)){
    if(!Number.isFinite(d.counts360)||d.counts360<=0||d.counts360>10000000)e.push('视角动作需要有效的共用 360° count');
@@ -299,7 +301,7 @@ export function parseDraft(text: string): Draft {
     throw Error("参数类型无效");
   for (const [key, rows] of Object.entries(d.buttons)) {
     if (
-      !/^[A-Za-z0-9_:.-]{1,160}$/.test(key) || ["__proto__","constructor","prototype"].includes(key) ||
+      (!/^[A-Za-z0-9_:.-]{1,160}$/.test(key)&&!pairMembers(key)) || ["__proto__","constructor","prototype"].includes(key) ||
       !Array.isArray(rows) ||
       rows.some(
         (b) =>

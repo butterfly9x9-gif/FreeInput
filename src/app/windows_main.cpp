@@ -1,3 +1,4 @@
+#include "app/live_profile.h"
 #include "input/input_description.h"
 #include "input/translator_catalog.h"
 #include "platform/windows/output/hid_mouse_api.h"
@@ -30,11 +31,12 @@
 #include "platform/windows/output/precision_wait.h"
 #include "platform/windows/output/hidmaestro_sdk/native/gamepad_backend.h"
 #include "platform/windows/output/hidmaestro_sdk/native/deployment_preflight.h"
+#include "app/basic_targets.h"
 #include "platform/windows/output/hidmaestro_official/official_session.h"
 #include "platform/windows/output/hidmaestro_official/feedback_router.h"
 #include "app/windows_control_pipe.h"
 #include "input/generic_hid.h"
-#include "platform/windows/hidhide/hidhide_host.h"
+#include "platform/windows/hidhide/selected_lease.h"
 #include "platform/windows/logical_identity.h"
 #include "platform/windows/cadence_cache.h"
 #include <atomic>
@@ -103,139 +105,7 @@ mapper::core::quaternion_motion::Config load_quaternion_candidate(const std::fil
     return c;
 }
 
-// A journal is written before the first HidHide mutation. An unclean exit
-// leaves it in place and the next opted-in session refuses to change the
-// configuration. Recovery then requires inspecting HidHide's actual state;
-// blindly replaying inverse commands could remove another user's entries.
-class HidHideLease final {
-public:
-    HidHideLease() = default;
-    HidHideLease(const HidHideLease&) = delete;
-    HidHideLease& operator=(const HidHideLease&) = delete;
-    ~HidHideLease() { if(active_) restore(); if(owns_mutex_) ReleaseMutex(mutex_); if(mutex_) CloseHandle(mutex_); }
-
-    void start(const std::vector<mapper::app::InputEndpoint>& selected,const std::vector<std::wstring>& authorized_existing) {
-        if(active_) throw std::runtime_error("HidHide lease already active");
-        mutex_=CreateMutexW(nullptr,FALSE,L"Local\\MapperSelectedHidHideSession");
-        if(!mutex_ || WaitForSingleObject(mutex_,0)!=WAIT_OBJECT_0)
-            throw std::runtime_error("another Mapper HidHide session is active");
-        owns_mutex_=true;
-        if(!host_.available()) throw std::runtime_error("HidHide CLI is unavailable; no configuration changed");
-        const auto mapper=windows_host::hidhide::HidHideHost::current_mapper_executable_path();
-        if(mapper.empty()) throw std::runtime_error("cannot identify Mapper executable for HidHide allow-list");
-        std::wstring status_error;
-        const auto original=host_.query_status(&status_error);
-        if(!original) {
-            std::wcerr<<L"HIDHIDE_INITIAL_QUERY_FAILED detail="<<status_error
-                      <<L"; no configuration changed\n"<<std::flush;
-            throw std::runtime_error("cannot read initial HidHide configuration; see HIDHIDE_INITIAL_QUERY_FAILED; no configuration changed");
-        }
-        std::vector<windows_host::hidhide::PhysicalInputIdentity> physical;
-        std::vector<std::wstring> matched_instances;
-        physical.reserve(selected.size());
-        for(const auto& endpoint:selected) {
-            const std::string raw(mapper::app::hidhide_interface(endpoint));
-            if(raw.empty())
-                throw std::runtime_error("selected source has no physical HID interface for HidHide (for example an XInput native slot); select a verified physical interface before starting mapping");
-            const auto length=MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,raw.c_str(),-1,nullptr,0);
-            if(length<=1) throw std::runtime_error("invalid selected Windows HID interface identity");
-            std::wstring path(static_cast<std::size_t>(length),L'\0');
-            if(!MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,raw.c_str(),-1,path.data(),length))
-                throw std::runtime_error("cannot convert selected Windows HID interface identity");
-            path.pop_back();
-            physical.push_back({path});
-            if(!endpoint.dedicated_xusb_interface.empty())physical.push_back({path,endpoint.dedicated_xusb_interface});
-        }
-        for(auto& identity:physical){
-            const auto assessment=host_.assess_configuration(mapper,identity);
-            if(assessment.readiness!=windows_host::hidhide::ConfigurationReadiness::Ready &&
-               assessment.readiness!=windows_host::hidhide::ConfigurationReadiness::NeedsConsent){
-                std::wcerr<<L"HIDHIDE_IDENTITY_CHECK_FAILED detail="<<assessment.detail<<L'\n'<<std::flush;
-                throw std::runtime_error("HidHide selected physical interface did not pass read-only identity checks");
-            }
-            const auto match=host_.match_selected_device(identity,*original);
-            if(match.status!=windows_host::hidhide::MatchStatus::Matched)
-                throw std::runtime_error("HidHide exact selected device identity changed during preflight");
-            identity.expected_instance=match.device_instance_path;
-            matched_instances.push_back(match.device_instance_path);
-        }
-        const auto local=_wgetenv(L"LOCALAPPDATA");
-        if(!local || !*local) throw std::runtime_error("LOCALAPPDATA unavailable for HidHide recovery journal");
-        journal_=std::filesystem::path(local)/"Mapper"/"hidhide-active.txt";
-        std::filesystem::create_directories(journal_.parent_path());
-        HANDLE file=CreateFileW(journal_.c_str(),GENERIC_WRITE,0,nullptr,CREATE_NEW,FILE_ATTRIBUTE_NORMAL,nullptr);
-        if(file==INVALID_HANDLE_VALUE)
-            throw std::runtime_error("HidHide recovery journal already exists or cannot be created; inspect HidHide before another hidden session");
-        active_=true;
-        const auto utf8=[](const std::wstring& value) {
-            const auto size=WideCharToMultiByte(CP_UTF8,WC_ERR_INVALID_CHARS,value.data(),static_cast<int>(value.size()),nullptr,0,nullptr,nullptr);
-            if(size<=0) throw std::runtime_error("cannot encode HidHide journal identity");
-            std::string encoded(static_cast<std::size_t>(size),'\0');
-            if(!WideCharToMultiByte(CP_UTF8,WC_ERR_INVALID_CHARS,value.data(),static_cast<int>(value.size()),encoded.data(),size,nullptr,nullptr))
-                throw std::runtime_error("cannot encode HidHide journal identity");
-            return encoded;
-        };
-        std::string intent="Mapper selected-device HidHide session; review actual HidHide app/device/cloak lists before manual recovery.\r\n";
-        try {
-            const auto app_path=mapper.wstring();
-            const auto existing_app=std::ranges::any_of(original->applications,[&](const auto& item){return _wcsicmp(item.c_str(),app_path.c_str())==0;});
-            intent+="mapper_executable="+utf8(app_path)+" preexisting="+(existing_app?"1":"0")+"\r\n";
-            intent+=std::string("cloak_preexisting=")+(original->cloak_enabled?"1":"0")+"\r\n";
-            for(std::size_t i=0;i<physical.size();++i) {
-                const auto existing=std::ranges::any_of(original->hidden_device_instances,[&](const auto& item){return _wcsicmp(item.c_str(),matched_instances[i].c_str())==0;});
-                intent+="selected_hid_interface="+utf8(physical[i].hid_interface_path)+"\r\n";
-                intent+="hidden_device_instance="+utf8(matched_instances[i])+" preexisting="+(existing?"1":"0")+"\r\n";
-            }
-            for(const auto& path:original->hidden_device_instances)
-                intent+="cloak_existing_device="+utf8(path)+"\r\n";
-        } catch(...) {CloseHandle(file);throw;}
-        DWORD written{};
-        if(intent.size()>65536){CloseHandle(file);throw std::runtime_error("HidHide recovery journal exceeds supported size; no configuration changed");}
-        const bool durable=WriteFile(file,intent.data(),static_cast<DWORD>(intent.size()),&written,nullptr) &&
-            written==intent.size() && FlushFileBuffers(file);
-        CloseHandle(file);
-        if(!durable) throw std::runtime_error("HidHide recovery journal could not be flushed; no configuration changed");
-        const auto allow=host_.ensure_mapper_allowed(mapper);
-        if(!allow.success) {std::wcerr<<L"HIDHIDE_ALLOW_FAILED "<<allow.detail<<L'\n';throw std::runtime_error("HidHide Mapper allow-list failed");}
-        for(const auto& identity:physical) {
-            const auto hidden=host_.ensure_physical_device_hidden(identity);
-            if(!hidden.success) {std::wcerr<<L"HIDHIDE_HIDE_FAILED "<<hidden.detail<<L'\n';throw std::runtime_error("HidHide could not confirm exact selected physical device");}
-        }
-        const auto cloak=host_.ensure_cloak_enabled(authorized_existing);
-        if(!cloak.success) {std::wcerr<<L"HIDHIDE_CLOAK_FAILED "<<cloak.detail<<L'\n';throw std::runtime_error("HidHide cloak could not be verified");}
-        std::cout<<"HIDHIDE_SESSION_READY selected_interfaces="<<selected.size()
-                 <<" hidden_owned="<<host_.mapper_owned_hidden_devices().size()
-                 <<" mapper_allow_owned="<<host_.mapper_owned_applications().size()
-                 <<" cloak_preexisting="<<original->cloak_enabled
-                 <<" journal="<<journal_.string()<<'\n'<<std::flush;
-    }
-    bool restore() noexcept {
-        if(!active_) return true;
-        const auto owned_hidden=host_.mapper_owned_hidden_devices().size();
-        const auto owned_app=host_.mapper_owned_applications().size();
-        const auto result=host_.restore_owned();
-        if(!result.success) {
-            std::wcerr<<L"HIDHIDE_RESTORE_DETAIL "<<result.detail<<L'\n';
-            std::cerr<<"HIDHIDE_RESTORE_INCOMPLETE: inspect journal "<<journal_.string()<<" and HidHide configuration\n";
-            return false;
-        }
-        std::error_code error;
-        std::filesystem::remove(journal_,error);
-        if(error) {
-            std::cerr<<"HIDHIDE_JOURNAL_REMOVE_FAILED: "<<journal_.string()<<"\n";
-            return false;
-        }
-        active_=false;
-        std::cout<<"HIDHIDE_RESTORE_OK hidden_owned="<<owned_hidden
-                 <<" mapper_allow_owned="<<owned_app<<" original_entries_preserved=1\n"<<std::flush;
-        return true;
-    }
-private:
-    windows_host::hidhide::HidHideHost host_;
-    std::filesystem::path journal_;
-    HANDLE mutex_{};
-    bool active_{},owns_mutex_{};
-};
+using mapper::app::HidHideLease;
 }
 int main(int argc,char** argv) {
     using namespace mapper;
@@ -249,7 +119,7 @@ int main(int argc,char** argv) {
             const int slot=separator==std::string::npos?0:static_cast<int>(number(spec.substr(0,separator),10));
             const auto id=separator==std::string::npos?spec:spec.substr(separator+1);
             if(slot>255 || id.empty())throw std::invalid_argument("invalid official target slot/Profile ID");
-            auto targets=platform::windows::output::official::required_targets(document.plan());
+            auto targets=app::required_targets(document.plan());
             std::erase_if(targets,[&](const auto& target){return target.target.slot!=slot;});
             for(const auto& binding:document.plan().configuration().bindings) {
                 std::cout<<"official_binding="<<binding.id<<" enabled="<<binding.enabled
@@ -277,7 +147,7 @@ int main(int argc,char** argv) {
             return 0;
         }
         app::ValidationRequest request;
-        bool run{},serve{},m1_capture{},seconds_given{},list{},list_devices{},ui_telemetry{};
+        bool run{},serve{},input_monitor{},m1_capture{},seconds_given{},list{},list_devices{},ui_telemetry{};
         std::optional<std::filesystem::path> quaternion_candidate_path,quaternion_trace_path;
         std::optional<std::string> device_id;
         std::optional<std::string> pair_left_id,pair_right_id;
@@ -341,6 +211,7 @@ int main(int argc,char** argv) {
             if(a=="--run") run=true;
             else if(a=="--serve") {serve=true;request.policy=app::SessionPolicy::BasicServe;}
             else if(a=="--ui-telemetry")ui_telemetry=true;
+            else if(a=="--monitor") {serve=true;input_monitor=true;request.policy=app::SessionPolicy::BasicServe;}
             else if(a=="--m1-capture") {m1_capture=true;request.policy=app::SessionPolicy::BasicServe;}
             else if(a=="--quaternion-candidate" || a=="--quaternion-trace") {
                 if(i+1>=argc)throw std::invalid_argument("missing Quaternion diagnostic path");
@@ -563,7 +434,7 @@ int main(int argc,char** argv) {
                 <<" axes="<<p.axes<<" hat="<<p.hat<<" name="<<p.name<<'\n';
             return 0;
         }
-        if(serve && !hidhide_selected)throw std::invalid_argument("Mapping requires --hidhide-selected and explicit input authorizations");
+        if(serve && !input_monitor && !hidhide_selected)throw std::invalid_argument("Mapping requires --hidhide-selected and explicit input authorizations");
         if(!hidhide_authorized_existing.empty() && !hidhide_selected)throw std::invalid_argument("HidHide existing-device consent requires --hidhide-selected");
         if(hidhide_selected && (!serve || !((basic_desktop && request.basic_desktop_authorized) ||
                                        ((gamepad_persona || !official_profiles.empty()) && request.gamepad_authorized)) ||
@@ -606,7 +477,7 @@ int main(int argc,char** argv) {
                            return selected.first==target.slot && selected.second==target.profile_id;
                        });}))
                     throw std::invalid_argument("official virtual outputs must match Profile virtual_outputs exactly");
-                for(const auto& target:platform::windows::output::official::required_targets(request.user_profile->plan()))
+                for(const auto& target:app::required_targets(request.user_profile->plan()))
                     if(std::none_of(configured.begin(),configured.end(),[&](const auto& output){
                         return output.slot==target.target.slot;
                     }))throw std::invalid_argument("HID target slot not declared in Profile virtual_outputs");
@@ -621,6 +492,11 @@ int main(int argc,char** argv) {
                     [&](const auto& p){return p.first==route.slot;}))
                     throw std::invalid_argument("feedback route refers to an unselected virtual slot");
         }
+        if(input_monitor && (request.mode!=app::ValidationMode::Fake || hidhide_selected || !official_profiles.empty() ||
+            !profiles.current() || !profiles.current()->plan().configuration().bindings.empty() ||
+            !profiles.current()->plan().configuration().quaternion_motions.empty() || !profiles.current()->plan().configuration().raw_imu.empty() ||
+            profiles.current()->plan().configuration().numbered_passthrough))
+            throw std::invalid_argument("--monitor requires an empty mapping and no output authorization");
         if(save_path) {if(!profiles.current())throw std::invalid_argument("--save-profile requires --profile");profiles.save(*save_path);std::cout<<"PROFILE_SAVED\n";}
         if(check_profile) {if(run||list||list_devices)throw std::invalid_argument("--check-profile cannot access hardware");return 0;}
         // Authorization and syntax checked BEFORE constructing an OS discovery/backend.
@@ -628,7 +504,7 @@ int main(int argc,char** argv) {
         if(gyro_desktop && (basic_desktop || request.basic_controls)) throw std::invalid_argument("Gyro-only --desktop and Basic Controls are separate modes");
         if(request.basic_controls && request.mode==app::ValidationMode::Desktop && !basic_desktop) throw std::invalid_argument("Basic desktop requires --desktop-basic");
         if(pair_left_id.has_value()!=pair_right_id.has_value() ||
-           (pair_left_id && (!(run || m1_capture || (serve && (basic_desktop || gamepad_persona || !official_profiles.empty()))) || !profile_path || !request.input_initialization_authorized ||
+           (pair_left_id && (!(run || m1_capture || (serve && (input_monitor || basic_desktop || gamepad_persona || !official_profiles.empty()))) || !profile_path || !request.input_initialization_authorized ||
                              (request.mode!=app::ValidationMode::Fake && !(serve &&
                                  ((basic_desktop && request.basic_desktop_authorized) || ((gamepad_persona || !official_profiles.empty()) && request.gamepad_authorized)))) ||
                              device_id || candidate || vid || pid || list || list_devices ||
@@ -770,6 +646,8 @@ int main(int argc,char** argv) {
         };
         session_stage("STARTING_INPUT_OUTPUT");
         HidHideLease hidhide_lease;
+        std::vector<app::InputEndpoint> live_selected;
+        bool mapping_paused=false;
         app::ValidationApp validation(registry,clock,{},platform::windows::make_output_precision_wait());
         platform::windows::CadenceCache cadence_cache;
         bool cadence_cache_error_logged=false;
@@ -822,7 +700,7 @@ int main(int argc,char** argv) {
             }
             official_sdk=std::make_shared<platform::windows::output::official::Bridge>(
                 *official_bridge,official_custom_dir.value_or(std::filesystem::path{}));
-            official_targets=platform::windows::output::official::required_targets(request.user_profile->plan());
+            official_targets=app::required_targets(request.user_profile->plan());
             for(const auto& field:official_targets)if(std::none_of(official_profiles.begin(),official_profiles.end(),
                 [&](const auto& p){return p.first==field.target.slot;}))
                 throw std::invalid_argument("binding references an unselected official virtual output slot");
@@ -889,7 +767,7 @@ int main(int argc,char** argv) {
             selected.push_back(std::move(discovered.endpoints[*left.primary]));
             selected.push_back(std::move(discovered.endpoints[*right.primary]));
             feedback_source=std::max(selected[0].instance,selected[1].instance)+1;
-            if(hidhide_selected)hidhide_lease.start(selected,hidhide_authorized_existing);
+            if(hidhide_selected){live_selected=selected;hidhide_lease.start(selected,hidhide_authorized_existing);}
             return selected;
         },[&]() -> std::shared_ptr<output::SessionAdapter> {
             if(!official_profiles.empty()) {
@@ -931,7 +809,7 @@ int main(int argc,char** argv) {
                         throw std::invalid_argument("feedback route source lacks the selected physical low/high motor executor");
                     feedback_bindings.emplace_back(route.slot,route.source_instance);
                 }
-                if(hidhide_selected)hidhide_lease.start(selected,hidhide_authorized_existing);
+                if(hidhide_selected){live_selected=selected;hidhide_lease.start(selected,hidhide_authorized_existing);}
                 return selected;
             }
             if(!candidate && !vid) {
@@ -956,7 +834,7 @@ int main(int argc,char** argv) {
                         throw std::invalid_argument("selected physical source lacks the low/high motor executor");
                     feedback_source=selected.front().instance;
                 }
-                if(hidhide_selected)hidhide_lease.start(selected,hidhide_authorized_existing);
+                if(hidhide_selected){live_selected=selected;hidhide_lease.start(selected,hidhide_authorized_existing);}
                 if(hid_diagnostics) {
                     const auto hid=std::dynamic_pointer_cast<platform::windows::input::WindowsHidTransport>(selected.front().transport);
                     if(!hid)throw std::invalid_argument("HID read diagnostic requires the native Windows HID transport");
@@ -1038,7 +916,7 @@ int main(int argc,char** argv) {
                 <<" sdk_maintenance=EXPLICITLY_AUTHORIZED actual_install_or_upgrade=SDK_CONTROLLED\n";
         for(const auto& driver:validation.session().stats().active_drivers) std::cout<<"authoritative_protocol_driver="<<driver<<'\n';
         validation.print_applied_profile(std::cout);std::cout<<std::flush;
-        if(serve)std::cout<<"session_controls="<<(serve_pipe ? "Q_STOP_C_GYRO_RECALIBRATE_REDIRECTED_STDIN" : "Q_STOP_R_RELOAD_C_GYRO_RECALIBRATE_CTRL_C_REQUEST")
+        if(serve)std::cout<<"session_controls="<<(serve_pipe ? "Q_STOP_P_PAUSE_R_RELOAD_C_GYRO_RECALIBRATE_REDIRECTED_STDIN" : "Q_STOP_R_RELOAD_C_GYRO_RECALIBRATE_CTRL_C_REQUEST")
             <<" focus_launching_console="<<!serve_pipe<<'\n'<<std::flush;
         const auto feedback_baseline_begin=std::chrono::steady_clock::now();
         bool feedback_baseline_done=false,feedback_window_open=false;
@@ -1226,6 +1104,30 @@ int main(int argc,char** argv) {
                 for(const char command:commands)if(command=='C' || command=='c') {
                     const auto status=validation.session().recalibrate_gyro();
                     std::cout<<"GYRO_RECALIBRATION_REQUEST status="<<int(status)<<'\n'<<std::flush;
+                } else if(command=='P' || command=='p') {
+                    try {
+                        validation.pause_mapping();mapping_paused=true;
+                        if(feedback_selected)feedback_router.stop();
+                        if(hidhide_selected&&!hidhide_lease.restore())throw std::runtime_error("HidHide restore failed");
+                        std::cout<<"MAPPING_PAUSED input_retained=1 outputs_neutral=1\n"<<std::flush;
+                    }catch(const std::exception& e){std::cerr<<"MAPPING_PAUSE_REJECTED: "<<e.what()<<'\n'<<std::flush;control.request(app::StopRequest::Quit);}
+                } else if(command=='R' || command=='r') {
+                    const bool was_paused=mapping_paused;
+                    try {
+                        profiles.reload(*profile_path,[&](const auto& doc){
+                            app::require_same_resources(*profiles.current(),doc);
+                            if(was_paused&&hidhide_selected)hidhide_lease.start(live_selected,hidhide_authorized_existing);
+                            validation.apply_user_profile(doc);
+                        });
+                        mapping_paused=false;
+                        if(was_paused&&feedback_selected)for(const auto& [slot,source]:feedback_bindings)
+                            if(!validation.session().source_terminal(source)&&!feedback_router.bind(slot,source))
+                                throw std::runtime_error("cannot resume feedback route");
+                        std::cout<<"PROFILE_RELOADED\n"<<std::flush;
+                    }catch(const std::exception& e){
+                        if(was_paused&&hidhide_selected&&!hidhide_lease.restore())control.request(app::StopRequest::Quit);
+                        std::cerr<<"PROFILE_RELOAD_REJECTED: "<<e.what()<<" last_valid_document_retained=1\n"<<std::flush;
+                    }
                 } else if(command=='Q' || command=='q') {
                     std::cout<<"SESSION_CONTROL_RECEIVED command=Q transport=REDIRECTED_STDIN\n"<<std::flush;
                     control.request(app::StopRequest::Quit);
@@ -1272,24 +1174,7 @@ int main(int argc,char** argv) {
               if(command==app::SessionCommand::Quit){control.request(app::StopRequest::Quit);break;}
               if(command==app::SessionCommand::Reload) {
                 try {profiles.reload(*profile_path,[&](const auto& doc){
-                    const auto& old=*profiles.current();
-                    const auto& old_sources=old.input_sources();
-                    const auto& new_sources=doc.input_sources();
-                    const auto& old_routes=old.feedback_routes();
-                    const auto& new_routes=doc.feedback_routes();
-                    const auto& old_outputs=old.virtual_outputs();
-                    const auto& new_outputs=doc.virtual_outputs();
-                    if(!old_sources.empty())
-                        throw std::invalid_argument("multi-source Profile reload requires a new session for per-device capability validation");
-                    if(old_sources.size()!=new_sources.size() || old_routes.size()!=new_routes.size() ||
-                       old_outputs.size()!=new_outputs.size() ||
-                       !std::equal(old_sources.begin(),old_sources.end(),new_sources.begin(),
-                           [](const auto& a,const auto& b){return a.instance==b.instance && a.physical_id==b.physical_id && a.driver==b.driver;}) ||
-                       !std::equal(old_routes.begin(),old_routes.end(),new_routes.begin(),
-                           [](const auto& a,const auto& b){return a.slot==b.slot && a.source_instance==b.source_instance;}) ||
-                       !std::equal(old_outputs.begin(),old_outputs.end(),new_outputs.begin(),
-                           [](const auto& a,const auto& b){return a.slot==b.slot && a.profile_id==b.profile_id;}))
-                        throw std::invalid_argument("physical input and feedback route changes require a new authorized session");
+                    app::require_same_resources(*profiles.current(),doc);
                     validation.apply_user_profile(doc);
                 });std::cout<<"PROFILE_RELOADED\n";validation.print_applied_profile(std::cout);}
                 catch(const std::exception& e){std::cerr<<"PROFILE_RELOAD_REJECTED: "<<e.what()<<" last_valid_document_retained=1\n";}

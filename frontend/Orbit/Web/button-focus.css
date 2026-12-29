@@ -1,0 +1,157 @@
+@import url("gyro/fader.css");
+
+#detail.buttonFocus {
+ & #press,& #press:active{clip-path:none;cursor:pointer;translate:none}
+ & #press[data-pointer]:focus-visible{outline:none}
+ & #splitMenu{position:absolute;top:50%;left:var(--origin);transform:translate(-50%,114px)}
+ & .gyroActions span:before{width:11px;height:12px;clip-path:polygon(36% 0,64% 0,64% 49%,100% 49%,100% 70%,80% 70%,80% 85%,64% 85%,64% 100%,36% 100%,36% 85%,20% 85%,20% 70%,0 70%,0 49%,36% 49%)}
+ & .buttonRig{
+   --fi-local:var(--rig-scale);position:absolute;left:436px;top:calc(50% + 20px);translate:0 -50%;
+   display:grid;grid-template-columns:364px 716px;min-height:516px;background:var(--face);font:var(--fi-key)
+ }
+ & .buttonRig [hidden]{display:none}
+ & .gyroDesk #bind:disabled{background:var(--face);color:var(--fi-secondary);cursor:default}
+ /* The frame follows the editor. Only the bound action gets a pink tag. */
+ & .keyTrace{
+   display:grid;grid-template-rows:60px repeat(5,minmax(76px,1fr));padding:12px 22px 23px;
+   background:var(--paper);border-right:var(--fi-stroke)
+ }
+ & .keyListTitle,& .laneName{display:flex;align-items:center;justify-content:space-between;padding:0 16px}
+ & .keyListTitle{border-bottom:1px solid var(--fi-rule);margin-bottom:4px}
+ & .keyListTitle b,& .laneName b{font:var(--fi-subhead)}
+ & .keyListTitle span,& .laneName span{font:var(--fi-text);color:var(--fi-secondary)}
+ & .keyLane{min-width:0;align-self:center}
+ & .laneName{
+   gap:13px;width:100%;height:66px;translate:none;
+   color:var(--ink);white-space:nowrap;background:none;border:2px solid transparent;box-shadow:none
+ }
+ & .laneName b{display:flex;align-items:center;gap:13px;flex:none}
+ & .laneName svg{width:23px;flex:none}
+ & .laneName span{min-width:0;text-overflow:ellipsis;overflow:hidden}
+ & .keyLane.assigned span{font:var(--fi-key);color:var(--ink);background:var(--signal);padding:5px 9px}
+ & .keyLane:not(.editing) .laneName:hover{background:var(--face);border-color:var(--fi-rule)}
+ & .editing .laneName{background:var(--face);border:var(--fi-stroke);box-shadow:var(--cut)}
+ & .hit svg{color:var(--ink);background:var(--marker);box-shadow:0 0 0 3px var(--marker)}
+ & .keyEditor{position:relative;display:grid;grid-template-rows:288px 1fr;min-width:0}
+ & .keyScope{
+   padding:0 32px;display:grid;grid-template-rows:70px 1fr 56px;
+   background:var(--fi-display);color:var(--face)
+ }
+ & .keyReadout,& .keyFoot{display:flex;align-items:center;gap:14px}
+ & .keyReadout h3{margin:0;font:var(--fi-window-title);display:flex;align-items:center;gap:12px}
+ & .keyReadout h3:before {
+   content:'';width:22px;height:22px;flex:none;background:var(--signal);
+   clip-path:polygon(0 42%,18% 42%,18% 18%,29% 18%,29% 5%,42% 5%,42% 43%,52% 43%,52% 69%,60% 69%,60% 31%,75% 31%,75% 42%,100% 42%,100% 56%,73% 56%,73% 82%,62% 82%,62% 95%,49% 95%,49% 81%,39% 81%,39% 56%,30% 56%,30% 35%,28% 35%,28% 56%,0 56%)
+ }
+ & .keyResult{display:inline-flex;align-items:center;gap:9px;font:var(--fi-window-title);color:var(--marker)}
+ & .keyResult svg{color:var(--marker);width:26px;height:26px;shape-rendering:crispEdges}
+ & .keySource{color:var(--fi-dark-copy);font:var(--fi-label)}
+ & .keyPlay{margin-left:auto;padding:7px 14px;border:2px solid var(--face);font:var(--fi-key)}
+ & .keyPlay:before{
+   content:'';display:inline-block;width:10px;height:12px;margin-right:9px;background:currentColor;
+   clip-path:polygon(0 0,33% 0,33% 17%,66% 17%,66% 33%,100% 33%,100% 67%,66% 67%,66% 83%,33% 83%,33% 100%,0 100%)
+ }
+ & .keyPlay.playing:before{clip-path:none;height:10px}
+ & .keyPlay:disabled{opacity:.42;cursor:default}
+ & .keyPlay:enabled:hover{background:var(--face);color:var(--ink)}
+ & .keyFoot [role=status]{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ & .keyFoot strong,& .triggerBadge{color:var(--marker)}
+ & .keyFoot{border-top:1px solid #ffffff2c;font:16px/1.35 var(--fi-font);color:var(--face)}
+ & .keyExample{
+   position:relative;display:grid;--gap:218px;grid-template-columns:170px var(--gap) 170px;justify-content:center;
+   align-items:center;user-select:none;background:var(--fi-scope-grid)
+ }
+ & .exampleStep{display:grid;place-items:center;gap:14px;position:relative}
+ & .exampleStep b{font:var(--fi-subhead);background:var(--fi-display);padding:0 6px}
+ & .capBed{
+   width:100px;height:82px;position:relative;background:#858391;
+   clip-path:polygon(10px 0,90% 0,90% 5px,95% 5px,95% 10px,100% 10px,100% calc(100% - 10px),95% calc(100% - 10px),95% calc(100% - 5px),90% calc(100% - 5px),90% 100%,10px 100%,10px calc(100% - 5px),5px calc(100% - 5px),5px calc(100% - 10px),0 calc(100% - 10px),0 10px,5px 10px,5px 5px,10px 5px)
+ }
+ & .sampleCap{
+   height:66px;line-height:66px;clip-path:inherit;background:var(--face);color:var(--ink);
+   text-align:center;font-weight:900;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;
+   padding:0 7px;transition:translate 75ms
+ }
+ & .sampleCap.pushed{translate:0 14px}
+ & .gestureLink{height:90px;position:relative}
+ & .exampleArrow{position:absolute;top:29px;height:4px;width:100%;background:var(--fi-dark-copy)}
+ & .exampleArrow:after{
+   content:'';position:absolute;right:0;top:-8px;width:14px;height:20px;background:var(--fi-dark-copy);
+   clip-path:polygon(0 0,33% 0,33% 17%,66% 17%,66% 33%,100% 33%,100% 67%,66% 67%,66% 83%,33% 83%,33% 100%,0 100%)
+ }
+ & .exampleArrow i{display:block;height:100%;background:var(--marker)}
+ & .timeHandle{position:absolute;top:-10px;left:50%;translate:-50% 0;font:700 22px var(--fi-font);white-space:nowrap;cursor:ew-resize;touch-action:none;padding:4px 8px}
+ & .timeHandle:hover{text-decoration:underline;text-underline-offset:4px}
+ & .meterLabel{display:none}
+ & .meter .meterLabel{display:block;position:absolute;top:62px;width:100%;font:var(--fi-label);color:var(--fi-dark-copy);text-align:center}
+ & .simultaneous .meterLabel{top:59px;font-size:16px}
+ & .keyEditor:has(.meter) .keyExample{--gap:264px}
+ & .choosePartner{position:absolute;right:calc(50% - 170px - var(--gap)/2);height:140px;width:170px}
+ & .choosePartner:hover{outline:2px solid var(--marker)}
+
+ & [data-gesture="2"] .keyExample{grid-template-columns:170px 318px 130px}
+ & [data-gesture="2"] .exampleStep:nth-child(3){height:120px;align-content:start;padding-top:32px}
+
+ & .meter .exampleArrow{
+   top:24px;height:24px;background:#484754;
+   mask:repeating-linear-gradient(90deg,#000 0 9px,transparent 9px 12px)
+ }
+ & .meter .exampleArrow:after{display:none}
+ & .meter .timeHandle{top:-17px}
+ & [data-gesture="2"] .timeHandle:after{content:' 后';font:var(--fi-label);font-size:17px}
+ & .keyControls{padding:26px 32px;display:grid;align-content:center;gap:24px;position:relative}
+ & .keyControls section{display:grid;gap:16px}
+ & .keyControls h3{font:var(--fi-subhead);margin:0}
+ & .keyControls p{font:16px/1.5 var(--fi-font);color:var(--fi-secondary);margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ & .keyOption{display:grid;grid-template-columns:142px 1fr;align-items:center;gap:16px}
+ & .keyGroup{display:flex;gap:10px}
+ & :is(.keyControls :where(.keyGroup,.releaseInfo),:where(.keyGroup)[data-option],.aoTools,.aoPresets,.aoRoutes) button{
+   flex:1;border:var(--fi-stroke);box-shadow:var(--fi-lift);background:var(--face);
+   font:var(--fi-key);height:42px;white-space:nowrap
+ }
+ & :is(.keyControls :where(.keyGroup,.releaseInfo),:where(.keyGroup)[data-option],.aoTools,.aoPresets,.aoRoutes) button:hover{background:var(--paper)}
+ & :is(.keyControls :where(.keyGroup,.releaseInfo),:where(.keyGroup)[data-option],.aoTools,.aoPresets,.aoRoutes) button:is([aria-pressed=true],:active){color:var(--ink);background:var(--signal);translate:var(--fi-press);box-shadow:none}
+ & .chordLine{display:grid;grid-template-columns:auto 42px minmax(0,1fr) 264px;align-items:center;gap:12px;min-width:0}
+ & .chordKeys{display:flex;align-items:center;flex-wrap:wrap;gap:9px;min-width:0;max-height:99px;overflow:auto;padding:1px 4px 5px 0;scrollbar-width:thin}
+ & .chordLine .members{height:42px}
+ & .chordLine .addMember{appearance:none;display:grid;place-items:center;width:42px;padding:0;font:900 24px/1 var(--fi-font);text-align:center}
+ & .chordLine .memberSlot{font-size:var(--member-field);field-sizing:content;min-width:64px;max-width:100%;padding:0 10px;align-items:center;gap:10px}
+ & .chordLine .members:disabled{opacity:.45}
+ @supports (appearance:base-select){& .chordLine .addMember{appearance:base-select}}
+ & .chordLine .members:is(:open,:active){background:var(--face);box-shadow:none;translate:var(--fi-press)}
+ & .fiIndicatorChoice button::before{
+   content:"";display:inline-block;width:var(--fi-indicator);height:var(--fi-indicator);box-sizing:border-box;
+   border:var(--fi-stroke);margin-right:7px;background:var(--face)
+ }
+ & .fiIndicatorChoice button:is([aria-pressed=true],:active){background:var(--face)}
+ & .fiIndicatorChoice button[aria-pressed=true]::before{background:var(--signal)}
+ & [data-gesture="4"] .keyControls{position:static;gap:18px;padding-block:22px}
+ & [data-gesture="4"] .keyControls section{gap:14px}
+ & .arbitration{color:var(--fi-secondary);font:var(--fi-text)}
+ & .chords{align-content:start}
+ & .poseParam:not([hidden]){display:grid;grid-template-columns:142px minmax(0,1fr) 116px;align-items:center;gap:16px;font:var(--fi-subhead)}
+}
+/* The focused rocker stays in the gamepad's coordinate system. */
+#equipment .rockerSource{visibility:hidden}
+#equipment .pad .focusRocker{
+  width:80px;height:80px;translate:-50% -50%;overflow:visible;pointer-events:none;
+  z-index:3;--arm-fill:var(--face);--arm-ink:var(--ink)
+}
+#equipment .focused.bound + .focusRocker{--arm-fill:var(--signal)}
+#equipment .focused.known + .focusRocker{--arm-fill:var(--memory)}
+#equipment .focusRocker .armPaint{fill:var(--arm-fill)}
+#equipment .focusRocker .armMark{fill:var(--arm-ink)}
+#equipment .focusRocker .otherArm{--arm-fill:var(--face);--arm-ink:#a6a5ac}
+#equipment .focusRocker .rockSlice{
+  transform-origin:center;transform-box:fill-box;transform:var(--home);
+  transition:transform .24s ease-out
+}
+#scene.focusing:not(.returning) .focusRocker .rockSlice{transform:var(--rest)}
+#scene.focusing:not(.returning) .focused:is(.live,.pressing) + .focusRocker .rockSlice{transform:var(--rock)}
+@media(prefers-reduced-motion:no-preference){
+  #scene:not(.returning) .focusRocker .rockSlice{transition:transform 90ms ease-out}
+}
+@media(prefers-reduced-motion:reduce){
+  #equipment .focusRocker .rockSlice{transition:none}
+}
+

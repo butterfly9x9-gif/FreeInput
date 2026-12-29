@@ -1,3 +1,4 @@
+#include "core/mapping/relative_counts.h"
 #include "core/mapping/basic_motion.h"
 #include "core/state/temporal.h"
 #include <algorithm>
@@ -9,6 +10,21 @@
 namespace mapper::core {
 void BasicMotion::validate(const BasicProfile& p) {
     for(const auto& b:p.bindings) {
+        if(b.output_curve){b.output_curve->validate();if(b.axis_digital)throw std::invalid_argument("digital output cannot have response curve");}
+        if(b.scalar_control){const auto& c=*b.scalar_control;c.shape.validate();
+            if(b.source.kind!=SourceKind::Axis||b.stick_processing||b.trigger_processing||c.sources.size()>64)throw std::invalid_argument("invalid scalar control");
+            for(const auto& part:c.sources)if(part.vertical||part.source.kind!=SourceKind::Axis||part.source.device||part.source.identity||part.source.instance||(part.sign!=1&&part.sign!=-1))throw std::invalid_argument("invalid scalar composition");
+        }
+        if(b.axis_range) {
+            const auto& c=*b.axis_range;
+            const auto minimum=c.unipolar?0.:-1.;
+            if(b.source.kind!=SourceKind::Axis || b.stick_processing || b.trigger_processing || b.flick ||
+               !std::isfinite(c.inner)||!std::isfinite(c.outer)||c.inner<0||c.outer<0||c.inner+c.outer>=1||
+               !std::isfinite(c.start)||!std::isfinite(c.end)||c.start==c.end||
+               c.start<minimum||c.end<minimum||c.start>1||c.end>1||
+               (b.axis_digital&&b.axis_digital->release_threshold))
+                throw std::invalid_argument("invalid scalar axis range");
+        }
         if(b.flick) {
             b.flick->motion.validate();
             if(!b.stick_processing || b.stick_processing->vertical || b.target.kind!=TargetKind::MouseMotion ||
@@ -19,6 +35,11 @@ void BasicMotion::validate(const BasicProfile& p) {
         }
         if(b.stick_processing) {
             const auto& c=*b.stick_processing;c.shape.validate();
+            if(c.sources.size()>64)throw std::invalid_argument("too many composed axis sources");
+            for(const auto& part:c.sources) {
+                if(part.source.kind!=SourceKind::Axis||part.source.device||part.source.identity||part.source.instance||
+                   (part.sign!=1&&part.sign!=-1))throw std::invalid_argument("invalid same-device axis composition");
+            }
             if(c.region)stick_region::validate(*c.region);
             if(c.region_magnitude&&(!c.region||b.target.kind!=TargetKind::Axis||b.axis_digital||b.axis_motion||b.flick))throw std::invalid_argument("region magnitude requires gated axis output");
             if(c.sector&&(!b.axis_digital||!std::isfinite((*c.sector)[0])||!std::isfinite((*c.sector)[1])||(*c.sector)[1]<=0||(*c.sector)[1]>180))throw std::invalid_argument("invalid digital stick sector");
@@ -74,7 +95,7 @@ void BasicMotion::reconcile(const BasicProfile& p,const InputState& states,const
         const auto* source=states.find(key);
         std::erase_if(bindings,[&](const auto& item){
             const auto b=std::find_if(p.bindings.begin(),p.bindings.end(),[&](const auto& b){return b.id==item.first;});
-            return !source || b==p.bindings.end() || !b->flick || !temporal.allows(*b,key,*source) || !source->channel(b->source).valid || !source->channel(b->stick_processing->other_axis).valid;
+            return !source || b==p.bindings.end() || !b->flick || !temporal.allows(*b,key,*source) || !basic_stick_value(*b,*source).has_value();
         });
     }
     std::erase_if(flicks_,[](const auto& item){return item.second.empty();});
@@ -137,10 +158,7 @@ std::vector<MotionContribution> BasicMotion::advance(const BasicProfile& p,std::
         h.residual+=h.value*double(now-h.time)*1e-9*m.counts_per_second*m.sign;h.time=now;
         if(!std::isfinite(h.residual) || std::abs(h.residual)>1'000'000)
             throw std::invalid_argument("Axis motion exceeds representable contribution");
-        const auto nearest=std::round(h.residual);
-        const auto ulps=16*std::numeric_limits<double>::epsilon()*std::max(1.0,std::abs(h.residual));
-        const auto whole=std::abs(h.residual-nearest)<=ulps?nearest:std::trunc(h.residual);
-        h.residual-=whole;
+        const auto whole=take_whole_counts(h.residual);
         if(whole)out.push_back({key,id,m.vertical?0:whole,m.vertical?whole:0});
     }
     return out;
@@ -150,18 +168,18 @@ std::vector<MotionContribution> BasicMotion::consume(const BasicProfile& p,const
     std::vector<MotionContribution> out;
     for(const auto& b:p.bindings) {
         if(b.flick && temporal.allows(b,key,source)) {
-            const auto x=source.channel(b.source),y=source.channel(b.stick_processing->other_axis);
+            const auto vector=basic_stick_value(b,source);
             auto& h=flicks_[key][b.id];
             const auto now=source.current.timestamp_ns;
-            if(!x.valid||!y.valid || (h.time && (now<*h.time || now-*h.time>b.flick->motion.max_gap_ns))) {
+            if(!vector || (h.time && (now<*h.time || now-*h.time>b.flick->motion.max_gap_ns))) {
                 h.engine.reset();h.residual=0;
             }
             h.time=now;
-            const std::array<double,2> input{double(x.value)/(x.value<0?32768:32767),double(y.value)/(y.value<0?32768:32767)};
-            if(b.stick_processing->region&&!stick_region::contains(*b.stick_processing->region,input)){h.engine.reset();h.engine.update(b.flick->motion,{0,0},source.current.timestamp_ns,true);h.residual=0;continue;}
+            const auto input=vector.value_or(std::array<double,2>{});
             const auto shaped=stick_processing::apply(b.stick_processing->shape,input);
-            const auto angle=h.engine.update(b.flick->motion,b.flick->motion.tuned?input:shaped,source.current.timestamp_ns,x.valid&&y.valid);
-            if(!x.valid||!y.valid){h.residual=0;continue;}
+            if(b.stick_processing->region&&!stick_region::contains(*b.stick_processing->region,stick_processing::deadzoned(b.stick_processing->shape,input))){h.engine.reset();h.engine.update(b.flick->motion,{0,0},source.current.timestamp_ns,true);h.residual=0;continue;}
+            const auto angle=h.engine.update(b.flick->motion,b.flick->motion.tuned?input:shaped,source.current.timestamp_ns,vector.has_value());
+            if(!vector){h.residual=0;continue;}
             h.residual+=angle*b.flick->calibrated_counts_per_radian;
             if(!std::isfinite(h.residual)||std::abs(h.residual)>1'000'000)
                 throw std::invalid_argument("Flick exceeds representable mouse contribution");
@@ -189,10 +207,7 @@ std::vector<MotionContribution> BasicMotion::consume(const BasicProfile& p,const
         h.residual+=held*double(elapsed)*1e-9*m.counts_per_second*m.sign;
         if(!std::isfinite(h.residual) || std::abs(h.residual)>1'000'000)
             throw std::invalid_argument("Axis motion exceeds representable contribution");
-        const auto nearest=std::round(h.residual);
-        const auto ulps=16*std::numeric_limits<double>::epsilon()*std::max(1.0,std::abs(h.residual));
-        const auto whole=std::abs(h.residual-nearest)<=ulps ? nearest : std::trunc(h.residual);
-        h.residual-=whole;
+        const auto whole=take_whole_counts(h.residual);
         if(whole) out.push_back({key,b.id,m.vertical ? 0 : whole,m.vertical ? whole : 0});
     }
     return out;

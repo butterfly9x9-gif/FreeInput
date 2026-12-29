@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../src/platform/windows/output/hidmaestro_official/SlotRelease.cs" />
+    <Compile Include="../../sdk/mapping/dotnet/MappingClient.cs" />
+    <Compile Include="../../frontend/Orbit/Mapping/RuntimeRelease.cs;../../frontend/Orbit/Mapping/MonitorFrames.cs" />
+    <Compile Include="../../frontend/Orbit/Mapping/DesktopPlan.cs;../../frontend/Orbit/Mapping/Recording.cs" />
+    <None Include="$(BehaviorCoreDirectory)/../sdk/mapping/Release/freeinput_mapping.dll" Link="freeinput_mapping.dll" CopyToOutputDirectory="Always" />
+    <None Include="../../sdk/mapping/tests/fixtures/mixed-orbit.json" Link="mixed-orbit.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Only OutputChecks references the legacy ABI for differential tests. -->
+    <ProjectReference Include="../../frontend/SurfaceCompatibility/FreeInput.SurfaceCompatibility.csproj" />
+    <None Include="$(BehaviorCoreDirectory)/freeinput_behavior.dll" Link="freeinput_behavior.dll" CopyToOutputDirectory="Always" />
+  </ItemGroup>
+</Project>

@@ -14,10 +14,14 @@ export function StickEditor({
   value: s,
   onChange,
   flick = false,
+  control = false,
+  deadzoneOnly=false,curveOnly=false,
 }: {
   value: StickSettings;
   onChange: (s: StickSettings) => void;
   flick?: boolean;
+  control?:boolean;
+  deadzoneOnly?:boolean;curveOnly?:boolean;
 }) {
   const ws = {
     edit: (fn: (d: { stick: StickSettings }) => void) => {
@@ -46,10 +50,10 @@ export function StickEditor({
   if(flick)return <FlickSettings value={s.flickTuning} onChange={v=>onChange({...s,flickTuning:v})}/>;
   return (
     <div className="stick-output-editor">
-      {!flick && (
+      {!flick && !deadzoneOnly && (
         <Section
-          title="输出响应曲线"
-          description="拖动曲线节点，或用方向键与数值精确编辑。仅作用于当前映射，保存关系后生效。"
+          title={control?"控件响应曲线":"输出响应曲线"}
+          description={control?"作用于当前控件的所有映射。组合控件先合并来源，再统一处理死区和曲线。":"拖动曲线节点，或用方向键与数值精确编辑。仅作用于当前映射，保存关系后生效。"}
           action={
             <Button
               variant="outline"
@@ -237,8 +241,8 @@ export function StickEditor({
           </div>
         </Section>
       )}
-      <Section
-        title={flick ? "Flick 转向范围" : "输出有效范围"}
+      {!curveOnly&&<Section
+        title={control?"控件死区":flick ? "Flick 转向范围" : "输出有效范围"}
       >
         <FieldGroup>
           <NumberField
@@ -279,7 +283,7 @@ export function StickEditor({
             </p>
           )}
         </FieldGroup>
-      </Section>
+      </Section>}
     </div>
   );
 }

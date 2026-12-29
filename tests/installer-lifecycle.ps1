@@ -1,4 +1,4 @@
-#requires -Version 7.0
+﻿#requires -Version 7.0
 param([Parameter(Mandatory)][string]$Compiler,[Parameter(Mandatory)][string]$ChineseMessages,[Parameter(Mandatory)][string]$Launcher,[Parameter(Mandatory)][string]$FixtureHost,[Parameter(Mandatory)][string]$Work)
 $ErrorActionPreference='Stop'
 $repo=Split-Path $PSScriptRoot
@@ -13,11 +13,15 @@ Set-Content -LiteralPath $sentinel 'synthetic user configuration'
 $sentinelHash=(Get-FileHash -LiteralPath $sentinel).Hash
 . "$repo/frontend/installer/InstallerFiles.ps1"
 function Check([bool]$ok,[string]$message){if(!$ok){throw $message};Write-Output "PASS $message"}
+function FixtureEntry([string]$version){
+ if($version -eq 'fixture-v1'){return 'Mapper.Frontend.exe'}
+ return 'FreeInput.Orbit.exe'
+}
 function BuildFixture([string]$version,[switch]$Fail){
  $payload=Join-Path $workRoot "payload-$version"
  New-Item -ItemType Directory -Path $payload|Out-Null
  Copy-Item -LiteralPath $Launcher -Destination "$payload/FreeInput.exe"
- Copy-Item -LiteralPath $FixtureHost -Destination "$payload/Mapper.Frontend.exe"
+ Copy-Item -LiteralPath $FixtureHost -Destination "$payload/$(FixtureEntry $version)"
  Set-Content -LiteralPath "$payload/payload.txt" -Value $version
  $files=@(Get-ChildItem -LiteralPath $payload -File|ForEach-Object {@{path=$_.Name;sha256=(Get-FileHash -LiteralPath $_.FullName).Hash}})
  @{files=$files}|ConvertTo-Json -Depth 5|Set-Content -LiteralPath "$payload/RELEASE.json"
@@ -39,11 +43,12 @@ function Launch([string]$option,[string]$expected){
  for($i=0;$i -lt 100 -and !(Test-Path -LiteralPath $result);$i++){Start-Sleep -Milliseconds 20}
  Check (Test-Path -LiteralPath $result) 'actual GUI launcher started fixture host without a shell'
  $actual=[Text.Encoding]::Unicode.GetString([IO.File]::ReadAllBytes($result))
- Check ($actual -eq "$install\versions\$expected\Mapper.Frontend.exe".Replace('/','\')) "launcher selected $expected"
+ Check ($actual -eq "$install\versions\$expected\$(FixtureEntry $expected)".Replace('/','\')) "launcher selected $expected"
  Remove-Item Env:FREEINPUT_FIXTURE_RESULT
 }
 $one=BuildFixture 'fixture-v1'
 $two=BuildFixture 'fixture-v2'
+$three=BuildFixture 'fixture-v3'
 $bad=BuildFixture 'fixture-failed' -Fail
 Check ((Install $one 'v1') -eq 0) 'first install'
 Check ((Pointer 'Current') -eq 'fixture-v1') 'initial version pointer'
@@ -58,6 +63,12 @@ Launch '--standard' 'fixture-v2'
 Launch '--previous-standard' 'fixture-v1'
 Check ((Install $two 'repair') -eq 0) 'same-version repair'
 Check ((Pointer 'Previous') -eq 'fixture-v1') 'repair retains previous pointer'
+Check ((Install $three 'v3') -eq 0) 'Orbit to Orbit upgrade'
+Check ((Pointer 'Current') -eq 'fixture-v3' -and (Pointer 'Previous') -eq 'fixture-v2') 'Orbit upgrade retains Orbit pointer'
+# An old shortcut may survive upgrades. Check that this installer actually wrote it.
+Check (Select-String -LiteralPath "$workRoot/install-v3.log" -SimpleMatch 'FreeInput（启动上一版本）.lnk' -Quiet) 'Orbit upgrade creates previous version shortcut'
+Launch '--standard' 'fixture-v3'
+Launch '--previous-standard' 'fixture-v2'
 $guard=[Threading.Mutex]::new($false,'Local\FreeInput.InstallerFixture.Running')
 try{
  Check ((Install $one 'blocked') -ne 0) 'running application blocks installation without killing it'
@@ -68,7 +79,10 @@ Set-Content -LiteralPath "$install/personal-note.txt" 'synthetic unowned file'
 $uninstaller=Join-Path $install 'unins000.exe'
 $p=Start-Process -FilePath $uninstaller -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',('/LOG="'+$workRoot+'/uninstall.log"')) -PassThru -Wait -WindowStyle Hidden
 Check ($p.ExitCode -eq 0) 'uninstall completes'
-Check (!(Test-Path -LiteralPath "$install/FreeInput.exe") -and !(Test-Path -LiteralPath "$install/versions/fixture-v1/Mapper.Frontend.exe") -and !(Test-Path -LiteralPath "$install/versions/fixture-v2/Mapper.Frontend.exe")) 'uninstall removes both registered payload versions'
+Check (!(Test-Path -LiteralPath "$install/FreeInput.exe")) 'uninstall removes launcher'
+foreach($version in 'fixture-v1','fixture-v2','fixture-v3'){
+ Check (!(Test-Path -LiteralPath "$install/versions/$version/$(FixtureEntry $version)")) "uninstall removes $version"
+}
 Check ((Get-FileHash -LiteralPath $sentinel).Hash -eq $sentinelHash) 'user data preserved'
 Check (Test-Path -LiteralPath "$install/personal-note.txt") 'unowned file preserved; no wildcard uninstall'
 Check (!(Test-Path 'HKCU:/Software/Microsoft/Windows/CurrentVersion/Uninstall/FreeInput-Installer-Fixture_is1')) 'fixture uninstall registration removed'

@@ -17,6 +17,7 @@ public:
                                                      const class TemporalState* = nullptr);
 };
 // Shared normalized Basic-axis evaluation; no Gyro or touch state.
+std::optional<std::array<double,2>> basic_stick_value(const BasicBinding&,const SourceState&);
 std::optional<double> basic_axis_value(const BasicBinding&,const SourceState&);
 
 } // namespace mapper::core
