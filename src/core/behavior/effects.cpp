@@ -13,12 +13,13 @@ void Effects::release(Time t,Sink& sink){
     std::fill(states_.begin(),states_.end(),State{});
 }
 void Effects::apply(Time t,std::span<const Output> outputs,std::span<const unsigned char> actions,
-                    std::span<const unsigned char> completed,Sink& sink){
+                    std::span<const unsigned char> completed,Sink& sink,std::span<const unsigned char> enabled){
     constexpr Time second=1000*ms;
     std::fill(desired_.begin(),desired_.end(),0);
     for(Slot i=0;i<outputs.size();i++){
         const auto& o=outputs[i];
         auto& e=states_[i];
+        if(!enabled.empty()&&!enabled[o.action]){e={};continue;}
         if(completed[o.action]&&!o.latch&&!o.notches)sink.completed(t,o.target);
         const bool signal=actions[o.action]!=0;
         bool active=o.latch ? (signal && !e.previous ? !e.active : e.active) : signal;

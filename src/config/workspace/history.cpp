@@ -1,4 +1,4 @@
-#include "config/workspace/model.h"
+#include "config/workspace/layer_edit.h"
 #include "config/orbit/import.h"
 
 namespace mapper::config::workspace {
@@ -72,6 +72,23 @@ string signature(Side side, View settings) {
     return json::write(copy);
 }
 
+policy::Origins read_origins(View sources) {
+    policy::Origins result;
+    check(!sources.p||sources.get<Array>(),"invalid preset origins");
+    for(View origin:sources.list()){
+        check(origin.get<string>(),"invalid preset origin");
+        result.insert(origin.str().empty()?string{}:required(origin));
+    }
+    return result;
+}
+
+const Preset& recall(const Options& saved,const string& layer_name,int variant) {
+    if(variant>=0)return saved.at(size_t(variant));
+    const auto eligible=saved.preferred(layer_name);
+    check(eligible.size()==1,"variant required");
+    return saved.at(eligible.front());
+}
+
 Preset snapshot(const Profile& profile, Side side, const Value& data) {
     Value copy=data;
     auto& p=object(copy);
@@ -139,7 +156,7 @@ Value restore(Profile& profile, const Preset& preset, Restore mode) {
             auto from=definition["slots"][slot];
             if (!target.contains(slot)||(selected&&!owned.contains(slot))) {
                 check(from.get<Object>(), "missing slot "+slot);
-                target.emplace(slot,*from.p);
+                target.insert_or_assign(slot,*from.p);
             } else if (from.p) check(json::write(*from.p)==json::write(target.at(slot)),
                                     "slot setting conflict "+ref+"."+slot);
         }
@@ -180,32 +197,63 @@ void confirm_execution(Workspace& w,const orbit::Review& review,Object& basis,bo
     auto& p=w.current();
     const auto& graph=review.compilation.graph;
     check(graph.profile==p.id&&!graph.actions.empty(),"no runnable mapping");
-    for(const auto& accepted:graph.actions){
+    // Rebuild each port ONCE from its pre-session baseline plus every
+    // currently admitted branch. Traversing branches in reverse puts the
+    // base preset first without allowing it to erase a layer variant.
+    std::map<unsigned,Profile> local;
+    std::optional<Value> document;
+    Resources prepared;
+    for(auto it=graph.actions.rbegin();it!=graph.actions.rend();++it){
+        const auto& accepted=*it;
+        const auto* profile=&p;
+        const auto* admitted=&review.input_ports;
+        if(accepted.layer){
+            const auto& layer=graph.layers.at(accepted.layer-1);
+            if(!has(layer.overrides,accepted.id))continue;
+            if(!local.contains(accepted.layer)){
+                if(!document)document=active_projection(w);
+                local.emplace(accepted.layer,layer_profile(*document,find_layer(p,layer.id),p.connected));
+            }
+            profile=&local.at(accepted.layer);
+            admitted=&review.layer_ports.at(layer.id);
+        }
         auto& action=w.find(accepted.id);
-        auto& row=p.rows.at(action.id);
+        const auto& row=profile->rows.at(action.id);
         Strings inputs;
-        for(auto& input:review.input_ports.at(action.id))
+        for(auto& input:admitted->at(action.id))
             if(!gravity_blocked||!input.needs_gravity)inputs.push_back(input.name);
         if(inputs.empty())continue;
         for(auto side:sides){
-            auto& link=row.links[side];
+            const auto& link=row.links[side];
             auto& memory=action.history[side];
             for(const auto& port:side==In?inputs:link.ports){
                 auto key=json::write(strings(Strings{action.id,name(side),port}));
                 if(side==Out&&action.library_outputs.erase(port))memory.options.erase(port);
                 auto& options=memory.options[port];
-                auto [entry,first]=basis.try_emplace(key,Value{Array{}});
-                if(first){
-                    auto& saved=std::get<Array>(entry->second.data);
-                    for(const auto& old:options.entries())saved.push_back(old.data);
-                }else{
-                    // Explicitly forgotten suggestions stay forgotten for this run.
-                    if(options.empty())continue;
-                    options={};
-                    for(const auto& old:View(entry->second).list())options.import({old,signature(side,old)});
+                if(prepared.insert(key).second){
+                    auto [entry,first]=basis.try_emplace(key,Value{Array{}});
+                    if(first){
+                        auto& saved=std::get<Array>(entry->second.data);
+                        for(const auto& old:options.entries())
+                            saved.push_back(Value{Object{{"preset",old.value.data},{"origins",strings(old.origins)}}});
+                    }else if(!options.empty()){
+                        options={};
+                        for(View old:View(entry->second).list()){
+                            auto value=old["origins"].p&&old["preset"].p?old["preset"]:old;
+                            options.import({*value.p,signature(side,value)},read_origins(old["origins"]));
+                        }
+                    }else{
+                        // A suggestion explicitly forgotten during this run
+                        // must not be reintroduced by another branch.
+                        memory.options.erase(port);
+                        continue;
+                    }
+                }else if(!has(memory.ports,port)){
+                    memory.options.erase(port);
+                    continue;
                 }
                 if(!has(memory.ports,port))memory.ports.push_back(port);
-                options.remember(snapshot(p,side,link.settings.at(port)));
+                options.remember(snapshot(*profile,side,link.settings.at(port)),profile->layer_name);
                 action.recorded=true;
             }
         }

@@ -22,7 +22,12 @@ const db=(behaviorLink?behaviorLink.open():JSON.parse(localStorage.getItem(store
   names:initial,history:{},
   profiles:[{...blank('默认配置'),bindings:{0:{in:['LT'],out:['鼠标 / 右键']},1:{in:['RT'],out:['鼠标 / 左键']},2:{in:['A'],out:['键盘 / Space']}}}],profile:0
 }
-const save=()=>behaviorLink?behaviorLink.save():localStorage.setItem(storeKey,JSON.stringify(db))
+const layers=layerModel(db,bindingHistory.stable)
+function save(){
+  layers.collect()
+  if(behaviorLink)return behaviorLink.save()
+  localStorage.setItem(storeKey,JSON.stringify(db))
+}
 if(db.virtual!=null){
   db.lastViewedPad??=db.virtual
   delete db.virtual
@@ -42,7 +47,7 @@ if(turnDemo&&!localStorage.getItem(storeKey)){
   demo.params[i+'|out|'+mouse]={analogOutput:mapping}
   save()
 }
-const profile=()=>db.profiles[db.profile]
+const profile=layers.effective
 const scene=$('#scene'), wheel=$('#wheel'), detail=$('#detail')
 const escapeText=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
 
@@ -70,7 +75,7 @@ function isDigital(id){
 }
 function settingsFor(side,id,index=current){
   const key=paramKey(side,id,index)
-  return bindingHistory.defaults(structuredClone(profile().params[key]||db.history[index]?.settings?.[key]),side,id)
+  return bindingHistory.defaults(structuredClone(profile().params[key]||bindingHistory.initial(index,side,id)),side,id)
 }
 function rememberSettings(side,id,p,index=current){
   const key=paramKey(side,id,index)
@@ -126,6 +131,7 @@ function manageBinding(side,id){
       if(db.history[current])db.history[current][side]=db.history[current][side].filter(k=>k!==id)
       delete memory().settings?.[key]
       delete memory().variants?.[side+'|'+id]
+      delete memory().layerSources?.[side+'|'+id]
       if(id===gyroId)delete memory().poses
       delete profile().params[key]
     }else if(choice!=='unbind')return
@@ -228,6 +234,7 @@ function render(){
   actionsView.paint()
   quickPair.paint()
   tableImport.paintEntry()
+  layerUI.paint()
   if(detail.open){detail.refreshAction();return}
   deviceBar.paintProfile()
   drawGhost()
@@ -319,8 +326,11 @@ scene.onclick=e=>{
     if(d.end==='out'&&d.port)family=d.port.split(' / ')[0];changeMode(d.end)}
   if(d.remove){manageBinding(d.remove,d.key);return}
   if(d.id&&e.detail===0&&!keyDirections.shortcut(d.id))bind(mode,d.id)
-  if(d.memory)bind(d.memory,d.port)
-  if(d.recall){if(mode==='out')family=d.recall.split(' / ')[0];bind(mode,d.recall)}
+  if(d.memory||d.recall){
+    const side=d.memory||mode,id=d.recall||d.port
+    if(d.recall&&side==='out')family=id.split(' / ')[0]
+    if(active()[side].includes(id)||!bindingHistory.choose(side,id,true))bind(side,id,false,true)
+  }
   if(b.id==='add')nameEntry(true)
   if(b.id==='library'||b.id==='settings')showOverlay(b.id)
 
@@ -346,7 +356,7 @@ function nameEntry(action,target=null){
     }
     dialog.close()
     if(target){if(target.name!==name)return profileLibrary.rename(target,name);return}
-    if(action){current=index;save();render()}
+    if(action)actionsView.selectNew(index)
     else deviceLibrary.select(db.profiles.push(deviceLibrary.create(blank(name)))-1)
     if(overlay.open)paintLibrary()
   }
@@ -390,7 +400,7 @@ function inspect(b,cluster=null){
   else if(channel)analogOutput.setup(b,channel)
   else if(port) setupPortFocus(b)
   else detail.innerHTML='<article><small>'+escapeText(db.names[current])+' / '+(mode==='in'?'输入':'输出')+'</small><h2>'+name+'</h2><label>触发阈值 <output></output><input type="range" min="0" max="99"></label><label>响应倍率 <output></output><input type="range" min="10" max="200"></label><button id="bind">'+(active()[mode].includes(id)?'解除绑定':'绑定到「'+escapeText(db.names[current])+'」')+'</button></article><div class="magnify"><button id="press" aria-label="按住试压"></button><span>按住试压</span><button id="back">返回　Esc</button></div><article class="glass">响应预览<canvas width="300" height="200"></canvas><small>模拟输入 → 输出</small></article>'
-  detail.insertAdjacentHTML('beforeend','<div id="strip"><div></div><button id="newAction">＋ 新建行为</button></div>')
+  detail.insertAdjacentHTML('beforeend','<div id="strip"><div></div><span class="stripTools"><span class="fiScopeNav"></span><button id="newAction">＋ 新建行为</button></span></div>')
   const binary=!focusedKey&&b.matches('.binary,.shoulder.digital')
   if(binary&&!digital){
     detail.querySelectorAll('article > label').forEach(el=>el.remove())
@@ -399,6 +409,8 @@ function inspect(b,cluster=null){
     $('#press').setAttribute('aria-label','按住测试')
   }
   detail.showModal()
+  layerUI.attach()
+  actionsView.paint()
   const press=$('#press')
   if(body.pressButton)press.classList.add('stickHit')
   if(b.pressButton)press.classList.add('movement')
@@ -631,7 +643,7 @@ function inspect(b,cluster=null){
   $('#back').onclick=()=>exit()
 }
 document.onkeydown=e=>{
-  if(document.querySelector(".inlineName"))return
+  if(document.querySelector(".inlineName,dialog.fiLayers[open]"))return
   if(separating||document.querySelector('dialog.studioDialog[open]'))return
   if(detail.open&&!$('#nameDialog').open&&e.key.startsWith('Arrow')&&!e.target.matches('input')){e.preventDefault();spin(['ArrowUp','ArrowLeft'].includes(e.key)?-1:1);return}
   if(document.querySelector('dialog[open]')||e.target.matches('select'))return

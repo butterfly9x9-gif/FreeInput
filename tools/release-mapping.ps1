@@ -51,7 +51,7 @@ try{
  $replay="$work/sdk/mapping/Release/freeinput_replay.exe"
  Invoke-ReleaseTool node @('tests/Orbit/drafts.cjs')
  Invoke-ReleaseTool node @('tests/Orbit/preset-entry.cjs',"$package/Web",$dll)
- foreach($test in 'mapping-chip','touch-focus'){Invoke-ReleaseTool node @("tests/Orbit/$test.cjs","$package/Web")}
+ foreach($test in 'mapping-chip','touch-focus','operation-layers'){Invoke-ReleaseTool node @("tests/Orbit/$test.cjs","$package/Web")}
  $diagnostics=New-Item -ItemType Directory "$dest/tests"
  $desktop=Start-Process -FilePath "$package/FreeInput.Orbit.exe" -WindowStyle Hidden -ArgumentList "--version mapping --self-test --diagnostics `"$diagnostics/desktop.json`"" -PassThru
  if(!$desktop.WaitForExit(180000)){throw 'Desktop self-test timed out'}
@@ -60,6 +60,7 @@ try{
  if(@($mixed).Count -ne 1){throw 'Missing mixed workspace'}
  Invoke-ReleaseTool python @('-B','sdk/mapping/tests/boundaries.py',$dll,$replay,'--editor',$mixed.FullName)
  Invoke-ReleaseTool python @('-B','sdk/mapping/tests/workspace.py',$dll)
+ Invoke-ReleaseTool python @('-B','sdk/mapping/tests/orbit_review.py',$dll,$replay)
  Invoke-ReleaseTool python @('-B','sdk/mapping/tests/custom_filters.py',$dll)
  Invoke-ReleaseTool python @('-B','sdk/mapping/tests/execution.py',$dll,$replay)
  Invoke-ReleaseTool python @('-B','tools/orbit-release.py','seal',$package,$Version,$identity)

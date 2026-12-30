@@ -29,6 +29,9 @@ void load_history(Action& a, size_t index, View h) {
     if (!h.p) return;
     a.recorded=true;
     a.extra=fields(h);
+    // Rebuild this sidecar in canonical preset order, including after a
+    // deletion or a merge of two effectively identical settings.
+    a.extra.erase("layerSources");
     for (auto side:sides) {
         auto& memory=a.history[side];
         memory.ports=list(h[name(side)]);
@@ -36,9 +39,11 @@ void load_history(Action& a, size_t index, View h) {
             const auto k=key(index,side,port);
             auto latest=h["settings"][k];
             auto& options=memory.options[port];
+            auto sources=h["layerSources"][name(side)+"|"+port];
+            size_t ordinal=0;
             auto add=[&](View params) {
                 Value data{fields(params)};
-                options.import({data,signature(side,data)});
+                options.import({data,signature(side,data)},read_origins(sources.at(ordinal++)));
             };
             add(latest);
             auto prior=h["variants"][name(side)+"|"+port];
@@ -65,7 +70,8 @@ Row load_row(Profile& p, const Action& a, size_t index, View v) {
                 data=std::move(it->second);
                 p.unused.erase(it);
             } else if (auto prev=a.history[side].options.find(port);prev!=a.history[side].options.end()) {
-                data=restore(p,prev->second.entries().front());
+                const auto& saved=prev->second;
+                data=restore(p,saved.at(saved.preferred(p.layer_name).front()));
             } else link.implicit.insert(port);
             link.settings.emplace(port,std::move(data));
         }
@@ -82,9 +88,15 @@ Value save_history(const Action& a, size_t index) {
         for (auto& port:ports) {
             auto k=key(index,side,port), vk=name(side)+"|"+port;
             const auto& options=m.options.at(port).entries();
-            object(h["settings"])[k]=options.front().data;
-            Array prior;
-            for (size_t i=1;i<options.size();++i) prior.push_back(options[i].data);
+            object(h["settings"])[k]=options.front().value.data;
+            Array prior,sources;
+            bool attributed=false;
+            for (size_t i=0;i<options.size();++i) {
+                if(i)prior.push_back(options[i].value.data);
+                attributed|=!options[i].origins.empty();
+                sources.push_back(strings(options[i].origins));
+            }
+            if(attributed)object(h["layerSources"])[vk]=Value{std::move(sources)};
             if (!prior.empty()) object(h["variants"])[vk]=Value{std::move(prior)};
             else if (h.contains("variants")) object(h["variants"]).erase(vk);
         }
@@ -141,6 +153,50 @@ Workspace decode(View doc,bool allow_empty_catalog) {
     return w;
 }
 
+namespace {
+Value encode_profile(const Workspace& w,const Profile& p) {
+    auto item=fields(p.metadata);
+    item["profileId"]=Value{p.id};
+    Object params=p.unused, bindings;
+    if (!p.instances.empty()) item["operationInstances"]=Value{p.instances};
+    for (size_t i=0;i<w.actions.size();++i) {
+        auto it=p.rows.find(w.actions[i].id);
+        if (it==p.rows.end()) continue;
+        auto& row=it->second;
+        auto r=row.extra;
+        if (!View(row.automatic).object().empty()) r["auto"]=row.automatic;
+        else r.erase("auto");
+        if (row.defer) r["deferOut"]=Value{true}; else r.erase("deferOut");
+        for (auto side:sides) {
+            auto& link=row.links[side];
+            r[name(side)]=strings(link.ports);
+            if (link.cleared) r["cleared"+name(side)]=Value{true};
+            else r.erase("cleared"+name(side));
+            for (auto& port:link.ports) if (!link.implicit.contains(port) ||
+                    w.actions[i].history[side].options.contains(port))
+                params[key(i,side,port)]=link.settings.at(port);
+        }
+        bindings.emplace(std::to_string(i),Value{std::move(r)});
+    }
+    item["bindings"]=Value{std::move(bindings)};
+    item["params"]=Value{std::move(params)};
+    return Value{std::move(item)};
+}
+}
+
+// Projection needs neither unrelated profiles nor a copy of the history.
+Value active_projection(const Workspace& w) {
+    Array names,ids;
+    for(const auto& a:w.actions){
+        names.push_back(Value{a.title});
+        ids.push_back(Value{a.id});
+    }
+    auto p=encode_profile(w,w.profiles.at(w.active));
+    object(p).erase("behaviorLayers");
+    return Value{Object{{"names",Value{std::move(names)}},{"actionIds",Value{std::move(ids)}},
+        {"profile",number(0)},{"profiles",Value{Array{std::move(p)}}}}};
+}
+
 Value encode(const Workspace& w) {
     auto doc=w.extra;
     Array names, ids, profiles;
@@ -155,34 +211,7 @@ Value encode(const Workspace& w) {
             object(doc["libraryOutputs"])[a.id]=strings(a.library_outputs);
         if (a.recorded) history.emplace(std::to_string(i),save_history(a,i));
     }
-    for (auto& p:w.profiles) {
-        auto item=fields(p.metadata);
-        item["profileId"]=Value{p.id};
-        Object params=p.unused, bindings;
-        if (!p.instances.empty()) item["operationInstances"]=Value{p.instances};
-        for (size_t i=0;i<w.actions.size();++i) {
-            auto it=p.rows.find(w.actions[i].id);
-            if (it==p.rows.end()) continue;
-            auto& row=it->second;
-            auto r=row.extra;
-            if (!View(row.automatic).object().empty()) r["auto"]=row.automatic;
-            else r.erase("auto");
-            if (row.defer) r["deferOut"]=Value{true}; else r.erase("deferOut");
-            for (auto side:sides) {
-                auto& link=row.links[side];
-                r[name(side)]=strings(link.ports);
-                if (link.cleared) r["cleared"+name(side)]=Value{true};
-                else r.erase("cleared"+name(side));
-                for (auto& port:link.ports) if (!link.implicit.contains(port) ||
-                        w.actions[i].history[side].options.contains(port))
-                    params[key(i,side,port)]=link.settings.at(port);
-            }
-            bindings.emplace(std::to_string(i),Value{std::move(r)});
-        }
-        item["bindings"]=Value{std::move(bindings)};
-        item["params"]=Value{std::move(params)};
-        profiles.push_back(Value{std::move(item)});
-    }
+    for (auto& p:w.profiles) profiles.push_back(encode_profile(w,p));
     doc["profiles"]=Value{std::move(profiles)};
     doc["profile"]=number(w.active);
     doc["names"]=Value{std::move(names)};

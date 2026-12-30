@@ -45,7 +45,7 @@ void Outputs::compose(const Program& p,const Inputs& inputs,Time now,const behav
     for(size_t i=0;i<states_.size();++i){
         const auto& d=p.destinations[i];
         const auto& r=d.route;
-        const bool held=visibility_&&visibility_->retained(static_cast<Slot>(i));
+        const bool held=inputs.enabled(r.action)&&visibility_&&visibility_->retained(static_cast<Slot>(i));
         transform(states_[i],d,inputs,p,now,f,held);
         const auto& v=states_[i].value;
         switch(r.kind){

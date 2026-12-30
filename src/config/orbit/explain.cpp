@@ -153,6 +153,7 @@ string explain(const Review& review){
         }});
         actions.push_back(Value{Object{{"id",Value{action.id}},{"name",Value{review.names.at(action.id)}},
             {"inputs",Value{std::move(inputs)}},{"outputs",Value{std::move(outputs)}},{"routes",Value{std::move(routes)}}}});
+        if(action.layer)std::get<Object>(actions.back().data)["layer"]=Value{graph.layers.at(action.layer-1).id};
     }
     for(auto& [key,issue]:review.compilation.rejected)issues.push_back(problem(key,issue));
     for(auto& [key,items]:review.notes)for(auto& issue:items)notes.push_back(problem(key,issue));

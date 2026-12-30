@@ -3,11 +3,11 @@ const behaviorLink=window.freeInputMapping&&(()=>{
   const type='freeinput-mapping',bridge=window.chrome.webview
   const workspace=workspaceDraft(window.freeInputMapping)
   let starting=false
-  let revision=window.freeInputMapping.revision,sequence=0,flight=null,queued=false,finish=false
+  let revision=window.freeInputMapping.revision,sequence=0,flight=null,queued=false,finish=false,refreshPending=false
   let pending=[],owner=null,waiters=[],error=''
   let issues={},unsupported=null
   const blocked=id=>unsupported?.has(id)??false
-  const here=()=>owner===profile()&&pending.find(item=>item.index===current)
+  const here=()=>owner===layers.base()&&pending.find(item=>item.index===current&&(item.layer||'')===layers.id())
   const sideName=side=>side==='in'?'输入':'输出'
 
   // Only one write at a time. A newer edit supersedes the previous display
@@ -16,7 +16,7 @@ const behaviorLink=window.freeInputMapping&&(()=>{
     if(starting||flight||!queued)return
     queued=false
     const {command,submitted}=workspace.prepare(db,revision)
-    flight={id:++sequence,profile:profile(),finish,submitted,task,transaction:command.transaction}
+    flight={id:++sequence,profile:layers.base(),finish,submitted,task,transaction:command.transaction}
     if(task?.undo){
       delete command.edits
       command.undo=task.undo
@@ -67,7 +67,7 @@ const behaviorLink=window.freeInputMapping&&(()=>{
         mappingChip.notice('候选已变化，请重新选择')
         return null
       }
-      return {...operation,action,revision}
+      return {...operation,action,revision,...(layers.id()?{layer:layers.id()}:{})}
     })
   }
   function settle(report){
@@ -111,10 +111,12 @@ const behaviorLink=window.freeInputMapping&&(()=>{
     }
     if(data.revision!==revision)data.transaction=sent.transaction
     revision=data.revision
-    const updated=workspace.accept(db,sent.submitted,data.document)
+    const updated=workspace.accept(db,sent.submitted,data.document)||refreshPending
+    refreshPending=queued&&updated
     if(sent.task?.undo)current=Math.max(0,Math.min(current,db.names.length-1))
     sent.task?.resolve(data)
     if(queued){send();return}
+    if(updated)layers.refresh()
     data.pending=workspace.pending(data.document,data.pending)
     let changed=updated||!!error||owner!==sent.profile||JSON.stringify(pending)!==JSON.stringify(data.pending)
     if(data.unsupported){
@@ -133,7 +135,7 @@ const behaviorLink=window.freeInputMapping&&(()=>{
     }
     data.submitted=sent.submitted
     settle(data)
-    if(changed&&owner===profile()){
+    if(changed&&owner===layers.base()){
       render()
       if(overlay.open&&overlay.dataset.page==='library'&&!overlay.querySelector('.inlineName'))paintLibrary()
     }
@@ -193,7 +195,8 @@ const behaviorLink=window.freeInputMapping&&(()=>{
     for(const id of memory()[side])if(!available.includes(id)){
       const b=document.createElement('button')
       b.disabled=true
-      const who=db.names.filter((_,i)=>profile().bindings[i]?.[side].includes(id))
+      const who=db.names.filter((_,i)=>profile().bindings[i]?.[side].includes(id)&&
+        (!layers.current()||layers.current().rows[db.actionIds[i]]))
       b.textContent=portText(side,id,current)+(who.length?'　已用于'+who.join('、'):'　不可用')
       list.append(b)
     }
@@ -238,7 +241,7 @@ const behaviorLink=window.freeInputMapping&&(()=>{
     workspace.accept(snapshot,ack.submitted,ack.document)
   }
   function preset(side,port){
-    const select=selection(()=>bindingHistory.options(current,side,port))
+    const select=selection(()=>bindingHistory.records(current,side,port))
     return variant=>select({op:'bind',side,port,variant})
   }
   return {open:workspace.open,startingOutput,execute,preset,undo:id=>execute(null,false,id),rebase,save,prepare,flush,drain,hint,choose,details,blocked}

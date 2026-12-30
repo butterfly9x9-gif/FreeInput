@@ -32,6 +32,15 @@ void forget(Workspace& w,View cmd) {
         auto it=profile.rows.find(a.id);
         if (it!=profile.rows.end() && View(it->second.automatic)[direction].str()==port)
             it->second.automatic=Value{Object{}};
+        // A forgotten suggestion becomes an ordinary binding everywhere.
+        // The next allocation must not retract an already configured port.
+        auto& meta=object(profile.metadata);
+        if(meta.contains("behaviorLayers")){
+            for(auto& layer:std::get<Array>(meta.at("behaviorLayers").data)){
+                if(View(layer)["rows"][a.id]["auto"][direction].str()==port)
+                    object(object(object(layer).at("rows")).at(a.id)).erase("auto");
+            }
+        }
     }
     if (a.extra.contains("settings")) {
         auto i=size_t(&a-w.actions.data());
@@ -55,6 +64,9 @@ void catalog_command(Workspace& w,View cmd) {
         for (auto& p:w.profiles) {
             p.rows.erase(id);
             auto& meta=object(p.metadata);
+            if(meta.contains("behaviorLayers"))
+                for(auto& layer:std::get<Array>(meta.at("behaviorLayers").data))
+                    object(object(layer).at("rows")).erase(id);
             if (meta.contains("gameNames")) object(meta["gameNames"]).erase(id);
             if (meta.contains("gameWords")) std::erase_if(object(meta["gameWords"]),
                 [&](const auto& pair){return View(pair.second).str()==id;});

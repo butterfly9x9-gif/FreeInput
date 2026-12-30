@@ -19,10 +19,11 @@ const outputKey=(()=>{
 // The desktop uses the native transaction journal. Only the standalone Web mock uses snapshots.
 const mappingBatch=(()=>{
   let last
-  const snap=()=>({doc:structuredClone(db),index:current,owner:profile()})
+  const snap=()=>({doc:structuredClone(db),index:current,owner:profile(),base:layers.base(),layer:layers.id()})
   const same=(a,b)=>bindingHistory.stable(a)===bindingHistory.stable(b)
   const commit=async(before)=>{
     // The write may wait behind later edits. Only journal this command's changes.
+    layers.collect()
     const entry={before,after:snap()}
     let ok=false
     try{
@@ -60,7 +61,8 @@ const mappingBatch=(()=>{
     return true
   }
   function restoreBatch({before,after}){
-    if(after.owner!==profile()||before.owner!==after.owner)return false
+    if(after.base!==layers.base()||before.base!==after.base||after.layer!==layers.id()||before.layer!==after.layer)return false
+    const root=after.base
     if(!same(db.actionIds,after.doc.actionIds))return false
     const a=after.doc,b=before.doc
     let restored=false
@@ -74,37 +76,38 @@ const mappingBatch=(()=>{
     }
     for(let i=0;i<db.names.length;i++){
       const fresh=i>=b.names.length
-      if(fresh&&(db.names[i]!==a.names[i]||db.profiles.some(p=>p!==profile()&&sides.some(s=>p.bindings[i]?.[s]?.length))))continue
+      if(fresh&&(db.names[i]!==a.names[i]||db.profiles.some(p=>p!==root&&sides.some(s=>p.bindings[i]?.[s]?.length))))continue
       const prev=b.profiles[b.profile],next=a.profiles[a.profile]
       const keys=[...new Set([...Object.keys(prev.params),...Object.keys(next.params)])].filter(k=>k.startsWith(i+'|'))
-      if(!same(profile().bindings[i],next.bindings[i])||keys.some(k=>!same(profile().params[k],next.params[k])))continue
-      restore(profile().bindings,prev.bindings,next.bindings,i)
-      for(const k of keys)restore(profile().params,prev.params,next.params,k)
+      if(!same(root.bindings[i],next.bindings[i])||keys.some(k=>!same(root.params[k],next.params[k])))continue
+      restore(root.bindings,prev.bindings,next.bindings,i)
+      for(const k of keys)restore(root.params,prev.params,next.params,k)
       restore(db.history,b.history,a.history,i)
       for(const [j,p] of db.profiles.entries()){
         const old=b.profiles[j],nextProfile=a.profiles[j]
         if(p.gameNames)restore(p.gameNames,old?.gameNames,nextProfile?.gameNames,db.actionIds[i])
-        if(p!==profile()&&p.bindings[i])restore(p.bindings[i],old?.bindings[i],nextProfile?.bindings[i],'deferOut')
+        if(p!==root&&p.bindings[i])restore(p.bindings[i],old?.bindings[i],nextProfile?.bindings[i],'deferOut')
       }
     }
     for(const [j,p] of db.profiles.entries()){
       restore(p,b.profiles[j],a.profiles[j],'gameWords')
+      restore(p,b.profiles[j],a.profiles[j],'behaviorLayers')
       if(p.layout)restore(p.layout,b.profiles[j]?.layout,a.profiles[j]?.layout,'keyGroups')
     }
+    if(restored)layers.refresh()
     for(let i=db.names.length-1;i>=b.names.length;i--)
       if(!db.history[i]&&!actionsView.used(i)&&db.names[i]===a.names[i])removeAction(i)
     if(restored)current=Math.min(before.index,db.names.length-1)
     return restored
   }
   function attach(i,side,id,p){
-    const h=memory(i)
     const row=profile().bindings[i]??={in:[],out:[]}
     if(row[side].includes(id))return
     row[side].push(id)
     delete row.deferOut
     delete row['cleared'+side]
     delete row.auto?.[side]
-    rememberSettings(side,id,p??bindingHistory.defaults(h.settings?.[paramKey(side,id,i)],side,id),i)
+    rememberSettings(side,id,p??bindingHistory.defaults(bindingHistory.initial(i,side,id),side,id),i)
   }
   function rememberOutput(i,id){
     if(memory(i).out.includes(id))return
@@ -130,7 +133,8 @@ const quickPair=(()=>{
       owner=profile();device=activeInput?.key
     }
     toggle.setAttribute('aria-checked',String(enabled()))
-    const help='按住手柄键或扳机，再按键盘键或在空白处按鼠标键。\n例如 RT + 鼠标左键。两边松开后可继续映射。'
+    const layer=layers.current()
+    const help=(layer?'映射到「'+layer.name+'」'+(layer.mode==='hold'?'，不计入激活键 '+partLabel(layer.port):'')+'。\n':'')+'按住手柄键或扳机，再按键盘键或在空白处按鼠标键。\n例如 RT + 鼠标左键。两边松开后可继续映射。'
     toggle.setAttribute('aria-description',(enabled()?'':'点击开启快速映射。\n')+help)
   }
   function message(text,canUndo=false){
@@ -174,12 +178,12 @@ const quickPair=(()=>{
   function match(input,output){
     const hits=[]
     for(const [i] of db.names.entries()){
-      const b=profile().bindings[i],h=memory(i)
+      const b=layers.current()&&!layers.current().rows[db.actionIds[i]]?null:profile().bindings[i],h=memory(i)
       const left=b?.in.includes(input),right=b?.out.includes(output)
       const a=left||h?.in.includes(input),z=right||h?.out.includes(output)
       if(!a&&!z)continue
       const rank=left&&right?0:left&&!b.out.length||right&&!b.in.length?1:a&&z?2:3
-      const values=(side,id,bound)=>bound?[settingsFor(side,id,i)]:bindingHistory.options(i,side,id)
+      const values=(side,id,bound)=>bound?[settingsFor(side,id,i)]:bindingHistory.preferred(bindingHistory.records(i,side,id)).map(o=>o.settings)
       const ins=values('in',input,left),outs=values('out',output,right)
       for(const p of ins.length?ins:[{trigger:'按下'}])for(const q of outs.length?outs:[{}])
         hits.push({i,rank,p,q,extra:b&&(b.in.length&&!left||b.out.length&&!right)})
@@ -196,7 +200,7 @@ const quickPair=(()=>{
         current=choice.i
         message('已有映射 · '+actionsView.title(current))
       }else if(behaviorLink){
-        const ack=await mappingBatch.execute({op:'quick',input,output,
+        const ack=await mappingBatch.execute({op:'quick',layer:layers.id(),input,output,
           ...(choice?.index!=null?{choice:choice.index,choiceAction:choice.action}:choice?.create?{create:true}:{})})
         if(!ack){message('保存失败，请检查配置');return}
         current=db.actionIds.indexOf(ack.affected[0])
@@ -204,11 +208,7 @@ const quickPair=(()=>{
         if(profile()===target&&enabled())message(partLabel(input)+' → '+actionsView.title(current)+' → '+partLabel(output),true)
       }else{
         const before=mappingBatch.snap()
-        if(!choice){
-          let n=1
-          while(db.names.includes('新行为 '+n))n++
-          current=actionsView.add('新行为 '+n)
-        }else current=choice.i
+        current=choice?choice.i:actionsView.addNumbered()
         mappingBatch.attach(current,'in',input,choice?.p)
         mappingBatch.attach(current,'out',output,choice?.q)
         const text=partLabel(input)+' → '+actionsView.title(current)+' → '+partLabel(output)
@@ -226,7 +226,7 @@ const quickPair=(()=>{
     dlg.className='studioDialog quickDialog'
     dlg.id='fastMapping'
     dlg.innerHTML='<h3>选择行为</h3><p></p><section></section><footer><button autofocus>取消</button></footer>'
-    dlg.querySelector('p').textContent=partLabel(input)+' → '+partLabel(output)
+    dlg.querySelector('p').textContent=(layers.current()?layers.current().name+' · ':'')+partLabel(input)+' → '+partLabel(output)
     function option(text,choice){
       const btn=document.createElement('button')
       btn.textContent=text
@@ -237,7 +237,14 @@ const quickPair=(()=>{
       }
       dlg.querySelector('section').append(btn)
     }
-    for(const c of hits)option(actionsView.title(c.i)+' · '+portText('in',input,c.i,c.p)+' → '+portText('out',output,c.i,c.q)+(c.extra?' · 追加':''),c)
+    const titles=hits.map(c=>actionsView.title(c.i)+' · '+portText('in',input,c.i,c.p)+' → '+portText('out',output,c.i,c.q))
+    const count=new Map()
+    hits.forEach((c,i)=>{
+      const title=titles[i],n=(count.get(title)||0)+1
+      count.set(title,n)
+      const suffix=titles.indexOf(title)===titles.lastIndexOf(title)?'':' · 方案 '+n
+      option(title+suffix+(c.extra?' · 追加':''),c)
+    })
     option('＋ 新建行为',behaviorLink?{create:true}:undefined)
     dlg.querySelector('footer button').onclick=()=>dlg.close()
     dlg.onclose=()=>{dlg.remove();if(picker===dlg)picker=null}
@@ -256,13 +263,14 @@ const quickPair=(()=>{
       const input=[...group.inputs][0],output=[...group.outputs][0]
       if(behaviorLink){
         const attempt=group
-        const proposal=await behaviorLink.execute({op:'quick',input,output},true)
+        const proposal=await behaviorLink.execute({op:'quick',layer:layers.id(),input,output},true)
         if(!proposal||group!==attempt||!sync())return
         const pending=proposal.pending.find(p=>p.kind==='quick')
         if(!pending){
           const i=db.actionIds.indexOf(proposal.affected[0])
           const row=profile().bindings[i]
-          const existing=row?.in.includes(input)&&row.out.includes(output)
+          const existing=row?.in.includes(input)&&row.out.includes(output)&&
+            (!layers.current()||layers.current().rows[db.actionIds[i]])
           return apply(input,output,existing?{rank:0,i}:undefined)
         }
         const hits=pending.options.map((o,index)=>{
@@ -299,7 +307,9 @@ const quickPair=(()=>{
     if(owner!==profile()||device!==activeInput?.key)paint()
     if(!enabled()||paused||mode==='intro')return
     const next=new Set()
+    const layer=layers.current()
     for(const [id,on] of Object.entries(s.keys)){
+      if(layer?.mode==='hold'&&id===layer.port)continue
       if(touchModel.isPad(id))continue
       if(!s.native&&id.startsWith('HidButton')&&s.keys.A!=null)continue
       const t=s.travel?.[id]

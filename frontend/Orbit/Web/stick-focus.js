@@ -959,7 +959,12 @@ function connectStickFocus(button,press,exit,fitKey){
   setupStrip()
   press.onwheel=link.onwheel=e=>{if(!e.buttons&&!e.ctrlKey&&!e.metaKey)wheel.onwheel(e)}
   q('#back').onclick=()=>exit()
+  let editOwner=profile()
   detail.refreshAction=()=>{
+    if(editOwner!==profile()){
+      editOwner=profile()
+      rows=stickExpand(structuredClone(editOwner.stickDrafts?.[draftKey]||[]),domain).map(spec=>({spec}))
+    }
     motion.stop()
     if(drag){if(drag.key!=='direction')commit();drag=null}
     reset();sync();refreshKeys($('#equipment'),'in');drawStrip();build()

@@ -62,8 +62,8 @@ const profileLibrary=(()=>{
   }
   async function run(op){
     if(!behaviorLink||overlay.hasAttribute('data-profile-busy'))return
-    if(op==='rename')return nameEntry(false,profile())
-    const target=profile(),section=overlay.querySelector('section')
+    if(op==='rename')return nameEntry(false,layers.base())
+    const target=layers.base(),section=overlay.querySelector('section')
     overlay.setAttribute('data-profile-busy','')
     section.inert=true
     feedback('')
@@ -81,22 +81,22 @@ const profileLibrary=(()=>{
         command={op:'importProfile',file}
       }else if(op==='export'){
         const saved=await behaviorLink.flush()
-        if(!saved||profile()!==target)throw Error('配置有变化，请重新导出')
+        if(!saved||layers.base()!==target)throw Error('配置有变化，请重新导出')
         const includeFilters=await filterLibrary.include(deviceLibrary.variants(target))
         if(includeFilters===null)return
         const {name}=await pick('export',{profile:target.profileId,revision:saved.revision,includeFilters})
         if(name)feedback('已导出 '+name)
         return
       }else return
-      if(profile()!==target)throw Error('当前配置已切换，请重试')
+      if(layers.base()!==target)throw Error('当前配置已切换，请重试')
       const report=await behaviorLink.execute(command)
       if(!report)throw Error(op==='import'?'导入失败，请检查配置文件和版本':'删除失败，请重新选择配置')
       if(attachments)await filterLibrary.attachments(attachments)
-      const matched=deviceLibrary.match(profile(),activeInput)
+      const matched=deviceLibrary.match(layers.base(),activeInput)
       deviceLibrary.select(matched?db.profiles.indexOf(matched):db.profile)
       if(overlay.open&&overlay.dataset.page==='library'){
         paintLibrary()
-        feedback(op==='import'?'已导入「'+profile().name+'」':(command.scope==='variant'?'已删除当前手柄版本':'已删除「'+target.name+'」'))
+        feedback(op==='import'?'已导入「'+layers.base().name+'」':(command.scope==='variant'?'已删除当前手柄版本':'已删除「'+target.name+'」'))
       }
     }catch(error){ feedback(error.message) }
     finally{
@@ -105,7 +105,7 @@ const profileLibrary=(()=>{
     }
   }
   async function rename(target,name){
-    if(profile()!==target){feedback('当前配置已切换，请重试');return}
+    if(layers.base()!==target){feedback('当前配置已切换，请重试');return}
     const report=await behaviorLink.execute({op:'renameProfile',profile:target.profileId,name})
     if(!report){feedback('改名失败，请检查名称是否重复');return}
     render()

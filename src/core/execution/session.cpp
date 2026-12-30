@@ -44,7 +44,7 @@ void Session::tick(Time t,const behavior::Observation* f){
 void Session::reset(Time now){
     timeline_.disconnect(now,outputs_);
     outputs_.stop(program_,now,changes_);
-    inputs_.disconnect();
+    inputs_.disconnect(program_);
     segment_.reset();report_.reset();imu_.reset();sensor_segment_.reset();
     clock_=now;
 }

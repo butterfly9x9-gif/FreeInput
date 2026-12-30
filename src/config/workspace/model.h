@@ -67,6 +67,8 @@ struct Preset {
     bool operator==(const Preset& p) const { return effective == p.effective; }
 };
 using Options = policy::History<Preset>;
+policy::Origins read_origins(View);
+const Preset& recall(const Options&,const string& layer_name,int variant=-1);
 struct Memory {
     Strings ports;
     std::map<string, Options> options;
@@ -96,6 +98,8 @@ struct Row {
 };
 struct Profile {
     string id;
+    // Transient editing/learning context. Empty is the base layer.
+    string layer_name;
     Value metadata;
     std::map<string, Row> rows;
     Object instances;
@@ -120,6 +124,7 @@ void import_profile(Workspace&,View);
 void rename_profile(Workspace&,View);
 void delete_profile(Workspace&,View);
 Value encode(const Workspace&);
+Value active_projection(const Workspace&);
 Preset snapshot(const Profile&, Side, const Value&);
 void confirm_execution(Workspace&,const orbit::Review&,Object& basis,bool gravity_blocked);
 void retain_history(Value& draft, View committed);
@@ -129,9 +134,10 @@ struct Result {
     Array pending, notices, affected;
 };
 void complete(Workspace&, Result&);
+void complete_all(Workspace&, Result&, View previous={});
 void command(Workspace&, View, Result&);
 void device(Workspace&, View, Result&);
-void quick(Workspace&, View, Result&);
+void quick(Workspace&, View, Result&,const string& hold_gate={});
 void table(Workspace&, View, Result&);
 void rename_action(Workspace&, View);
 void catalog_command(Workspace&, View);

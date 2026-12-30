@@ -12,9 +12,14 @@ internal static class BehaviorBridge
     public static async Task ConnectAsync(CoreWebView2 web, Options options)
     {
         if (options.Version != "mapping") return;
+#if FI_LAYER_TRIAL
+        const string storage = "Orbit-Layer-Workspace-Trial";
+#else
+        const string storage = "Orbit";
+#endif
         string folder = options.SelfTest
             ? Path.Combine(Path.GetDirectoryName(options.Diagnostics!)!, "mapping-run-" + Guid.NewGuid().ToString("N"))
-            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FreeInput", "Orbit");
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FreeInput", storage);
         var store = new WorkspaceClient(folder);
         var snapshot = store.Load();
         var diagnostics=new SessionDiagnostics(folder){Revision=snapshot.Revision};

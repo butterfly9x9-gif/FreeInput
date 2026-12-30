@@ -33,10 +33,114 @@ async function check(browser,method,folder){
   await page.goto(host+'index.html?v=mapping')
   await page.evaluate(async()=>{$('#start').click();current=0;showMode('in');await behaviorLink.flush()})
   if(method.startsWith('m08'))await checkFirstClick(page,method,operations,errors)
+  else if(method==='layer')await checkLayerPresets(page)
+  else if(method==='navigation')await checkLayerNavigation(page)
   else if(method==='chord')await checkChordEdits(page)
   else await checkPreset(page,method,operations)
   assert.deepEqual(errors,[])
   await page.close()
+}
+async function checkLayerNavigation(page){
+  const click=s=>page.locator(s).click()
+  const add=async(host,name)=>{
+    await click(host+' .fiLayerKey')
+    await click('dialog.fiLayers [data-add]')
+    await page.locator('dialog.fiLayers input[name=name]').fill(name)
+    await click('dialog.fiLayers [type=submit]')
+  }
+  const expectLayer=async (layer,action)=>{
+    await page.waitForFunction(name=>layers.current()?.name===name,layer)
+    assert.deepEqual(await page.evaluate(()=>[db.names[current],actionsView.list().map(i=>db.names[i])]),[action,[action]])
+  }
+  await click('#library')
+  await click('#overlay [data-create=profile]')
+  await page.locator('#newName').fill('操作层导航')
+  await page.locator('#newName').press('Enter')
+  await click('#overlay [data-close]')
+  const before=await page.evaluate(()=>db.actionIds[current])
+  await add('#profiles','商店')
+  await expectLayer('商店','新行为 1')
+  // Navigate immediately, with the native save still in charge of its acknowledgement.
+  await click('#profiles [data-step="1"]')
+  await page.waitForFunction(()=>!layers.current())
+  assert.equal(await page.evaluate(()=>db.actionIds[current]),before)
+  await click('#profiles [data-step="-1"]')
+  await expectLayer('商店','新行为 1')
+  await page.locator('#equipment [data-id=X]').click({button:'right'})
+  await add('#detail','驾驶')
+  await expectLayer('驾驶','新行为 2')
+  await click('#detail [data-step="1"]')
+  await expectLayer('商店','新行为 1')
+  assert.match(await page.locator('#bind').innerText(),/新行为 1/)
+  await click('#strip [data-scope-step="1"]')
+  assert.equal(await page.locator('#strip .scopeLabel b').innerText(),'本配置')
+  assert.deepEqual(await page.evaluate(()=>actionsView.list().map(i=>db.names[i])),['新行为 1','新行为 2'])
+  await click('#strip [data-scope-step="-1"]')
+  await expectLayer('商店','新行为 1')
+  await click('#back')
+  await page.locator('#detail').waitFor({state:'hidden'})
+  assert.equal(await page.evaluate(()=>behaviorLink.drain()),true)
+  const data=await page.evaluate(()=>behaviorLink.open())
+  const p=data.profiles[data.profile]
+  for(const [name,title] of [['商店','新行为 1'],['驾驶','新行为 2']]){
+    const i=data.names.indexOf(title),id=data.actionIds[i]
+    const rows=p.behaviorLayers.find(l=>l.name===name).rows
+    assert.deepEqual(Object.keys(rows).filter(k=>rows[k].member),[id])
+    assert.ok(!p.bindings[i]?.in.length&&!p.bindings[i]?.out.length)
+    assert.ok(!data.history[i]?.in.length&&!data.history[i]?.out.length)
+  }
+}
+async function checkLayerPresets(page){
+  const selectLayer=async()=>{await page.locator('#profiles [data-step="1"]').click()
+    await page.waitForFunction(()=>layers.current()?.name==='开镜')}
+  await selectLayer()
+  assert.deepEqual(await page.evaluate(()=>[settingsFor('in','X').hold,settingsFor('out','键盘 / Q').hz]),[250,12])
+  // Table preview uses the row's own layer. Its ordinal is still the native
+  // ordinal even though the preferred option renders first.
+  await page.evaluate(()=>{
+    tableImport.begin()
+    tableImport.add({rows:[[{x:5,y:0,w:80,h:20,text:'瞄准',score:1},{x:150,y:0,w:25,h:20,text:'Q',score:1}]],image:''})
+    tableImport.preview()
+  })
+  const picker=page.locator('#importKeys select[aria-label="输出参数"]')
+  assert.equal(await picker.inputValue(),'1')
+  await page.locator('#importKeys section .layerSelect').selectOption('base')
+  assert.equal(await picker.inputValue(),'0')
+  await page.locator('#importKeys section .layerSelect').selectOption('layer:new-ads')
+  assert.equal(await picker.inputValue(),'1')
+  await page.locator('#importKeys [data-confirm]').click()
+  await page.locator('#importKeys [data-undo]').waitFor()
+  const values=()=>page.evaluate(()=>[profile().params['0|in|X']?.hold,profile().params['0|out|键盘 / Q']?.hz])
+  assert.deepEqual(await values(),[250,12])
+  await page.locator('#importKeys [data-undo]').click()
+  await page.locator('#importKeys [data-undo]').waitFor({state:'hidden'})
+  await page.locator('#importKeys [data-dismiss]').click()
+  await page.locator('.recall [data-recall="X"]').click()
+  const options=page.locator('.mappingReview[open] section button')
+  const labels=await options.allTextContents()
+  assert.match(labels[0],/开镜/)
+  assert.match(labels[1],/基础层/)
+  await options.nth(1).click()
+  await page.waitForFunction(()=>profile().bindings[0]?.in.includes('X'))
+  await page.evaluate(()=>behaviorLink.drain())
+  assert.deepEqual(await values(),[500,12])
+  assert.deepEqual(await page.evaluate(()=>layers.base().bindings[0]?.in||[]),[])
+  // Switch back to a clean profile with both variants. A direct device
+  // click takes the unique local setting without displaying the chooser.
+  await page.evaluate(async()=>{
+    layers.select(null)
+    const fresh=blank('另一配置')
+    fresh.behaviorLayers=[{id:'ads-2',name:'开镜',port:'LT',mode:'hold',rows:{}}]
+    db.profile=db.profiles.push(fresh)-1
+    current=0;render();save()
+    await behaviorLink.drain()
+  })
+  await selectLayer()
+  await page.locator('#equipment [data-id=X]').click()
+  await page.waitForFunction(()=>profile().bindings[0]?.in.includes('X'))
+  await page.evaluate(()=>behaviorLink.drain())
+  assert.equal(await options.count(),0)
+  assert.deepEqual(await values(),[250,12])
 }
 async function checkFirstClick(page,method,operations,errors){
   const i=method.includes('hold')?0:1,output=i?'键盘 / K':'键盘 / J'
@@ -159,10 +263,10 @@ async function checkChordEdits(page){
 ;(async()=>{
   const browser=await chromium.launch({channel:'msedge',headless:true})
   const folder=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'orbit-picker-'))
-  const cases=['m08-hold','m08-release','m08-hold-out','m08-release-out','choose','bind','stale','chord']
+  const cases=['m08-hold','m08-release','m08-hold-out','m08-release-out','choose','bind','stale','chord','layer','navigation']
   try{
     for(const method of cases)await check(browser,method,folder)
-    console.log('PASS M08 first click X and J/K, preset choices across autosave, stale rejection and chord edits')
+    console.log('PASS M08 first click X and J/K, preset choices across autosave, stale rejection, chord edits, layer-specific OCR / manual recall and new layer navigation')
   }finally{
     await browser.close()
     for(const name of cases)fs.rmSync(path.join(folder,name+'.json'),{force:true})

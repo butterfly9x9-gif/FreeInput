@@ -38,6 +38,11 @@ Review observe(View request){
 Review inspect(std::string_view document,const SourceLayout* source){
     auto root=json::parse(document);
     View doc(root);
+    auto review=inspect_base(doc,source);
+    append_layers(review,doc,source);
+    return review;
+}
+Review inspect_base(View doc,const SourceLayout* source){
     auto profiles=doc["profiles"],names=doc["names"],ids=doc["actionIds"];
     require(!names.list().empty()&&names.list().size()<=4096&&profiles.get<Array>(),
             "invalid-document","profiles/names");

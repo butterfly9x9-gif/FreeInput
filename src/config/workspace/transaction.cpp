@@ -1,3 +1,4 @@
+#include "config/workspace/layer_edit.h"
 #include "config/workspace/transaction.h"
 #include "config/workspace/journal.h"
 #include "config/workspace/projection.h"
@@ -78,11 +79,11 @@ Value selected_binding(const State& state,View cmd){
     check(cmd["revision"].integer(-1)==state.revision,"stale choice");
     auto id=required(cmd["action"]),side=required(cmd["side"]),port=required(cmd["port"]);
     for(View item:state.pending){
-        if(item["action"].str()!=id||item["side"].str()!=side)continue;
+        if(item["action"].str()!=id||item["side"].str()!=side||item["layer"].str()!=cmd["layer"].str())continue;
         auto choice=item["options"].at(cmd["choice"].integer(-1));
         check(choice["port"].str()==port&&choice["settings"].get<Object>(),"invalid choice");
         return Value{Object{{"op",Value{string("bind")}},{"action",Value{id}},
-            {"side",Value{side}},{"port",Value{port}},{"settings",*choice["settings"].p}}};
+            {"layer",Value{cmd["layer"].str()}},{"side",Value{side}},{"port",Value{port}},{"settings",*choice["settings"].p}}};
     }
     throw std::invalid_argument("choice no longer pending");
 }
@@ -206,7 +207,7 @@ string transact(std::string_view request,policy::Lease* store) {
         upgrade_outputs(normalized);
         auto after=decode(normalized);
         source.apply(after.current());
-        complete(after,result);
+        complete_all(after,result);
         // Recompute diagnostics without publishing a second round of changes.
         // Undo restores the exact pre-transaction snapshot.
     } else {
@@ -228,13 +229,13 @@ string transact(std::string_view request,policy::Lease* store) {
                 check(!fresh&&edits.list().empty()&&intent["commands"].list().size()==1,
                       "choice requires a committed revision");
                 auto binding=selected_binding(s,cmd);
-                command(w,binding,result);
-            }else command(w,cmd,result);
+                scoped_command(w,binding,result);
+            }else scoped_command(w,cmd,result);
             source.apply(w.current());
         }
         bool unresolved=!result.pending.empty();
         if (unresolved && !preview) throw std::invalid_argument("review required before commit");
-        complete(w,result);
+        complete_all(w,result,before);
         validate_ownership(w.current());
         draft=encode(w);
     }

@@ -3,13 +3,17 @@
 
 namespace mapper::config::workspace {
 namespace {
-policy::Pair detect(View cmd) {
+policy::Pair detect(View cmd,const string& gate) {
     if (!cmd["samples"].p) return {required(cmd["input"]),required(cmd["output"])};
     policy::QuickWindow window;
     for (View sample:cmd["samples"].list()) {
         auto inputs=list(sample["down"]), outputs=list(sample["outputs"]);
         std::map<string,double> travel;
         for (auto& [port,value]:sample["travel"].object()) travel[port]=View(value).num(-1);
+        if(!gate.empty()){
+            std::erase(inputs,gate);
+            travel.erase(gate);
+        }
         auto time=sample["ms"].integer(-1);
         check(time>=0,"missing quick timestamp");
         auto hit=window.sample(time,{inputs.begin(),inputs.end()},{outputs.begin(),outputs.end()},travel);
@@ -23,8 +27,8 @@ struct Hit {
     bool confirm;
 };
 }
-void quick(Workspace& w,View cmd,Result& result) {
-    auto [input,output]=detect(cmd);
+void quick(Workspace& w,View cmd,Result& result,const string& hold_gate) {
+    auto [input,output]=detect(cmd,hold_gate);
     check(input!="触摸板","select-surface-operation");
     auto& p=w.current();
     int best=4;
@@ -43,8 +47,10 @@ void quick(Workspace& w,View cmd,Result& result) {
             auto& b=row.links[s];
             auto& m=a.history[s];
             if (b.settings.contains(port)) values.push_back(b.settings.at(port));
-            else if (m.options.contains(port))
-                for (auto& entry:m.options.at(port).entries()) values.push_back(entry.data);
+            else if (m.options.contains(port)) {
+                const auto& presets=m.options.at(port);
+                for (auto i:presets.preferred(p.layer_name)) values.push_back(presets.at(i).data);
+            }
             if (values.empty()) values.push_back(Value{Object{}});
             return values;
         };

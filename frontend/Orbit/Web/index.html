@@ -46,6 +46,9 @@
 <script src="touch-region-view.js"></script>
 <script src="touch-monitor.js"></script>
 <script src="touch-focus.js"></script>
+<link rel="stylesheet" href="behavior-layers.css">
+<script src="layer-model.js"></script>
+<script src="behavior-layers.js"></script>
 <body data-palette="berry">
 <header class="top"></header>
 <main id="scene" data-mode="intro" class="physical">
@@ -98,7 +101,7 @@
 </button>
 <div id="finishResult" role="status" hidden></div>
 </div>
-<div id="profiles"><button id="library">配置库</button><button id="settings">设置</button></div>
+<div id="profiles"><button id="library">配置库</button><div class="fiLayerNav"><button id="homeLayer" class="fiLayerKey" type="button" aria-haspopup="dialog"></button></div><button id="settings">设置</button></div>
 <div id="monitorState">
   <span id="monitorText" title="深粉表示当前绑定，浅粉表示常用候选"></span>
 </div>
@@ -107,7 +110,7 @@
 <div id="wheel"><div id="ticks"></div><div id="actions"></div><div id="hub"></div></div>
 <div id="left" class="side"></div><div id="right" class="side"></div>
 <button id="add">＋ 新建行为</button>
-<button id="scopeChoice" type="button"></button>
+<span id="scopeChoice" class="fiScopeNav"></span>
 <div id="mappingTools">
   <button id="quickPair" type="button" role="switch" aria-checked="true"><i aria-hidden="true"></i>快速映射</button>
   <button id="captureTable" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M0 1h6v2H2v3H0zm10 0h6v5h-2V3h-4zM0 10h2v3h4v2H0zm14 0h2v5h-6v-2h4zM4 5h8v2H4zm0 4h8v2H4z"/></svg><span>截取按键表</span></button>

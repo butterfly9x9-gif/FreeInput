@@ -45,11 +45,23 @@ struct Action {
     std::vector<Input> inputs;
     std::vector<Output> outputs;
     std::vector<Edge> edges;
+    unsigned layer{};
+};
+// Index zero always denotes the base. Rules are ordered highest priority first.
+struct Layer {
+    string id,label,endpoint;
+    behavior::Source trigger;
+    double enter{},leave{};
+    bool toggle{};
+    std::vector<string> overrides;
+    // Recompiled neighbours of a shared operation keep base priority.
+    std::vector<string> peers;
 };
 struct Graph {
     string profile;
     std::vector<Action> actions;
     std::map<string,std::shared_ptr<const Processor>> processors;
+    std::vector<Layer> layers;
 };
 struct Issue {
     string code,field,detail;

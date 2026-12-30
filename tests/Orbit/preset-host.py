@@ -29,9 +29,30 @@ def shared_key_history():
     return r
 
 
+def layered_history():
+    d=workspace.document()
+    for p in d["profiles"]:
+        p["name"]=p["profileId"]
+        p.pop("layout")
+    p,target=d["profiles"]
+    def hold(ms):
+        return dict(trigger="长按",hold=ms,editOperation=dict(id="button",kind="gestures"))
+    p["bindings"]["0"]=workspace.row(["X"],[workspace.Q])
+    p["params"]={"0|in|X":hold(500),"0|out|"+workspace.Q:dict(repeat=True,hz=6)}
+    settings={"in|X":hold(250),"out|"+workspace.Q:dict(repeat=True,hz=12)}
+    layer=dict(id="original",name="开镜",mode="hold",port="LT",rows={"aim":dict(params=settings)})
+    p["behaviorLayers"]=[layer]
+    target["behaviorLayers"]=[dict(layer,id="new-ads",rows={})]
+    remembered=workspace.confirm(workspace.start(d,view="editor"))
+    return workspace.edit(remembered,dict(op="select",profile="other"),view="editor")
+
+
 state = Path(sys.argv[1])
 if not state.exists():
-    r = shared_key_history() if state.stem.startswith("m08") else workspace.shared_preset_fixture()
+    if state.stem=="layer":
+        r=layered_history()
+    else:
+        r = shared_key_history() if state.stem.startswith("m08") else workspace.shared_preset_fixture()
     reply = dict(revision=r["revision"],document=r["editor"])
 else:
     req = json.load(sys.stdin)

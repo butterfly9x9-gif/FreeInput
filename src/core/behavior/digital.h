@@ -16,6 +16,7 @@ struct Input {
     int lower{}, upper{}; // signed hundredths of a percent
     chord_condition::Rule chord;
     std::vector<Slot> members;
+    bool continuous{};
 };
 struct Plan {
     Slot actions{}, channels{}, targets{};
@@ -28,6 +29,13 @@ class DigitalRuntime {
 public:
     enum class Purpose { Mapping, Observe };
     explicit DigitalRuntime(Plan,Purpose=Purpose::Mapping);
+    void select(std::span<const unsigned char> enabled,std::span<const unsigned char> inputs={}){
+        enabled_=enabled;selected_=inputs;
+    }
+    bool range_hit(Slot i,int x)const noexcept {
+        const auto& in=plan_.inputs[i];
+        return x!=0 && x>=in.lower && (x<in.upper || (x==in.upper && recognizers_[i].include_upper));
+    }
     void sample(Time, std::span<const int> values, Sink&);
     void advance(Time, Sink&);
     void disconnect(Time, Sink&);
@@ -39,9 +47,13 @@ private:
     struct Recognition {
         button_behavior::Engine engine;
         Time pulse_end{};
-        bool include_upper{true};
+        bool include_upper{true},blocked{};
         explicit Recognition(button_behavior::Config c):engine(c){}
     };
+    std::span<const unsigned char> enabled_,selected_;
+    bool enabled(Slot i)const{
+        return (selected_.empty()||selected_[i])&&(enabled_.empty()||enabled_[plan_.inputs[i].action]);
+    }
     Plan plan_;
     std::vector<Recognition> recognizers_;
     Effects effects_;

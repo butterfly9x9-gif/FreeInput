@@ -60,6 +60,7 @@ function removeAction(index){
   }
   for(const p of db.profiles){
     const uid=db.actionIds?.[index]
+    for(const layer of p.behaviorLayers||[])delete layer.rows[uid]
     delete p.gameNames?.[uid]
     for(const [word,id] of Object.entries(p.gameWords||{}))if(id===uid)delete p.gameWords[word]
     p.bindings=shift(p.bindings)
@@ -71,6 +72,7 @@ function removeAction(index){
   delete db.aliases?.[db.actionIds[index]]
   delete db.libraryOutputs?.[db.actionIds[index]]
   db.actionIds?.splice(index,1)
+  if(layers.current())layers.select(layers.current().id)
   if(!db.names.length){db.names.push('未命名行为');db.actionIds?.push(crypto.randomUUID())}
   current=Math.min(index,db.names.length-1)
 }

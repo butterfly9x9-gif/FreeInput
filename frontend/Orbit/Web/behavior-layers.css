@@ -1,0 +1,102 @@
+/* Keep the editor switch attached to the active profile in every view. */
+#scene #profiles{max-width:389px}
+#scene #profiles #library{max-width:140px;margin-right:-12px;border-right:0;gap:7px;padding:0 10px}
+#scene #profiles #library .pixel,#scene #profiles #library .notch{flex:none}
+#scene #profiles .fiLayerNav,#detail .gyroDesk .fiLayerNav{
+  display:flex;box-sizing:border-box;flex:none;width:148px;align-items:stretch;
+  border:var(--fi-stroke);padding:0;box-shadow:var(--fi-lift);background:var(--face);
+  color:var(--ink);pointer-events:auto
+}
+#detail .gyroDesk .fiLayerNav{
+  position:absolute;z-index:3;top:calc(50% - 258px);left:var(--origin,50%);
+  translate:-50% 0;height:39px;width:184px
+}
+#scene #profiles .fiLayerNav[data-custom=true],#detail .gyroDesk .fiLayerNav[data-custom=true]{
+  background:var(--ink);color:var(--face)
+}
+.fiLayerNav[data-custom=true] svg{color:var(--marker)}
+#scene #profiles .fiLayerNav button,#detail .gyroDesk .fiLayerNav button{
+  display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;
+  border:0;padding:0;margin:0;cursor:pointer;font:var(--fi-key);font-size:14px;
+  box-shadow:none;background:transparent;color:inherit;translate:none;transform:none
+}
+.fiLayerNav .fiLayerKey{flex:1}
+.fiLayerNav .fiLayerKey svg{flex:none;width:17px}
+.fiLayerKey b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fiLayerNav [data-step]{flex:0 0 25px}
+.fiLayerNav [data-step]::before,.fiScopeNav [data-scope-step]::before{
+  content:"";width:8px;height:12px;background:currentColor;
+  clip-path:polygon(0 0,50% 0,50% 16.67%,75% 16.67%,75% 33.33%,100% 33.33%,100% 66.67%,75% 66.67%,75% 83.33%,50% 83.33%,50% 100%,0 100%,0 66.67%,34% 66.67%,34% 33.33%,0 33.33%)
+}
+.fiLayerNav [data-step="-1"]::before{scale:-1 1}
+#scene #profiles .fiLayerNav button:disabled,#detail .gyroDesk .fiLayerNav button:disabled{opacity:.2;cursor:default}
+#scene #profiles .fiLayerNav button:enabled:hover,#detail .gyroDesk .fiLayerNav button:enabled:hover{
+  background:var(--marker);color:var(--ink)
+}
+.fiLayerNav .fiLayerKey:hover svg{color:inherit}
+#scene #profiles .fiLayerNav button:enabled:active,#detail .gyroDesk .fiLayerNav button:enabled:active{
+  box-shadow:inset 0 3px #19182044;padding-top:3px
+}
+#mappingTools button:disabled{opacity:.46;pointer-events:none}
+#strip .stripTools,.fiScopeNav:not([hidden]){display:flex;align-items:center}
+#strip .stripTools{gap:14px}
+.fiScopeNav{color:var(--ink);white-space:nowrap}
+:is(#studio,#strip) .fiScopeNav button{
+  display:flex;align-items:center;justify-content:center;gap:6px;box-sizing:border-box;
+  height:32px;min-width:26px;padding:0 4px;border:0;background:none;color:inherit;
+  box-shadow:none;font:var(--fi-label);font-weight:700;cursor:pointer
+}
+:is(#studio,#strip) .fiScopeNav .scopeLabel{width:96px}
+.fiScopeNav b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fiScopeNav [data-scope-step]::before{display:block;scale:.85}
+.fiScopeNav [data-scope-step="-1"]::before{scale:-.85 .85}
+:is(#studio,#strip) .fiScopeNav button:hover{background:var(--marker)}
+:is(#studio,#strip) .fiScopeNav button:active{translate:0 2px}
+dialog.fiLayers{
+  position:fixed;inset:0;margin:auto;width:min(412px,94vw);max-width:none;max-height:calc(100dvh - 42px);
+  overflow:auto;box-sizing:border-box;background:var(--face);color:var(--ink);padding:0;
+  border:var(--fi-stroke);box-shadow:6px 7px var(--ink);font:var(--fi-key)
+}
+dialog.fiLayers::backdrop{background:rgba(25,24,32,.09)}
+.fiLayers header,.fiLayers footer,.fiLayers aside,.fiLayers label,.fiLayers fieldset,.layerList>div{display:flex;align-items:center;gap:12px}
+.fiLayers header{position:static;inset:auto;width:auto;height:auto;-webkit-app-region:no-drag;pointer-events:auto;background:var(--ink);color:var(--face);padding:12px 18px;font:var(--fi-subhead)}
+.fiLayers header svg{color:var(--marker)}
+.fiLayers button,.fiLayers input,.fiLayers select{
+  font:var(--fi-key);border:var(--fi-stroke);background:var(--face);color:var(--ink);
+  margin:0;padding:7px 12px;min-width:0
+}
+.fiLayers button,.fiLayers select{cursor:pointer;box-shadow:var(--fi-lift)}
+.fiLayers header button{margin-left:auto;box-shadow:none;font-size:18px;padding:1px 8px}
+.fiLayers footer{padding:16px 19px 19px;justify-content:flex-end;border-top:1px solid var(--fi-rule)}
+.fiLayers footer small,.fiLayers [data-remove]{margin-right:auto}
+.fiLayers button:is([data-add],[data-confirm],[type=submit]){background:var(--marker)}
+.fiLayers small,.fiLayers p{font:var(--fi-text);color:var(--fi-secondary);font-size:13px}
+.fiLayers p{margin:12px 20px 18px;line-height:1.65}
+.fiLayers label{margin:19px 20px}
+.fiLayers label :is(input:not([type=range]),select){margin-left:auto;width:68%;height:38px;box-sizing:border-box}
+.fiLayers fieldset{border:0;min-width:0;margin:0 20px;padding:0;gap:0}
+.fiLayers legend{float:left;margin-right:auto;padding:0}
+.fiLayers fieldset button{width:34%;box-shadow:none}
+.fiLayers fieldset button+button{border-left:none}
+.fiLayers fieldset button[aria-pressed=true]{background:var(--marker);box-shadow:inset 0 3px #19182040}
+.fiLayers .layerRange[hidden]{display:none}
+.fiLayers .layerRange input{appearance:none;height:12px;flex:1;padding:0;background:linear-gradient(to right,var(--signal) var(--depth,20%),var(--paper) 0);cursor:pointer}
+.fiLayers .layerRange input::-webkit-slider-thumb{
+  appearance:none;width:18px;height:26px;border:var(--fi-stroke);box-shadow:var(--fi-lift);
+  background:linear-gradient(90deg,var(--face) 38%,var(--ink) 38% 62%,var(--face) 62%)
+}
+.fiLayers output{font:700 16px var(--fi-font);min-width:48px;text-align:right}
+.fiLayers .layerList{padding:9px 12px;max-height:43vh;overflow:auto}
+.fiLayers .layerList p{margin:5px 8px 10px}
+.fiLayers .layerList>div{gap:0}
+.fiLayers .layerList button,.fiLayers aside button{box-shadow:none;background:none;border:0}
+.fiLayers .layerList button:first-child{flex:1;display:flex;align-items:center;text-align:left;gap:10px;padding:13px 8px}
+.fiLayers .layerList small{margin-left:auto;white-space:nowrap}
+.fiLayers .layerList i{flex:none;width:10px;height:10px;box-sizing:border-box;border:2px solid var(--ink)}
+.fiLayers .layerList [data-current=true] i{background:var(--marker)}
+.fiLayers b,.fiLayers aside strong{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.fiLayers aside{gap:7px;margin:0 18px;border-top:1px solid var(--fi-rule);padding:10px 0}
+.fiLayers aside button{font:var(--fi-label);white-space:nowrap;padding:7px 4px}
+.fiLayers aside small{margin-right:auto;white-space:nowrap}
+.fiLayers .layerList button:hover,.fiLayers aside button:hover{background:var(--paper);text-decoration:underline;text-underline-offset:4px}
+.fiLayers button:not(:disabled):active{transform:translate(2px,3px);box-shadow:none}

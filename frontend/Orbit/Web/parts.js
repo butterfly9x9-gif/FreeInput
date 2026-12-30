@@ -2,7 +2,7 @@ const sticks=['LS','RS']
 const axes=['LT','RT','LS X','LS Y','RS X','RS Y']
 const faces=['Y','X','B','A'], arrows=['↑','←','→','↓']
 const parts=()=>db.parts??=[]
-const layout=()=>profile().layout??={open:[]}
+const layout=()=>db.profiles[db.profile].layout??={open:[]}
 function partLabel(id){
   if(keyDirections.isGroup(id))return '键盘 / '+keyDirections.name(id)
   return layout().outputLabels?.[id]||parts().find(item=>item.id===id)?.name||displayName(id)

@@ -1,5 +1,6 @@
 #pragma once
-#include "core/execution/program.h"
+#include "core/execution/layers.h"
+#include "core/execution/ownership.h"
 #include "core/behavior/motion.h"
 #include "core/touch/contact.h"
 
@@ -20,6 +21,8 @@ struct Value {
     behavior::Signal level;
 };
 class Inputs {
+    LayerSelection layers_;
+    InputOwnership ownership_;
     Time motion_until_{};
     std::vector<std::unique_ptr<behavior::MotionPipeline>> filters_;
     std::vector<std::optional<posture::State>> detectors_;
@@ -31,7 +34,9 @@ class Inputs {
     void observe(const Program&,const behavior::Observation&,double,Time,bool gravity_available);
 public:
     explicit Inputs(const Program&);
-    void disconnect();
+    void disconnect(const Program&);
+    bool enabled(Slot i)const{return ownership_.enabled(i);}
+    bool running(size_t i)const{return layers_.running(i);}
     enum class MotionReset { Gap, NewSegment };
     void reset_motion(MotionReset);
     Time deadline()const;

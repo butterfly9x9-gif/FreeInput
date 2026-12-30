@@ -26,7 +26,7 @@ struct Destination {
     std::vector<Link> links;
 };
 struct Names {
-    std::vector<std::string> actions,owners,bindings,slots,targets,ports;
+    std::vector<std::string> actions,owners,bindings,slots,targets,ports,layers;
 };
 struct Program {
     std::shared_ptr<const filters::Factory> custom_filters;
@@ -36,6 +36,18 @@ struct Program {
     std::vector<std::pair<Slot,behavior::Source>> dependencies;
     std::vector<Subscription> subscriptions;
     std::vector<Destination> destinations;
+    struct Selector {
+        behavior::Source trigger;
+        double enter,leave;
+        bool toggle;
+        std::vector<Slot> groups,peers;
+    };
+    std::vector<Selector> layers;
+    std::vector<Slot> action_groups,action_layers;
+    // Numeric domains and priorities only, computed once at lowering.
+    struct Claim { Slot domain,rank; bool spatial; };
+    std::vector<Claim> claims;
+    Slot domain_count{};
 };
 Program lower(const planning::Graph&);
 }

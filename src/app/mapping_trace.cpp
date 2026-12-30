@@ -116,6 +116,7 @@ struct FrameFeed {
             add(input.processor->endpoint,input.processor->channel.source);
             for(size_t i=0;i<input.members.size();++i)add(input.members[i],input.member_sources.at(i));
         }
+        for(const auto& layer:review.compilation.graph.layers)add(layer.endpoint,layer.trigger);
         return channels;
     }
     void mix(Packet& p)const{
@@ -240,6 +241,11 @@ void preview(Object& frame,const run::Session& session){
                  {"countsPerSecond",pair(v.velocity)},{"notches",real(v.notches)}};
         if(v.pad)o["pad"]=change(p,*v.pad);
         outputs[n.targets[i]]=Value{std::move(o)};
+    }
+    if(!n.layers.empty()){
+        Array active;
+        for(size_t i=0;i<n.layers.size();++i)if(session.inputs().running(i))active.push_back(Value{n.layers[i]});
+        frame["activeLayers"]=Value{std::move(active)};
     }
     frame["processors"]=Value{std::move(nodes)};
     frame["inputs"]=Value{std::move(slots)};

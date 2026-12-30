@@ -50,3 +50,38 @@ assert.equal(m.startGain22,16)
 put('stages.space.peakLevel',0.5)
 assert.equal(m.correction,5.5)
 assert.equal(saves,7)
+
+// Per-profile edits stay sparse and use stable action IDs across reopens.
+// A disabled incomplete base action must remain off if the other end is added.
+{
+  const layerModel=editor('layer-model.js','layerModel')
+  const base={profileId:'first',params:{'0|in|A':{hold:400}},
+    bindings:{0:{in:['A'],out:['键盘 / Q']},1:{in:['B'],out:[]}},
+    behaviorLayers:[{id:'aim',rows:{}},{id:'drive',rows:{}}]}
+  const db={profile:0,profiles:[base,{profileId:'second',bindings:{},params:{}}],actionIds:['a','b']}
+  const layers=layerModel(db)
+  layers.select('aim')
+  layers.effective().params['0|in|A'].hold=200
+  layers.collect()
+  layers.disable('b')
+  layers.select('aim')
+  layers.collect()
+  assert.deepEqual(base.behaviorLayers[0].rows,{a:{params:{'in|A':{hold:200}}},b:{in:[],out:[]}})
+  layers.select('drive')
+  assert.equal(layers.effective().params['0|in|A'].hold,400)
+  layers.select(null)
+  base.bindings[0].out=['键盘 / E']
+  base.bindings[1].out=['键盘 / W']
+  const replay=layerModel(JSON.parse(JSON.stringify(db)))
+  replay.select('aim')
+  assert.deepEqual(replay.effective().bindings[0].out,['键盘 / E'])
+  assert.deepEqual(replay.effective().bindings[1],{in:[],out:[]})
+  assert.equal(replay.effective().params['0|in|A'].hold,200)
+  replay.restore('a')
+  replay.select('aim')
+  assert.equal(replay.effective().params['0|in|A'].hold,400)
+  layers.select('aim')
+  db.profile=1
+  assert.equal(layers.effective(),db.profiles[1])
+  assert.equal(layers.current(),null)
+}

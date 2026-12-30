@@ -62,7 +62,7 @@ const touchFocus=(()=>{
     const circle=b.dataset.surface==='circle',aspect=parseFloat(b.style.width)/parseFloat(b.style.height)||b.offsetWidth/b.offsetHeight
     const W=Math.min(552,310*aspect),H=W/aspect,X=(620-W)/2,Y=(370-H)/2
     const px=x=>X+x*W/100,py=y=>Y+y*H/100
-    const surface=input?M.surface():null
+    let surface=input?M.surface():null,editOwner=profile()
     const monitor=input?touchMonitor():null
     const hasMapping=input&&profile().bindings[current]?.in.includes(id)
     let stage=input?(surface.raw||hasMapping?'zones':'raw'):'fixed',z=surface?.zones[0],op=z&&M.ports(z)[0],out
@@ -1255,7 +1255,14 @@ const touchFocus=(()=>{
     link.onclick=bindSelected
     q('#back').onclick=()=>exit()
     detail.refreshAction=()=>{
-      const switched=lastAction!==db.actionIds[current]
+      const switched=editOwner!==profile()||lastAction!==db.actionIds[current]
+      if(editOwner!==profile()){
+        editOwner=profile()
+        if(input){
+          surface=M.surface()
+          z=surface.zones[0];op=z&&M.ports(z)[0]
+        }
+      }
       if(input){
         const p=bound(current)&&saved(current)
         const target=p?.touchInput?.[0]

@@ -37,7 +37,7 @@ Choose a **new external** path, preferably short. Include both installer argumen
 
 ```powershell
 node -p "require.resolve('playwright')"
-./tools/release-mapping.ps1 -Destination X:/fi-rc -Version 0.2.0
+./tools/release-mapping.ps1 -Destination X:/fi-rc -Version 0.2.1
 ./tools/verify-release.ps1 -Package X:/fi-rc/portable
 ```
 

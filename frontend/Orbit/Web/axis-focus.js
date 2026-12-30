@@ -362,8 +362,12 @@ function connectAxisFocus(button,press,exit,fitKey){
     rows.push(selected)
     persistDrafts();rebuild()
   }
-  for(const range of profile().axisDrafts?.[draftKey]||[])rows.push({range:readBand({axisBand:range},domain)})
+  let editOwner
   detail.refreshAction=()=>{
+    if(editOwner!==profile()){
+      editOwner=profile()
+      rows=(editOwner.axisDrafts?.[draftKey]||[]).map(range=>({range:readBand({axisBand:range},domain)}))
+    }
     reset();dragging=null
     syncRows()
     refreshKeys($('#equipment'),'in')

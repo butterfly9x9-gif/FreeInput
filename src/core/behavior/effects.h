@@ -37,7 +37,7 @@ public:
     Effects()=default;
     Effects(std::size_t bindings,Slot targets):states_(bindings),held_(targets),desired_(targets){}
     void apply(Time,std::span<const Output>,std::span<const unsigned char> active,
-               std::span<const unsigned char> completed,Sink&);
+               std::span<const unsigned char> completed,Sink&,std::span<const unsigned char> enabled={});
     void release(Time,Sink&);
     Time deadline(Time after)const;
     bool latched(std::span<const Output> effects)const noexcept {

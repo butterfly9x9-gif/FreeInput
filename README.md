@@ -6,7 +6,9 @@ English · [简体中文](README.zh-CN.md)
 
 FreeInput is a free, open-source controller mapper for Windows. Move with a stick, turn the controller to fine-tune your aim, or swipe the touchpad to switch weapons. Your game can receive keyboard, mouse or virtual controller input.
 
-**[Download installer](https://github.com/butterfly9x9-gif/FreeInput/releases/download/v0.2.0/FreeInput-0.2.0-Setup-x64.exe) · [Portable ZIP](https://github.com/butterfly9x9-gif/FreeInput/releases/download/v0.2.0/FreeInput-0.2.0-Portable-x64.zip)** Windows x64 · [0.2.0 preview and checksums](https://github.com/butterfly9x9-gif/FreeInput/releases/tag/v0.2.0)
+**[Download installer](https://github.com/butterfly9x9-gif/FreeInput/releases/download/v0.2.1/FreeInput-0.2.1-Setup-x64.exe) · [Portable ZIP](https://github.com/butterfly9x9-gif/FreeInput/releases/download/v0.2.1/FreeInput-0.2.1-Portable-x64.zip)** Windows x64 · [0.2.1 preview and checksums](https://github.com/butterfly9x9-gif/FreeInput/releases/tag/v0.2.1)
+
+**New in 0.2.1 · Action layers.** Press A to jump. Hold the left trigger in a shop and A buys an item. Release the trigger and the next press jumps again. You can also give gyro aiming different settings for hip fire and aiming down sights. [Try a layer](docs/START-HERE.md#use-a-to-buy-items-in-a-shop)
 
 [Quick start](docs/START-HERE.md) · [Four weeks of design](#four-weeks-four-takes-on-gyro-aiming) · [Install and upgrade](docs/INSTALLATION.md) · [Release notes](docs/RELEASE_02.md) · [Report an issue](https://github.com/butterfly9x9-gif/FreeInput/issues)
 

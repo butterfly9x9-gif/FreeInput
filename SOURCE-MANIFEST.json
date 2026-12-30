@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "includes_git_history": false,
   "files": [
     {
       "path": ".gitattributes",
@@ -39,7 +40,7 @@
     },
     {
       "path": "docs/BUILDING.md",
-      "sha256": "BDB4702E9C94E9B996702D16218D081C5F0CA94372538BB3399BA8B59786576F"
+      "sha256": "7920D818A14D2274E857BBF6AD5E18631C2C1C06B2D73EC894A8CB852A1DA86F"
     },
     {
       "path": "docs/CAPABILITIES.md",
@@ -267,7 +268,7 @@
     },
     {
       "path": "docs/INSTALLATION.md",
-      "sha256": "8B64DE239A80CD939A834D176A4D1AC503A07327BEB692A8C5E4A2EAFCF1DCAA"
+      "sha256": "761210AA6DFFE107808EE7D63F00C498B1E445AE4C64114B145BDDDC9FAF85EA"
     },
     {
       "path": "docs/mapper-desktop-start.zh.md",
@@ -283,7 +284,7 @@
     },
     {
       "path": "docs/ORBIT-RELEASE.zh-CN.md",
-      "sha256": "BE8B454FB460CDA2016870380500694ED0C2205A8C890FE8470F70EE71F71C33"
+      "sha256": "A433C847AF35EA998435044842B971A16A62B4BD211ECAAC40F3B07A10B8395A"
     },
     {
       "path": "docs/OUTPUT_CADENCE.md",
@@ -355,7 +356,7 @@
     },
     {
       "path": "docs/RELEASE_02.md",
-      "sha256": "837F32C0AD436BE1BDB7EA54261A6410135B17A97823F4110CF3B84AEB3549B4"
+      "sha256": "EED89ADBCBF4B63680B25F9014B931E5D052EF861D9A61C3683B13D468DFFFA6"
     },
     {
       "path": "docs/RELEASE_READINESS-V1.md",
@@ -363,7 +364,7 @@
     },
     {
       "path": "docs/RELEASE_READINESS.md",
-      "sha256": "CDBE2756E141631E58434D4819E1B089F67604A2D5779829165077E8D2808276"
+      "sha256": "DC8C0A3F30A81BEF0C6DCBCEDD95F998140E2A7C86E836AADE588CFDC3E034AC"
     },
     {
       "path": "docs/screenshots/dashboard-en.png",
@@ -390,6 +391,14 @@
       "sha256": "8D91BF7A7E0BA8EBCAF8C3579738129B9AD50DA19B653959942112484F399654"
     },
     {
+      "path": "docs/screenshots/orbit-aim.gif",
+      "sha256": "991064CF5B634B6636588FDDAD6AAEB1DC178BBEEB3F5DDF21773F1E081950CD"
+    },
+    {
+      "path": "docs/screenshots/orbit-cartridge.gif",
+      "sha256": "0757094588D8FC4D288B4DC2AA9436B0EE0D1E53B9A356F23FE632CF60246120"
+    },
+    {
       "path": "docs/screenshots/orbit-gyro.png",
       "sha256": "766109E41BA4CD17D542A61899CB72B0282CDFAC3F53AE8B6D664B6ECED1EDDB"
     },
@@ -399,11 +408,11 @@
     },
     {
       "path": "docs/START-HERE.md",
-      "sha256": "6F332C34C592077E387A41A9F3E503E1F6B70A2BABF1E4B679307AD266BED90D"
+      "sha256": "006519C0B1D740DF6B2F64BBD61DBF4CC7CAED6E5741CCA32E3D8D7DB5AC2B6D"
     },
     {
       "path": "docs/START-HERE.zh-CN.md",
-      "sha256": "6D7495B4E2CBDC275E83F0B5CF42D836A5D1DAAEC91328601956A7F162FEA294"
+      "sha256": "6F16F588DDFFD56040EAA7B751F287883001A02A1A16F75E5A803CCF5A6469A9"
     },
     {
       "path": "docs/THIRD_PARTY.md",
@@ -651,7 +660,7 @@
     },
     {
       "path": "frontend/Orbit/BehaviorBridge.cs",
-      "sha256": "B33FB79486F65E5B561F3E10B387218169E8C695E7AB4044E46D044EBD81AE02"
+      "sha256": "928E5E07A2404BCE0FC7D588E5E2D91609B296D5917CDA6F9F1D80124F32D058"
     },
     {
       "path": "frontend/Orbit/Capture/bundle.py",
@@ -699,11 +708,11 @@
     },
     {
       "path": "frontend/Orbit/mapping-test.js",
-      "sha256": "6C1E4F00402B6F3B6FE0578436756653541B24F6F3C85072C6385E79C674E6CD"
+      "sha256": "4D3BED1CAA04FDC0F96CC81E9D352C0378B8C6FF1FE8A81E0B9B67E301B48DAF"
     },
     {
       "path": "frontend/Orbit/Mapping/DesktopPlan.cs",
-      "sha256": "D311B9644ABD0918BD93ED885F4287CAA9FB06CAC23C7114E9C0641026E8A6A5"
+      "sha256": "992B9F7A5C346B25ED87AA9764C019D99305E021A466965C46B35A2CC6D74D8C"
     },
     {
       "path": "frontend/Orbit/Mapping/FilterHost.cs",
@@ -751,7 +760,7 @@
     },
     {
       "path": "frontend/Orbit/Orbit.csproj",
-      "sha256": "5A7EA75D220833663548F49D8A56CB4144ECE5F81185C7000DF775CDB4F7311E"
+      "sha256": "E06762FF0AC2B6448AF36D1E507E364D4DA8170E8BC2054110422B67072CF7D7"
     },
     {
       "path": "frontend/Orbit/OrbitMonitor.cs",
@@ -783,7 +792,7 @@
     },
     {
       "path": "frontend/Orbit/Web/action-catalog.js",
-      "sha256": "D8A4295AB16BD51F81E7664FF1F3B12DE737613D5218CCCE429333AD1520C430"
+      "sha256": "2352E45FC013CA7DCF245E6066B959DE9A7C78FE0888594D0262D5DF96FF780B"
     },
     {
       "path": "frontend/Orbit/Web/analog-controls.js",
@@ -811,15 +820,23 @@
     },
     {
       "path": "frontend/Orbit/Web/axis-focus.js",
-      "sha256": "C54D50ECE3DA706D3E036C0BB1E9FC18AFA2FB413A99D2AB208851880A52CE68"
+      "sha256": "0DAA2758BD5408C6228EE664C1D25589D58F2E6630874CE8D8A604C077EEECA5"
+    },
+    {
+      "path": "frontend/Orbit/Web/behavior-layers.css",
+      "sha256": "1F28969E5E7783D3FB539996451C126C7AE56338BA1BCE48ACBD2B6C10888E2D"
+    },
+    {
+      "path": "frontend/Orbit/Web/behavior-layers.js",
+      "sha256": "BA9ABA8F2457B7AF705CC6A54555AE4BD6EB7BD3D13A0F3C016A3FE09A942275"
     },
     {
       "path": "frontend/Orbit/Web/behavior-link.js",
-      "sha256": "0F29EF4474821E9E12988475CF3BD24A026AC0A8C36E23B6E070EAC5FE252382"
+      "sha256": "447E36707FAECC411B350A29C303389C5A3963E68FB36D0DF05E688FF3D80154"
     },
     {
       "path": "frontend/Orbit/Web/binding-hint.js",
-      "sha256": "7CD1AB8156894F5B929CD5284C545D2895AC5943E6F394BEA05FB382CD2B7B16"
+      "sha256": "AEF5152B3CCC5D1DD84F48258E20D342CAD257853F51EE7C0D17C441EF66557F"
     },
     {
       "path": "frontend/Orbit/Web/button-focus.css",
@@ -827,7 +844,7 @@
     },
     {
       "path": "frontend/Orbit/Web/button-focus.js",
-      "sha256": "3C07774CCF982595D8AB82B449296434CA417515A211D49AD209EDFED69AF8DD"
+      "sha256": "CD81E38CC7AB3E056547151E3EA119E6113F49FAB1C92539FF1B172C9D3191E0"
     },
     {
       "path": "frontend/Orbit/Web/button-timeline.js",
@@ -843,7 +860,7 @@
     },
     {
       "path": "frontend/Orbit/Web/device-bar.js",
-      "sha256": "EA028ECF8079461EADBB810CDAFDE8C4F388A4E0632C0AE67E37F7BDEFC2E2A0"
+      "sha256": "C0C489E055022CBB1B20FB8EC1711A1507785E879C1D92BBDA6355ADECFC2F00"
     },
     {
       "path": "frontend/Orbit/Web/device-library.css",
@@ -851,7 +868,7 @@
     },
     {
       "path": "frontend/Orbit/Web/device-library.js",
-      "sha256": "0A49AA8E8A078F83D15C2F8DD0EE46622FDF4A43DACA19FD4B0C08FCFC39D2E1"
+      "sha256": "CA661AE4BF48464B2AD0046BDFDCF94B1EF3315F1B9A170499D2F8E803A4D75E"
     },
     {
       "path": "frontend/Orbit/Web/devices.js",
@@ -899,7 +916,7 @@
     },
     {
       "path": "frontend/Orbit/Web/gyro-bindings.js",
-      "sha256": "23D7185D09D0D29158EB5B05C52DC4770FECC1C992B36703BECB792A3161BA52"
+      "sha256": "338B3D89B77AA4F5B928BC13E25E83A655F1776E6473C56D22562AB3F8F7124A"
     },
     {
       "path": "frontend/Orbit/Web/gyro-dismiss.js",
@@ -1299,7 +1316,7 @@
     },
     {
       "path": "frontend/Orbit/Web/index.html",
-      "sha256": "2142B198B7295AF6133465EE959294BDAB5BBB19FBA77E824DBC97A1A28BE858"
+      "sha256": "74BE2A5B5DF5EBB8C9CA258F116FFB875074E79B81E63C0C3F009886DE6746D7"
     },
     {
       "path": "frontend/Orbit/Web/instrument-art.js",
@@ -1336,6 +1353,10 @@
     {
       "path": "frontend/Orbit/Web/key-directions.js",
       "sha256": "CC46F71887D8AD767C67F7495D454693707A36E834B765995DA053E7A4A7043E"
+    },
+    {
+      "path": "frontend/Orbit/Web/layer-model.js",
+      "sha256": "A36459D132DADEF28563B75055EED1950D85207AF7F3D5C1AD7081691C5C090E"
     },
     {
       "path": "frontend/Orbit/Web/layout.js",
@@ -1391,7 +1412,7 @@
     },
     {
       "path": "frontend/Orbit/Web/orbit.js",
-      "sha256": "2FC9189888716135BFE2340269C0960F898DDA32C3A3BE1CAA8A3D72234C7136"
+      "sha256": "372F85794598456C02AD09436A52584C5D911383420919C3CDA159FA0B059D11"
     },
     {
       "path": "frontend/Orbit/Web/output-focus.css",
@@ -1419,19 +1440,19 @@
     },
     {
       "path": "frontend/Orbit/Web/parts.js",
-      "sha256": "6AF2E04A18E2F48A9AA518B425AA06A62918C97FA64E2A7069412F29BB6D8C2B"
+      "sha256": "FF2DA92E15AB3B40FA0054C1A158D0AAA7E2B66104B154CD27F4009FF463BEC2"
     },
     {
       "path": "frontend/Orbit/Web/profile-library.js",
-      "sha256": "B67015D255C2DC8D7A3C47C4D099C843549948AB746A24474A258EF7F028447F"
+      "sha256": "68023478267CFAA298489A3BA6CEA4082A51FC048AF24FA56274ED9717F8BE4B"
     },
     {
       "path": "frontend/Orbit/Web/quick-map.css",
-      "sha256": "BC4D51D73295459128B3747BC82B32CEFE58D9F0146937B62C0369DB38A3EECE"
+      "sha256": "649427205C662637E237D8D27D09FF4B5893551960DB5D1196AC3362948874F1"
     },
     {
       "path": "frontend/Orbit/Web/quick-pair.js",
-      "sha256": "F4C53549F8F857517654FAFD49FDCAA79E9213C8A2691FEC917788E6D0380E57"
+      "sha256": "B486AB1644AD0560345B06B0B7A1310E5D0BF013D2A69632DB3D8F7D4EBB6B8E"
     },
     {
       "path": "frontend/Orbit/Web/range-grip.js",
@@ -1467,7 +1488,7 @@
     },
     {
       "path": "frontend/Orbit/Web/stick-focus.js",
-      "sha256": "B21C1B8681BD4BC0AC7C210A5314D2F734A448525D4A60BD0BB1F6F6A6480413"
+      "sha256": "759548C73825584B7CEF8BB50E4675382C23911CDF2039B051810D62D3B72A56"
     },
     {
       "path": "frontend/Orbit/Web/stick-motion.js",
@@ -1491,11 +1512,11 @@
     },
     {
       "path": "frontend/Orbit/Web/studio.js",
-      "sha256": "B99865C1FDF0454A68C7FE5BAA353B1927406DDB209F1A6BBA77E240AABDC496"
+      "sha256": "0B8BECF645618B782FB8E860B5B7EBA1D86ADE2447A9B5C4C253AFF2FA351FFA"
     },
     {
       "path": "frontend/Orbit/Web/table-import.js",
-      "sha256": "03AC49B3C9976CF84E96BAD6709C007D8E60E55B199B01535BFADD2D86DD3052"
+      "sha256": "549B19405A53616C9C24C77F71E87E1544CCE2332E4434B475704E1A4E2BDBA0"
     },
     {
       "path": "frontend/Orbit/Web/touch-focus.css",
@@ -1503,7 +1524,7 @@
     },
     {
       "path": "frontend/Orbit/Web/touch-focus.js",
-      "sha256": "B723B42C6B0F6E6D26C44AE998EBD0FA7BC1CB93CC99FF6BB7232F7ABA6C9C66"
+      "sha256": "8FA4EE559C9A8CB5AE095CA15A56A0D6361FE21FF560631D04946DEF4657716B"
     },
     {
       "path": "frontend/Orbit/Web/touch-model.js",
@@ -2523,11 +2544,11 @@
     },
     {
       "path": "README.md",
-      "sha256": "06B7176B890F6A7D99A855C8FF55CA036F70613BC60C965796DAB041885B0FE3"
+      "sha256": "837E896B1AD885D7BD9E26AB08E903867D12DCC77FA9378968FF6E00FDDF91D1"
     },
     {
       "path": "README.zh-CN.md",
-      "sha256": "069E665C21E72968445F8F9A27DE48E0D5A264AAE7EFDC527C027811F51312DA"
+      "sha256": "6D175EABF34ADB5291A608090A003CF989EC766862136BE005103C38087BC094"
     },
     {
       "path": "sdk/CMakeLists.txt",
@@ -2574,8 +2595,16 @@
       "sha256": "12D82CBFEB75D98726755E93394A9C9551A8FFBF78910B86CAD47CBAD6B9FB37"
     },
     {
+      "path": "sdk/mapping/examples/layers.freeinput.json",
+      "sha256": "F535A3F07D1FADFC1C101E80F8C45C2354C9F6AD6DB6DC7095956E0438DE2DBA"
+    },
+    {
       "path": "sdk/mapping/examples/low-speed.fifilter",
       "sha256": "8767C9DADE736E76CD2B6DC36CCCACA046EAEB3B4FA81703D9103D3C6EBCE060"
+    },
+    {
+      "path": "sdk/mapping/examples/operation-layers.freeinput.json",
+      "sha256": "281BEBDF3016AC44D0C65DB46F515E46150D960D8F1BBB44E87FFC48AE0969F1"
     },
     {
       "path": "sdk/mapping/examples/ownership.json",
@@ -2599,11 +2628,11 @@
     },
     {
       "path": "sdk/mapping/README.md",
-      "sha256": "BE0DAFEA51304E9E8CF67F246720DEF883CFC703AB3360F62B1F19FAB376CE55"
+      "sha256": "34D859D3614D9F6A289BF0749129A9C6247E0EB8B67FFFE2529645B5E484B436"
     },
     {
       "path": "sdk/mapping/tests/boundaries.py",
-      "sha256": "BDE8E9D9F10366AD7CF2B92B4B451A65BD53B538B022EB1BCEDD28E900FE6430"
+      "sha256": "DF4A50C876155CEB85B004C0C10B69DB832581B175E15B9DA1EB863615D70CB0"
     },
     {
       "path": "sdk/mapping/tests/client.py",
@@ -2631,7 +2660,7 @@
     },
     {
       "path": "sdk/mapping/tests/execution.py",
-      "sha256": "46642F4757300CA8E3364A33E5E4CF6DF093AB828909A759932446187528EB56"
+      "sha256": "45DD71E4852BF48748B3059825E55FA70A3D6756AC28C96F7C1FBAB441EBE30F"
     },
     {
       "path": "sdk/mapping/tests/filter_cost.cpp",
@@ -2666,12 +2695,16 @@
       "sha256": "7C48463F147641CF030B8BE374C6741178F2A8E38E464280212D6950E2D6CFB1"
     },
     {
+      "path": "sdk/mapping/tests/workspace_api.py",
+      "sha256": "5D69B5AA40C75A99E3294EB3375A58256D95B6D41B93C4DB80C121A6265123C7"
+    },
+    {
       "path": "sdk/mapping/tests/workspace_policy.cpp",
       "sha256": "65E46C0A98ED053A05D5D1F79627E590D74543663A1A1FE603504CF10F09F174"
     },
     {
       "path": "sdk/mapping/tests/workspace.py",
-      "sha256": "712AE73993F3BF9F97EBC5F3363F94EEE6E97F2951CD1AA7182DCC9AB7F087CF"
+      "sha256": "4D4A2F848F4A49A75CF6C998FFB04BF7729A149F4751A4C78EBEF773B8C0A7D4"
     },
     {
       "path": "sdk/README.md",
@@ -2815,7 +2848,7 @@
     },
     {
       "path": "src/app/mapping_trace.cpp",
-      "sha256": "8E7CFFFCA5884113E97C321A3CC54DDC34651B7C93D1A05C9FBDF4C75066E224"
+      "sha256": "36F08E6E3957C5FB88702739FA3BF2933A3A6D7DC9138A90D01EAD1E26354051"
     },
     {
       "path": "src/app/mapping_trace.h",
@@ -2891,7 +2924,7 @@
     },
     {
       "path": "src/behavior_targets.cmake",
-      "sha256": "D5700133C1A996DD9791BF51FDE6E4CD97648466413A9849B70A279396A46C6A"
+      "sha256": "8AB9AD1487F4831B890EB16E885A037763EEA9963017D8CE3BA5DD9CC624AF2F"
     },
     {
       "path": "src/config/behavior_fields.h",
@@ -2939,19 +2972,23 @@
     },
     {
       "path": "src/config/orbit/explain.cpp",
-      "sha256": "0BF311308098D56CE65B4641EFEC32E9148EE9E43EAF444956A00A75797AA803"
+      "sha256": "4F8482B059446639492C75FB95B1D74014EBA4FCC12FE9602131CCF5F3D1782B"
     },
     {
       "path": "src/config/orbit/import.cpp",
-      "sha256": "889DBED2885AD07EB12E6966D88BE079929C4A2DEECDC379FD24CA2391424DA4"
+      "sha256": "0102CCF14D18E85A888D36E30FE1FECB937B48B8A87B9D14B6DE999D3A367914"
     },
     {
       "path": "src/config/orbit/import.h",
-      "sha256": "1BE92918C207720E7D0F973270E6423F3D15E29E2CC6613D06425CCEB4677F63"
+      "sha256": "C42CA617F50BEEA7CC19445ADA1AC98085840F0D57900750BA824EBBE5851AFF"
     },
     {
       "path": "src/config/orbit/inputs.cpp",
       "sha256": "D1CDD2DF5D735B411E912FC07C49FED1784FCFBA48E2811144B38D1AB11BFCFC"
+    },
+    {
+      "path": "src/config/orbit/layers.cpp",
+      "sha256": "6DD7F7C0741D98067B04FF0F522BD834207D4C52F8435A67A1F062752AC01A74"
     },
     {
       "path": "src/config/orbit/outputs.cpp",
@@ -2967,7 +3004,7 @@
     },
     {
       "path": "src/config/orbit/readers.h",
-      "sha256": "8145C8065A94B6C9DA3DE029074F4F9387D69053AE41664776998459EDEF9D71"
+      "sha256": "17AD5AF6F84FA4D52D93E340A03BABB82187C21031AA4A8564D4D61BB7E86CCC"
     },
     {
       "path": "src/config/orbit/surface.cpp",
@@ -2983,19 +3020,19 @@
     },
     {
       "path": "src/config/workspace/catalog.cpp",
-      "sha256": "A2745C2B0A8242E10D6478A46615579AB8DD74584CAA2D2F819A1949EBF1CCCC"
+      "sha256": "79061CE4F5BE53D03C9E7ECFE645F84030FE79DB3EFB589291D436B5EBBA5A9D"
     },
     {
       "path": "src/config/workspace/codec.cpp",
-      "sha256": "62E886F65C3EE863C6124D0B7FCA53BDECC38E1B0F276816690466155DFA0627"
+      "sha256": "080F9D3C8A3121E3604C90E93620EA90FA2E6024AB44D980F1951D61181570DD"
     },
     {
       "path": "src/config/workspace/commands.cpp",
-      "sha256": "9E8B2C52F9E4746BB488D8E155AB50E67F9037828524C0E4C96DA2CAFEC6CAA3"
+      "sha256": "96A823C52EEE27A6D6E84FD07C0EBC5B71FE4B67B48C4A25FD628CBE32EAEE0B"
     },
     {
       "path": "src/config/workspace/completion.cpp",
-      "sha256": "990BA8BF2048C04BEA8B0E232792F7C42F552785D751714FBFA7718CA5B7AFD1"
+      "sha256": "0C856EC34761633AB728BC72BADC7382866C68487917D0092D57AEB4E26A60AB"
     },
     {
       "path": "src/config/workspace/device.cpp",
@@ -3003,7 +3040,7 @@
     },
     {
       "path": "src/config/workspace/history.cpp",
-      "sha256": "0B708F306FC4AECDB2737E57B783646FD5F379CDC8FFD9ABF1753B6CC9F68EAA"
+      "sha256": "FBA00555BD759BCB40D0F9A8462859089159024D7303DFA19B4E8469E69E9E09"
     },
     {
       "path": "src/config/workspace/journal.cpp",
@@ -3012,6 +3049,14 @@
     {
       "path": "src/config/workspace/journal.h",
       "sha256": "8331FFDBAB12DFBF42F6EF69529130531112941FDBCB83E2B231C304154042E5"
+    },
+    {
+      "path": "src/config/workspace/layer_edit.cpp",
+      "sha256": "38623C09AA3902A616D5AE0DBD81B4BD229F2C3BCB95B9C8E12AB1F43D1E5203"
+    },
+    {
+      "path": "src/config/workspace/layer_edit.h",
+      "sha256": "5191900B52A782101A2112DB51A59943EE18CD8381467B52F8E7B3FDE2891D8D"
     },
     {
       "path": "src/config/workspace/migration.cpp",
@@ -3023,7 +3068,7 @@
     },
     {
       "path": "src/config/workspace/model.h",
-      "sha256": "E5234C54CBD239F1CB8EED87A3EAE3E67B7A7DB88DB4EC6530CCB5F3AA7DCD51"
+      "sha256": "5748EDA0AA917E8BBF0A287352ECBE4FBAA9D43C8FE19729497E583B6713FF15"
     },
     {
       "path": "src/config/workspace/pages.cpp",
@@ -3035,11 +3080,11 @@
     },
     {
       "path": "src/config/workspace/profiles.cpp",
-      "sha256": "FA97A4836DFADB7F2CEA3F8523F76CC922CFF045D9CAA2954A94EC0A291152BD"
+      "sha256": "133646E52A25440D48ACA3BDCB44AAA626B4131D012FDDCBD2F38C231C65F3AB"
     },
     {
       "path": "src/config/workspace/projection.cpp",
-      "sha256": "DDCE0E12C51C9AD3F1B6CF885F39E6A8E95788CB3F6B9A77AA8ED17629F21224"
+      "sha256": "593B8896AC81A17B0AD1C6F6EF579E065AA4E963549209DD9017431238C81006"
     },
     {
       "path": "src/config/workspace/projection.h",
@@ -3047,15 +3092,15 @@
     },
     {
       "path": "src/config/workspace/quick.cpp",
-      "sha256": "5248E00EB3AD3FAB5A402C31C8AD53503C651B92A2BE14FA5A3DFB6304A20BFE"
+      "sha256": "2F5A7EE7A2E87E7C505FF963D0FF344A39A42E69FEA5C81CC4CC633E8BBD2119"
     },
     {
       "path": "src/config/workspace/table.cpp",
-      "sha256": "6CEFCEBCAB310DAE90839385962287FF0AB2E6D353CE12B5D28D8CCE5E678E8D"
+      "sha256": "7604FF9CF848881CAF3519921770275711743339BA58067DA1960B4BA41420CF"
     },
     {
       "path": "src/config/workspace/transaction.cpp",
-      "sha256": "6CB2C8802738BF6090D1F8CB964E65E8EF50FA1AC94C66C448ED12410D8DE6A7"
+      "sha256": "64709AF5EE2C5D6AAEE376A8DCDF4993FB0F136EADC9DF1AE153FAF00ABD5319"
     },
     {
       "path": "src/config/workspace/transaction.h",
@@ -3115,19 +3160,19 @@
     },
     {
       "path": "src/core/behavior/digital.cpp",
-      "sha256": "95766099275EAA5FCBF5822D4D271FB234350FC219F76349D92825FE82024D2A"
+      "sha256": "674B7E4AFB5A59C23CC42654E5DE13F79176571FBF35C14D4B0CAD0A546E2AC9"
     },
     {
       "path": "src/core/behavior/digital.h",
-      "sha256": "1F8E8B1A272B299AF59A6B5D48603F1D327A2BC1CCBE632135CA7FF413B5992A"
+      "sha256": "A9145E1125BDF177A92AFE6F5398F1D29DE6EACA8377F257F29B95FE5E5F7FB2"
     },
     {
       "path": "src/core/behavior/effects.cpp",
-      "sha256": "8BF9BCFE040F7939C75F16F499E18C3A4FFE0ED23ABEAE79E0D7B5CA5E3A69B8"
+      "sha256": "00F36F3724BB9C4B9C9A2AD6D8CD262AF85BBBBED393134A89B7D4B235F23EA9"
     },
     {
       "path": "src/core/behavior/effects.h",
-      "sha256": "DFBB66C19F56B9E87872781C1DA78EBAD7869D22AF2CE2EFB8769774FA5CE771"
+      "sha256": "B6AC9AA19914BAE353BFBE06837A4BC179DA2B505F5B3E19E9C3E3236C982DA9"
     },
     {
       "path": "src/core/behavior/levels.h",
@@ -3223,31 +3268,39 @@
     },
     {
       "path": "src/core/execution/inputs.cpp",
-      "sha256": "BF87F9B9C30C518AAD0CFB89D464C456F575A5220D2BF5C61257FA611913F709"
+      "sha256": "34909B6583157DA3AB1EA9EEDF327FFACD76A2A740ED29A9366D7610662D62D3"
     },
     {
       "path": "src/core/execution/inputs.h",
-      "sha256": "5751FC34DAFD4EA25652E69EC39050939B4594BB3F5E1CC51C2202B51298CA45"
+      "sha256": "2AA6B1F3D480F92E13CE4CFDDD2F830BBF88CEC1C4EEEFA3A660F72E905FD073"
+    },
+    {
+      "path": "src/core/execution/layers.h",
+      "sha256": "FD5CCC06C5EA11041C96E8B72C119C764BF49354CF1DA476F5DECC6B7334B816"
     },
     {
       "path": "src/core/execution/outputs.cpp",
-      "sha256": "B5652532A6D07DB9D5E60FFF744C812306468CD97C5A12D8468B3DA95E02E76E"
+      "sha256": "3FC22DCE7879B5CD44BCCFC5A17B09A7029AE4DEDF53DE559025FC5B89A31702"
     },
     {
       "path": "src/core/execution/outputs.h",
       "sha256": "3C757FEBE53DA983E9A3B492F6384FF4478DEC5BAFF4E4448788B19152F22D1D"
     },
     {
+      "path": "src/core/execution/ownership.h",
+      "sha256": "9C2DC4347FAF57496AAC6952D5DA8485F44EE62F9DCEFA415816BF6E56654A17"
+    },
+    {
       "path": "src/core/execution/program.cpp",
-      "sha256": "35404462414F7EBEE2A4D9682BCB5626BDA1B3350DAA5F3DFC6A628413527F3E"
+      "sha256": "6AC01113E839E5848988E6C0C20F1180217BAB10D0FC4F73FB99C5D3E617761C"
     },
     {
       "path": "src/core/execution/program.h",
-      "sha256": "2E3BAEFB970673FB042558485DB03C62877193796DF00F262A294B91EE5D8BC9"
+      "sha256": "79A02485D5F8D7F23BCCEB273EEC6CA68C956B18C6B8121D996BE8CD16197645"
     },
     {
       "path": "src/core/execution/session.cpp",
-      "sha256": "30742E11481A89D9DE58A3623DB4AE279E7223AE8DD602A397AF9CF3494E4D67"
+      "sha256": "64DF2643257F48BC3538F142EC33CE9AB540B53EB0CF9F290125CD8543215711"
     },
     {
       "path": "src/core/execution/session.h",
@@ -3491,7 +3544,11 @@
     },
     {
       "path": "src/core/planning/graph.h",
-      "sha256": "15CA10322690D2FD9D2B6378C6C575B5347E14DC5571306CBB47A9B6838B1BFA"
+      "sha256": "DF70BAA09B502088495B2EFB445D125C5717150792CB8348330B0EB581367DEF"
+    },
+    {
+      "path": "src/core/planning/input_domain.h",
+      "sha256": "2D156E9747C02F04BD15103EFDAA2A354A6D04046C7B8D6B4D96049034D985A7"
     },
     {
       "path": "src/core/processing/processing.cpp",
@@ -3563,7 +3620,7 @@
     },
     {
       "path": "src/core/workspace/history.h",
-      "sha256": "4DF713C3F75205DE984EF50242D67701D75F5CD97AA45016D2085FA79AF957F8"
+      "sha256": "5ECF9AC75A3B98C56EECD8C8D1A7D653D8B7EA0177C375FAB6AA6D58F34F0911"
     },
     {
       "path": "src/core/workspace/quick.h",
@@ -5115,7 +5172,7 @@
     },
     {
       "path": "tests/Orbit/drafts.cjs",
-      "sha256": "F0DD801E4F1C0C445BC97966B804F372E2EF21FF43A6E7C32C0921C29D6CF676"
+      "sha256": "DA27CA5F1FC88712A67F822213EADA7A3CB62EA8A2E92A1D0D7976827D0E3B00"
     },
     {
       "path": "tests/Orbit/mapping-chip.cjs",
@@ -5130,12 +5187,16 @@
       "sha256": "9F278BEE964272B7C38AD7DC37862623EE35BFA1A66535CBFE939C4CED29A965"
     },
     {
+      "path": "tests/Orbit/operation-layers.cjs",
+      "sha256": "73CF2F63E0570A52DADBF9AF9D90EEB4FE661194CE8C90C30187C702C020B2E3"
+    },
+    {
       "path": "tests/Orbit/preset-entry.cjs",
-      "sha256": "2604BF759857516752FA01DC95DF3D4A8DB51A8ACAC38B3F125B4A11680B4D2B"
+      "sha256": "D4E8F351012926351FA2D872B38EB47DFDDCA887A16E9A066662998C1C74CFD4"
     },
     {
       "path": "tests/Orbit/preset-host.py",
-      "sha256": "DFC5806DC3A199A98D85FC86EE14AAF6BF1123D15B285B462C16D7EB5A04D0E3"
+      "sha256": "28659CD6FCD9C25EC8692DDB68BDAA433E853F2B8A9A7FC043166FB607BF5564"
     },
     {
       "path": "tests/Orbit/touch-focus.cjs",
@@ -5763,7 +5824,7 @@
     },
     {
       "path": "tools/release-mapping.ps1",
-      "sha256": "9956D714A672D9EC97217C081C50F1647EBCF16E95488E7A4F8B712B0FD480A5"
+      "sha256": "0314D03CB30E4272431047D9B36870DDE31614E35472261587D4E0D1269E84ED"
     },
     {
       "path": "tools/replay-aim-filter.ps1",
@@ -5801,6 +5862,5 @@
       "path": "tools/verify-release.ps1",
       "sha256": "205358AE26261EBF8A562032AEBD87ABAD5BA85A17A423DE820B816445822E64"
     }
-  ],
-  "includes_git_history": false
+  ]
 }

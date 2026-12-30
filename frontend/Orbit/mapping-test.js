@@ -136,8 +136,98 @@
   check(await behaviorLink.drain(),'workspace drain failed')
   check(profile().params[current+'|in|陀螺仪']?.motion?.stages?.space?.dead===7.25,
     'last gyro edit lost during shutdown')
+  // Use the actual WebView editor and native persistence adapter. Switching
+  // context while the gyro is focused must neither close it nor edit base.
+  {
+    const panel=async()=>{
+      detail.querySelector('.fiLayerKey').click()
+      for(let i=0;i<60&&!document.querySelector('dialog.fiLayers[open]');i++)await wait(50)
+      const popup=document.querySelector('dialog.fiLayers[open]')
+      check(popup,'layer picker did not open')
+      return popup
+    }
+    const key=current+'|in|陀螺仪',action=db.actionIds[current]
+    const dead=p=>p.params[key]?.motion?.stages?.space?.dead
+    const layerDialog=await panel()
+    layerDialog.querySelector('[data-add]').click()
+    const fields=layerDialog.querySelector('form').elements
+    fields.name.value='开镜'
+    check(fields.port.value==='LT','DSE L2 activation source')
+    layerDialog.querySelector('[type=submit]').click()
+    check(detail.open&&layers.current()?.name==='开镜','gyro edit context')
+    const starter=current
+    check(actionsView.primary(starter)==='新行为 1'&&actionsView.list().length===1&&
+      detail.querySelector('#strip .scopeLabel b').textContent==='开镜','new layer did not select its own action in gyro')
+    check(await behaviorLink.drain(),'save empty gyro member')
+    const created=behaviorLink.open()
+    check(created.profiles[created.profile].behaviorLayers[0].rows[db.actionIds[starter]]?.member,
+      'unbound layer action lost before editing')
+    detail.querySelector('#strip [data-scope-step="-1"]').click()
+    detail.querySelector('#strip [data-index="'+db.actionIds.indexOf(action)+'"]').click()
+    check(db.actionIds[current]===action&&layers.current()?.name==='开镜','select existing gyro action inside a layer')
+    await wait(180)
+    gyroWindow.writeRig('stages.space.dead',11)
+    gyroWindow.saveLab()
+    check(await behaviorLink.drain(),'layer gyro drain')
+    const snapshot=behaviorLink.open(),stored=snapshot.profiles[snapshot.profile]
+    check(dead(stored)===7.25&&stored.behaviorLayers[0].rows[action]?.params?.['in|陀螺仪']?.motion.stages.space.dead===11,
+      'layer gyro change did not survive the native workspace')
+    const restored=layerModel(snapshot)
+    restored.select(stored.behaviorLayers[0].id)
+    check(dead(restored.effective())===11&&dead(restored.base())===7.25,'reopen layer')
+    detail.querySelector('.fiLayerNav [data-step="-1"]').click()
+    for(let i=0;i<60&&layers.current();i++)await wait(50)
+    check(!layers.current()&&dead(profile())===7.25,'return to base gyro')
+    await wait(150)
+    const remove=await panel()
+    remove.querySelector('[data-edit]').click()
+    remove.querySelector('[data-remove]').click()
+    remove.querySelector('[data-confirm]').click()
+    check(await behaviorLink.drain()&&!layers.list().length&&dead(profile())===7.25,'delete layer retains base')
+    removeAction(starter)
+    current=db.actionIds.indexOf(action)
+    save();render()
+    check(await behaviorLink.drain(),'clean up gyro starter')
+  }
   detail.querySelector('#back').click()
   await wait(600)
+  // Go through the real autosave queue, the native editor projection and
+  // stable IDs. A new action must not create a binding on the base layer.
+  {
+    const before=current
+    document.querySelector('#homeLayer').click()
+    for(let i=0;i<60&&!document.querySelector('dialog.fiLayers[open]');i++)await wait(50)
+    const dialog=document.querySelector('dialog.fiLayers[open]')
+    dialog.querySelector('[data-add]').click()
+    dialog.querySelector('form').elements.name.value='商店'
+    dialog.querySelector('[type=submit]').click()
+    check(layers.current()?.name==='商店','home layer create')
+    const i=current,id=db.actionIds[i]
+    check(actionsView.primary(i)==='新行为 1'&&actionsView.list().length===1&&layers.current().rows[id].member,
+      'new action inside layer')
+    check(actionsView.rename(i,'购买物品','')===i,'rename layer starter')
+    save();render()
+    bind('in','A',true,true)
+    bind('out','键盘 / E',true,true)
+    check(await behaviorLink.drain(),'save shop binding')
+    const loaded=behaviorLink.open(),p=loaded.profiles[loaded.profile]
+    const patch=p.behaviorLayers[0].rows[id]
+    check(patch?.member&&patch.in[0]==='A'&&patch.out[0]==='键盘 / E'&&!p.bindings[i]?.in?.length,
+          'shop leaked to base or lost through native autosave')
+    actionsView.scope('layer')
+    check(actionsView.list().length===1&&current===i,'layer catalog')
+    document.querySelector('#profiles [data-step="1"]').click()
+    for(let n=0;n<60&&layers.current();n++)await wait(50)
+    check(!layers.current()&&!actionsView.list().includes(i),'shop hidden on base')
+    actionsView.scope('profile')
+    check(actionsView.list().filter(n=>n===i).length===1,'shop action in profile once')
+    removeAction(i)
+    delete layers.base().behaviorLayers
+    current=before
+    actionsView.scope(false)
+    save()
+    check(await behaviorLink.drain(),'cleanup shop scope fixture')
+  }
   receivePad(packets[7])
   showOverlay('settings')
   check(overlay.querySelector('.deviceReadout')?.textContent.includes('DualSense Edge'),'device name')
@@ -333,6 +423,68 @@
   tableImport.begin()
   tableImport.add({rows:[cells('切换地图','-',0),cells('未绑定技能','—',30)],image:''})
   check(tableImport.draft.rows.length===2&&tableImport.draft.rows.every(r=>r.none&&!r.port&&!r.checked),'unbound dashes')
+  {
+    save()
+    check(await behaviorLink.drain(),'prepare layered import')
+    const original=structuredClone(db),saved=current
+    tableImport.begin()
+    tableImport.add({rows:[cells('店内确认','E',0),cells('店内确认','Q',30),cells('试验购买','F',60)],image:''})
+    tableImport.preview()
+    const panel=document.querySelector('#importKeys')
+    const lines=()=>panel.querySelectorAll('section .line')
+    const assign=(i,value)=>{
+      const s=lines()[i].querySelector('select.layerSelect')
+      s.value=value
+      s.dispatchEvent(new Event('change'))
+    }
+    assign(1,'new')
+    for(let n=0;n<60&&!document.querySelector('dialog.fiLayers[open]');n++)await wait(30)
+    const form=document.querySelector('dialog.fiLayers[open] form')
+    form.elements.name.value='试验商店'
+    form.querySelector('[type=submit]').click()
+    await wait(60)
+    const staged=tableImport.draft.rows[1].layer
+    check(staged&&!layers.list().length,'new layers remain in the OCR draft')
+    assign(2,'layer:'+staged)
+    const first=lines()[0].querySelector('input[type=checkbox]')
+    if(!first.checked)first.click()
+    panel.querySelector('[data-confirm]').click()
+    for(let i=0;i<60&&panel.querySelector('[data-view]').hidden;i++)await wait(40)
+    check(layers.list().length===1,'layer import '+panel.querySelector('footer span').innerText)
+    const a=db.names.indexOf('店内确认'),buy=db.actionIds[db.names.indexOf('试验购买')]
+    check(db.names.lastIndexOf('店内确认')===a&&layers.base().bindings[a]?.out[0]==='键盘 / E'&&
+          layers.list()[0].rows[db.actionIds[a]]?.out[0]==='键盘 / Q','one shared action across two layers')
+    panel.querySelector('[data-view]').click()
+    await wait(550)
+    document.querySelector('#profiles [data-step="1"]').click()
+    for(let n=0;n<60&&!layers.current();n++)await wait(30)
+    check(layers.id()===staged,'open imported layer')
+    const gate=layers.current().port
+    db.quickMapping=true
+    window.dispatchEvent(new Event('focus'))
+    quickPair.paint()
+    quickPair.observe({keys:{}})
+    quickPair.observe({keys:{[gate]:true,A:true},travel:{[gate]:.9}})
+    const key=type=>document.querySelector('#studio').dispatchEvent(
+      new KeyboardEvent(type,{code:'KeyF',key:'f',bubbles:true}))
+    key('keydown')
+    for(let n=0;n<70&&!layers.current()?.rows[buy]?.in?.length;n++)await wait(40)
+    key('keyup')
+    quickPair.observe({keys:{}})
+    check(await behaviorLink.drain(),'layer pairing sync')
+    const loaded=behaviorLink.open(),persisted=loaded.profiles[loaded.profile]
+    check(persisted.behaviorLayers[0].rows[buy]?.in?.[0]==='A'&&
+          !persisted.bindings[db.actionIds.indexOf(buy)]?.in?.length&&
+          profile().bindings[db.actionIds.indexOf(buy)]?.in?.[0]==='A',
+          'quick pair target '+gate+' '+document.querySelector('#pairNotice').innerText)
+    check(await mappingBatch.undo()&&!layers.current()?.rows[buy].in?.length,'undo layer pairing')
+    layers.select(null)
+    Object.assign(db,original)
+    current=saved
+    actionsView.scope(false)
+    render();save()
+    check(await behaviorLink.drain(),'restore layered import fixture')
+  }
   const testIndex=actionsView.add('翻越')
   mappingBatch.attach(testIndex,'in','B')
   await behaviorLink.flush()

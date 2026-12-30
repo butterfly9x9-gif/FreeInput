@@ -3,7 +3,7 @@
 
 namespace mapper::core::execution {
 using S=planning::Signal;
-Inputs::Inputs(const Program& p):filters_(p.processors.size()),detectors_(p.subscriptions.size()),
+Inputs::Inputs(const Program& p):layers_(p),ownership_(p),filters_(p.processors.size()),detectors_(p.subscriptions.size()),
     channels_(p.timeline.channels),levels_(detectors_.size()),samples_(filters_.size()),values_(detectors_.size()){
     for(size_t i=0;i<filters_.size();++i)
         if(auto& motion=p.processors[i].motion){
@@ -13,7 +13,8 @@ Inputs::Inputs(const Program& p):filters_(p.processors.size()),detectors_(p.subs
     for(size_t i=0;i<detectors_.size();++i)
         if(p.subscriptions[i].pose)detectors_[i].emplace();
 }
-void Inputs::disconnect(){
+void Inputs::disconnect(const Program& program){
+    layers_.reset(program);
     // Preserve prepared processors. Stopping or reconnecting must not parse
     // code, consult the catalog or create a new interpreter on the input path.
     motion_until_=0;
@@ -51,6 +52,13 @@ void Inputs::observe(const Program& p,const behavior::Observation& f,double dt,T
     for(size_t i=0;i<samples_.size();++i){
         auto& s=samples_[i];
         const auto& c=p.processors[i];
+        if(!layers_.processing(Slot(i))&&(c.motion||c.touch||c.stick)){
+            if(c.motion&&s.motion.enabled)filters_[i]->disconnect();
+            if(c.touch)contacts_.erase(Slot(i));
+            channels_[i]=0;
+            s={};
+            continue;
+        }
         if(c.motion){
             if(!gravity_available&&c.motion->needs_gravity())continue;
             auto m=filters_[i]->process(*c.motion,f,dt);
@@ -102,6 +110,7 @@ void Inputs::update(const Program& p,Time now,const behavior::Observation* f,dou
     // never renew motion. Preserve the gate, physical controls and contacts.
     const bool expired=motion_until_&&now>=motion_until_&&!(f&&f->motion);
     if(expired)reset_motion(MotionReset::Gap);
+    if(f)layers_.update(p,*f);
     if(f)observe(p,*f,dt,now,gravity_available);
     else for(auto& s:samples_){s.motion.fresh=false;s.motion.seconds=0;}
     bool gravity_lost=false,velocity_expired=false;
@@ -129,6 +138,11 @@ void Inputs::update(const Program& p,Time now,const behavior::Observation* f,dou
         const auto& rule=p.timeline.inputs[i];
         const auto& s=samples_[sub.processor];
         auto& level=levels_[i];
+        if(!layers_.enabled().empty()&&!layers_.enabled()[rule.action]){
+            if(sub.pose)detectors_[i].emplace();
+            level={};
+            continue;
+        }
         if(sub.pose){
             auto& state=*detectors_[i];
             const auto& m=s.motion;
@@ -185,12 +199,14 @@ void Inputs::update(const Program& p,Time now,const behavior::Observation* f,dou
             }
         }
     }
+    ownership_.resolve(p,layers_.enabled(),channels_,timeline);
+    timeline.select(ownership_.actions(),ownership_.inputs());
     if(f||changed)timeline.sample(now,channels_,sink);
     else timeline.advance(now,sink);
     auto recognized=timeline.recognized();
     for(size_t i=0;i<values_.size();++i){
         const bool was=values_[i].active,on=recognized[i]!=0;
-        values_[i]={on,on&&!was,was&&!on,(on||levels_[i].touching)?levels_[i]:behavior::Signal{}};
+        values_[i]={on,on&&!was,was&&!on,(on||(ownership_.accepted(i)&&levels_[i].touching))?levels_[i]:behavior::Signal{}};
     }
 }
 }

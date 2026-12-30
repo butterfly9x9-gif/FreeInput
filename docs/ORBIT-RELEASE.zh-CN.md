@@ -1,9 +1,9 @@
 # Orbit 候选包
 
-在 Windows x64 使用 PowerShell 7、VS C++、CMake、.NET 10 SDK、Python 和 Node。安装 Edge 和 WebView2，确保 Node 能解析 playwright。原生桥、离线 OCR 和 GameInput 的依赖按 [P7 构建说明](REFACTOR-P7.zh-CN.md) 准备。使用全新的仓库外短路径。下方以 0.2.0 为例。准备依赖见[构建说明](BUILDING.md)。
+在 Windows x64 使用 PowerShell 7、VS C++、CMake、.NET 10 SDK、Python 和 Node。安装 Edge 和 WebView2，确保 Node 能解析 playwright。原生桥、离线 OCR 和 GameInput 的依赖按 [P7 构建说明](REFACTOR-P7.zh-CN.md) 准备。使用全新的仓库外短路径。下方以 0.2.1 为例。准备依赖见[构建说明](BUILDING.md)。
 
 ```powershell
-./tools/release-mapping.ps1 -Destination X:/fi-rc -Version 0.2.0
+./tools/release-mapping.ps1 -Destination X:/fi-rc -Version 0.2.1
 ./tools/verify-release.ps1 -Package X:/fi-rc/portable
 ```
 
@@ -18,7 +18,7 @@
 
 ```powershell
 # 指向已准备好的固定版本工具，使用与便携包示例不同的新目录
-./tools/release-mapping.ps1 -Destination X:/fi-setup-rc -Version 0.2.0 -Compiler $iscc -ChineseMessages $isl
+./tools/release-mapping.ps1 -Destination X:/fi-setup-rc -Version 0.2.1 -Compiler $iscc -ChineseMessages $isl
 python -B X:/fi-setup-rc/source/tools/orbit-release.py source X:/fi-setup-rc/source
 ./tools/verify-release.ps1 -Package X:/fi-setup-rc/portable
 ```
@@ -42,7 +42,7 @@ python -B X:/fi-setup-rc/source/tools/orbit-release.py source X:/fi-setup-rc/sou
 
 1. 运行包完整压缩，保留 docs、licenses 和 RELEASE.json。安装器另附 `Inno-Setup-LICENSE.txt`、`SHA256SUMS.txt` 和 `INSTALLER.json`。
 2. 按需提供核验过的 `source` 快照和清单。源码、便携包另行压缩后，对最终压缩文件计算校验值。不要发布 `work`、`tests`、`compiler-input`、个人数据或构建日志。
-3. 更新说明见 [0.2.0](RELEASE_02.md)。实际放行前填写[本轮检查表](RELEASE_READINESS.md)。签名或内容改动会改变摘要，应按顺序重建并验证关联文件。候选包脚本不签名、不上传。
+3. 更新说明见 [0.2.1](RELEASE_02.md)。实际放行前填写[本轮检查表](RELEASE_READINESS.md)。签名或内容改动会改变摘要，应按顺序重建并验证关联文件。候选包脚本不签名、不上传。
 
 ## 放行前实机检查
 

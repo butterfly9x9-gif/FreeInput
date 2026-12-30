@@ -119,14 +119,14 @@ void DigitalRuntime::disconnect(Time t,Sink& sink) {
     std::fill(recognized_.begin(),recognized_.end(),0);
     std::fill(keys_.begin(),keys_.end(),chord_condition::Sample{});
     std::fill(values_.begin(),values_.end(),0);
-    for(auto& r:recognizers_){r.engine.reset();r.pulse_end=0;}
+    for(auto& r:recognizers_){r.engine.reset();r.pulse_end=0;r.blocked=false;}
     clock_=t;
 }
 
 void DigitalRuntime::step(Time t,Sink& sink,bool sample) {
     clock_=t;
     recognize(t,sample);
-    effects_.apply(t,plan_.outputs,actions_,completed_,sink);
+    effects_.apply(t,plan_.outputs,actions_,completed_,sink,enabled_);
 }
 
 void DigitalRuntime::recognize(Time t,bool sample) {
@@ -136,7 +136,14 @@ void DigitalRuntime::recognize(Time t,bool sample) {
     std::fill(recognized_.begin(),recognized_.end(),0);
     for(Slot i=0;i<plan_.inputs.size();++i){
         const auto& in=plan_.inputs[i];
-        if(in.gesture!=Gesture::Chord)continue;
+        auto& state=recognizers_[i];
+        if(!enabled(i)){
+            state.engine.reset();
+            state.pulse_end=0;
+            state.blocked=keys_[in.channel].down&&in.gesture!=Gesture::Range&&!in.continuous;
+            continue;
+        }
+        if(state.blocked||in.gesture!=Gesture::Chord)continue;
         members_.clear();
         for(auto index:in.members)members_.push_back(keys_[index]);
         if(chord_condition::evaluate(in.chord,keys_[in.channel],members_).active){
@@ -148,10 +155,16 @@ void DigitalRuntime::recognize(Time t,bool sample) {
         const auto& in=plan_.inputs[i];
         auto& r=recognizers_[i];
         auto& on=recognized_[i];
+        if(!enabled(i))continue;
+        // A held button belongs to its original press cycle. A layer
+        // transition must not turn its release into a fresh gesture.
+        if(r.blocked){
+            if(!keys_[in.channel].down)r.blocked=false;
+            continue;
+        }
         if(in.gesture==Gesture::Chord)continue;
         if(in.gesture==Gesture::Range){
-            int x=values_[in.channel];
-            on|=x!=0 && x>=in.lower && (x<in.upper || (x==in.upper && r.include_upper));
+            on|=range_hit(i,values_[in.channel]);
             continue;
         }
         if(in.gesture==Gesture::Pulse){

@@ -1,0 +1,323 @@
+{
+  "document": {
+    "actionIds": [
+      "view",
+      "scope",
+      "key"
+    ],
+    "history": {},
+    "names": [
+      "瞄准",
+      "开镜",
+      "交互"
+    ],
+    "profile": 0,
+    "profiles": [
+      {
+        "behaviorLayers": [
+          {
+            "id": "scope-1",
+            "mode": "hold",
+            "name": "开镜",
+            "port": "LT",
+            "rows": {
+              "key": {
+                "out": [
+                  "键盘 / E"
+                ]
+              },
+              "view": {
+                "params": {
+                  "out|鼠标 / 移动": {
+                    "analogOutput": {
+                      "paths": {
+                        "xy": {
+                          "counts": 12000,
+                          "inverse": false,
+                          "mode": "angle",
+                          "nodes": [
+                            {
+                              "x": 0.5,
+                              "y": 0.5
+                            }
+                          ],
+                          "reverseX": false,
+                          "reverseY": false,
+                          "scale": 50,
+                          "smooth": false,
+                          "speed": 1200,
+                          "x": 100,
+                          "y": 0
+                        }
+                      },
+                      "route": "xy",
+                      "type": "mouse"
+                    }
+                  }
+                }
+              }
+            },
+            "threshold": 20
+          }
+        ],
+        "bindings": {
+          "0": {
+            "in": [
+              "陀螺仪"
+            ],
+            "out": [
+              "鼠标 / 移动"
+            ]
+          },
+          "1": {
+            "in": [
+              "LT"
+            ],
+            "out": [
+              "鼠标 / 右键"
+            ]
+          },
+          "2": {
+            "in": [
+              "X"
+            ],
+            "out": [
+              "键盘 / Q"
+            ]
+          }
+        },
+        "name": "按住开镜 · 行为层示例",
+        "operationInstances": {
+          "interact-x": {
+            "common": {},
+            "endpoint": "X",
+            "kind": "gestures",
+            "slots": {
+              "key/0": {
+                "trigger": "按下"
+              }
+            }
+          },
+          "scope-range": {
+            "common": {},
+            "endpoint": "LT",
+            "kind": "ranges",
+            "slots": {
+              "scope/0": {
+                "axisBand": [
+                  20,
+                  100
+                ]
+              }
+            }
+          }
+        },
+        "params": {
+          "0|in|陀螺仪": {
+            "motion": {
+              "algorithm": "Gravity-Ray",
+              "camera": [
+                -0.65,
+                0.45
+              ],
+              "focus": "dead",
+              "gameSpace": "Local Yaw",
+              "horizontalAxis18": "1",
+              "horizontalSign18": "正向",
+              "mode": "简单",
+              "plane": "偏航 + 俯仰",
+              "selected": "flat",
+              "stages": {
+                "flat": {
+                  "accel": false,
+                  "accelMax": 200,
+                  "accelMin": 20,
+                  "axis21_dead": 2,
+                  "axis21_end": 20,
+                  "correction": 0.54375,
+                  "dead": 2,
+                  "end": 0,
+                  "endY": 0,
+                  "endZ": 0,
+                  "filter": false,
+                  "gain": 1.4,
+                  "limit": 70,
+                  "midpoint": false,
+                  "nodes13": [],
+                  "on": true,
+                  "outer": 98,
+                  "overall21_dead": 2,
+                  "overall21_end": 20,
+                  "peak": false,
+                  "peakAdvanced": false,
+                  "peakLevel": 30,
+                  "peakValues": {
+                    "base_tau": 25,
+                    "brake_history": 20.749432874,
+                    "confirm": 1.542210825,
+                    "correction_limit": 0.54375,
+                    "event_window": 190,
+                    "minimum_angle": 0.001,
+                    "mix_high": 0.9,
+                    "mix_low": 0.65,
+                    "observation_window": 20,
+                    "peak_limit": 0.39375,
+                    "peak_min": 19.870133464,
+                    "peak_tau": 95.440184123,
+                    "reference_speed": 60,
+                    "reverse_time": 3,
+                    "rise_tau": 50,
+                    "strength_limit": 0.25
+                  },
+                  "pointX": 0.5,
+                  "pointY": 0.5,
+                  "shape": "圆形",
+                  "smooth": false,
+                  "startGain22": 1,
+                  "strength": 16,
+                  "wdpAdvanced": false,
+                  "wdpLevel": 30,
+                  "wdpValues": {
+                    "base_tau": 51.885084423,
+                    "brake_history": 8,
+                    "confirm": 3,
+                    "correction_limit": 0.54375,
+                    "event_window": 225.497364857,
+                    "minimum_angle": 0.000546873,
+                    "mix_high": 0.79375,
+                    "mix_low": 0.50625,
+                    "observation_window": 38.669739865,
+                    "peak_limit": 0.1,
+                    "peak_min": 60,
+                    "peak_tau": 40,
+                    "reference_speed": 161.66404377,
+                    "reverse_time": 1.987013346,
+                    "rise_tau": 13.671817643,
+                    "strength_limit": 0.55625
+                  },
+                  "y": 4,
+                  "z": 3
+                },
+                "space": {
+                  "accel": false,
+                  "accelMax": 200,
+                  "accelMin": 20,
+                  "axis21_dead": 5,
+                  "axis21_end": 30,
+                  "correction": 0.54375,
+                  "dead": 5,
+                  "end": 30,
+                  "endY": 40,
+                  "endZ": 25,
+                  "filter": true,
+                  "gain": 1.8,
+                  "limit": 70,
+                  "midpoint": false,
+                  "nodes13": [],
+                  "on": false,
+                  "outer": 95,
+                  "overall21_dead": 5,
+                  "overall21_end": 30,
+                  "peak": false,
+                  "peakAdvanced": false,
+                  "peakLevel": 30,
+                  "peakValues": {
+                    "base_tau": 25,
+                    "brake_history": 20.749432874,
+                    "confirm": 1.542210825,
+                    "correction_limit": 0.54375,
+                    "event_window": 190,
+                    "minimum_angle": 0.001,
+                    "mix_high": 0.9,
+                    "mix_low": 0.65,
+                    "observation_window": 20,
+                    "peak_limit": 0.39375,
+                    "peak_min": 19.870133464,
+                    "peak_tau": 95.440184123,
+                    "reference_speed": 60,
+                    "reverse_time": 3,
+                    "rise_tau": 50,
+                    "strength_limit": 0.25
+                  },
+                  "pointX": 0.5,
+                  "pointY": 0.5,
+                  "shape": "球形",
+                  "smooth": false,
+                  "startGain22": 1,
+                  "strength": 28,
+                  "wdpAdvanced": false,
+                  "wdpLevel": 30,
+                  "wdpValues": {
+                    "base_tau": 51.885084423,
+                    "brake_history": 8,
+                    "confirm": 3,
+                    "correction_limit": 0.54375,
+                    "event_window": 225.497364857,
+                    "minimum_angle": 0.000546873,
+                    "mix_high": 0.79375,
+                    "mix_low": 0.50625,
+                    "observation_window": 38.669739865,
+                    "peak_limit": 0.1,
+                    "peak_min": 60,
+                    "peak_tau": 40,
+                    "reference_speed": 161.66404377,
+                    "reverse_time": 1.987013346,
+                    "rise_tau": 13.671817643,
+                    "strength_limit": 0.55625
+                  },
+                  "y": 4,
+                  "z": 3
+                }
+              },
+              "verticalAxis18": "0",
+              "verticalSign18": "正向"
+            }
+          },
+          "0|out|鼠标 / 移动": {
+            "analogOutput": {
+              "paths": {
+                "xy": {
+                  "counts": 12000,
+                  "inverse": false,
+                  "mode": "angle",
+                  "nodes": [
+                    {
+                      "x": 0.5,
+                      "y": 0.5
+                    }
+                  ],
+                  "reverseX": false,
+                  "reverseY": false,
+                  "scale": 100,
+                  "smooth": false,
+                  "speed": 1200,
+                  "x": 100,
+                  "y": 0
+                }
+              },
+              "route": "xy",
+              "type": "mouse"
+            }
+          },
+          "1|in|LT": {
+            "instanceId": "scope-range",
+            "slotIds": [
+              "scope/0"
+            ]
+          },
+          "1|out|鼠标 / 右键": {},
+          "2|in|X": {
+            "instanceId": "interact-x",
+            "slotIds": [
+              "key/0"
+            ]
+          },
+          "2|out|键盘 / Q": {}
+        },
+        "profileId": "p1"
+      }
+    ]
+  },
+  "format": "FreeInput.profile",
+  "version": 1
+}

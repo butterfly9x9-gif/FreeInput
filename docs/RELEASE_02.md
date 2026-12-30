@@ -1,8 +1,16 @@
-# FreeInput Orbit 0.2.0
+# FreeInput Orbit 0.2.1
 
 Windows x64 · [上手指南](START-HERE.zh-CN.md) · [Getting started](START-HERE.md) · [数据与权限](DATA-AND-PRIVACY.md) · [第三方声明](THIRD_PARTY.md)
 
-提供 Windows x64 安装版和便携版。安装包未签名，请从 [GitHub Releases](https://github.com/butterfly9x9-gif/FreeInput/releases/tag/v0.2.0) 下载，并与随附的 SHA256SUMS.txt 核对。
+提供 Windows x64 安装版和便携版。安装包未签名，请从 [GitHub Releases](https://github.com/butterfly9x9-gif/FreeInput/releases/tag/v0.2.1) 下载，并与随附的 SHA256SUMS.txt 核对。
+
+## 0.2.1 的变化
+
+- **操作层。** 按住或切换一个控件，让相同的输入在不同场景执行不同操作。也可以只改某个行为的参数，例如开镜时降低视角倍率。未覆盖的绑定继续生效。
+- **轮盘与控件详情。** 新建操作层后自动选中一个可改名的新行为。用左右箭头切换显示范围，直接查看层名和行为数量。
+- **快速映射、按键表和记忆。** 快速映射跟随编辑层，截图导入可以逐行分层。输入和输出分别优先使用同名层中兼容且可用的历史参数。只有成功运行的映射会留下记忆。
+
+升级前请先停止映射、退出并备份配置。操作层由玩家的激活控件切换。[用 A 键试一遍](START-HERE.zh-CN.md#让-a-在商店里购买物品)
 
 ## 从 0.1 过来，先看这几处
 
@@ -22,7 +30,9 @@ Windows x64 · [上手指南](START-HERE.zh-CN.md) · [Getting started](START-HE
 
 ## English
 
-Download the Windows x64 installer or portable ZIP from [GitHub Releases](https://github.com/butterfly9x9-gif/FreeInput/releases/tag/v0.2.0). The installer is unsigned. Check the file against SHA256SUMS.txt.
+**New in 0.2.1.** Use hold or toggle conditions to change what a button does or tune the same action differently, for example when aiming down sights. Unchanged bindings stay active. Creating a layer selects a new action you can rename. Use arrows to filter the wheel. Quick Mapping follows the selected layer and captured key tables support per-row layers. Successful runs keep separate input and output settings and prefer eligible choices from matching layer names. [Try the shop example](START-HERE.md#use-a-to-buy-items-in-a-shop)
+
+Download the Windows x64 installer or portable ZIP from [GitHub Releases](https://github.com/butterfly9x9-gif/FreeInput/releases/tag/v0.2.1). The installer is unsigned. Check the file against SHA256SUMS.txt.
 
 - Start with the game action, its input or its output. The three views edit one profile. The actual bindings determine which outputs are needed.
 - Edits save automatically. The chip starts and stops live output. Successful sessions teach the action library which settings you used.

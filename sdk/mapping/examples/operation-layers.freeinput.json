@@ -1,0 +1,78 @@
+{
+  "document": {
+    "actionIds": [
+      "shoot",
+      "walk",
+      "buy",
+      "info"
+    ],
+    "history": {},
+    "names": [
+      "跳跃",
+      "移动",
+      "购买物品",
+      "查看详情"
+    ],
+    "profile": 0,
+    "profiles": [
+      {
+        "behaviorLayers": [
+          {
+            "id": "shop",
+            "mode": "hold",
+            "name": "商店",
+            "port": "LT",
+            "rows": {
+              "buy": {
+                "in": [
+                  "A"
+                ],
+                "out": [
+                  "键盘 / E"
+                ]
+              },
+              "info": {
+                "in": [
+                  "B"
+                ],
+                "member": true,
+                "out": [
+                  "键盘 / F"
+                ]
+              }
+            },
+            "threshold": 20
+          }
+        ],
+        "bindings": {
+          "0": {
+            "in": [
+              "A"
+            ],
+            "out": [
+              "键盘 / Space"
+            ]
+          },
+          "1": {
+            "in": [
+              "B"
+            ],
+            "out": [
+              "键盘 / W"
+            ]
+          }
+        },
+        "name": "商店演示",
+        "params": {
+          "0|in|A": {},
+          "0|out|键盘 / Space": {},
+          "1|in|B": {},
+          "1|out|键盘 / W": {}
+        },
+        "profileId": "p1"
+      }
+    ]
+  },
+  "format": "FreeInput.profile",
+  "version": 1
+}

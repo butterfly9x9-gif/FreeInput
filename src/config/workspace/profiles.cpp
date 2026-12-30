@@ -29,6 +29,12 @@ void translate(Profile& p,const Translation& ids,const Translation& indices) {
     for(auto& [id,row]:p.rows)if(ids.contains(id))rows.emplace(ids.at(id),std::move(row));
     p.rows=std::move(rows);
     auto& meta=object(p.metadata);
+    if(meta.contains("behaviorLayers"))for(auto& layer:std::get<Array>(meta.at("behaviorLayers").data)){
+        Object overrides;
+        for(auto& [id,row]:object(object(layer)["rows"]))
+            if(ids.contains(id))overrides.emplace(ids.at(id),std::move(row));
+        object(layer)["rows"]=Value{std::move(overrides)};
+    }
     if(meta.contains("gameNames")){
         Object labels;
         for(auto& [id,label]:object(meta.at("gameNames")))
@@ -75,6 +81,8 @@ Value export_profile(const Workspace& w,const string& id) {
         if(p.id!=id&&(group.empty()||library(p)!=group))continue;
         if(p.id==id)bundle.active=bundle.profiles.size();
         auto& copy=bundle.profiles.emplace_back(p);
+        for(View layer:View(p.metadata)["behaviorLayers"].list())
+            for(auto& [id,_]:layer["rows"].object())used.insert(id);
         for(auto& [key,row]:copy.rows){
             if(!row.links[In].ports.empty()||!row.links[Out].ports.empty()||
                row.defer||row.links[In].cleared||row.links[Out].cleared)used.insert(key);

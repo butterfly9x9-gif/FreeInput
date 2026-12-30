@@ -14,7 +14,9 @@ struct Review {
     // Source ports admitted to each candidate, before expanding any
     // operation into slots. Consumers must also check graph membership.
     struct Port { std::string name; bool needs_gravity; };
-    std::map<std::string,std::vector<Port>> input_ports;
+    using Admitted=std::map<std::string,std::vector<Port>>;
+    Admitted input_ports;
+    std::map<std::string,Admitted> layer_ports;
     // Display names never participate in resource identity or routing.
     std::map<std::string,std::string> labels;
 };

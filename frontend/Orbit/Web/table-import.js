@@ -5,28 +5,44 @@ const tableImport=(()=>{
   const entry=document.getElementById('captureTable')
   entry.onclick=start
   function paintEntry(){
-    const pending=batch?.owner===profile()&&batch.rows.length
+    const pending=batch?.owner===layers.base()&&batch.rows.length
     entry.querySelector('span').textContent=pending?'继续核对':'截取按键表'
     entry.title=pending?'打开上次未完成的按键表':'切回游戏后按 F'+(db.captureKey||8)+' 框选按键表'
   }
   const post=cmd=>bridge?.postMessage({type,cmd,id:batch.id,key:db.captureKey||8,count:batch.rows.length})
   const word=r=>JSON.stringify([r.group,actionsView.normalize(r.name)])
   const existing=r=>r.action?db.actionIds.indexOf(r.action):-1
+  const destinations=()=>[...layers.list(),...batch.layers.filter(l=>!layers.list().some(s=>s.id===l.id))]
+  function outputs(r){
+    if(!r.action)return []
+    if(!r.layer)return layers.base().bindings[existing(r)]?.out||[]
+    const patch=layers.list().find(l=>l.id===r.layer)?.rows[r.action]
+    return patch?.out||[]
+  }
+  const variants=r=>r.action&&r.port&&!batch.libraryOnly&&!outputs(r).includes(r.port)?
+    bindingHistory.records(existing(r),'out',r.port,destinations().find(l=>l.id===r.layer)?.name||''):[]
+  function chosenVariant(r,records=variants(r)){
+    if(r.variant!=null)return records.find(o=>o.variant===r.variant)
+    const matches=bindingHistory.preferred(records)
+    return matches.length===1?matches[0]:null
+  }
   const label=id=>id?partLabel(id):'指定按键'
   function associate(r){
+    r.layer??=batch.layer
     const remembered=profile().gameWords?.[word(r)]
     const known=remembered?db.actionIds.indexOf(remembered):-1
     const ids=actionsView.lookup(r.name)
     if(known>=0&&(!ids.length||ids.includes(known)))r.action=remembered
     else if(known<0&&ids.length===1)r.action=db.actionIds[ids[0]]
     else if(ids.length||remembered)r.uncertain=true
-    const ports=profile().bindings[existing(r)]?.out||[]
+    const ports=outputs(r)
     r.port=ports.find(p=>r.out?.includes(p))||r.port
     r.recognitionUncertain=r.uncertain
     if(ports.length&&r.port&&!ports.includes(r.port))r.uncertain=true
     r.checked=!r.uncertain
     return r
   }
+  const rowKey=r=>JSON.stringify([r.layer,r.action||actionsView.normalize(r.name)])
   function rebuild(){
     const previous=new Map(batch.rows.map(r=>[r.origin,r]))
     const raw=gameTable.pages(batch.shots)
@@ -42,9 +58,10 @@ const tableImport=(()=>{
       const old=previous.get(row.origin)
       if(old?.edited||old?.done)return old
       const r=associate(row)
-      const key=r.action||actionsView.normalize(r.name)
+      const key=rowKey(r)
       if(seen.has(key)){
         const other=seen.get(key)
+        other.duplicate=r.duplicate=true
         r.uncertain=true;r.checked=false
         if(other.port!==r.port||other.group!==r.group){other.uncertain=true;other.checked=false}
       }
@@ -53,11 +70,11 @@ const tableImport=(()=>{
     }).concat(batch.rows.filter(r=>!r.shot))
   }
   function begin(){
-    batch={id:crypto.randomUUID(),owner:profile(),device:activeInput?.key,sequence:0,shots:[],rows:[],expanded:new Set()}
+    batch={id:crypto.randomUUID(),owner:layers.base(),layer:layers.id(),layers:[],device:activeInput?.key,sequence:0,shots:[],rows:[],expanded:new Set()}
   }
   function start(){
     if(capturing)return
-    if(!batch||batch.owner!==profile())begin()
+    if(!batch||batch.owner!==layers.base())begin()
     if(batch.rows.length)return preview()
     capture()
   }
@@ -89,7 +106,9 @@ const tableImport=(()=>{
     if(!r.action&&actionsView.lookup(r.name).length)return '请选择行为'
     if(!r.port&&!r.none)return '缺少按键'
     if(batch.libraryOnly)return ''
-    const ports=profile().bindings[existing(r)]?.out||[]
+    if(r.layer&&!destinations().some(l=>l.id===r.layer))return '操作层已删除，请重新选择'
+    if(variants(r).length>1&&!chosenVariant(r))return '选择输出参数'
+    const ports=outputs(r)
     if(r.port&&ports.length&&!ports.includes(r.port)&&!ports.includes(r.replace))return '保留现有输出'
     if(r.port&&keyDirections.isGroup(r.port)&&layout().keyGroups?.some(g=>g!==r.port&&keyDirections.ports(g).some(k=>keyDirections.ports(r.port).includes(k))))return '方向组重叠'
     return ''
@@ -98,7 +117,8 @@ const tableImport=(()=>{
     const i=existing(r)
     if(i<0)return false
     if(batch.libraryOnly)return !r.port||memory(i).out.includes(r.port)
-    return (!r.port||profile().bindings[i]?.out.includes(r.port))&&profile().gameWords?.[word(r)]===r.action
+    return (r.port?outputs(r).includes(r.port):!r.layer||layers.list().some(l=>l.id===r.layer&&l.rows[r.action]?.member))&&
+      layers.base().gameWords?.[word(r)]===r.action
   }
   function selected(){
     return batch.rows.filter(r=>r.checked&&!r.done&&!error(r)&&!unchanged(r))
@@ -111,17 +131,65 @@ const tableImport=(()=>{
     d.id='importKeys'
     d.innerHTML='<header><h3>导入按键表</h3><span></span><button data-dismiss>×</button></header>'+
       '<div class="tableTools"><select aria-label="导入到" data-destination><option>应用到本配置</option><option>只存入行为库</option></select><button data-more>＋ 继续截取</button><button data-pop>撤销上一屏</button><button data-new>＋ 补一行</button><label><input type="checkbox" data-only> 只看待核对</label></div>'+
-      '<div class="line heading"><span></span><b>游戏原文</b><b>行为</b><b>输出</b></div><section></section>'+
+      '<div class="line heading"><input type="checkbox" data-all aria-label="勾选可导入行"><b>游戏原文</b><b>行为</b><b>输出</b><div class="batchLayer"></div></div><section></section>'+
       '<div class="proof"><canvas title="点击原图重新划分名称与按键列"></canvas><span></span></div>'+
       '<footer><span role="status"></span><button data-undo hidden>撤销导入</button><button data-view hidden>查看本配置</button><button data-confirm class="primary">确认导入</button></footer>'
     const q=s=>d.querySelector(s)
     q('header span').textContent=batch.owner.name
+    function layerSelector(r){
+      const picker=document.createElement('select')
+      picker.className='layerSelect'
+      picker.ariaLabel=r?'操作层 · '+(r.name||'新行为'):'批量设置操作层'
+      if(!r)picker.add(new Option('操作层 · 批量设置',''))
+      const all=destinations()
+      picker.add(new Option('基础层','base'))
+      for(const l of all)picker.add(new Option(l.name,'layer:'+l.id))
+      if(all.length<16)picker.add(new Option('＋ 新建操作层','new'))
+      const original=r?r.layer?'layer:'+r.layer:'base':''
+      picker.value=original
+      if(r&&picker.selectedIndex<0)picker.add(new Option('请选择操作层','',true,true))
+      picker.onchange=()=>{
+        const value=picker.value
+        picker.value=original
+        if(!value)return
+        const targets=r?[r]:batch.rows.filter(row=>row.checked&&!row.done&&!unchanged(row))
+        function assign(id){
+          for(const item of targets){
+            item.layer=id;item.replace=null;item.variant=null;item.edited=true
+            if(r){item.checked=true;item.uncertain=false}
+          }
+          // The OCR reader flagged both rows when one name had two keys.
+          // Once split, clear only that warning, never a user's own choice.
+          for(const row of batch.rows){
+            if(!row.duplicate||row.edited||row.done||row.recognitionUncertain||error(row))continue
+            if(!batch.rows.some(other=>other!==row&&rowKey(other)===rowKey(row))){
+              row.duplicate=false;row.uncertain=false;row.checked=true
+            }
+          }
+          paint()
+        }
+        if(value==='new'){
+          layerUI.createDraft(picker,batch.layers,layer=>{
+            batch.layers.push(layer)
+            assign(layer.id)
+          })
+        }else assign(value==='base'?'':value.slice(6))
+      }
+      return picker
+    }
+    q('[data-all]').onchange=e=>{
+      for(const row of batch.rows)if(!row.done&&!unchanged(row)&&
+        (!q('[data-only]').checked||row.uncertain||error(row))){
+        row.checked=e.target.checked;row.edited=true
+      }
+      paint()
+    }
     q('[data-destination]').selectedIndex=batch.libraryOnly?1:0
     q('[data-destination]').onchange=e=>{
       batch.libraryOnly=e.target.selectedIndex===1
       for(const r of batch.rows){
         if(r.edited||r.done||r.recognitionUncertain||!r.port)continue
-        const ports=profile().bindings[existing(r)]?.out
+        const ports=outputs(r)
         if(ports?.length&&!ports.includes(r.port)){
           r.uncertain=!batch.libraryOnly
           r.checked=batch.libraryOnly
@@ -135,31 +203,39 @@ const tableImport=(()=>{
     q('[data-only]').onchange=()=>paint()
     q('[data-dismiss]').onclick=()=>{batch=null;d.close()}
     q('[data-new]').onclick=()=>{
-      batch.rows.push({origin:crypto.randomUUID(),raw:'',name:'',group:'',labels:[],uncertain:true,edited:true})
+      batch.rows.push({layer:batch.layer,origin:crypto.randomUUID(),raw:'',name:'',group:'',labels:[],uncertain:true,edited:true})
       paint();q('section').lastElementChild.querySelector('input[type=text]').focus()
     }
     q('[data-confirm]').onclick=async()=>{
       const rows=selected()
       if(d.inert)return
-      if(batch.owner!==profile()||batch.device!==activeInput?.key){
+      if(batch.owner!==layers.base()||batch.device!==activeInput?.key){
         q('footer span').textContent='手柄或配置已变更，请切回原配置'
         return
       }
       const seen=new Set()
       for(const row of rows){
-        const id=row.action||actionsView.normalize(row.name)
-        if(seen.has(id)){q('footer span').textContent='同一行为有多行，请保留一行或分别命名';return}
+        const id=batch.libraryOnly?row.action||actionsView.normalize(row.name):rowKey(row)
+        if(seen.has(id)){q('footer span').textContent='同一操作层内行为重复，请调整操作层或取消勾选';return}
         seen.add(id)
       }
       if(!rows.length)return
+      const pendingLayers=batch.libraryOnly?[]:batch.layers.filter(l=>!layers.list().some(x=>x.id===l.id)&&rows.some(r=>r.layer===l.id))
       d.inert=true
       const applyLocal=async()=>{
         const before=mappingBatch.snap()
+        const original=layers.id()
+        if(pendingLayers.length)(layers.base().behaviorLayers??=[]).unshift(...structuredClone(pendingLayers).reverse())
         for(const r of rows){
-          const i=r.action?existing(r):actionsView.add(r.name.trim())
+          const i=r.action?existing(r):actionsView.lookup(r.name)[0]??actionsView.add(r.name.trim())
           if(batch.libraryOnly){
             if(r.port)mappingBatch.rememberOutput(i,r.port)
             continue
+          }
+          layers.select(r.layer)
+          if(r.layer){
+            layers.include(db.actionIds[i])
+            if(!outputs(r).length&&r.port)profile().bindings[i].out=[]
           }
           if(r.replace){
             const b=profile().bindings[i]
@@ -170,21 +246,31 @@ const tableImport=(()=>{
               const groups=layout().keyGroups??=[]
               if(!groups.includes(r.port))groups.push(r.port)
             }
-            mappingBatch.attach(i,'out',r.port)
+            mappingBatch.attach(i,'out',r.port,chosenVariant(r)?.settings)
           }
-          for(const p of db.profiles)if(p===profile()||profile().libraryId&&p.libraryId===profile().libraryId)
+          layers.collect()
+          for(const p of db.profiles)if(p===layers.base()||profile().libraryId&&p.libraryId===profile().libraryId)
             (p.gameWords??={})[word(r)]=db.actionIds[i]
           actionsView.matched(i,r.name)
         }
+        layers.select(original)
         return mappingBatch.commit(before)
       }
       const ok=behaviorLink?await mappingBatch.execute({
         op:'table',libraryOnly:!!batch.libraryOnly,directions:false,
-        rows:rows.map(({name,action,port,replace,group,none})=>({name,action,port,replace,group,nameOnly:!!none,checked:true}))
+        layers:pendingLayers,
+        rows:rows.map(({name,action,port,replace,group,none,layer,variant})=>({
+          name,action,port,replace,group,nameOnly:!!none,checked:true,
+          ...(!batch.libraryOnly?{layer,variant}:{} )
+        }))
       }):await applyLocal()
       if(ok){
         batch.last=rows
         for(const r of rows)r.done=true
+        if(!batch.libraryOnly)for(const r of batch.rows)if(!r.done&&!r.action){
+          const ids=actionsView.lookup(r.name)
+          if(ids.length===1)r.action=db.actionIds[ids[0]]
+        }
       }
       d.inert=false
       render();paint()
@@ -194,20 +280,29 @@ const tableImport=(()=>{
     }
     q('[data-view]').onclick=()=>{
       const all=batch.libraryOnly
+      const target=new Set(batch.last.map(r=>r.layer))
+      if(!all&&target.size===1)layers.select(batch.last[0].layer)
       d.close()
       if(!batch.rows.some(r=>!r.done&&!unchanged(r)))batch=null
-      actionsView.scope(!all,true);changeMode('both')
+      actionsView.scope(!all&&target.size===1&&layers.list().length?'layer':!all,true);changeMode('both')
     }
     q('[data-undo]').onclick=async()=>{
       if(!await mappingBatch.undo()){q('footer span').textContent='配置已变化，无法撤销';return}
       q('[data-view]').hidden=q('[data-undo]').hidden=true
       for(const r of batch.last)r.done=false
+      for(const r of batch.rows)if(r.action&&existing(r)<0)r.action=null
       paint()
     }
     function status(){
       const n=selected().length,review=batch.rows.filter(r=>!r.done&&(r.uncertain||error(r))).length
       const same=batch.rows.filter(r=>!r.done&&unchanged(r)).length
       q('footer span').textContent='已选 '+n+' 项　待核对 '+review+' 项'+(same?'　无变化 '+same+' 项':'')
+      const checked=batch.rows.filter(r=>!r.done&&r.checked&&!unchanged(r))
+      const all=q('[data-all]')
+      all.checked=checked.length>0&&checked.length===batch.rows.filter(r=>!r.done&&!unchanged(r)).length
+      all.indeterminate=!!checked.length&&!all.checked
+      const bulk=q('.batchLayer select')
+      if(bulk)bulk.disabled=!checked.length
       q('[data-confirm]').disabled=!n
       q('[data-confirm]').textContent=n?'导入 '+n+' 项':'确认导入'
       q('[data-pop]').disabled=!batch.shots.length||batch.rows.some(r=>r.done)
@@ -232,6 +327,8 @@ const tableImport=(()=>{
     function paint(){
       const body=q('section'),scroll=body.scrollTop
       body.replaceChildren()
+      d.classList.toggle('withLayers',!batch.libraryOnly)
+      q('.batchLayer').replaceChildren(...(batch.libraryOnly?[]:[layerSelector()]))
       let first
       for(const r of batch.rows){
         if(q('[data-only]').checked&&(!r.uncertain&&!error(r)||r.done))continue
@@ -240,11 +337,14 @@ const tableImport=(()=>{
         row.className='line'
         row.innerHTML='<input type="checkbox"><input type="text" aria-label="游戏原文"><select aria-label="行为"></select><div class="outputCell"><button class="pickKey"></button></div>'
         const [check,name,select,cell]=row.children
+        if(!batch.libraryOnly)row.append(layerSelector(r))
         const key=cell.firstChild
         check.disabled=!!unchanged(r)
         check.checked=!!r.checked&&!r.done&&!check.disabled;name.value=r.name;name.title=r.raw
-        const special=r.action&&existing(r)>=0?profile().bindings[existing(r)]?.out||[]:[]
-        select.add(new Option('＋ 新建行为',''))
+        const special=outputs(r)
+        const shared=!r.action&&!batch.libraryOnly&&batch.rows.some(other=>other!==r&&
+          other.layer!==r.layer&&!other.action&&actionsView.normalize(other.name)===actionsView.normalize(r.name))
+        select.add(new Option(shared?'＋ 跨层共用新行为':'＋ 新建行为',''))
         db.names.forEach((n,i)=>select.add(new Option(actionsView.title(i),db.actionIds[i])))
         if(r.action)select.value=r.action
         const accept=()=>{
@@ -252,9 +352,13 @@ const tableImport=(()=>{
           row.classList.toggle('review',!!error(r));row.title=error(r)
           status()
         }
-        check.onchange=()=>{r.checked=check.checked;r.edited=true;r.uncertain=false;status()}
+        check.onchange=()=>{
+          r.checked=check.checked;r.edited=true;r.uncertain=false
+          row.classList.toggle('review',!!error(r));row.title=error(r)
+          status()
+        }
         name.onchange=()=>{
-          r.replace=null
+          r.replace=null;r.variant=null
           r.name=name.value.trim()
           const matches=actionsView.lookup(r.name)
           r.action=matches.length===1?db.actionIds[matches[0]]:null
@@ -262,11 +366,11 @@ const tableImport=(()=>{
           if(r.uncertain)r.checked=false
           paint()
         }
-        select.onchange=()=>{r.action=select.value||null;r.replace=null;accept();paint()}
+        select.onchange=()=>{r.action=select.value||null;r.replace=null;r.variant=null;accept();paint()}
         key.textContent=r.port?label(r.port):r.none?'只建行为':r.labels[0]||'指定按键'
         function pick(id){
           if(!id)return
-          r.port=id;r.none=false;r.replace=null
+          r.port=id;r.none=false;r.replace=null;r.variant=null
           accept();paint()
         }
         key.onclick=()=>{
@@ -283,6 +387,21 @@ const tableImport=(()=>{
         }
         for(const id of r.out||[])if(id&&id!==r.port)extra(label(id),()=>pick(id))
         if(r.members)extra('展开',()=>{batch.expanded.add(r.origin);rebuild();paint()})
+        const options=variants(r)
+        if(options.length>1){
+          const param=document.createElement('select')
+          param.ariaLabel='输出参数'
+          param.add(new Option('选择参数',''))
+          bindingHistory.labels('out',options,existing(r)).forEach(
+            (text,i)=>param.add(new Option(text,String(options[i].variant))))
+          param.value=chosenVariant(r,options)?.variant??''
+          param.onchange=()=>{
+            r.variant=param.value===''?null:+param.value
+            param.value=chosenVariant(r,options)?.variant??''
+            accept()
+          }
+          cell.append(param)
+        }
         if(!batch.libraryOnly&&special.length&&r.port&&!special.includes(r.port)){
           const replace=document.createElement('select')
           replace.add(new Option('保留原键',''))

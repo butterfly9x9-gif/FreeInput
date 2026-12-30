@@ -12,6 +12,9 @@
     <ApplicationIcon>../shared/Freeinput.ico</ApplicationIcon>
     <ApplicationManifest>Shell/app.manifest</ApplicationManifest>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(BehaviorLayerTrial)'=='true'">
+    <DefineConstants>$(DefineConstants);FI_LAYER_TRIAL</DefineConstants>
+  </PropertyGroup>
   <ItemGroup>
     <Content Include="../../sdk/mapping/examples/*.fifilter" Link="Web/filters/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="../../third_party/lua/LICENSE.txt" Link="licenses/lua/LICENSE.txt" CopyToPublishDirectory="PreserveNewest" />

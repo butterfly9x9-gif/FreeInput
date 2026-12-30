@@ -59,6 +59,7 @@ struct Candidate {
     string port;
     Preset preset;
     Resources resources;
+    policy::Origins origins;
 };
 using Pool=std::map<string,std::vector<Candidate>>;
 struct Prior {
@@ -77,8 +78,10 @@ void pending(Result& result,const string& action,Side side,const string& kind,Ar
     result.pending.push_back(Value{Object{{"action",Value{action}},{"side",Value{name(side)}},
         {"kind",Value{kind}},{"options",Value{std::move(options)}},{"rivals",strings(rivals)}}});
 }
-Value describe(const string& port,const Preset& preset) {
-    return Value{Object{{"port",Value{port}},{"settings",preset.data}}};
+Value describe(const string& port,const Preset& preset,const policy::Origins& origins) {
+    Object item{{"port",Value{port}},{"settings",preset.data}};
+    if(!origins.empty())item["layerSources"]=strings(origins);
+    return Value{std::move(item)};
 }
 
 // A prior automatic selection must participate in the next solve. Keep its
@@ -141,9 +144,9 @@ void collect(Workspace& w,const orbit::Catalog& catalog,Side side,const Frozen& 
             if (prev!=saved.end() && !has(prev->second.choices,port)) continue;
             auto choices=memory.options.at(port).entries();
             if (prev!=saved.end() && port==prev->second.port)
-                choices={prev->second.settings};
+                choices={{prev->second.settings,{p.layer_name}}};
             Resources resolved;
-            for (auto& option:choices) {
+            for (auto& [option,origins]:choices) {
                 Profile proposal;
                 proposal.instances=p.instances;
                 try {
@@ -157,8 +160,8 @@ void collect(Workspace& w,const orbit::Catalog& catalog,Side side,const Frozen& 
                     auto resources=read(catalog,proposal,side,port,data,action);
                     valid(std::move(action));
                     if (port.starts_with("group-") || port.starts_with("part-"))
-                        review.push_back(describe(port,option));
-                    else pool[a.id].push_back({port,option,std::move(resources)});
+                        review.push_back(describe(port,option,origins));
+                    else pool[a.id].push_back({port,option,std::move(resources),origins});
                 } catch (const std::invalid_argument& e) {
                     notice(result,a.id,side,port,e.what());
                     // An absent physical resource cannot be resolved by
@@ -168,7 +171,7 @@ void collect(Workspace& w,const orbit::Catalog& catalog,Side side,const Frozen& 
                     auto ref=View(option.data)["instanceId"].str();
                     if (!ref.empty() || port.starts_with("group-") || port.starts_with("part-") ||
                         string(e.what())=="projection-required") {
-                        auto item=describe(port,option);
+                        auto item=describe(port,option,origins);
                         if (p.instances.contains(ref)) {
                             object(item)["current"]=p.instances.at(ref);
                             Resources affected;
@@ -199,7 +202,7 @@ void collect(Workspace& w,const orbit::Catalog& catalog,Side side,const Frozen& 
             }
         }
         if (!review.empty()) {
-            for (auto& c:pool[a.id]) review.push_back(describe(c.port,c.preset));
+            for (auto& c:pool[a.id]) review.push_back(describe(c.port,c.preset,c.origins));
             pool.erase(a.id);
             pending(result,a.id,side,"review",std::move(review));
         }
@@ -281,6 +284,17 @@ void complete(Workspace& w,Result& result) {
             policy::Choices choices;
             for (auto& [id,items]:pool) for (auto& item:items) choices[id].push_back(item.resources);
             decisions=policy::allocate(choices,taken);
+            // A layer is a preference among viable alternatives. It cannot
+            // displace a reservation, break a tie between actions or bypass
+            // a compatibility/ownership review.
+            for(auto& [id,d]:decisions){
+                if(d.status!=Status::Choice||d.eligible.size()<2||!d.rivals.empty())continue;
+                const auto& options=pool.at(id);
+                policy::prefer_matching(d.eligible,[&](size_t i){
+                    return options[i].origins.contains(p.layer_name);
+                });
+                if(d.eligible.size()==1)d.status=Status::Fill;
+            }
             for(auto& id:conflicts(pool,decisions))decisions.at(id).status=Status::Review;
             if(std::erase_if(saved[side],[&](const auto& pair){
                 auto it=decisions.find(pair.first);
@@ -295,7 +309,7 @@ void complete(Workspace& w,Result& result) {
                 Array options;
                 for (auto i:d.eligible) {
                     auto& c=pool.at(id)[i];
-                    options.push_back(describe(c.port,c.preset));
+                    options.push_back(describe(c.port,c.preset,c.origins));
                 }
                 pending(result,id,side,d.status==Status::Conflict?"conflict":d.status==Status::Choice?
                         "choice":"review",std::move(options),d.rivals);

@@ -270,8 +270,36 @@ class Boundaries(unittest.TestCase):
                 params={"6|in|A":h["settings"]["2|in|A"]},operationInstances={})
             doc["profile"]=len(doc["profiles"])
             doc["profiles"].append(p)
-            choice=w.start(doc)
-            self.assertEqual([(e["kind"],len(e["options"])) for e in choice["pending"]],[("choice",len(prior)+2)])
+            # The legacy capture has no source for 13. A live Orbit export
+            # has already confirmed 13 on base, so both 13 and 40 qualify.
+            key="in|陀螺仪"
+            prior_sources=r["document"]["history"]["2"].get("layerSources",{}).get(key,[])
+            origins=h["layerSources"][key]
+            self.assertEqual(origins[0],[""])
+            self.assertEqual(origins[-1],prior_sources[0] if prior_sources else [])
+            def check_choice():
+                choice=w.start(doc)
+                self.assertEqual([(e["kind"],len(e["options"])) for e in choice["pending"]],
+                                 [("choice",len(prior)+2)])
+            def check_local():
+                recalled=w.start(doc)
+                self.assertFalse(recalled["pending"])
+                row=w.active(recalled)["bindings"]["2"]
+                self.assertEqual(row["in"],[w.GYRO])
+                common=row["auto"]["settings"]["operationTemplate"]["common"]
+                self.assertEqual(common["motion"]["stages"]["flat"]["dead"],40)
+            if prior_sources:
+                check_choice()
+            else:
+                check_local()
+            # Check both policies for each client, independent of which
+            # recording the release runner supplied.
+            h["layerSources"][key]=[[""]]+[[] for _ in variants]
+            check_local()
+            h["layerSources"][key]=[[""] for _ in origins]
+            check_choice()
+            del h["layerSources"][key]
+            check_choice()
         self.assertEqual(direct["document"]["history"],draft["document"]["history"])
 
     def test_shared_drag_and_presentation_saves(self):
@@ -331,6 +359,8 @@ class Boundaries(unittest.TestCase):
         other=deepcopy(h["settings"]["2|in|陀螺仪"])
         other["instanceId"]="another-posture"
         h["variants"]={"in|陀螺仪":[other]}
+        # Equal provenance isolates operation identity from layer preference.
+        h.setdefault("layerSources",{})["in|陀螺仪"]=[[""],[""]]
         p=deepcopy(self.p)
         p.update(name="new",profileId="new",bindings={"2":w.row([], [w.E]),"6":w.row(["A"],[w.K])},
             params={"6|in|A":h["settings"]["2|in|A"]},operationInstances={})

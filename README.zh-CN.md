@@ -6,7 +6,9 @@
 
 FreeInput 是一款免费开源的 Windows 手柄映射工具。你可以用摇杆走位、转动手柄微调准星、在触摸板上划一下换武器。游戏收到的可以是键盘、鼠标或虚拟手柄输入。
 
-**[下载安装版](https://github.com/butterfly9x9-gif/FreeInput/releases/download/v0.2.0/FreeInput-0.2.0-Setup-x64.exe) · [下载便携版](https://github.com/butterfly9x9-gif/FreeInput/releases/download/v0.2.0/FreeInput-0.2.0-Portable-x64.zip)**　Windows x64 · [0.2.0 公开预览与校验值](https://github.com/butterfly9x9-gif/FreeInput/releases/tag/v0.2.0)
+**[下载安装版](https://github.com/butterfly9x9-gif/FreeInput/releases/download/v0.2.1/FreeInput-0.2.1-Setup-x64.exe) · [下载便携版](https://github.com/butterfly9x9-gif/FreeInput/releases/download/v0.2.1/FreeInput-0.2.1-Portable-x64.zip)**　Windows x64 · [0.2.1 公开预览与校验值](https://github.com/butterfly9x9-gif/FreeInput/releases/tag/v0.2.1)
+
+**0.2.1 新增操作层。** 平时按 A 跳跃，按住左扳机后，A 可以在商店里购买物品。松开扳机，下次按 A 又能跳跃。也可以让开镜和腰射都用陀螺仪瞄准，分别调好手感。[试试操作层](docs/START-HERE.zh-CN.md#让-a-在商店里购买物品)
 
 [第一次使用](docs/START-HERE.zh-CN.md) · [四周里的四种界面](#四周里的四种瞄准界面) · [安装与升级](docs/INSTALLATION.md) · [版本说明](docs/RELEASE_02.md) · [反馈问题](https://github.com/butterfly9x9-gif/FreeInput/issues)
 

@@ -128,8 +128,10 @@ const bindingHint=(()=>{
     const extra=record?(side==='in'?summary(side,id):outputDescription(settingsFor(side,id))):''
     const description=side==='out'&&keyDirections.isGroup(id)?keyDirections.description(id):zone?zone+(extra&&extra!=='按下'?' · '+extra:''):summary(side,id)
     const linked=side==='out'&&d.chordOwner
-    const count=record&&!bound?bindingHistory.options(current,side,id).length:0
-    const text=count>1?partLabel(id)+' · '+count+' 种绑定，点击选择':linked?(d.end?'方向组合':b.classList.contains('bound')?'已绑定组合':'常用组合')+' · '+keyDirections.description(linked):
+    const options=record&&!bound?bindingHistory.records(current,side,id):[]
+    const direct=d.id&&options.length>1&&bindingHistory.preferred(options).length===1
+    const text=direct?'左键'+verb+' · '+(layers.current()?.name||'基础层')+' · '+description+'\n点击「常用」中的控件可选其他方案':
+      options.length>1?partLabel(id)+' · '+options.length+' 种绑定，点击选择':linked?(d.end?'方向组合':b.classList.contains('bound')?'已绑定组合':'常用组合')+' · '+keyDirections.description(linked):
       d.chordOwner?'组合键 · '+portText(side,d.chordOwner):'左键'+verb+' · '+description
     return {text,delay:stickZone?70:175}
   }

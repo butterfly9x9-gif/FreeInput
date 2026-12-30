@@ -107,6 +107,26 @@ void history(Value& doc,bool unpack){
             if(key.starts_with("in|"))for(auto& option:std::get<Array>(v.data))visit(key.substr(3),option);
     }
 }
+// Edited layer slots carry the same portable template as recorded choices.
+// They never mutate the base definition when the editor is collected.
+void layer_choices(Value& profile,bool unpack){
+    auto& obj=object(profile);
+    if(!obj.contains("behaviorLayers"))return;
+    auto& layers=std::get<Array>(obj.at("behaviorLayers").data);
+    check(layers.size()<=16,"too many layers");
+    for(auto& layer:layers)for(auto& [action,patch]:object(object(layer).at("rows"))){
+        auto& row=object(patch);
+        if(!row.contains("params"))continue;
+        for(auto& [key,entry]:object(row.at("params"))){
+            if(!key.starts_with("in|"))continue;
+            if(unpack){expand(entry,View(profile)["operationInstances"]);continue;}
+            if(!View(entry)[tag].p)continue;
+            auto d=split(entry,key.substr(3),action);
+            d.fields["slots"]=Value{std::move(d.slots)};
+            object(entry)["operationTemplate"]=Value{std::move(d.fields)};
+        }
+    }
+}
 template<class F> void inputs(Value& profile,F visit){
     auto& p=object(profile);
     if(!p.contains("params"))return;
@@ -131,6 +151,7 @@ void project_choices(Array& items){
 Value project_editor(Value doc){
     history(doc,true);
     for(auto& p:std::get<Array>(object(doc).at("profiles").data)){
+        layer_choices(p,true);
         inputs(p,[&](auto&,auto&,Value& v){expand(v,View(p)["operationInstances"]);});
     }
     return doc;
@@ -138,6 +159,7 @@ Value project_editor(Value doc){
 void collect_editor(Value& doc){
     history(doc,false);
     for(auto& p:std::get<Array>(object(doc).at("profiles").data)){
+        layer_choices(p,false);
         std::map<string,Value> changed;
         inputs(p,[&](const string& idx,const string& port,Value& v){
             if(!View(v)[tag].p)return;

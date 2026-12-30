@@ -4,10 +4,10 @@ const deviceLibrary=(()=>{
   let page=0
   // A tagged variant owns its descriptor. Generic profiles only remember
   // presentation data, never a source key that could start a live session.
-  const offline=()=>profile().controller||profile().layout?.lastInput
+  const offline=()=>layers.base().controller||layers.base().layout?.lastInput
   const source=()=>activeInput?.driver?activeInput:activeInput?null:offline()
   function remember(d){
-    if(!d?.driver||d.temporary||profile().controller||mismatch())return false
+    if(!d?.driver||d.temporary||layers.base().controller||mismatch())return false
     const {kind,name,driver,buttons,axes,order,ports,sensors,contacts,gyro,accel}=d
     const hint={kind,name,driver,buttons,axes,order,ports,sensors,contacts,gyro,accel}
     const state=layout()
@@ -26,8 +26,8 @@ const deviceLibrary=(()=>{
   }
   function mismatch(){
     const d=activeInput
-    return !!d?.driver&&(profile().controller?!same(profile(),d):
-      [...plan(profile(),d).refs.values()].some(r=>!r.mapped))
+    return !!d?.driver&&(layers.base().controller?!same(layers.base(),d):
+      [...plan(layers.base(),d).refs.values()].some(r=>!r.mapped))
   }
   function setChannels(){
     const d=source()
@@ -38,6 +38,7 @@ const deviceLibrary=(()=>{
     page=0
   }
   function select(index){
+    layers.select(null)
     db.profile=index
     remember(activeInput)
     setChannels()
@@ -47,8 +48,8 @@ const deviceLibrary=(()=>{
     render()
   }
   function attach(d){
-    const found=match(profile(),d)
-    if(found&&found!==profile())select(db.profiles.indexOf(found))
+    const found=match(layers.base(),d)
+    if(found&&found!==layers.base())select(db.profiles.indexOf(found))
     else{
       setChannels()
       if(remember(d))save()
@@ -69,14 +70,14 @@ const deviceLibrary=(()=>{
       if(all.has(group(p)))continue
       all.add(group(p))
       const items=variants(p)
-      const currentGroup=items.includes(profile())
-      const best=currentGroup?profile():match(p,activeInput)||p
-      const button=(v,label,cls)=>'<button class="'+cls+'" data-profile="'+db.profiles.indexOf(v)+'" aria-pressed="'+(v===profile())+'">'+escapeText(label)+'</button>'
+      const currentGroup=items.includes(layers.base())
+      const best=currentGroup?layers.base():match(p,activeInput)||p
+      const button=(v,label,cls)=>'<button class="'+cls+'" data-profile="'+db.profiles.indexOf(v)+'" aria-pressed="'+(v===layers.base())+'">'+escapeText(label)+'</button>'
       html.push(button(best,p.name,'profileTitle'))
       if(!currentGroup)continue
       html.push('<div class="profileTags">')
       for(const v of items)html.push(button(v,tagName(v,items),'profileTag'))
-      if(activeInput?.driver&&!same(profile(),activeInput)&&!match(profile(),activeInput))
+      if(activeInput?.driver&&!same(layers.base(),activeInput)&&!match(layers.base(),activeInput))
         html.push('<button data-convert-input>＋ 适配当前手柄</button>')
       html.push('</div>'+profileLibrary.tools(items.length))
     }
@@ -178,7 +179,7 @@ const deviceLibrary=(()=>{
     return {refs,apply,withoutGravity}
   }
   function preview(){
-    const p=profile(),d=activeInput
+    const p=layers.base(),d=activeInput
     if(!d?.driver)return
     if(match(p,d)){
       select(db.profiles.indexOf(match(p,d)))
@@ -229,7 +230,7 @@ const deviceLibrary=(()=>{
     }
     draw()
     apply.onclick=async()=>{
-      if(p!==profile()||d.key!==activeInput?.key||d.signature!==activeInput?.signature){
+      if(p!==layers.base()||d.key!==activeInput?.key||d.signature!==activeInput?.signature){
         error.textContent='手柄或配置已变更，请重新打开预览';return
       }
       try{

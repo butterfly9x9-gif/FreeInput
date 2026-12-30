@@ -88,13 +88,12 @@ void command(Workspace& w,View cmd,Result& result) {
     Value data{fields(cmd["settings"])};
     if (cmd["variant"].p) {
         check(!cmd["settings"].p,"ambiguous settings");
-        data=a.history[side].options.at(port).entries().at(cmd["variant"].integer(-1)).data;
+        check(cmd["variant"].integer(-1)>=0,"invalid variant");
+        data=recall(a.history[side].options.at(port),p.layer_name,cmd["variant"].integer()).data;
     } else if (!cmd["settings"].p) {
         if (b.settings.contains(port)) data=b.settings.at(port);
         else if (a.history[side].options.contains(port)) {
-            auto& options=a.history[side].options.at(port).entries();
-            check(options.size()==1,"variant required");
-            data=options.front().data;
+            data=recall(a.history[side].options.at(port),p.layer_name).data;
         }
     }
     attach(w,a,side,port,data);

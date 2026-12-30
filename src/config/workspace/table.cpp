@@ -1,4 +1,4 @@
-#include "config/workspace/model.h"
+#include "config/workspace/layer_edit.h"
 #include "config/workspace/pages.h"
 #include "config/orbit/readers.h"
 #include <cctype>
@@ -74,6 +74,8 @@ string label(string s) {
 struct Line {
     string title, group, port, action, replacement;
     bool uncertain{}, skip{};
+    string layer;
+    int variant{-1};
 };
 std::vector<Line> parse_lines(const Workspace& w, View cmd) {
     std::vector<Line> rows;
@@ -96,15 +98,17 @@ std::vector<Line> parse_lines(const Workspace& w, View cmd) {
                  cells.list().size()>3 || v["uncertain"].flag();
         auto port=v["port"].str(label(key));
         rows.push_back({text,v["group"].str(),port,v["action"].str(),v["replace"].str(),
-                        (!v["checked"].flag()&&low) || text.empty() || (port.empty()&&!v["nameOnly"].flag())});
+                        (!v["checked"].flag()&&low) || text.empty() || (port.empty()&&!v["nameOnly"].flag()),false,
+                        cmd["libraryOnly"].flag()?string{}:v["layer"].str(cmd["layer"].str()),
+                        v["variant"].integer(-1)});
     }
     if (!cmd["directions"].flag(true)) return rows;
     static const std::array<Resources,4> directions{{
         {"向前移动","前进","向前","move forward"},{"向右移动","右移","向右","move right"},
         {"向后移动","后退","向后","move backward"},{"向左移动","左移","向左","move left"}}};
-    std::map<string,std::array<std::vector<Line*>,4>> sets;
+    std::map<std::pair<string,string>,std::array<std::vector<Line*>,4>> sets;
     for (auto& r:rows) if (!r.uncertain && r.action.empty() && r.port.starts_with("键盘 / ") && matches(w,r.title).empty())
-        for (size_t i=0;i<4;++i) if (directions[i].contains(normalize(r.title))) sets[r.group][i].push_back(&r);
+        for (size_t i=0;i<4;++i) if (directions[i].contains(normalize(r.title))) sets[{r.layer,r.group}][i].push_back(&r);
     for (auto& [group,axes]:sets) {
         Resources unique;
         for (auto& d:axes) if (d.size()==1) unique.insert(d.front()->port);
@@ -117,7 +121,7 @@ std::vector<Line> parse_lines(const Workspace& w, View cmd) {
             d.front()->skip=true;
         }
         port.pop_back();
-        *axes.front().front()=Line{"移动",group,port};
+        *axes.front().front()=Line{"移动",group.second,port,{},{},false,false,group.first};
     }
     return rows;
 }
@@ -171,11 +175,11 @@ void rename_action(Workspace& w,View cmd) {
         }
     }
 }
-void table(Workspace& w,View cmd,Result& result) {
+namespace {
+void apply_lines(Workspace& w,std::vector<Line>& lines,bool library,Result& result) {
     auto& p=w.current();
     Resources seen;
-    bool library=cmd["libraryOnly"].flag();
-    for (auto& r:parse_lines(w,cmd)) {
+    for (auto& r:lines) {
         if (r.skip) continue;
         auto quote=[](const string& text) {
             auto s=json::write(Value{text});
@@ -204,6 +208,7 @@ void table(Workspace& w,View cmd,Result& result) {
         check(seen.insert(a.id).second,"duplicate table action");
         if(r.port.empty()){
             if(!library){
+                if(!r.layer.empty())p.rows[a.id].extra["member"]=Value{true};
                 object(object(p.metadata)["gameWords"])[word]=Value{a.id};
                 for(auto& n:parts(a))if(normalize(n)==normalize(r.title))
                     object(object(p.metadata)["gameNames"])[a.id]=Value{n};
@@ -219,11 +224,7 @@ void table(Workspace& w,View cmd,Result& result) {
                 a.library_outputs.insert(r.port);
                 a.history[Out].ports.push_back(r.port);
                 history[r.port].import({Value{Object{}},signature(Out,Value{Object{}})});
-                for (auto& other:w.profiles) if (other.rows.contains(a.id)) {
-                    auto& row=other.rows.at(a.id);
-                    if (!row.links[In].ports.empty() && row.links[Out].ports.empty() &&
-                        !row.links[Out].cleared) row.defer=true;
-                }
+                for (auto& other:w.profiles) defer_library_output(other,a.id);
             }
             continue;
         }
@@ -248,8 +249,7 @@ void table(Workspace& w,View cmd,Result& result) {
             }
             Value settings{Object{}};
             if (history.contains(r.port)) {
-                check(history.at(r.port).entries().size()==1,"table variant required");
-                settings=history.at(r.port).entries().front().data;
+                settings=recall(history.at(r.port),p.layer_name,r.variant).data;
             }
             attach(w,a,Out,r.port,settings);
             check_binding(p,a,row);
@@ -263,5 +263,16 @@ void table(Workspace& w,View cmd,Result& result) {
         }
         result.affected.push_back(Value{a.id});
     }
+}
+}
+void table(Workspace& w,View cmd,Result& result){
+    const bool library=cmd["libraryOnly"].flag();
+    std::map<string,std::vector<Line>> groups;
+    for(auto& row:parse_lines(w,cmd))if(!row.skip)groups[row.layer].push_back(std::move(row));
+    if(!library)stage_layers(w,cmd["layers"]);
+    // Resolve and persist all rows in a single workspace transaction. A
+    // duplicate name in another layer reuses the same stable action ID.
+    for(auto& [id,rows]:groups)
+        in_layer(w,id,result,[&]{apply_lines(w,rows,library,result);});
 }
 }

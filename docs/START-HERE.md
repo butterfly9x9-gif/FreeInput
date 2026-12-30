@@ -22,6 +22,15 @@ Suppose the game uses Space to jump. Try a spare profile first.
 
 Ordinary editing leaves usage history unchanged. A successful session learns active bindings. Live adjustments update that session's record. A different setting made after stopping can become a separate record at the next successful start. Explicit library imports can also save output candidates.
 
+## Use A to buy items in a shop
+
+1. Keep A → Jump → Space on the base layer (基础层). Click the layer name next to the profile and choose 新建操作层. Name it Shop.
+2. Pick the left trigger and 按住生效 (hold). Click 创建并编辑. Rename the selected yellow action to Buy. Bind A as input and E as output if your game uses E to buy items.
+3. Start mapping. Hold the trigger past its threshold and press A to send E. Release the trigger and press A again to send Space. You control when the layer activates. For a toggle, choose 按下切换.
+4. The arrows beside your profile change the layer you edit. The arrows beside the wheel filter the actions you see. To reuse an existing action with different settings, select 本配置 (this profile) or 全部 (all actions) while editing the new layer.
+
+Quick Mapping uses the selected layer. In a captured key table you can pick or create a layer for each row. After a successful run, FreeInput remembers input and output settings separately. When several choices are possible in a new profile, settings from a matching layer name take priority. You choose between equally suitable options.
+
 ## Faster setup
 
 - **快速映射** (quick mapping) pairs a controller key with a keyboard or mouse button. Hold both, then release them. Click on empty space for mouse input. Review ambiguous matches. Set stick directions, touch and motion in their respective details.

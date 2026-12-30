@@ -470,8 +470,10 @@ function connectButtonFocus(button,press,exit,fitKey){
     if(!assigned())bind('in',id)
     else{save();render()}
   }
+  let editOwner
   detail.refreshAction=()=>{
-    const changed=lastAction!==db.actionIds[current]
+    const changed=editOwner!==profile()||lastAction!==db.actionIds[current]
+    editOwner=profile()
     if(changed){exampleView.clear();lastAction=db.actionIds[current]}
     readProfile(changed)
     if(changed||!down)reset()

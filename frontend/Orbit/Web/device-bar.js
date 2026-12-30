@@ -99,9 +99,9 @@ const deviceBar=(()=>{
   const caret='<i class="notch" aria-hidden="true"></i>'
 
   function paintProfile(){
-    if(lib.querySelector('.profileName')?.textContent===profile().name)return
-    lib.title=lib.ariaLabel='配置库 / '+profile().name
-    lib.innerHTML=icon('cart')+'<span class="profileName">'+escapeText(profile().name)+'</span>'+caret
+    if(lib.querySelector('.profileName')?.textContent===layers.base().name)return
+    lib.title=lib.ariaLabel='配置库 / '+layers.base().name
+    lib.innerHTML=icon('cart')+'<span class="profileName">'+escapeText(layers.base().name)+'</span>'+caret
     settings.innerHTML=icon('gear')+'设置'
   }
 

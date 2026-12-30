@@ -1,4 +1,4 @@
-# Orbit 0.2.0 · 发布记录表
+# Orbit 0.2.1 · 发布记录表
 
 [生成候选](ORBIT-RELEASE.zh-CN.md) · [玩家版说明](RELEASE_02.md) · [旧版验收存档](RELEASE_READINESS-V1.md)
 

@@ -1,14 +1,7 @@
 /* Same paper, hard shadows and status inks as the configuration library. */
-#studio #scopeChoice{
-  position:absolute;z-index:3;color:var(--ink);font:var(--fi-label);font-weight:700;
-  background:none;border:none;padding:8px 12px;white-space:nowrap
-}
-#scopeChoice{left:1225px;top:calc(91px + var(--spread)*.04);translate:-50%}
+#scopeChoice{position:absolute;z-index:3;left:1225px;top:calc(96px + var(--spread)*.04);translate:-50%}
 [data-mode=out] #scopeChoice{left:175px}
 [data-mode=both] #scopeChoice{left:550px;top:auto;bottom:calc(43px - var(--spread)*.55)}
-#studio #scopeChoice:disabled{visibility:hidden}
-#studio #scopeChoice:hover{background:var(--marker)}
-#studio #scopeChoice:active{translate:-50% 2px}
 .focusing #studio #scopeChoice{visibility:hidden}
 #scene #actions button small{font:inherit;font-size:.65em}
 #studio #mappingTools{
@@ -69,6 +62,17 @@ dialog.startReview[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto
 #startReview section p+p{margin-top:6px}
 dialog#startReview footer button{min-width:92px;font:var(--fi-key)}
 dialog#importKeys{width:min(920px,94vw);max-height:90vh}
+dialog#importKeys.withLayers{width:min(1060px,94vw)}
+#importKeys.withLayers .line{grid-template-columns:24px minmax(115px,1fr) minmax(126px,1.05fr) minmax(174px,1.28fr) minmax(151px,.92fr)}
+#importKeys .line .layerSelect{width:100%;cursor:pointer;font:var(--fi-key);font-size:14px;text-overflow:ellipsis}
+#importKeys .heading .layerSelect{color:var(--fi-secondary);padding-block:2px}
+#importKeys .layerSelect:disabled{opacity:1;cursor:default}
+#importKeys:not(.withLayers) .batchLayer{display:none}
+#importKeys .tableTools{flex-wrap:wrap}
+#importKeys .outputCell select{max-width:100%}
+#importKeys .heading{overflow-y:auto;scrollbar-gutter:stable}
+#importKeys .line input[type=text]{width:100%;box-sizing:border-box}
+#importKeys .line input[type=checkbox]{accent-color:var(--ink)}
 dialog#importKeys header{position:static;height:auto;-webkit-app-region:no-drag}
 dialog#importKeys footer .primary,dialog#startReview footer .primary{background:var(--marker)}
 dialog#importKeys .tableTools button{

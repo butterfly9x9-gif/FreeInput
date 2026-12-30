@@ -33,7 +33,7 @@ internal sealed class DesktopPlan
             var d=preview.Description;
             var report=d["inspection"]!.AsObject();
             var targets=report["targets"]!.Deserialize<string[]>()!;
-            var count=report["actions"]!.AsArray().Count;
+            var count=report["actions"]!.AsArray().Select(a=>a!["id"]!.ToString()).Distinct().Count();
             var result=new DesktopPlan{
                 Inspection=report,Actions=count,Targets=targets.Length,
                 HideController=doc["hideController"]?.GetValue<bool>()??true,
@@ -56,6 +56,10 @@ internal sealed class DesktopPlan
         var ids=doc["actionIds"]!.Deserialize<string[]>()!;
         var running=report["actions"]!.AsArray().Select(a=>a!["id"]!.ToString()).ToHashSet();
         foreach(var note in report["notes"]!.AsArray()){
+            if(note!["code"]?.ToString() is "layer-unavailable" or "layer-invalid"){
+                PartialInputs.Add("操作层「"+note["field"]+"」有不可用的映射 · "+note["detail"]);
+                continue;
+            }
             if(note!["code"]?.ToString()!="input-skipped"||note["field"]?.ToString()!="controller.accel")continue;
             var action=note["action"]!.ToString();
             var index=Array.IndexOf(ids,action);

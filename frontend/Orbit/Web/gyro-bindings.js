@@ -17,13 +17,12 @@ function gestureSession(send,link){
   let selected=null,mode=null,stage=null
   const drafts=new Map()
   const saved=i=>{
-    const h=db.history[i],key='in|'+gyroId
-    const entries=[...(h?.variants?.[key]||[]),h?.settings?.[i+'|'+key]]
-    return Object.assign({},h?.poses,...entries.map(v=>v?.motion?.gestures))
+    const entries=bindingHistory.records(i,'in',gyroId)
+    return Object.assign({},db.history[i]?.poses,...entries.reverse().map(o=>o.settings.motion?.gestures))
   }
   const assigned=i=>usesGyro(i)&&gyroMode(i)==='姿态'?gyroParams(i)?.gestures||{}:{}
   const owners=k=>gyroUsers().filter(i=>assigned(i)[k])
-  const local=()=>{const key=db.actionIds[current];if(!drafts.has(key))drafts.set(key,{});return drafts.get(key)}
+  const local=()=>{const key=JSON.stringify([layers.current()?.id,db.actionIds[current]]);if(!drafts.has(key))drafts.set(key,{});return drafts.get(key)}
   function editingParams(){
     const m=structuredClone(gyroParams(current))
     if((mode==='姿态'&&stage==='project')||(!mode&&!m&&gyroUsers().some(i=>gyroMode(i)==='姿态'))){
