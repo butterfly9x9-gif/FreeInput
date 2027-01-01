@@ -2,6 +2,7 @@
 <html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="freeinput-mark.svg"><title>FreeInput · Orbit</title><link rel="stylesheet" href="orbit.css">
 <link rel="stylesheet" href="workspace.css">
+<link rel="stylesheet" href="updates.css">
 <link rel="stylesheet" href="live.css">
 <link rel="stylesheet" href="studio.css">
 <link rel="stylesheet" href="outputs.css">
@@ -23,6 +24,7 @@
 <link rel="stylesheet" href="stick-zones.css">
 <link rel="stylesheet" href="output-focus.css">
 <link rel="stylesheet" href="stick-focus.css">
+<link rel="stylesheet" href="range-editor.css">
 <link rel="stylesheet" href="instrument-tabs.css">
 <link rel="stylesheet" href="instrument-switch.css">
 <link rel="stylesheet" href="instrument-choice.css">
@@ -31,15 +33,19 @@
 <script src="instrument-art.js"></script><script src="instrument-tabs.js"></script>
 <script src="scope-motion.js"></script>
 <script src="stick-motion.js"></script>
+<script src="range-editor.js"></script>
 <script src="stick-regions.js"></script>
 <script src="stick-focus.js"></script>
 <script src="output-focus.js"></script>
 <link rel="stylesheet" href="analog-output.css">
 <script src="response-curve.js"></script>
+<script src="filters/visual.js"></script>
 <script src="instrument-wheel.js"></script>
 <script src="analog-controls.js"></script>
 <script src="motion-art.js"></script>
 <script src="imu-output.js"></script>
+<script src="direction-scope.js"></script>
+<script src="view-scope.js"></script>
 <script src="analog-output.js"></script>
 <link rel="stylesheet" href="touch-focus.css">
 <script src="touch-model.js"></script>
@@ -48,6 +54,7 @@
 <script src="touch-focus.js"></script>
 <link rel="stylesheet" href="behavior-layers.css">
 <script src="layer-model.js"></script>
+<script src="layer-conditions.js"></script>
 <script src="behavior-layers.js"></script>
 <body data-palette="berry">
 <header class="top"></header>
@@ -109,7 +116,8 @@
 <div id="equipment"></div>
 <div id="wheel"><div id="ticks"></div><div id="actions"></div><div id="hub"></div></div>
 <div id="left" class="side"></div><div id="right" class="side"></div>
-<button id="add">＋ 新建行为</button>
+<div class="layerBlank"><strong>本层还没有行为</strong><button type="button">＋ 添加行为</button></div>
+<button id="add">＋ 添加行为</button>
 <span id="scopeChoice" class="fiScopeNav"></span>
 <div id="mappingTools">
   <button id="quickPair" type="button" role="switch" aria-checked="true"><i aria-hidden="true"></i>快速映射</button>
@@ -127,15 +135,17 @@
 <script src="mapping-chip.js"></script>
 <link rel="stylesheet" href="quick-map.css">
 <script src="action-catalog.js"></script>
+<link rel="stylesheet" href="action-manager.css"><script src="action-manager.js"></script>
 <script src="quick-pair.js"></script>
 <script src="game-table.js"></script>
 <script src="table-import.js"></script>
 <script src="mapping-trace.js"></script>
+<script src="gyro-safety.js"></script>
 <script src="source-model.js"></script>
 <script src="device-library.js"></script>
 <script src="profile-library.js"></script>
-<script src="window-controls.js"></script><script src="outputs.js"></script><script src="gyro-dismiss.js"></script><script src="gyro-bindings.js"></script><script src="filters/library.js"></script><script src="gyro-host.js"></script>
-<script src="devices.js"></script><script src="parts.js"></script><script src="workspace.js"></script><script src="layout.js"></script><script src="live.js"></script><script src="cutaway.js"></script><script src="structure.js"></script><script src="studio.js"></script><script src="reel.js"></script><script src="device-bar.js"></script><script src="axes.js"></script><script src="focus-dial.js"></script><script src="button-timeline.js"></script><script src="member-picker.js"></script><script src="rocker-focus.js"></script><script src="button-focus.js"></script><script src="range-grip.js"></script><script src="axis-focus.js"></script><script src="key-directions.js"></script><script src="orbit.js"></script><script src="binding-hint.js"></script><script>
+<script src="window-controls.js"></script><script src="outputs.js"></script><script src="gyro-dismiss.js"></script><script src="gyro-bindings.js"></script><link rel="stylesheet" href="filters/rack.css"><script src="filters/library.js"></script><script src="filters/rack.js"></script><script src="filters/preview.js"></script><script src="gyro-host.js"></script>
+<script src="devices.js"></script><script src="parts.js"></script><script src="updates.js"></script><script src="workspace.js"></script><script src="layout.js"></script><script src="live.js"></script><script src="cutaway.js"></script><script src="structure.js"></script><script src="studio.js"></script><script src="reel.js"></script><script src="device-bar.js"></script><script src="axes.js"></script><script src="focus-dial.js"></script><script src="button-timeline.js"></script><script src="member-picker.js"></script><script src="rocker-focus.js"></script><script src="button-focus.js"></script><script src="range-grip.js"></script><script src="axis-focus.js"></script><script src="key-directions.js"></script><script src="orbit.js"></script><script src="binding-hint.js"></script><script>
 const previewMode=new URLSearchParams(location.search).get('v')
 if(['touch-input','touch-output'].includes(previewMode)){
   family='DSE'

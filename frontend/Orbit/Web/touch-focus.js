@@ -73,7 +73,7 @@ const touchFocus=(()=>{
     let companion=null,priorPoint=null
     const tracks=new Map(),contactTracks=new Map(),hit=new Map(),edges=new Map(),events=new Map()
     const ignoredMarks=new Set()
-    const candidates=input?inputSources(id):[]
+    const candidates=input?conditionSources(id):[]
     let pendingType='',groupMode=false,editingRanges=false
     function refreshSlot(){
       if(z?.input.slots)op=M.ports(z).find(v=>v.id===op?.id)||M.ports(z)[0]
@@ -329,7 +329,7 @@ const touchFocus=(()=>{
         const selected=groupMode?v.range?.batch===op.range?.batch:v.id===op.id
         const text=operationLabel(v)
         const glyph=v.type==='swipe'?'<svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor"><path transform="rotate('+
-          v.direction*45+' 8 8)" d="M7 1h2v2h2v2h2v2H9v8H7V7H3V5h2V3h2z"/></svg>':stickIcon(v.range.preset||v.range.kind)
+          v.direction*45+' 8 8)" d="M7 1h2v2h2v2h2v2H9v8H7V7H3V5h2V3h2z"/></svg>':stickIcon(v.range.preset||stickRangeKind(v.range))
         return btn('locate','<span>'+glyph+text+'</span><b>'+escapeText(name??'未绑定')+'</b>',
           'data-row-id="'+v.id+'" aria-pressed="'+selected+'" title="'+escapeText(text+' · '+(name??'未绑定'))+'" class="tpPort '+(name==null?'':'bound')+'"')
       }
@@ -342,14 +342,12 @@ const touchFocus=(()=>{
     function vectorPanel(o){
       const mode=M.vectorMode(z.input),items=summaries.get(z)
       const separate=separateDirections()
-      const legacy=mode==='custom'||separate||z.input.slots.some(v=>v.range.lo>0||v.range.hi<100)
       const item=items.find(v=>v.id===o.id)
       const name=item?escapeText(item.name):'未映射'
       const value=separate?'分方向 · '+items.length+'/4':item?'<strong>'+name+'</strong>':'<span>未映射</span>'
       const summary='<div class="tpBinding" aria-label="映射的行为" data-row-id="'+o.id+'" title="'+
         (separate?'分方向绑定':name)+'">'+value+'</div>'
-      return touchRegionView.vectorControls(o,mode,summary,regionControls,z)+
-        (legacy?btn('ranges','范围设置 ›','class="tpVectorLink"'):'')
+      return touchRegionView.vectorControls(o,mode,summary,regionControls,z)
     }
     function rangePanel(o){
       const r=o.range
@@ -362,14 +360,12 @@ const touchFocus=(()=>{
         const group=r.batch?btn('group',groupMode?'单独调整':'选择'+stickNames[r.preset]+'整组','class="tpCommand"'):''
         h+='<div class="tpLine">'+group+btn('dropRange','删除'+(r.batch?'方向组':'当前范围'),'class="tpDrop"')+'</div>'
       }
-      if(hasLimits())h+=note('此范围保留了原配置的幅度限制。')+
-        slider('lo','生效下限',0,99)+slider('hi','生效上限',1,100)
+      h+='<div class="radialControls">'+rangeEditor.panel()+'</div>'
       if(!groupMode&&r.kind==='sector')h+=slider('begin','起始角',0,359,'°')+slider('finish','终止角',1,360,'°')
       return h+note(r.batch?'选择整组可绑定同一个行为。点击某个方向可单独绑定或调整。':
-        r.kind==='whole'?'整体使用完整的方向和幅度。可添加方向或自定义区域，分别绑定行为。':
+        r.kind==='whole'?'拖动白色方块调激活范围，空心点调维持范围。':
         '拖动图中的白色方块调整角度。每个区域可以单独绑定行为。')
     }
-    const hasLimits=()=>editingRanges&&selection().some(v=>v.range.lo>0||v.range.hi<100)
     function positionPanel(o){
       return '<section class="tpPositionInfo">'+bindingRow('区域坐标',o)+
         note('这个区域就像一整块真实触摸板。<br>手指落在区域中心，输出坐标就是 (50%, 50%)。')+
@@ -420,6 +416,7 @@ const touchFocus=(()=>{
       }
       for(const dial of body.querySelectorAll('.focusDial canvas'))dial.paint()
     }
+    let rangeHint=''
     function footer(){
       if(passing()){
         const owner=owners(null)[0]
@@ -431,8 +428,8 @@ const touchFocus=(()=>{
         return
       }
       if(!message&&input&&stage==='zones'&&op?.range){
-        if(editingRanges)foot.textContent=groupMode?'选中整组 · 点击一个方向可单独设置':
-          op.range.kind==='sector'?'拖动白色方块调整角度':'可添加方向组或自定义区域'
+        if(editingRanges)foot.textContent=rangeHint||
+          (groupMode?'选中整组 · 点击一个方向可单独设置':op.range.kind==='sector'?'拖动白色方块调整角度':'可添加方向组或自定义区域')
         else if(op.type==='delta')foot.textContent='在左侧滑动试推 · 箭头越长，滑动越快'
         else foot.textContent=(M.landingZone(op)?'拖动白色方块调整起步范围 · ':'')+
           (op.reach==='edge'?'滑至区域边缘即推满':'拖动粉色方块调整推满距离')
@@ -483,6 +480,15 @@ const touchFocus=(()=>{
           mountFocusDial(pair.querySelector('[data-field=swipeMs]'),setField,true)
         }
       }
+      const radial=body.querySelector('.radialControls')
+      if(radial){
+        const controls=rangeEditor.mount(radial,()=>selection().map(v=>v.range),{
+          preview(){motion.stop();refreshRangePlot()},commit:()=>persist(),slide:false,shiftStep:.1
+        })
+        radial.sync=controls.sync
+        radial.finish=controls.finish
+        rangeHint=radial.sync()
+      }
       body.scrollTop=scroll
       const settings=q('.tpSettings')
       if(settings){
@@ -528,6 +534,17 @@ const touchFocus=(()=>{
     const dot=(u,v,r,cls)=>'<circle cx="'+px(u)+'" cy="'+py(v)+'" r="'+r+'" class="'+cls+'"/>'
     const line=(x,y,u,v,cls)=>'<path d="M'+x+' '+y+' L'+u+' '+v+'" class="'+cls+'"/>'
     const rangeKey=()=>input&&stage==="zones"&&op&&({delta:'guard',swipe:'distance',stick:op.reach==='edge'?'':'radius'})[op.type]
+    function refreshRangePlot(){
+      rangeHint=q('.radialControls').sync()
+      footer()
+      const list=q('.tpSettings .tpChannels')
+      if(list){
+        const offset=list.scrollTop
+        list.outerHTML=channelList()
+        q('.tpSettings .tpChannels').scrollTop=offset
+      }
+      updateLink();draw()
+    }
     function rangePlot(cx,cy,radius,geometry){
       const x=px(cx),y=py(cy)
       const span=radius
@@ -547,27 +564,53 @@ const touchFocus=(()=>{
         if(n<100)for(let i=4;i<w;i+=4)cuts.push(i)
         return 'M'+cuts.sort((l,r)=>l-r).map(i=>stickXY(a+i,scale(n,a+i))).join('L')
       }
-      const ranges=selection().map(v=>v.range)
       let art='<defs><clipPath id="tpRangeClip">'+shape(px(z.x),py(z.y),W*z.w/100,H*z.h/100)+'</clipPath></defs>'+
         '<g clip-path="url(#tpRangeClip)"><g transform="translate('+x+' '+y+')" pointer-events="none">'
-      for(const r of ranges){
-        const a=r.start||0,w=r.width||360
-        const outer=contour(a,w,r.hi),inner=contour(a,w,r.lo)
-        const d=w===360?outer+'Z'+inner+'Z':edge?
-          outer+'L'+inner.slice(1).split('L').reverse().join('L')+'Z':
-          stickArea(a,w,scale(r.lo,a),scale(r.hi,a))
+      for(const slot of selection()){
+        const r=slot.range,a=r.start||0,w=r.width||360
+        const area=(lo,hi)=>{
+          const outer=contour(a,w,hi),inner=contour(a,w,lo)
+          return w===360?outer+'Z'+inner+'Z':edge?
+            outer+'L'+inner.slice(1).split('L').reverse().join('L')+'Z':
+            stickArea(a,w,scale(lo,a),scale(hi,a))
+        }
+        if(r.holdBand){
+          const active=tracks.get(z.id)?.activeBands?.has(slot.id)
+          art+='<path class="holdOutline'+(active?' holding':'')+'" fill-rule="evenodd" d="'+area(...r.holdBand)+'"/>'
+        }
+        const d=area(r.lo,r.hi)
         art+='<path d="'+d+'" fill-rule="evenodd" fill="var(--signal)" fill-opacity=".14" stroke="var(--signal)" stroke-width="2"/>'
       }
       art+='</g>'
       if(editingRanges&&!marks.length&&span>0&&dead<100){
-        const r=op.range,angle=r.kind==='sector'?r.start+r.width/2:225
+        // Place the two grips on opposite sides of the longer axis.
+        // Narrow rings still need two independent pointer targets.
+        const r=op.range,angle=r.kind==='sector'?r.start+r.width/2:z.w*W>=z.h*H?90:180
         const handle=(key,a,n)=>{
           const [dx,dy]=stickXY(a,scale(n,a))
           return '<g data-range="'+key+'" data-span="'+span+'" style="cursor:move">'+
             shape(x+dx-5,y+dy-5,10,10,'fill="var(--face)" stroke="var(--ink)" stroke-width="2"')+
             shape(x+dx-10,y+dy-10,20,20,'fill="transparent"')+'</g>'
         }
-        if(hasLimits())art+=handle('lo',angle,r.lo)+handle('hi',angle,r.hi)
+        const inner=r.kind==='sector'?angle:angle+180
+        if(selection().every(v=>v.range.holdBand)){
+          const gap=r.kind==='sector'?r.width*.23:22
+          const rx=Math.max(0,z.w*W/200-10),ry=Math.max(0,z.h*H/200-10)
+          const at=(a,n)=>stickXY(a,scale(n,a))
+          const taken=[at(inner,r.lo),at(angle,r.hi)]
+          for(const [key,ray,n] of [['holdHi',angle+gap,r.holdBand[1]],['holdLo',inner-gap,r.holdBand[0]]]){
+            const [dx,dy]=at(ray,n)
+            // A short region can clip a circular contour. Keep the grip
+            // inside the glass and map the drag back to its true radius.
+            const candidates=[[0,0],...[90,-90,180,0].map(turn=>stickXY(ray+turn,21))]
+              .map(([u,v])=>[clamp(dx+u,-rx,rx),clamp(dy+v,-ry,ry)])
+            const p=candidates.find(([u,v])=>taken.every(([i,j])=>Math.hypot(i-u,j-v)>17))||candidates[0]
+            const offset=[p[0]-dx,p[1]-dy]
+            taken.push(p)
+            art+=rangeEditor.holdGrip([x+dx,y+dy],key,'data-range="'+key+'" data-span="'+span+'"',offset)
+          }
+        }
+        art+=handle('lo',inner,r.lo)+handle('hi',angle,r.hi)
         if(!groupMode&&r.kind==='sector'){
           const mid=(r.lo+r.hi)/2
           art+=handle('finish',r.start,mid)+handle('begin',r.start+r.width,mid)
@@ -749,13 +792,17 @@ const touchFocus=(()=>{
         controls();draw();return
       }
       if(drag.range){
-        const dx=(u-drag.x)*W/100,dy=(v-drag.y)*H/100
+        const dx=(u-drag.x)*W/100-drag.dx,dy=(v-drag.y)*H/100-drag.dy
         const geometry=op.type==='stick'?M.geometry(z,op,[drag.x,drag.y],aspect):null
         const neutral=geometry?geometry.neutral*H/100:0
         const span=geometry&&op.reach==='edge'&&(dx||dy)?geometry.reach(dx,dy)*H/100:drag.span
+        if(drag.range!=='finish'&&drag.range!=='begin'){
+          const value=Math.round((Math.hypot(dx,dy)-neutral)*100/Math.max(1e-6,span-neutral))
+          for(const {range:r} of selection())rangeEditor.setEdge(r,drag.range,value)
+          refreshRangePlot();return
+        }
         const el=q('[data-field="'+drag.range+'"] input[type=number]')
-        el.value=['lo','hi'].includes(drag.range)?(Math.hypot(dx,dy)-neutral)*100/Math.max(1e-6,span-neutral):
-          stickTurn(-Math.atan2(dx,-dy)*180/Math.PI)||(drag.range==='finish'?360:0)
+        el.value=stickTurn(-Math.atan2(dx,-dy)*180/Math.PI)||(drag.range==='finish'?360:0)
         setField(el);return
       }
       if(drag.origin){
@@ -791,7 +838,8 @@ const touchFocus=(()=>{
       if(input&&pick){selectZone(z,pick.dataset.pick);return}
       const edge=e.target.closest('[data-range]')
       if(input&&e.target.closest('[data-landing]'))drag={landing:true}
-      else if(input&&edge)drag={range:edge.dataset.range,span:+edge.dataset.span,x:z.x+z.w/2,y:z.y+z.h/2}
+      else if(input&&edge)drag={range:edge.dataset.range,span:+edge.dataset.span,
+        x:z.x+z.w/2,y:z.y+z.h/2,dx:+edge.dataset.dx||0,dy:+edge.dataset.dy||0}
       else if(input&&e.target.closest('[data-swipe]')){
         // Zooming to reveal the tip must not feed back into distance edits.
         drag={origin:M.swipeGuide(z,op,aspect).start,inverse:plot.getScreenCTM().inverse()}
@@ -990,23 +1038,16 @@ const touchFocus=(()=>{
       const p=params()
       if(!Number.isFinite(el.valueAsNumber))return
       const value=Math.round(clamp(el.valueAsNumber,+el.min,+el.max))
-      if(op?.range&&['lo','hi','begin','finish'].includes(k)){
-        for(const {range:r} of selection()){
-          if(k==='lo')r.lo=Math.min(value,r.hi-1)
-          else if(k==='hi')r.hi=Math.max(value,r.lo+1)
-          else{
-            const side=k==='begin'?'end':'start'
-            const delta=stickDelta((k==='begin'?regionStart(r):regionEnd(r))-value)
-            if(r.linked)stickSeam(M.ports(z).map(v=>v.range).filter(t=>t.batch===r.batch),r,side,delta,M.domain)
-            else{
-              const width=clamp(r.width+(side==='end'?delta:-delta),1,360)
-              if(side==='start')r.start=stickTurn(r.start+r.width-width)
-              r.width=width
-            }
-          }
+      if(op?.range&&['begin','finish'].includes(k)){
+        const r=op.range,side=k==='begin'?'end':'start'
+        const delta=stickDelta((k==='begin'?regionStart(r):regionEnd(r))-value)
+        if(r.linked)stickSeam(M.ports(z).map(v=>v.range).filter(t=>t.batch===r.batch),r,side,delta,M.domain)
+        else{
+          const width=clamp(r.width+(side==='end'?delta:-delta),1,360)
+          if(side==='start')r.start=stickTurn(r.start+r.width-width)
+          r.width=width
         }
-        const r=op.range
-        el.value=k==='begin'?regionStart(r):k==='finish'?regionEnd(r):r[k]
+        el.value=k==='begin'?regionStart(r):regionEnd(r)
       }else{
         if(k==='dead'){delete p.shape;delete p.end}
         el.value=p[k]=value
@@ -1078,7 +1119,7 @@ const touchFocus=(()=>{
         monitor.sample(samples)
         return
       }
-      for(const item of candidates)record(events,item.id,trial?.demo?op?.members?.includes(item.id):sourceActive(item.el),t)
+      for(const item of candidates)record(events,item.id,trial?.demo?op?.members?.includes(item.id):sourceActive(item),t)
       const downHere=new Set()
       let contacts
       for(const area of surface.zones){
@@ -1111,8 +1152,11 @@ const touchFocus=(()=>{
         const slots=M.ports(area)
         const batch=area===z&&selectedBatch()
         const active=slots.filter(v=>v.id===op?.id||batch&&v.range?.batch===batch||owners(v).length)
+        const latched=track.activeBands??=new Set()
         for(const v of active){
-          const fired=v.range?(result.x||result.y)&&stickSample(v.range,result.travel,result.angle,M.domain):row.type==='position'&&result.x!=null
+          const fired=v.range?(result.x||result.y)&&stickSample(v.range,result.travel,result.angle,M.domain,latched.has(v.id)):row.type==='position'&&result.x!=null
+          if(fired)latched.add(v.id)
+          else latched.delete(v.id)
           if(fired)lightPort(area,v.id)
         }
         if(row.type==='position')track.position=[result.x,result.y]
@@ -1280,6 +1324,7 @@ const touchFocus=(()=>{
       if(switched)q('.tpGestures .editing')?.scrollIntoView({block:'nearest'})
     }
     detail.onclose=()=>{
+      body.querySelector('.radialControls')?.finish()
       if(drag)persist()
       motion.stop();resetTrial();detachFocus();dismiss()
       window.removeEventListener('blur',stop)

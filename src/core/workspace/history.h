@@ -10,12 +10,9 @@ namespace mapper::core::workspace {
 // unknown (legacy history or an explicit library suggestion).
 using Origins = std::set<std::string>;
 
-// Apply a preference only inside a set that is already safe to use. The
-// indices always refer to the original collection, including manual recall.
-template<class Matches>
-void prefer_matching(std::vector<size_t>& indices, Matches matches) {
-    if (std::any_of(indices.begin(),indices.end(),matches))
-        std::erase_if(indices,[&](size_t i){return !matches(i);});
+// Empty provenance predates layers. Only the base library owns such records.
+inline bool belongs(const Origins& origins,const std::string& key) {
+    return origins.empty()?key.empty():origins.contains(key);
 }
 
 // Equality belongs to the setting itself, not to where it was used. Keep
@@ -34,13 +31,17 @@ public:
     void import(T item, Origins origins={}) {
         auto it=std::ranges::find(entries_,item,&Entry::value);
         if (it==entries_.end()) entries_.push_back({std::move(item),std::move(origins)});
-        else it->origins.merge(origins);
+        else {
+            if(origins.empty()!=it->origins.empty())it->origins.insert("");
+            it->origins.merge(origins);
+        }
     }
     void remember(T item, const std::string& origin) {
         Entry next{std::move(item),{origin}};
         auto it=std::ranges::find(entries_,next.value,&Entry::value);
         if (it!=entries_.end()) {
             auto& existing=*it;
+            if(existing.origins.empty())next.origins.insert("");
             next.origins.merge(existing.origins);
             if (it==entries_.begin()) { existing=std::move(next); return; }
             entries_.erase(it);
@@ -48,11 +49,22 @@ public:
         if (!entries_.empty()) std::swap(next,entries_.front());
         entries_.push_back(std::move(next));
     }
-    std::vector<size_t> preferred(const std::string& origin) const {
+    bool available(const std::string& key) const {
+        return std::ranges::any_of(entries_,[&](const auto& e){return belongs(e.origins,key);});
+    }
+    std::vector<size_t> local(const std::string& key) const {
         std::vector<size_t> indices;
-        for(size_t i=0;i<entries_.size();++i) indices.push_back(i);
-        prefer_matching(indices,[&](size_t i){return entries_[i].origins.contains(origin);});
+        for(size_t i=0;i<entries_.size();++i)
+            if(belongs(entries_[i].origins,key))indices.push_back(i);
         return indices;
+    }
+    void forget(const std::string& key) {
+        for(auto it=entries_.begin();it!=entries_.end();){
+            if(!belongs(it->origins,key)){++it;continue;}
+            it->origins.erase(key);
+            if(it->origins.empty())it=entries_.erase(it);
+            else ++it;
+        }
     }
 };
 }

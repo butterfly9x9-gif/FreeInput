@@ -64,7 +64,9 @@ function focusSide(side){
   if(!solo)delete previewPort[side]
   const preferred=solo||ids[0]||memory()[side][0]
   const source=kindForPort(preferred)
-  const stamp=side==='in'?JSON.stringify([parts().length,source,board(source),db.profile,(sticks.includes(preferred)&&board(source).open.includes(preferred)||board(source).halves?.includes(preferred))?preferred:'',board(source).bundles?.length>5?preferred:'']):JSON.stringify([parts().length,layout().outputLabels])
+  const preview=side==='in'?axisPresentation(board(source),solo?[solo]:ids):null
+  const stamp=preview?JSON.stringify([parts().length,source,preview,db.profile,
+    source==='通用 HID'||preview.bundles?.length>5?preferred:'']):JSON.stringify([parts().length,layout().outputLabels])
   if(world.dataset.stamp!==String(stamp)){
     world.dataset.stamp=stamp
     world.innerHTML=types.map((type,i)=>{
@@ -72,7 +74,7 @@ function focusSide(side){
         const id=side==='in'?name:type+' / '+name
         return '<button class="control '+kind+'" data-end="'+side+'" data-port="'+id+'" style="'+(pos?'left:'+pos[0]+'px;top:'+pos[1]+'px':'')+'">'+escapeText(side==='out'?layout().outputLabels?.[id]||name:name)+'</button>'
       }
-      const html=side==='in'?inputBoard(makeKey,source,preferred):device(type,makeKey)
+      const html=side==='in'?inputBoard(makeKey,source,preferred,preview):device(type,makeKey)
       return '<div class="mini" style="left:'+i*880+'px">'+html+'</div>'
     }).join('')
     if(side==='in')world.insertAdjacentHTML('beforeend','<div class="extras">'+[...axes.slice(2),...parts().filter(g=>g.kind!=='面键').map(g=>g.id)].map(id=>'<button class="control" data-end="in" data-port="'+id+'">'+escapeText(partLabel(id))+'</button>').join('')+'</div>')
@@ -160,10 +162,10 @@ function focusSide(side){
     const ports=el.querySelector('.ports')
     for(const [i,name] of db.names.entries()){
       if(i===current)continue
-      const shared=db.history[i]?.in.filter(id=>candidates.has(id)&&isDigital(id))||[]
+      const shared=memory(i).in.filter(id=>candidates.has(id)&&isDigital(id))||[]
       for(const id of shared){
         const target=profile().bindings[i]?.out
-        const output=target?.length?target:db.history[i].out
+        const output=target?.length?target:memory(i).out
         const summary=portText('in',id,i)+' → '+name+(output.length?' · '+output.map(id=>partLabel(id)).join('、'):'')
         ports.insertAdjacentHTML('beforeend','<button class="related" data-action="'+i+'">'+escapeText(summary)+'</button>')
       }

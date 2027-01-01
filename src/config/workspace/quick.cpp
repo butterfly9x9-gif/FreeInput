@@ -3,14 +3,14 @@
 
 namespace mapper::config::workspace {
 namespace {
-policy::Pair detect(View cmd,const string& gate) {
+policy::Pair detect(View cmd,const Resources& gates) {
     if (!cmd["samples"].p) return {required(cmd["input"]),required(cmd["output"])};
     policy::QuickWindow window;
     for (View sample:cmd["samples"].list()) {
         auto inputs=list(sample["down"]), outputs=list(sample["outputs"]);
         std::map<string,double> travel;
         for (auto& [port,value]:sample["travel"].object()) travel[port]=View(value).num(-1);
-        if(!gate.empty()){
+        for(const auto& gate:gates){
             std::erase(inputs,gate);
             travel.erase(gate);
         }
@@ -27,8 +27,8 @@ struct Hit {
     bool confirm;
 };
 }
-void quick(Workspace& w,View cmd,Result& result,const string& hold_gate) {
-    auto [input,output]=detect(cmd,hold_gate);
+void quick(Workspace& w,View cmd,Result& result,const Resources& hold_gates) {
+    auto [input,output]=detect(cmd,hold_gates);
     check(input!="触摸板","select-surface-operation");
     auto& p=w.current();
     int best=4;
@@ -39,8 +39,9 @@ void quick(Workspace& w,View cmd,Result& result,const string& hold_gate) {
         auto& left=row.links[In]; auto& right=row.links[Out];
         bool l=left.settings.contains(input), r=right.settings.contains(output);
         auto& ins=a.history[In]; auto& outs=a.history[Out];
+        const auto inputs=ins.local_ports(p.layer_name),outputs=outs.local_ports(p.layer_name);
         int rank=policy::rank_pair(l,r,left.ports.empty(),right.ports.empty(),
-                                   l||has(ins.ports,input),r||has(outs.ports,output));
+                                   l||has(inputs,input),r||has(outputs,output));
         if (rank>best || rank==4) continue;
         auto options=[&](Side s,const string& port) {
             std::vector<Value> values;
@@ -49,14 +50,14 @@ void quick(Workspace& w,View cmd,Result& result,const string& hold_gate) {
             if (b.settings.contains(port)) values.push_back(b.settings.at(port));
             else if (m.options.contains(port)) {
                 const auto& presets=m.options.at(port);
-                for (auto i:presets.preferred(p.layer_name)) values.push_back(presets.at(i).data);
+                for (auto i:presets.local(p.layer_name)) values.push_back(presets.at(i).data);
             }
             if (values.empty()) values.push_back(Value{Object{}});
             return values;
         };
         if (rank<best) { hits.clear(); best=rank; }
         bool extra=(!l&&!left.ports.empty())||(!r&&!right.ports.empty())||
-                   (!ins.ports.empty()&&!has(ins.ports,input))||(!outs.ports.empty()&&!has(outs.ports,output));
+                   (!inputs.empty()&&!has(inputs,input))||(!outputs.empty()&&!has(outputs,output));
         for (auto& x:options(In,input)) for (auto& y:options(Out,output)) {
             bool confirm=rank!=0 && (rank==3 || extra || View(x)["trigger"].str("按下")!="按下" ||
                                     View(x)["instanceId"].p);

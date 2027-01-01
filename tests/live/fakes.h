@@ -50,6 +50,8 @@ struct Host final:Source,Writer,Environment,Clock {
     std::set<int> slots;
     std::set<std::string> errors;
     std::function<void(Frame&)> measurement;
+    std::function<std::unique_ptr<CursorFeed>()> monitor;
+    std::unique_ptr<CursorFeed> watch_cursor()override{return monitor?monitor():nullptr;}
     Read read_state=Read::Sample;
     Attach availability=Attach::Connected;
     void record(std::string s){

@@ -1,6 +1,7 @@
 #pragma once
 #include "core/behavior/clock.h"
 #include "core/geometry/vector.h"
+#include "core/geometry/contact.h"
 #include <array>
 #include <span>
 #include <optional>
@@ -29,7 +30,7 @@ inline bool stronger(Vec a,Vec b){
     const double x=a.length(),y=b.length();
     return x!=y?x>y:a.x!=b.x?a.x>b.x:a.y>b.y;
 }
-struct Finger {double x{},y{};int id{};};
+using Finger=geometry::Contact;
 using Triple=std::array<double,3>;
 struct Observation {
     Time measurement{};

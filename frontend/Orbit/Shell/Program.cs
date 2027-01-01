@@ -29,7 +29,7 @@ internal static class Program
             if (options?.Diagnostics is { } path)
                 Options.WriteJson(path, new { success = false, error = error.ToString() });
             else
-                MessageBox.Show(error.Message, "FreeInput Desktop Preview", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(error.Message, "FreeInput", MessageBoxButton.OK, MessageBoxImage.Error);
             return 1;
         }
     }
@@ -92,7 +92,7 @@ internal sealed class PreviewWindow : Window
         targetWidth = minimumClientWidth;
         profile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "FreeInputDesktopPreview", options.SelfTest ? "SelfTest-" + Guid.NewGuid().ToString("N") : "WebView2");
-        Title = "FreeInput — Desktop Preview";
+        Title = "FreeInput";
         Icon = BitmapFrame.Create(new Uri("pack://application:,,,/Freeinput.ico"));
         WindowStyle = WindowStyle.None;
         ResizeMode = ResizeMode.CanResize;
@@ -152,7 +152,16 @@ internal sealed class PreviewWindow : Window
             options.Root, CoreWebView2HostResourceAccessKind.DenyCors);
         web.NavigationStarting += (_, e) => e.Cancel = !Local(e.Uri);
         web.FrameNavigationStarting += (_, e) => e.Cancel = !Local(e.Uri);
-        web.NewWindowRequested += (_, e) => e.Handled = true;
+        web.NewWindowRequested += (_, e) =>
+        {
+            e.Handled = true;
+            if (!Local(web.Source) || !ProjectLinks.Allowed(e.Uri)) return;
+            // Offline checks use scripted clicks and never start another application.
+            if (options.SelfTest)
+                web.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "test-project-link", url = e.Uri }));
+            else if (e.IsUserInitiated && !ProjectLinks.Open(e.Uri))
+                web.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "project-link-error", url = e.Uri }));
+        };
         web.PermissionRequested += (_, e) => e.State = CoreWebView2PermissionState.Deny;
         web.DownloadStarting += (_, e) => e.Cancel = true;
         web.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All);
@@ -172,6 +181,7 @@ internal sealed class PreviewWindow : Window
         if (Program.Configure != null) await Program.Configure(web, options);
         web.Navigate($"https://appassets.local/index.html?v={Uri.EscapeDataString(options.Version)}&page={options.Page}&touchLayout={options.Layout}");
         await navigated.Task.WaitAsync(TimeSpan.FromSeconds(30));
+        if(!options.SelfTest)UpdateRestart.NotifyReady();
         PostWindowState();
         if (options.SelfTest)
         {

@@ -28,7 +28,13 @@ struct Destination {
 struct Names {
     std::vector<std::string> actions,owners,bindings,slots,targets,ports,layers;
 };
+// The driver consumes this declaration; it never inspects signal processors,
+// layer conditions or the platform spelling of a virtual destination.
+struct Sampling {
+    bool ordered{},gravity{},processed{},independent{},cursor{};
+};
 struct Program {
+    Sampling sampling()const;
     std::shared_ptr<const filters::Factory> custom_filters;
     Names names;
     behavior::Plan timeline;
@@ -36,12 +42,16 @@ struct Program {
     std::vector<std::pair<Slot,behavior::Source>> dependencies;
     std::vector<Subscription> subscriptions;
     std::vector<Destination> destinations;
+    struct Trigger {
+        behavior::ConditionSource input;
+        std::optional<Slot> motion;
+    };
     struct Selector {
-        behavior::Source trigger;
-        double enter,leave;
-        bool toggle;
+        std::vector<Trigger> triggers;
         std::vector<Slot> groups,peers;
     };
+    bool watches_sensor{},watches_cursor{},needs_snapshot{};
+    std::vector<Slot> watched_gates;
     std::vector<Selector> layers;
     std::vector<Slot> action_groups,action_layers;
     // Numeric domains and priorities only, computed once at lowering.

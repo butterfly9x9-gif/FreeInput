@@ -25,16 +25,16 @@ Ordinary editing leaves usage history unchanged. A successful session learns act
 ## Use A to buy items in a shop
 
 1. Keep A → Jump → Space on the base layer (基础层). Click the layer name next to the profile and choose 新建操作层. Name it Shop.
-2. Pick the left trigger and 按住生效 (hold). Click 创建并编辑. Rename the selected yellow action to Buy. Bind A as input and E as output if your game uses E to buy items.
+2. Pick the left trigger and 按住生效 (hold). Click 创建并编辑. Choose 新建行为 in the 添加行为 dialog and enter Buy. Bind A as input and E as output if your game uses E to buy items.
 3. Start mapping. Hold the trigger past its threshold and press A to send E. Release the trigger and press A again to send Space. You control when the layer activates. For a toggle, choose 按下切换.
-4. The arrows beside your profile change the layer you edit. The arrows beside the wheel filter the actions you see. To reuse an existing action with different settings, select 本配置 (this profile) or 全部 (all actions) while editing the new layer.
+4. The arrows next to your profile change the layer you edit. 本配置 lists actions configured on that layer in this profile. 全部 includes its library across profiles. Use 添加行为 → 已有行为 to select several actions. Move transfers their bindings. Share keeps the originals and gives each destination its own settings. You can also click the yellow action name to manage layers.
 
-Quick Mapping uses the selected layer. In a captured key table you can pick or create a layer for each row. After a successful run, FreeInput remembers input and output settings separately. When several choices are possible in a new profile, settings from a matching layer name take priority. You choose between equally suitable options.
+Quick Mapping uses the selected layer. Each captured row can target a new or existing layer. Choose 共用到多层 to edit one row per layer. Input and output presets are recalled separately within each layer. If several compatible choices remain, pick one manually.
 
 ## Faster setup
 
 - **快速映射** (quick mapping) pairs a controller key with a keyboard or mouse button. Hold both, then release them. Click on empty space for mouse input. Review ambiguous matches. Set stick directions, touch and motion in their respective details.
-- **截取按键表** (capture bindings) opens a floating tool. In the game, use F8 by default or the toolbar to select action names and key bindings. Capture more pages if needed. Review names, aliases and keys. Choose **应用到本配置** to apply to this profile or **只存入行为库** to save candidates. Game-side hold instructions stay with the game. Review missing inputs under **行为**.
+- **截取按键表** (capture bindings) opens a floating tool. In the game, use F8 by default or the toolbar to select action names and key bindings. Press F8 again to draw a new box or click 沿用选区 to capture the same area. Review names, aliases and keys. Choose **应用到本配置** to apply to this profile or **只存入当前层行为库** to save candidates. Game-side hold instructions stay with the game. Review missing inputs under **行为**.
 
 ## Tuning and troubleshooting
 

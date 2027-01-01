@@ -9,7 +9,7 @@
     <SelfContained>true</SelfContained>
     <RuntimeFrameworkVersion>10.0.15</RuntimeFrameworkVersion>
     <AssemblyName>FreeInput.Orbit</AssemblyName><StartupObject>OrbitMonitor</StartupObject>
-    <ApplicationIcon>../shared/Freeinput.ico</ApplicationIcon>
+    <ApplicationIcon>Shell/FreeInput.ico</ApplicationIcon>
     <ApplicationManifest>Shell/app.manifest</ApplicationManifest>
   </PropertyGroup>
   <PropertyGroup Condition="'$(BehaviorLayerTrial)'=='true'">
@@ -22,6 +22,8 @@
     <Compile Include="../../sdk/mapping/dotnet/MappingClient.cs" Link="Mapping/MappingClient.cs" />
     <Compile Include="../../sdk/runtime/dotnet/RuntimeClient.cs" Link="Mapping/RuntimeClient.cs" />
     <Compile Include="../../sdk/runtime/dotnet/SourceClient.cs" Link="Mapping/SourceClient.cs" />
+    <Compile Include="../updates/*.cs" Link="Updates/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../updates/publisher.txt" LogicalName="FreeInput.Publisher" />
     <Compile Include="../shared/maintenance/*.cs" Link="Maintenance/%(Filename)%(Extension)" />
     <Compile Include="../shared/OutputPreparation.cs" Link="Maintenance/OutputPreparation.cs" />
     <Compile Include="../shared/OutputLease.cs" Link="Maintenance/OutputLease.cs" />
@@ -34,7 +36,7 @@
              Condition="'$(BehaviorCoreDirectory)' != ''" Link="freeinput_mapping.dll" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="$(BehaviorCoreDirectory)/freeinput_runtime.dll"
              Condition="'$(BehaviorCoreDirectory)' != ''" Link="freeinput_runtime.dll" CopyToPublishDirectory="PreserveNewest" />
-    <Resource Include="../shared/Freeinput.ico" Link="Freeinput.ico" />
+    <Resource Include="$(ApplicationIcon)" Link="Freeinput.ico" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3650.58" />
   </ItemGroup>
 </Project>

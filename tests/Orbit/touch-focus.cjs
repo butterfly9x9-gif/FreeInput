@@ -88,7 +88,8 @@ async function check(browser){
   const railLayout=await rig.evaluate(async el=>{
     const plot=el.querySelector('.keyScope'),panel=el.querySelector('.tpPanel')
     await document.fonts.ready
-    await Promise.all([el,plot,panel].flatMap(node=>node.getAnimations()
+    // The rail changes its own background during the stage transition.
+    await Promise.all([el,plot,panel,plot.querySelector('.tpRail')].flatMap(node=>node.getAnimations()
       .filter(a=>Number.isFinite(a.effect.getComputedTiming().endTime)).map(a=>a.finished)))
     const left=plot.getBoundingClientRect(),right=panel.getBoundingClientRect()
     const bar=plot.querySelector('.tpAdd')
@@ -408,7 +409,58 @@ async function check(browser){
   const routes=rig.locator('.tpVectorMapping')
   const originDial=rig.locator('.tpOrigin .aoSelector input')
   const labels=rig.locator('[data-key=origin]')
-  assert.equal(await rig.locator('[data-key=basis],[data-cmd=ranges]').count(),0)
+  assert.equal(await rig.locator('[data-key=basis]').count(),0)
+  await command('ranges')
+  const railNumber=name=>rig.locator('.radialControls input[aria-label="'+name+'"]')
+  const setNumber=async(name,value)=>{
+    await railNumber(name).fill(String(value))
+    await railNumber(name).press('Tab')
+  }
+  await setNumber('行程起点',90)
+  await rig.locator('.rangeSwitch button').click()
+  await setNumber('维持起点',82.5)
+  assert.equal(+await railNumber('维持起点').inputValue(),82.5)
+  assert.equal(await page.locator('.holdOutline').count(),1)
+  assert.deepEqual(await rig.locator('.bandEndpoint span').allTextContents(),['激活起点','激活终点','维持起点','维持终点'])
+  assert.match(await rig.locator('.keyFoot [role=status]').textContent(),/90%.*生效.*82\.5%.*停止/)
+  assert.match(await rig.locator('.tpPort[aria-pressed=true]').textContent(),/圆环/)
+  if(process.env.FI_TURN_SHOTS){
+    await page.evaluate(()=>document.activeElement?.blur())
+    await page.mouse.move(20,20)
+    await page.screenshot({path:path.join(process.env.FI_TURN_SHOTS,'touch.png')})
+  }
+  await command('ranges')
+  await command('ranges')
+  assert.equal(+await railNumber('维持起点').inputValue(),82.5)
+  {
+    const limit=await rig.locator('[data-range=holdLo] rect').boundingBox()
+    const x=limit.x+limit.width/2,y=limit.y+limit.height/2
+    const b=await rig.locator('[data-range=hi]').boundingBox()
+    const a=await rig.locator('[data-range=lo]').boundingBox()
+    await page.mouse.move(x,y);await page.mouse.down()
+    await page.mouse.move(x*.65+(a.x+b.x+a.width)*.175,y*.65+(a.y+b.y+a.height)*.175,{steps:6})
+    await page.mouse.up()
+    assert.ok(+await railNumber('维持起点').inputValue()<80)
+    assert.equal(+await railNumber('激活起点').inputValue(),90)
+    await setNumber('维持起点',82.5)
+  }
+  {
+    const inner=await rig.locator('[data-range=lo]').boundingBox()
+    const outer=await rig.locator('[data-range=hi]').boundingBox()
+    const x=inner.x+inner.width/2,y=inner.y+inner.height/2
+    await page.mouse.move(x,y)
+    await page.mouse.down()
+    await page.mouse.move(x+(outer.x-inner.x)*.2,y+(outer.y-inner.y)*.2,{steps:5})
+    await page.mouse.up()
+    const moved=+await railNumber('激活起点').inputValue()
+    assert.ok(moved>0&&moved<80)
+    assert.equal(+await railNumber('维持起点').inputValue(),moved)
+  }
+  await rig.locator('.rangeSwitch button').click()
+  await setNumber('行程起点',0)
+  assert.deepEqual(await rig.locator('.entryBand .bandEndpoint span').allTextContents(),['行程起点','行程终点'])
+  assert.doesNotMatch(await rig.locator('.keyFoot [role=status]').textContent(),/82\.5%/)
+  await command('ranges')
   assert.equal(await routes.locator('.tpBinding').textContent(),'未映射')
   assert.equal(await routes.locator('.tpMode button .modulePixel').count(),2)
   assert.ok(await routes.evaluate(el=>el.parentNode.firstElementChild===el&&
@@ -614,7 +666,7 @@ async function check(browser){
   assert.deepEqual(await read(),[...unrelated,...before.map(id=>[id,'stick'])])
   assert.match(await bind.textContent(),/八向 · 解除绑定/)
   assert.equal(await routes.locator('.tpBinding strong').textContent(),await page.evaluate(()=>db.names[current]))
-  assert.equal(await rig.locator('[data-cmd=ranges]').count(),0)
+  assert.equal(await rig.locator('[data-cmd=ranges]').count(),1)
   assert.equal(await zones.last().locator('small').textContent(),'1')
   // The binding represents the entire group, not just its first (up) row.
   await sample([point(.5,.5)])

@@ -20,6 +20,9 @@ missing, unexpected = required - files, forbidden & files
 if missing or unexpected:
     sys.exit(f'Missing {sorted(missing)}, unexpected {sorted(unexpected)}')
 for relative in ('licenses/lua/LICENSE.txt', 'Web/filters/library.js', 'Web/gyro/custom-filters.js',
+                 'Web/filters/rack.js', 'Web/filters/rack.css', 'Web/filters/preview.js',
+                 'Web/filters/visual.js', 'Web/filters/visual.css',
+                 'Web/filters/opposite-aim.fifilter', 'Web/filters/stick-precision.fifilter',
                  'Web/filters/low-speed.fifilter', 'Web/filters/steady-y.fifilter'):
     if not (folder / relative).is_file():
         sys.exit('Missing filter component: ' + relative)

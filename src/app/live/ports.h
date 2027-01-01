@@ -1,5 +1,7 @@
 #pragma once
 #include "core/behavior/samples.h"
+#include "core/behavior/cursor.h"
+#include <memory>
 #include "output/live/pad.h"
 #include <string>
 #include <exception>
@@ -10,7 +12,7 @@ using core::behavior::ms;
 namespace out=mapper::output::live;
 
 struct Authorization {
-    bool desktop{},pads{},maintenance{},feedback{},hide{};
+    bool desktop{},pads{},maintenance{},feedback{},hide{},review_gravity{};
 };
 struct Device {
     std::string key,layout;
@@ -34,7 +36,12 @@ struct Source {
     virtual void disconnect()noexcept=0;
     virtual ~Source()=default;
 };
+struct CursorFeed {
+    virtual core::behavior::Cursor latest()const noexcept=0;
+    virtual ~CursorFeed()=default;
+};
 struct Environment {
+    virtual std::unique_ptr<CursorFeed> watch_cursor(){return {};}
     virtual void lock()=0;
     virtual void unlock()=0;
     virtual void hide()=0;

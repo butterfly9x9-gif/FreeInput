@@ -29,6 +29,22 @@ def shared_key_history():
     return r
 
 
+def axis_history():
+    doc=workspace.document()
+    doc["names"]=["移动","侧移","向上"]
+    for p in doc["profiles"]:
+        p["name"]=p["profileId"]
+        p.pop("layout")
+        p["controller"]["ports"]+=["LS X","LS Y","L3","RS X","RS Y","R3"]
+    r=workspace.start(doc,workspace.bind("use","in","LS X",axisBand=[35,90]),
+                      workspace.bind("use","out",workspace.Q),
+                      workspace.bind("drink","in","LS Y−",axisBand=[-95,-50]),
+                      workspace.bind("drink","out",workspace.E))
+    return workspace.edit(workspace.confirm(r),dict(op="select",profile="other"),
+                          workspace.bind("aim","in","LS"),workspace.bind("aim","out","Xbox / LS"),
+                          view="editor")
+
+
 def layered_history():
     d=workspace.document()
     for p in d["profiles"]:
@@ -49,7 +65,15 @@ def layered_history():
 
 state = Path(sys.argv[1])
 if not state.exists():
-    if state.stem=="layer":
+    if state.stem.startswith("surface-"):
+        import mixed_memory
+        sample=json.loads((Path(workspace.__file__).parent/"fixtures/mixed-orbit.json").read_bytes())
+        confirmed=workspace.confirm(mixed_memory.learned(sample))
+        doc=mixed_memory.fresh(confirmed)
+        r=workspace.start(doc,view="editor")
+    elif state.stem=="axes":
+        r=axis_history()
+    elif state.stem=="layer":
         r=layered_history()
     else:
         r = shared_key_history() if state.stem.startswith("m08") else workspace.shared_preset_fixture()

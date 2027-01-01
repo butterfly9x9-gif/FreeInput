@@ -30,6 +30,11 @@ void translate(Profile& p,const Translation& ids,const Translation& indices) {
     p.rows=std::move(rows);
     auto& meta=object(p.metadata);
     if(meta.contains("behaviorLayers"))for(auto& layer:std::get<Array>(meta.at("behaviorLayers").data)){
+        if(View(layer)["conditions"].get<Array>())
+            for(auto& item:std::get<Array>(object(layer).at("conditions").data)){
+                auto source=View(item)["action"].str();
+                if(ids.contains(source))object(item)["action"]=Value{ids.at(source)};
+            }
         Object overrides;
         for(auto& [id,row]:object(object(layer)["rows"]))
             if(ids.contains(id))overrides.emplace(ids.at(id),std::move(row));
@@ -81,11 +86,13 @@ Value export_profile(const Workspace& w,const string& id) {
         if(p.id!=id&&(group.empty()||library(p)!=group))continue;
         if(p.id==id)bundle.active=bundle.profiles.size();
         auto& copy=bundle.profiles.emplace_back(p);
-        for(View layer:View(p.metadata)["behaviorLayers"].list())
+        for(View layer:View(p.metadata)["behaviorLayers"].list()){
             for(auto& [id,_]:layer["rows"].object())used.insert(id);
+            for(View item:layer["conditions"].list())if(item["action"].p)used.insert(item["action"].str());
+        }
         for(auto& [key,row]:copy.rows){
             if(!row.links[In].ports.empty()||!row.links[Out].ports.empty()||
-               row.defer||row.links[In].cleared||row.links[Out].cleared)used.insert(key);
+               row.extra.contains("member")||row.defer||row.links[In].cleared||row.links[Out].cleared)used.insert(key);
             // Materialize defaults so the recipient's remembered values cannot replace them.
             for(auto& link:row.links)link.implicit.clear();
         }

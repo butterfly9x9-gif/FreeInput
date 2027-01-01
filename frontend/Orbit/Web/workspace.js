@@ -80,9 +80,9 @@ function showOverlay(page){
 function paintLibrary(){
   const list=overlay.querySelector('section')
   const label=(items,side,i)=>items?.length?items.map(id=>escapeText(portText(side,id,i))).join('、'):'—'
-  list.innerHTML=profileLibrary.sidebar()+'<main><div><h3>行为库</h3><button data-create="action">＋ 新建行为</button></div>'+
+  list.innerHTML=profileLibrary.sidebar()+'<main><div><h3>行为库 · '+escapeText(layers.current()?.name||'基础层')+'</h3><button data-create="action">＋ 添加行为</button></div>'+
     '<p>深色文字为当前绑定，浅色文字为常用候选。点击行为名可编辑名称和别名，点击两侧进入映射。</p>'+
-    '<div class="rows"><div><b>输入</b><b>行为</b><b>输出</b></div>'+db.names.map((name,i)=>{
+    '<div class="rows"><div><b>输入</b><b>行为</b><b>输出</b></div>'+actionsView.catalog().all.map(i=>{
       const cell=side=>{
         const ids=profile().bindings[i]?.[side]||[]
         const more=memory(i)[side].filter(v=>!ids.includes(v))
@@ -136,9 +136,14 @@ function paintSettings(){
         <div><dt>配置</dt><dd>${new Set(db.profiles.map(p=>p.libraryId||p)).size}</dd></div>
         <div><dt>行为</dt><dd>${db.names.length}</dd></div></dl>
     </div>
-    <div class="settingLine"><h3>关于 FreeInput</h3>
-      <a target="_blank" rel="noopener" href="https://github.com/SHUxBUTTERFLY/FreeInput">项目地址 ↗</a>
-    </div></main>`
+    ${desktopUpdates.row()}
+    <div><div class="settingLine"><h3>项目地址</h3>
+      <div class="diagnosticActions">
+        <a target="_blank" rel="noopener noreferrer" href="https://github.com/SHUxBUTTERFLY/FreeInput">FreeInput ↗</a>
+        <a target="_blank" rel="noopener noreferrer" href="https://github.com/SHUxBUTTERFLY/FreeHid">FreeHid ↗</a>
+      </div>
+    </div><p data-project-error role="status" hidden></p></div></main>`
+  desktopUpdates.connect()
   refreshWindowSize()
   overlay.querySelector('[data-inspect]').onclick=diagnosticPanel.open
   if(behaviorLink)overlay.querySelector('[data-drivers]').onclick=deviceMaintenance.open
@@ -166,6 +171,13 @@ function refreshWindowSize(){
   if(size)size.textContent=innerWidth+' × '+innerHeight
 }
 window.addEventListener('resize',refreshWindowSize)
+window.chrome?.webview?.addEventListener('message',({data})=>{
+  if(data?.type!=='project-link-error')return
+  const error=overlay.querySelector('[data-project-error]')
+  if(!error)return
+  error.textContent='未能打开浏览器，请复制链接　'+data.url
+  error.hidden=false
+})
 overlay.onclick=e=>{
   const button=e.target.closest('button')
   if(!button)return
@@ -177,6 +189,7 @@ overlay.onclick=e=>{
   if(d.profile!==undefined){deviceLibrary.select(+d.profile);paintLibrary()}
   if(d.pick!==undefined){
     current=+d.pick
+    if(!actionsView.list().includes(current))actionsView.scope(false)
     if(e.target.closest('b')){render();editAction(e.target.closest("b"));return}
     overlay.close();changeMode('both')
   }

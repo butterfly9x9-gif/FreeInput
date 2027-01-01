@@ -277,6 +277,7 @@ const rack = (() => {
       (lock?'<p>当前投影模式已跳过此阶段</p>':'')+'</section>'+screen()+(depthView?'':chain())
     // Keep the original physical controls in their own document. Only the
     // signal canvases move to slots; the rig still owns all input handlers.
+    gravity(gravityHint())
     const main=document.querySelector('main')
     main.inert=!depthView
     main.classList.toggle('nativeTuning',depthView)
@@ -289,6 +290,7 @@ const rack = (() => {
     if(m && r.focus==='accel' && gyroAccel.channel(r)>=0)
       mountAccelLegend(q('.plot'),host.querySelector('#vector-scope'),stage,m,lock||!m.on)
     readLink=depthView?coupleControls(body,q('.plot')):null
+    if(depthView)body.querySelector('.customRack')?.attachPlot(q('.plot'))
     if(depthView)body.setAttribute('aria-label','调节参数')
     q('.params').scrollTop=y||0
     q('select').value=src('#rig-scenario').value
@@ -334,10 +336,12 @@ const rack = (() => {
     const watch=q('.scope')
     if(watch.dataset.playing!==String(!!rigState().playing))watch.dataset.playing=!!rigState().playing
     const channel=gyroAccel.channel(rigState())
+    const scripts=src('.customRack')
+    scripts?.readPlot(instrumentPreview.monitors)
     setText(q('.scopeMode'),channel<0?src('#scope-space').textContent.split('/').at(-1).trim():'XYZ'[channel]+' 轴加速')
-    setText(q('.lineHint'),channel>=0 && rigState().stages[rigState().selected].accel
+    setText(q('.lineHint'),gravityHint()||scripts?.plotHint||(channel>=0 && rigState().stages[rigState().selected].accel
       ? '点击图例或虚线切轴 · 拖动节点 · 滚轮缩放 · 0 复位'
-      : src('.scope-bottom').textContent)
+      : src('.scope-bottom').textContent))
     setText(q('.status'),src('#calibration-state').textContent)
     const values=src('.trace-header').querySelectorAll('output')
     const raw=depthView&&surface.dataset.view==='raw'&&rigFrame
@@ -508,5 +512,12 @@ const rack = (() => {
     root.querySelector('link[href="reference.css"]').media=depthView?'not all':'all'
     mount()
   }
-  return {release,attach,update,compare}
+  function gravity(hint){
+    const key=q('.modes [aria-label="四元数"]')
+    if(key){key.classList.toggle('gravityWarning',!!hint);key.title=hint}
+    const line=q('.lineHint')
+    line?.classList.toggle('gravityWarning',!!hint)
+    if(hint)setText(line,hint)
+  }
+  return {release,attach,update,compare,gravity}
 })()

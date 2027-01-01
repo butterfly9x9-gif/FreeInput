@@ -105,7 +105,7 @@ function receivePad(packet){
   if(activeInput?.key===key){
     const sample=nativePads.get(key).sample
     if(behaviorLink)mappingTrace.observe(sample)
-    if(sample.motion)detail.sampleMotion?.(sample.motion)
+    if(sample.motion)detail.sampleMotion?.(sample.motion,sample,{kind})
   }
 }
 window.chrome?.webview?.addEventListener('message',e=>receivePad(e.data))
@@ -199,14 +199,46 @@ function sourceSubtype(el){
   }
   return ''
 }
-// Both the chord editor and the gyro gate use the same visible channels.
+// Only the selected layout populates the control pickers.
 function inputSources(exclude){
   const controls=[...document.querySelectorAll('#equipment .control[data-id]')]
   const types=['按键','单向轴','双向轴','双轴组合','传感器','坐标']
   return types.flatMap(type=>controls.filter(el=>el.dataset.id!==exclude&&focusType(el)===type)
     .map(el=>({id:el.dataset.id,name:partLabel(el.dataset.id),type,subtype:sourceSubtype(el),el})))
 }
-function sourceActive(el){
+// A saved condition can refer to an axis hidden by the current layout.
+// Keep these channels available for monitoring, without duplicating picker rows.
+function conditionSources(exclude){
+  const channels=inputSources(exclude)
+  const shown=new Set(channels.map(item=>item.id))
+  const generic=inputKind()==='通用 HID'
+  const roots=generic?hidAxes:stickAxes
+  const physical=deviceLibrary.source()?.ports
+  const ports=[...(generic?[]:sticks),...roots.flatMap(id=>[id,...axisChildren(id)])]
+  for(const id of ports){
+    if(id===exclude||shown.has(id)||physical&&!physical.includes(parentAxis(id)))continue
+    channels.push({id,name:partLabel(id),hidden:true})
+  }
+  return channels
+}
+let monitorAxes=[]
+function axisSample(id,values){
+  const sign=axisSign(id),root=sign?id.slice(0,-1):id
+  const index=root.startsWith('HidAxis')?Number(root.slice(7))-1:stickAxes.indexOf(root)
+  if(index<0)return null
+  const v=clampUnit(values[index]||0)
+  return sign?Math.max(0,sign*v):v
+}
+function sourceActive(item){
+  if(!item)return false
+  const {el,id}=item
+  if(item.hidden){
+    if(sticks.includes(id)){
+      const i=id==='LS'?0:2
+      return Math.hypot(monitorAxes[i]||0,monitorAxes[i+1]||0)>=.5
+    }
+    return Math.abs(axisSample(id,monitorAxes))>=.5
+  }
   if(!el)return false
   if(el.matches('.travel'))return Number(el.dataset.depth)>=50
   if(el.matches('.rail'))return Math.abs(el.railValue||0)>=.5
@@ -222,13 +254,11 @@ function groupSample(g,read){
   return [diff(a,b),0]
 }
 function paintSample({keys,axes,touch,gyro,travel={}}){
+  monitorAxes=axes
   const read=k=>{
     if(!k)return 0
-    const sign=axisSign(k)
-    if(sign)return Math.max(0,sign*read(parentAxis(k)))
     if(triggerIds.includes(k))return travel[k]??(keys[k]?1:0)
-    const index=hidAxes.includes(k)?hidAxes.indexOf(k):stickAxes.indexOf(k)
-    return index<0?Number(!!keys[k]):clampUnit(axes[index]||0)
+    return axisSample(k,axes)??Number(!!keys[k])
   }
   for(const el of liveElements){
     if(el.dataset.manual)continue

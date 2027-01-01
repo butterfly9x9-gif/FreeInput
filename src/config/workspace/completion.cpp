@@ -1,5 +1,7 @@
 #include "config/workspace/model.h"
+#include "config/workspace/surface_recall.h"
 #include "config/orbit/readers.h"
+#include "config/orbit/parameters.h"
 
 namespace mapper::config::workspace {
 namespace {
@@ -60,6 +62,7 @@ struct Candidate {
     Preset preset;
     Resources resources;
     policy::Origins origins;
+    bool restore_board{};
 };
 using Pool=std::map<string,std::vector<Candidate>>;
 struct Prior {
@@ -94,11 +97,19 @@ void release(Profile& p, Row& row, const Action& a, Side side, Frozen& saved) {
     auto& m=a.history[side];
     if (b.ports==Strings{port}) {
         auto preset=snapshot(p,side,b.settings.at(port));
+        if(side==In&&View(preset.data)["touchInput"].p){
+            // Moving the shared control after auto-fill is a manual edit.
+            // An invalidated reference still needs the normal re-solve.
+            try{
+                orbit::resolve_surface_references(View(p.metadata)["touchBoard"],preset.data,port);
+                preset.effective=signature(side,preset.data);
+            }catch(const orbit::Failure&){}
+        }
         const auto& old=marker["settings"];
         bool automatic=old.p ? signature(side,old)==preset.effective :
             (m.options.contains(port) && m.options.at(port).contains(preset));
         if (automatic) {
-            auto choices=marker["choices"].p ? list(marker["choices"]) : m.ports;
+            auto choices=marker["choices"].p ? list(marker["choices"]) : m.local_ports(p.layer_name);
             saved.emplace(a.id,Prior{port,preset,std::move(choices)});
             b.settings.clear();
             b.implicit.clear();
@@ -108,7 +119,7 @@ void release(Profile& p, Row& row, const Action& a, Side side, Frozen& saved) {
     row.automatic=Value{Object{}};
 }
 void collect(Workspace& w,const orbit::Catalog& catalog,Side side,const Frozen& saved,
-             Pool& pool,Resources& taken, Result& result) {
+             Pool& pool,Resources& taken, Result& result,const Resources& seeds) {
     auto& p=w.current();
     for (const auto& a:w.actions) {
         auto it=p.rows.find(a.id);
@@ -123,7 +134,7 @@ void collect(Workspace& w,const orbit::Catalog& catalog,Side side,const Frozen& 
             } catch (const std::invalid_argument& e) { notice(result,a.id,side,port,e.what()); }
         }
         auto& other=row.links[opposite(side)];
-        if (!live.ports.empty() || live.cleared || (side==Out && row.defer) || other.ports.empty()) continue;
+        if (!live.ports.empty() || live.cleared || (side==Out && row.defer) || (other.ports.empty()&&!seeds.contains(a.id))) continue;
         auto& memory=a.history[side];
         if (memory.ports.empty()) continue;
         plan::Action base{a.id};
@@ -140,9 +151,10 @@ void collect(Workspace& w,const orbit::Catalog& catalog,Side side,const Frozen& 
         // A newly learnt port in a different profile is not a new intention
         // here. Retain this selection's original basis, but solve it again
         // against today's reservations and other enabled actions.
-        for (auto& port:memory.ports) {
+        for (auto& port:memory.local_ports(p.layer_name)) {
             if (prev!=saved.end() && !has(prev->second.choices,port)) continue;
             auto choices=memory.options.at(port).entries();
+            std::erase_if(choices,[&](auto& c){return !policy::belongs(c.origins,p.layer_name);});
             if (prev!=saved.end() && port==prev->second.port)
                 choices={{prev->second.settings,{p.layer_name}}};
             Resources resolved;
@@ -150,18 +162,35 @@ void collect(Workspace& w,const orbit::Catalog& catalog,Side side,const Frozen& 
                 Profile proposal;
                 proposal.instances=p.instances;
                 try {
+                    std::optional<SurfaceRecall> surface;
                     if(side==In&&View(option.data)["touchInput"].p){
-                        orbit::resolve_surface_references(catalog.layout.surface,option.data,port);
+                        // Unscoped legacy references follow the device board. A
+                        // confirmed recording has its own settings and origins.
+                        if(!origins.empty()&&!View(option.data)["touchInput"].list().empty()&&
+                           !View(option.data)["passTouch"].flag()){
+                            surface=recall_surface(p,a.id,port,option.data);
+                            proposal.metadata=p.metadata;
+                            object(proposal.metadata)["touchBoard"]=std::move(surface->board);
+                        }else orbit::resolve_surface_references(catalog.layout.surface,option.data,port);
                         option.effective=signature(side,option.data);
-                        if(!resolved.insert(option.effective).second)continue;
+                        // A candidate requiring confirmation must not hide a direct match.
+                        if((!surface||surface->affected.empty())&&!resolved.insert(option.effective).second)continue;
                     }
                     auto data=restore(proposal,option);
                     auto action=base;
-                    auto resources=read(catalog,proposal,side,port,data,action);
+                    auto resources=surface?read(orbit::Catalog(proposal.metadata,p.connected),proposal,side,port,data,action):
+                                           read(catalog,proposal,side,port,data,action);
                     valid(std::move(action));
+                    if(surface&&!surface->affected.empty()){
+                        auto item=describe(port,option,origins);
+                        object(item)["keepCommon"]=Value{true};
+                        object(item)["affected"]=strings(surface->affected);
+                        review.push_back(std::move(item));
+                        continue;
+                    }
                     if (port.starts_with("group-") || port.starts_with("part-"))
                         review.push_back(describe(port,option,origins));
-                    else pool[a.id].push_back({port,option,std::move(resources),origins});
+                    else pool[a.id].push_back({port,option,std::move(resources),origins,bool(surface)});
                 } catch (const std::invalid_argument& e) {
                     notice(result,a.id,side,port,e.what());
                     // An absent physical resource cannot be resolved by
@@ -201,6 +230,12 @@ void collect(Workspace& w,const orbit::Catalog& catalog,Side side,const Frozen& 
                 }
             }
         }
+        std::erase_if(review,[&](View item){
+            return item["keepCommon"].flag()&&item["settings"]["touchInput"].p&&
+                std::ranges::any_of(pool[a.id],[&](const auto& c){
+                    return item["port"].str()==c.port&&signature(side,item["settings"])==c.preset.effective;
+                });
+        });
         if (!review.empty()) {
             for (auto& c:pool[a.id]) review.push_back(describe(c.port,c.preset,c.origins));
             pool.erase(a.id);
@@ -209,6 +244,16 @@ void collect(Workspace& w,const orbit::Catalog& catalog,Side side,const Frozen& 
     }
 }
 
+// Candidate selection is independent of the order of the rows. Check
+// simultaneous restores only after allocation, never while collecting.
+void check_surfaces(const Profile& p,const Pool& pool,std::map<string,policy::Allocation>& decisions){
+    std::map<string,const Preset*> picks;
+    for(auto& [id,d]:decisions)if(d.status==Status::Fill){
+        auto& item=pool.at(id)[d.eligible.front()];
+        if(item.restore_board)picks.emplace(id,&item.preset);
+    }
+    for(const auto& id:surface_conflicts(p,picks))decisions.at(id).status=Status::Review;
+}
 // Check proposals against one another before adding a new shared instance.
 // Restoring a direction must never silently change a sibling's common settings.
 Resources conflicts(const Pool& pool, const std::map<string,policy::Allocation>& decisions) {
@@ -220,6 +265,7 @@ Resources conflicts(const Pool& pool, const std::map<string,policy::Allocation>&
         if (ref.empty() || !def.p) continue;
         auto header=fields(def);
         header.erase("slots");
+        if(header.contains("common"))orbit::omit_editor_view(object(header.at("common")));
         claims[identity({ref})][json::write(Value{header})].insert(id);
         for (auto& [slot,value]:def["slots"].object())
             claims[identity({ref,slot})][json::write(value)].insert(id);
@@ -265,11 +311,11 @@ void validate_ownership(const Profile& p) {
 }
 void complete(Workspace& w,Result& result) {
     auto& p=w.current();
-    orbit::Catalog catalog(p.metadata,p.connected);
     std::array<Frozen,2> saved;
     for (auto& a:w.actions) if (p.rows.contains(a.id))
         for (auto side:sides) release(p,p.rows.at(a.id),a,side,saved[side]);
     for (auto side:sides) {
+        orbit::Catalog catalog(p.metadata,p.connected);
         Pool pool;
         std::map<string,policy::Allocation> decisions;
         // A valid automatic choice retains its private preset across profiles.
@@ -280,22 +326,20 @@ void complete(Workspace& w,Result& result) {
             Resources taken;
             pool.clear();
             Result trial;
-            collect(w,catalog,side,saved[side],pool,taken,trial);
+            collect(w,catalog,side,saved[side],pool,taken,trial,result.seeds[p.layer_name]);
             policy::Choices choices;
             for (auto& [id,items]:pool) for (auto& item:items) choices[id].push_back(item.resources);
             decisions=policy::allocate(choices,taken);
-            // A layer is a preference among viable alternatives. It cannot
-            // displace a reservation, break a tie between actions or bypass
-            // a compatibility/ownership review.
+            // Only base can see untagged legacy data. A known base receipt
+            // wins over a legacy reference after compatibility and allocation.
             for(auto& [id,d]:decisions){
-                if(d.status!=Status::Choice||d.eligible.size()<2||!d.rivals.empty())continue;
-                const auto& options=pool.at(id);
-                policy::prefer_matching(d.eligible,[&](size_t i){
-                    return options[i].origins.contains(p.layer_name);
-                });
+                if(d.status!=Status::Choice||!d.rivals.empty()||!p.layer_name.empty())continue;
+                auto known=[&](size_t i){return !pool.at(id)[i].origins.empty();};
+                if(std::ranges::any_of(d.eligible,known))std::erase_if(d.eligible,[&](size_t i){return !known(i);});
                 if(d.eligible.size()==1)d.status=Status::Fill;
             }
             for(auto& id:conflicts(pool,decisions))decisions.at(id).status=Status::Review;
+            if(side==In)check_surfaces(p,pool,decisions);
             if(std::erase_if(saved[side],[&](const auto& pair){
                 auto it=decisions.find(pair.first);
                 return it==decisions.end()||it->second.status!=Status::Fill;
@@ -317,11 +361,19 @@ void complete(Workspace& w,Result& result) {
             }
             auto& c=pool.at(id)[d.eligible.front()];
             auto& row=p.rows.at(id);
+            if(c.restore_board){
+                auto proposed=recall_surface(p,id,c.port,c.preset.data);
+                check(proposed.affected.empty(),"shared surface conflict");
+                object(p.metadata)["touchBoard"]=std::move(proposed.board);
+            }
             row.links[side].ports={c.port};
             row.links[side].implicit.erase(c.port);
             row.links[side].settings[c.port]=restore(p,c.preset);
+            // On joining an empty layer the first recalled end anchors the
+            // row. Only its counterpart depends on a subsequent re-solve.
+            if(row.links[opposite(side)].ports.empty())continue;
             row.automatic=Value{Object{{name(side),Value{c.port}},{"settings",c.preset.data},
-                {"choices",strings(saved[side].contains(id)?saved[side].at(id).choices:w.find(id).history[side].ports)}}};
+                {"choices",strings(saved[side].contains(id)?saved[side].at(id).choices:w.find(id).history[side].local_ports(p.layer_name))}}};
         }
     }
 }

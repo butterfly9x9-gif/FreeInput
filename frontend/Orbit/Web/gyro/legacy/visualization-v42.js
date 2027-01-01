@@ -11,7 +11,7 @@ function drawAxes42(ctx,project,w,h,max,three){
  }
  ctx.restore();
 }
-function hint42(){const r=rigState(),m=r.stages[r.selected],zoom=viewZoom41();const h=handles6.find(h=>h.kind==='shape'&&h.axis===activeAxis41),uniform=m&&['球形','圆形'].includes(m.shape);const prefix=h?`${drag41?'正在调整':'沿'} ${uniform?'整体': 'XYZ'[h.axis]+' 轴'}${drag41?'':'拖动'} · ${Number(m[h.key].toFixed(3))} °/s`:'左键沿轴拖动';const el=$('.scope-bottom');if(el&&r.focus==='filter')return el.textContent='滚轮缩放 · 0 复位';if(el&&r.focus==='accel')return el.textContent='拖动曲线节点 · 滚轮缩放 · 0 复位';if(el)el.textContent=`${prefix} · Shift 精调 · 滚轮缩放 · 0 复位${r.selected==="space"?" · 右键旋转":""}`;}
+function hint42(){const r=rigState(),m=r.stages[r.selected],zoom=viewZoom41();const h=handles6.find(h=>h.kind==='shape'&&h.axis===activeAxis41),uniform=m&&['球形','圆形'].includes(m.shape);const prefix=h?`${drag41?'正在调整':'沿'} ${uniform?'整体': 'XYZ'[h.axis]+' 轴'}${drag41?'':'拖动'} · ${Number(m[h.key].toFixed(3))} °/s`:'左键沿轴拖动';const el=$('.scope-bottom');if(el&&['filter','custom'].includes(r.focus))return el.textContent='滚轮缩放 · 0 复位';if(el&&r.focus==='accel')return el.textContent='拖动曲线节点 · 滚轮缩放 · 0 复位';if(el)el.textContent=`${prefix} · Shift 精调 · 滚轮缩放 · 0 复位${r.selected==="space"?" · 右键旋转":""}`;}
 const content42=drawMotionContent6;drawMotionContent6=function(...args){content42(...args);hint42();};
 const render42=renderGyro;renderGyro=function(){render42();$('#vector-scope').style.cursor='crosshair';hint42();};
 

@@ -1,5 +1,6 @@
 #include "config/behavior_plan.h"
 #include "config/behavior_fields.h"
+#include "config/filter_curve.h"
 #include <charconv>
 #include <set>
 
@@ -39,6 +40,26 @@ Shape form(const string& name){
     if(name=="逐轴")return Shape::Axial;
     return name=="椭球"||name=="椭圆"?Shape::Ellipse:Shape::Round;
 }
+core::filters::Requests scripts(View p,core::filters::Target target){
+    core::filters::Requests result;
+    std::set<std::string> seen;
+    for(View entry:p["customFilters"].list()){
+        if(!entry["enabled"].flag())continue;
+        auto key=entry["key"].str();
+        if(key.empty()||key.size()>96||!seen.insert(key).second||seen.size()>4)
+            throw std::invalid_argument("invalid filter chain");
+        core::filters::Parameters args;
+        core::filters::Curves curves;
+        for(auto& [name,value]:entry["params"].object()){
+            if(name.size()>40||args.size()+curves.size()>=16)
+                throw std::invalid_argument("invalid filter parameter");
+            if(View(value).get<json::Number>())args.emplace(name,View(value).num());
+            else curves.emplace(name,filters::read_curve(value));
+        }
+        result.push_back({key,std::move(args),target,std::move(curves)});
+    }
+    return result;
+}
 Stage stage(View p){
     Stage s;
     if(!(s.on=p["on"].flag()))return s;
@@ -52,20 +73,7 @@ Stage stage(View p){
         View g=!s.per_axis||key==axis?p:p["otherAccelCurves"][key];
         s.gains[i]={g["accelMin"].num(20),g["accelMax"].num(200),g["startGain22"].num(1),g["gain"].num(1),curve(g,true)};
     }
-    std::set<std::string> seen;
-    for(View entry:p["customFilters"].list()){
-        if(!entry["enabled"].flag())continue;
-        auto key=entry["key"].str();
-        if(key.empty()||key.size()>96||!seen.insert(key).second||seen.size()>4)
-            throw std::invalid_argument("invalid filter chain");
-        core::filters::Parameters args;
-        for(auto& [name,value]:entry["params"].object()){
-            if(name.size()>40||args.size()>=16||!View(value).get<json::Number>())
-                throw std::invalid_argument("invalid filter parameter");
-            args.emplace(name,View(value).num());
-        }
-        s.custom.push_back({key,std::move(args)});
-    }
+    s.custom=scripts(p,core::filters::Target::Gyro);
     bool wdp=p["filter"].flag(),peak=p["peak"].flag();
     if((s.filter=wdp||peak)){
         using core::gyro_filter::Mode;
@@ -95,6 +103,12 @@ Layout::Layout(View doc):surface(doc["Surface"]){
     for(View v:doc["Board"]["single"].list())single.insert(v.str());
     int k=0;
     for(View name:doc["order"].list())buttons[name.str()]=k++;
+    auto ctx=std::make_shared<ControlContext>();
+    ctx->names.resize(k);
+    for(auto& [name,i]:buttons)ctx->names[i]=name;
+    if(!generic)ctx->analog={field("LS X"),field("LS Y"),field("RS X"),field("RS Y"),field("LT"),field("RT")};
+    ctx->click=field("触摸板");
+    controls=std::move(ctx);
     for(View g:doc["Board"]["bundles"].list())groups[g["id"].str()]=g;
     for(auto& [name,value]:doc["Calibration"].object())if(name.starts_with("[")){
         auto parsed=json::parse(name);View key(parsed);
@@ -170,8 +184,9 @@ Motion Layout::motion(View p)const{
 }
 void Layout::add_region(core::geometry::Regions& regions,View r){
     auto kind=r["kind"].str();
-    core::geometry::Region region{kind=="whole",kind=="sector",r["lo"].num(),r["hi"].num(100),
+    core::geometry::Region region{kind=="sector",r["lo"].num(),r["hi"].num(100),
         r["start"].num(),r["width"].num(360),r["direction"].integer(-1)};
+    region.hold=hold_band(r["holdBand"]);
     regions.add(region);
 }
 Stick Layout::stick(const string& id,View p,const Source& source)const{
@@ -324,7 +339,11 @@ MouseView mouse_view(View path){
         const double percent=path["viewRoute"].str()=="split"?path[key].num(gain):gain;
         return counts/360*(percent>=1?percent/100:.1);
     };
-    return {{scale("scaleX"),scale("scaleY")},path["angleFlags"]["followTurn"].flag(true)};
+    const auto flags=path["angleFlags"];
+    TurnTiming timing;
+    timing.half_turn=Time(std::clamp(flags["turnMs"].integer(int(timing.half_turn/ms)),0,TurnTiming::max_ms))*ms;
+    timing.exponent=std::clamp(flags["timeExponent"].num(),0.,TurnTiming::max_exponent);
+    return {{scale("scaleX"),scale("scaleY")},flags["followTurn"].flag(true),timing};
 }
 }
 Route configure_target(Route r,View settings,const string& transfer,double limit,bool scalar){

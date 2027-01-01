@@ -83,6 +83,8 @@ const mappingBatch=(()=>{
       restore(root.bindings,prev.bindings,next.bindings,i)
       for(const k of keys)restore(root.params,prev.params,next.params,k)
       restore(db.history,b.history,a.history,i)
+      for(const key of ['libraryOutputs','layerSuggestions'])
+        if(db[key])restore(db[key],b[key],a[key],db.actionIds[i])
       for(const [j,p] of db.profiles.entries()){
         const old=b.profiles[j],nextProfile=a.profiles[j]
         if(p.gameNames)restore(p.gameNames,old?.gameNames,nextProfile?.gameNames,db.actionIds[i])
@@ -96,7 +98,7 @@ const mappingBatch=(()=>{
     }
     if(restored)layers.refresh()
     for(let i=db.names.length-1;i>=b.names.length;i--)
-      if(!db.history[i]&&!actionsView.used(i)&&db.names[i]===a.names[i])removeAction(i)
+      if(!db.history[i]&&!actionsView.usage(i).length&&db.names[i]===a.names[i])removeAction(i)
     if(restored)current=Math.min(before.index,db.names.length-1)
     return restored
   }
@@ -111,7 +113,17 @@ const mappingBatch=(()=>{
   }
   function rememberOutput(i,id){
     if(memory(i).out.includes(id))return
-    ;((db.libraryOutputs??={})[db.actionIds[i]]??=[]).push(id)
+    const scope=libraryKey(layers.current()),action=db.actionIds[i]
+    if(scope){
+      const suggestions=(db.layerSuggestions??={})[action]??={}
+      ;(suggestions[scope]??=[]).push(id)
+      for(const p of db.profiles)for(const l of p.behaviorLayers||[]){
+        const row=l.rows[action]
+        if(libraryKey(l)===scope&&row?.in?.length&&!row.out?.length&&!row.clearedout)row.deferOut=true
+      }
+      return
+    }
+    ;((db.libraryOutputs??={})[action]??=[]).push(id)
     // A library-only import must not finish a pre-existing half mapping
     // the next time that controller version is opened.
     for(const p of db.profiles){
@@ -134,7 +146,8 @@ const quickPair=(()=>{
     }
     toggle.setAttribute('aria-checked',String(enabled()))
     const layer=layers.current()
-    const help=(layer?'映射到「'+layer.name+'」'+(layer.mode==='hold'?'，不计入激活键 '+partLabel(layer.port):'')+'。\n':'')+'按住手柄键或扳机，再按键盘键或在空白处按鼠标键。\n例如 RT + 鼠标左键。两边松开后可继续映射。'
+    const held=layerConditions.held(layer)
+    const help=(layer?'映射到「'+layer.name+'」'+(held.length?'，不计入激活键 '+held.map(id=>partLabel(id)).join('、'):'')+'。\n':'')+'按住手柄键或扳机，再按键盘键或在空白处按鼠标键。\n例如 RT + 鼠标左键。两边松开后可继续映射。'
     toggle.setAttribute('aria-description',(enabled()?'':'点击开启快速映射。\n')+help)
   }
   function message(text,canUndo=false){
@@ -280,7 +293,7 @@ const quickPair=(()=>{
         return choose(input,output,hits)
       }
       const hits=match(input,output),hit=hits[0]
-      const prior=hit&&db.history[hit.i]
+      const prior=hit&&memory(hit.i)
       const different=prior&&((prior.in.length&&!prior.in.includes(input))||(prior.out.length&&!prior.out.includes(output)))
       if(!hit||hits.length===1&&(hit.rank===0||hit.rank<3&&!different&&!hit.extra&&(!hit.p.trigger||hit.p.trigger==='按下')))
         return apply(input,output,hit)
@@ -309,7 +322,7 @@ const quickPair=(()=>{
     const next=new Set()
     const layer=layers.current()
     for(const [id,on] of Object.entries(s.keys)){
-      if(layer?.mode==='hold'&&id===layer.port)continue
+      if(layerConditions.isHeld(layer,id))continue
       if(touchModel.isPad(id))continue
       if(!s.native&&id.startsWith('HidButton')&&s.keys.A!=null)continue
       const t=s.travel?.[id]

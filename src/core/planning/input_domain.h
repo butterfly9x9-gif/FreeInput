@@ -31,7 +31,7 @@ inline InputDomain input_domain(const Input& input){
     if(input.swipe_mask)key.direction=input.swipe_mask;
     // A whole-stick mapping and an extra ring are independent operations.
     // Competing regions share the domain only at actual points of overlap.
-    key.region=input.region&&!input.region->whole;
+    key.region=input.region&&!input.region->whole();
     if(key.gesture==behavior::Gesture::Chord){
         key.order=input.rule.chord.mode;
         key.match=input.rule.chord.match;

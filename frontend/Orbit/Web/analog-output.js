@@ -197,14 +197,16 @@ const analogOutput=(()=>{
     const spatial=()=>a.space==='world'||a.space==='player'
     panel.classList.toggle('aoHardware',hardware)
     let a,p,selected,drag,source,editing,testing=false
-    let extent=200,test=[0,0],mouseTrial,trialOrigin,raw=[45,-30,90,0,0,1],pitch=30
+    let extent=200,test=[0,0],trialOrigin,raw=[45,-30,90,0,0,1],pitch=30
     const format=n=>String(round(n))
     const curve=()=>!imu&&['continuous','speed'].includes(p.mode)
     const displacement=()=>mouse&&p.mode==='angle'
+    let viewPage='base'
+    const turning=()=>displacement()&&viewPage==='turn'
     const unit=()=>mouse?(p.mode==='speed'?'count/s':'count'):'%'
     const split=()=>a.route==='split'
     const pair=()=>a.route==='xy'||split()
-    const owner=input=>imu?a:split()?a.paths[input.closest('[data-track]').dataset.track]:p
+    const owner=input=>imu?a:turning()?p.angleFlags:split()?a.paths[input.closest('[data-track]').dataset.track]:p
     const flagOwner=key=>imu?a:split()?a.paths[key==='reverseX'?'x':'y']:p
     const ranges=[20,50,100,200,500,1000,2000,5000,10000,20000,32000]
     const minRange=()=>ranges.find(n=>n>=Math.max(Math.abs(p.x),Math.abs(p.y)))??32000
@@ -228,14 +230,26 @@ const analogOutput=(()=>{
     }
     function renderPanel(){
       scope?.stop()
+      direction?.stop()
       const mode=imu?a.imuMode:p.mode
       const group=imu?['raw','match']:mouse?['speed','fixed','angle']:['continuous','fixed']
       if(mouse)press.setAttribute('aria-label',mode==='fixed'?'按住测试单次位移':'拖动测试鼠标移动')
       let html=''
       html+=choice('mode',Object.fromEntries(group.map(k=>[k,modes[k]])),mode)
       if((stick||mouse)&&curve())html+=choice('route',routes,a.route)
-      if(mouse&&mode==='angle')html+=choice('route',routes,viewRoute(p))
-      if(imu){
+      if(displacement()){
+        html+='<div class="aoViewPages" role="group" aria-label="视角移动设置">'+
+          command('view-base',instrumentGlyph('match')+'基础设置',!turning())+
+          command('view-turn',instrumentGlyph('angle')+'方向转向',turning())+'</div>'
+        if(!turning())html+=choice('route',routes,viewRoute(p))
+      }
+      if(turning()){
+        html+=field('turnMs','180° 转向时间',0,direction.max,'ms')+
+          field('timeExponent','时间指数',0,2,'',null,.01)+
+          '<p class="exponentHelp">指数为 0 时转向用时相同。指数越大，小角度用时越短。</p>'+
+          '<dl id="turnHelp" class="turnHelp"><dt>Flick</dt><dd>推入映射范围时转向。</dd>'+
+          '<dt>Flick Stick</dt><dd>'+(p.angleFlags.followTurn?'保持在有效范围内，沿圈转动可继续转向。':'此配置仅在进入时转向。')+'</dd></dl>'
+      }else if(imu){
         if(mode==='raw'){
           html+='<div class="aoMonitor"></div>'+note('原始六轴直接送往虚拟手柄。拖动读数条可单独测试各轴，输入端请选择「穿透」。')
         }else{
@@ -292,12 +306,9 @@ const analogOutput=(()=>{
         if(mouse&&mode==='speed'){
           html+=note('摇杆和轴按推量变速。陀螺仪请用「视角移动」。')
         }else if(mouse&&mode==='angle'){
-          html+='<div class="aoFlags"><button class="followTurn" role="switch" data-ao="followTurn" aria-checked="'+p.angleFlags.followTurn+'" aria-describedby="turnHelp">持续跟转</button></div>'+
-            '<dl id="turnHelp" class="turnHelp">'+
-            '<dt>陀螺仪</dt><dd>按转动角度和游戏 360° Count 移动</dd>'+
+          html+='<dl class="turnHelp"><dt>陀螺仪</dt><dd>按转动角度移动视角</dd>'+
             '<dt>触摸板</dt><dd>1× 时，滑过一个参考跨度转 360°</dd>'+
-            '<dt>Flick</dt><dd>摇杆绑定「视角移动」，推杆即转向</dd>'+
-            '<dt>Flick Stick</dt><dd>开启「持续跟转」，沿圈转动可继续转向</dd></dl>'
+            '<dt>摇杆</dt><dd>在「方向转向」调整转向时间和时间指数</dd></dl>'
         }else if(!split()&&mode!=='speed')html+=note(stick?'游戏最大速度仅用于陀螺仪输入。':
           trigger?'左侧试压查看输出行程，拖动曲线可调整中段响应。':
           '正负方向共用同一条响应曲线。')
@@ -318,7 +329,7 @@ const analogOutput=(()=>{
       }
       const heading=get('.keyReadout h3')
       heading.textContent=imu?(mode==='raw'?'六轴穿透':spaces[a.space]+'空间'):
-        curve()?'响应曲线':displacement()?'鼠标位移':trigger?'固定行程':'固定偏移'
+        curve()?'响应曲线':turning()?'转向预览':displacement()?'视角与鼠标位移':trigger?'固定行程':'固定偏移'
       get('.aoLegend')?.remove()
       if(split())heading.insertAdjacentHTML('afterend','<div class="aoLegend" role="group" aria-label="编辑响应曲线">'+
         axes.map(axis=>command('edit-'+axis,axis.toUpperCase()+' 轴',a.editAxis===axis)).join('')+'</div>')
@@ -328,9 +339,12 @@ const analogOutput=(()=>{
       }
       foot.innerHTML=curve()?'<span class="aoNode"></span><label>输入 <input aria-label="节点输入百分比" data-coord="x" type="number" min="1" max="99" step="0.1">%</label><label>响应 <input aria-label="节点响应百分比" data-coord="y" type="number" min="0" max="100" step="0.1">%</label><div>'+command('remove','−')+command('add','＋')+'</div>'+
         (stick?'<div class="aoSource">'+command('axis','行程',source==='axis')+command('gyro','角速度',source==='gyro')+'</div>':''):
-        '<span>'+(imu?imuHelp():displacement()?'拖动粉色落点或左侧鼠标预览位移':mouse?'拖动落点设置偏移 · 按左侧鼠标试用':'拖动粉色方块设置输出，按左侧控件试用')+'</span>'+
+        '<span>'+(imu?imuHelp():displacement()?'拖动白点试转，粉色准星显示倍率后的视角':mouse?'拖动落点设置偏移 · 按左侧鼠标试用':'拖动粉色方块设置输出，按左侧控件试用')+'</span>'+
         (imu&&mode==='raw'?command('zero','静止'):mouse&&mode==='fixed'?command('center','偏移归零'):'')
-      if(displacement()){
+      if(turning()){
+        press.setAttribute('aria-label','慢放试转')
+        foot.innerHTML='<span>点按圆盘选方向，沿圈拖动试跟转　·　拖动端点调时间</span>'+command('trial','慢放 ×0.2')
+      }else if(displacement()){
         foot.insertAdjacentHTML('beforeend',command('zero-motion','位移归零'))
         if(get('[data-field=counts]'))get('[data-field=counts]').title='填入游戏中转一圈所需的计数。'
       }
@@ -347,6 +361,8 @@ const analogOutput=(()=>{
     const handle=(x,y,key,selected=true)=>`<g transform="translate(${x} ${y})" data-point="${key}">
       ${scopeArt.grip(selected)}<rect x="-20" y="-20" width="40" height="40" fill="transparent"/></g>`
     const X=x=>76+x*520,Y=y=>312-y*280
+    const direction=mouse?createDirectionScope({line,label,handle,paint}):null
+    const viewScope=mouse?createViewScope({line,label,viewGains,viewCounts,gainText}):null
     function grid(xmax,ymax,deg=false,percent=false){
       let svg=''
       for(let i=0;i<=4;i++){
@@ -414,46 +430,7 @@ const analogOutput=(()=>{
       if(split())return [svg,mouse?'X '+format(out[0])+'　Y '+format(out[1])+' count/s':'X '+format(out[0])+'%　Y '+format(out[1])+'%']
       return [svg,(angular?format(input)+' °/s':format(input*100)+'%')+' → '+(testing&&pair()?'X '+format(out[0])+'　Y '+format(out[1]):format(out[a.route==='y'?1:0]))+(mouse?' count/s':'%')]
     }
-    // The two axes share a scale, fixed while the point is being dragged.
-    const plane={x:315,y:180,cell:36,steps:4}
-    function moveTrial(dx,dy,fromMouse=false){
-      const {cell,steps}=plane
-      // Dragging the plot places the output point. A mouse trial applies both gains.
-      const gains=viewGains(p),counts=p.counts
-      mouseTrial.offset=[dx,dy].map((v,i)=>{
-        const cells=clamp(v/cell*(fromMouse?gains[i]:1),-steps,steps)
-        return (Math.abs(v)<1.5?0:cells)*mouseTrial.step/(counts*gains[i])
-      })
-    }
-    function drawDisplacement(){
-      const {x:cx,y:cy,cell,steps}=plane
-      const [sx,sy]=viewCounts(p,360,360)
-      const [x,y]=mouseTrial.offset.map((v,i)=>v*(i?sy:sx))
-      if(sx!==mouseTrial.sx||sy!==mouseTrial.sy){
-        const needed=Math.max(Math.abs(x)/steps,Math.abs(y)/steps,sx/20,sy/20)
-        if(!mouseTrial.step||needed>mouseTrial.step||needed<mouseTrial.step/4){
-          const base=10**Math.floor(Math.log10(needed))
-          mouseTrial.step=[1,2,5,10].find(n=>n*base>=needed)*base
-        }
-        mouseTrial.sx=sx
-        mouseTrial.sy=sy
-      }
-      const step=mouseTrial.step,px=cx+x*cell/step,py=cy+y*cell/step
-      const reach=steps*cell,cap=steps*step
-      const limit=cap>=10000?format(cap/1000)+'k':format(cap)
-      let svg=line(cx-reach,cy,cx+reach,cy,'tick')+line(cx,cy-reach,cx,cy+reach,'tick')
-      for(let i=-steps*4;i<=steps*4;i++){
-        if(!i)continue
-        const d=i*cell/4,major=i%4===0,r=major?6:3,tone=major?'tick':'grid'
-        svg+=line(cx+d,cy-r,cx+d,cy+r,tone)+line(cx-r,cy+d,cx+r,cy+d,tone)
-      }
-      svg+=label(cx-reach-18,cy+5,'−'+limit,'end')+label(cx+reach+18,cy+5,'+'+limit,'start')+
-        label(cx,cy-reach-17,'−'+limit)+label(cx,cy+reach+26,'+'+limit)+
-        label(cx+reach+18,cy-16,'X','start','white')+label(cx+16,cy+reach+5,'Y','start','white')+
-        scopeArt.trace([[cx,cy],[px,py]])+
-        '<rect x="'+(cx-3)+'" y="'+(cy-3)+'" width="6" height="6" fill="var(--face)"/>'+handle(px,py,'motion')
-      return [svg,'X '+format(x)+'　Y '+format(y)+' count']
-    }
+
     function drawFixed(){
       const cap=drag?.cap||radius()
       if(!pair()){
@@ -519,6 +496,7 @@ const analogOutput=(()=>{
       return [svg,'H '+format(h)+'　V '+format(v)+' °/s']
     }
     function fieldReading(input,k){
+      if(k==='timeExponent')return p.angleFlags.timeExponent.toFixed(2)
       if(gainFields.includes(k))return gainText(gain(p,k))
       return owner(input)[k]
     }
@@ -529,7 +507,7 @@ const analogOutput=(()=>{
       }
       for(const rail of panel.querySelectorAll('.motionRail'))rail.sync(curve()?null:radius())
       for(const dial of panel.querySelectorAll('.focusDial canvas'))dial.paint()
-      const [picture,reading]=imu?drawImu():curve()?drawCurve():displacement()?drawDisplacement():drawFixed()
+      const [picture,reading]=imu?drawImu():curve()?drawCurve():turning()?direction.draw(p.angleFlags,viewGains(p)[0]):displacement()?viewScope.draw(p):drawFixed()
       plot.innerHTML=picture
       plot.setAttribute('aria-label',get('.keyReadout h3').textContent+' '+reading)
       const output=get('.keyReadout output')
@@ -557,9 +535,11 @@ const analogOutput=(()=>{
       get('[data-ao=smooth]').ariaPressed=String(p.smooth)
     }
     function changeField(input){
+      direction?.stop()
       const k=input.closest('[data-field]').dataset.field
       const value=clamp(input.valueAsNumber,+input.min,+input.max)
-      const v=gainFields.includes(k)?Math.round(Math.round(value/input.step)*input.step*100):Math.round(value)
+      const v=gainFields.includes(k)?Math.round(Math.round(value/input.step)*input.step*100):
+        k==='timeExponent'?round(value):Math.round(value)
       if(Number.isFinite(v)){
         if(split())editAxis(input.closest('[data-track]').dataset.track)
         if(k==='x'||k==='y'){
@@ -610,13 +590,15 @@ const analogOutput=(()=>{
       const key=e.target.closest('[data-ao]')?.dataset.ao
       if(!key)return
       const [name,value]=key.split('-')
-      if(key==='zero-motion'){
-        mouseTrial.offset=[0,0]
+      if(name==='view'){
+        if(viewPage===value)return
+        viewPage=value
+        renderPanel();return
+      }else if(key==='trial'){
+        direction.play();return
+      }else if(key==='zero-motion'){
+        viewScope.zero()
         paint();return
-      }else if(name==='followTurn'){
-        p.angleFlags.followTurn=!p.angleFlags.followTurn
-        get('.followTurn').ariaChecked=String(p.angleFlags.followTurn)
-        saveParams();return
       }else if(name==='edit'){
         editAxis(value)
         saveParams();paint();return
@@ -699,8 +681,11 @@ const analogOutput=(()=>{
         n.x=clamp(round((x-76)/520/sx),(p.nodes[selected-1]?.x||0)+.001,(p.nodes[selected+1]?.x||1)-.001)
         if(sy)n.y=clamp(round((312-y)/280/sy))
         if(!responseCurve.increasing(p.nodes))p.inverse=false
+      }else if(turning()){
+        if(key==='bearing'){direction.point(x,y,p.angleFlags);return}
+        p.angleFlags.turnMs=direction.timeAt(x,p.angleFlags)
       }else if(displacement()){
-        moveTrial(x-plane.x,y-plane.y)
+        viewScope.point(x,y)
       }else if(pair()){
         setVector(clampUnit((x-315)/151)*drag.cap,clampUnit((y-177)/151)*drag.cap)
       }else p.x=Math.round(clamp((x-56)/518)*(trigger?100:200)-(trigger?0:100))
@@ -729,8 +714,12 @@ const analogOutput=(()=>{
           if(p.nodes.length===before)return
           saveParams()
         }
+      }else if(turning()){
+        key=key||direction.hit(x,y)
+        if(!key)return
+        direction.stop()
       }else if(displacement()){
-        if(key!=='motion'&&Math.max(Math.abs(x-plane.x),Math.abs(y-plane.y))>plane.cell*plane.steps)return
+        if(key!=='motion'&&!viewScope.hit(x,y))return
         key='motion'
       }else if(imu){
         if(a.imuMode==='raw')key=key||'omega'
@@ -742,16 +731,17 @@ const analogOutput=(()=>{
       drag={key:key||'free',cap:radius()}
       // Preserve the grab point on the enlarged hit target, including after orbit.
       const grip=e.target.closest('g[data-point]')
-      if(grip&&(imu||key==='motion'||mouse&&key==='vector')){
+      if(grip&&(imu||key==='motion'||key==='turnMs'||mouse&&key==='vector')){
         const matrix=grip.transform.baseVal.getItem(0).matrix
         drag.dx=x-matrix.e;drag.dy=y-matrix.f
       }
       plot.setPointerCapture(e.pointerId)
-      if(e.target.closest('[data-point]'))paint()
+      if(key!=='bearing'&&e.target.closest('[data-point]'))paint()
       else adjust(e)
     }
     plot.onpointermove=adjust
     plot.onlostpointercapture=()=>{
+      if(drag?.key==='bearing')direction.release()
       if(drag?.dirty)saveParams()
       if(mouse&&p.mode==='fixed'&&drag)extent=drag.cap
       drag=null;paint()
@@ -770,7 +760,7 @@ const analogOutput=(()=>{
       if(!testing||!press.hasPointerCapture(e.pointerId))return
       if(trialOrigin){
         const [x,y]=position(e)
-        moveTrial(x-trialOrigin[0],y-trialOrigin[1],true)
+        viewScope.point(x-trialOrigin[0],y-trialOrigin[1],true)
         paint();return
       }
       const r=press.getBoundingClientRect()
@@ -794,6 +784,7 @@ const analogOutput=(()=>{
     }
     press.onpointerdown=e=>{
       if(e.button||!e.isPrimary)return
+      if(turning()){direction.play();return}
       scope?.stop()
       if(displacement())trialOrigin=position(e)
       b.dataset.manual='1';testing=true;press.setPointerCapture(e.pointerId);simulate(e)
@@ -809,7 +800,7 @@ const analogOutput=(()=>{
       release()
       if(drag?.dirty)saveParams()
       editing=current
-      if(mouse){extent=200;mouseTrial={offset:[.25,-.125]}}
+      if(mouse){extent=200;viewScope.reset();direction.reset()}
       a=settingsFor('out',id).analogOutput||defaults(type)
       if(!imu){
         // Sparse SDK presets need the defaults of their own output only.
@@ -822,7 +813,8 @@ const analogOutput=(()=>{
       if(mouse){
         const xy=path(a,'xy')
         if(xy.verticalPercent!=null)setViewRoute(xy,viewRoute(xy))
-        xy.angleFlags={followTurn:xy.angleFlags?.followTurn??true}
+        xy.angleFlags={followTurn:xy.angleFlags?.followTurn??true,turnMs:xy.angleFlags?.turnMs??100,
+          timeExponent:xy.angleFlags?.timeExponent??0}
       }
       if(stick)loadStick(a)
       // Old gains are ignored. Only retire them from this behavior on its next save.
@@ -841,6 +833,7 @@ const analogOutput=(()=>{
       renderPanel();drawStrip()
     }
     detail.onclose=()=>{
+      direction?.stop()
       scope?.dispose()
       release()
       if(drag?.dirty)saveParams()

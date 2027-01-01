@@ -27,6 +27,9 @@ async function check(browser){
       sensor(calibration){emit({type:'freeinput-sensors',report:calibration?
         {canCalibrate:calibration!=='collecting',state:'paused',calibration,samples:751}:null})},
       event(state,text=state){emit({type:'freeinput-live',state,version,text})},
+      reviewGravity(requestId,gravityReview){
+        emit({type:'freeinput-live',state:'starting',version,requestId,gravityReview})
+      },
       review(requestId,extra={},offset=0){
         emit({type:'freeinput-live',state:'starting',version:version+offset,requestId,
           review:{actions:2,skipped:[],partial:[],hiding:'HidHide 临时隐藏所选手柄，FreeInput 仍可读取。停止后恢复原设置。',
@@ -288,7 +291,19 @@ async function check(browser){
   assert.equal((await last()).accepted,true)
   assert.equal((await last()).requestId,'second')
   assert.equal(await lit(),false) // Only a live host receipt lights the chip.
+  await page.evaluate(()=>{runtime.event('starting');runtime.reviewGravity('gravity','rejected')})
+  assert.match(await panel.innerText(),/加速度计异常[\s\S]*简单模式/)
+  await panel.getByText('仍用四元数').click()
+  assert.equal((await last()).accepted,true)
+  assert.equal((await last()).requestId,'gravity')
+  assert.equal(await lit(),false)
   await page.evaluate(()=>{runtime.event('paused');runtime.event('idle')})
+  await begin()
+  await page.evaluate(()=>runtime.reviewGravity('skip','unconfirmed'))
+  await panel.getByRole('button',{name:'跳过四元数'}).click()
+  assert.equal((await last()).accepted,false)
+  assert.equal((await last()).requestId,'skip')
+  await page.evaluate(()=>runtime.event('idle'))
   await begin()
   await page.evaluate(()=>runtime.review('lost',{skipped:Array(60).fill('「<img>」缺少输入')}))
   assert.equal(await panel.locator('img').count(),0)

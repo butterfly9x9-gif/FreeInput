@@ -9,6 +9,14 @@ using std::clamp;
 // Both vectors use the usable range after deadzone removal. Reduction
 // affects output amplitude, not the position used to cross a boundary.
 struct Travel {Vec position,output;};
+// The deadzone defines the coordinates used by regions. Strength processing
+// can change the output but must not move those coordinates.
+struct Response {
+    Vec position,gain;
+    Vec reduce(Vec value,bool skipX=false,bool skipY=false)const{
+        return {skipX?value.x:value.x*gain.x,skipY?value.y:value.y*gain.y};
+    }
+};
 using geometry::Shape;
 struct Stick {
     Vec center;
@@ -20,7 +28,19 @@ struct Stick {
     Vec dead,end;
     Vec orient(Vec) const;
     void set_domain(bool left,bool right,bool up,bool down);
-    Travel evaluate(Vec) const;
+    Vec calibrated(Vec) const;
+    Response response(Vec,bool skipX=false,bool skipY=false) const;
+    Travel shape_travel(Vec v)const{
+        auto result=response(v);
+        return {result.position,result.reduce(result.position)};
+    }
+    Travel evaluate(Vec raw)const{return shape_travel(calibrated(raw));}
+    Vec limit(Vec v)const{
+        v=geometry::unit_disk(v);
+        if(!end_stop)return v;
+        return {clamp(v.x,minimum.x,maximum.x),clamp(v.y,minimum.y,maximum.y)};
+    }
+    Vec minimum{-1,-1},maximum{1,1};
 };
 inline Vec Stick::orient(Vec v)const{
     if(swap)std::swap(v.x,v.y);
@@ -39,31 +59,35 @@ inline void Stick::set_domain(bool left,bool right,bool up,bool down){
     auto b=orient({right?1.:0.,down?1.:0.});
     left=std::min(a.x,b.x)<0;right=std::max(a.x,b.x)>0;
     up=std::min(a.y,b.y)<0;down=std::max(a.y,b.y)>0;
+    minimum={left?-1.:0.,up?-1.:0.};
+    maximum={right?1.:0.,down?1.:0.};
     bool quadrant[]{right&&up,right&&down,left&&down,left&&up};
     for(int i=0;i<4;i++)if(quadrant[i]&&!quadrant[(i+1)%4])end_stop=(i+1)*90.;
 }
-inline Travel Stick::evaluate(Vec raw)const{
+inline Vec Stick::calibrated(Vec raw)const{
     auto x=raw.x-center.x,y=raw.y-center.y;
     x/=ends[x>0]; y/=ends[2+(y>0)];
-    Vec travel=orient(geometry::unit_disk({x,y}));
+    return orient(geometry::unit_disk({x,y}));
+}
+inline Response Stick::response(Vec travel,bool skipX,bool skipY)const{
     const double r=travel.length();
     if(r<1e-8)return {};
-    Vec out;
-    auto shape_axis=[](double& value,double d,double e){
-        double z=std::abs(value)*100;
-        value=d>=100?0:std::copysign(std::max(0.,(z-d)/(100-d)),value);
-        return value*geometry::reduction_gain(z,d,e>d?e:0);
+    auto axis=[](double& value,double magnitude,double d,double e,bool skip){
+        const auto z=magnitude*100;
+        if(!skip)value=d>=100||z<=d||!magnitude?0:value*((z-d)/(100-d))/magnitude;
+        return e>d?geometry::reduction_gain(z,skip?0:d,e):1.;
     };
-    if(shape==Shape::Axial){
-        out={shape_axis(travel.x,dead.x,end.x),shape_axis(travel.y,dead.y,end.y)};
-    }else{
+    double x=std::abs(travel.x),y=std::abs(travel.y);
+    auto d=dead,e=end;
+    if(shape!=Shape::Axial){
         auto edge=[&](Vec limit){
             return shape==Shape::Ellipse?geometry::directional_radius({travel.x/r,travel.y/r},{limit.x,limit.y}):limit.x;
         };
-        double t=r,s=shape_axis(t,edge(dead),edge(end));
-        out={travel.x*s/r,travel.y*s/r};
-        travel={travel.x*t/r,travel.y*t/r};
+        x=y=r;
+        d.x=d.y=edge(dead);
+        e.x=e.y=edge(end);
     }
-    return {travel,out};
+    Vec gain{axis(travel.x,x,d.x,e.x,skipX),axis(travel.y,y,d.y,e.y,skipY)};
+    return {travel,gain};
 }
 }

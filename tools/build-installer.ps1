@@ -17,8 +17,8 @@ if((Get-FileHash -LiteralPath $compilerPath).Hash -ne 'F02FA0E5F237B47D7ED1EDAE9
 $chinese=(Resolve-Path -LiteralPath $ChineseMessages).Path
 if((Get-FileHash -LiteralPath $chinese).Hash -ne '7D544B9BB1D142CFA11F2E5D3CC8ABE2E55F8E066C5124E3772675AA236E1278'){throw 'Chinese installer translation does not match the pinned upstream version'}
 $releaseHash=(Get-FileHash -LiteralPath "$payload/RELEASE.json").Hash
-$id=$Version+'-preview-'+$releaseHash.Substring(0,12).ToLowerInvariant()
 . "$root/frontend/installer/InstallerFiles.ps1"
+$id=Get-FreeInputInstallerBuildId -Manifest $manifest -ReleaseHash $releaseHash -Version $Version
 New-FreeInputInstallerFiles -Root $root -Package $payload -Work "$dest/compiler-input" -Output $dest -Version $Version -BuildId $id -ChineseMessages $chinese
 & $compilerPath '/Qp' "$dest/compiler-input/FreeInput.iss"
 if($LASTEXITCODE){throw "Installer compiler failed: $LASTEXITCODE"}

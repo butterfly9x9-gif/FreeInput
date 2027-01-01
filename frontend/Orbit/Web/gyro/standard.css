@@ -146,6 +146,10 @@ body.standard.flow.paired[data-design=refined] main.nativeTuning #gyro-page .ins
  & > :is(.platehead9,.plate-power9,.platefoot9){display:none!important}
  & .plate-tabs9{margin:0;height:60px;box-shadow:none;outline:none;border:0;border-bottom:2px solid var(--ink);padding:0 0 5px}
  & .plate-tabs9 button{height:53px;gap:8px!important}
+ & .plate-tabs9:has([data-focus=custom]){
+   grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.26fr);
+   & button{gap:5px!important;white-space:nowrap}
+ }
  & .plate-tabs9 button.selected{box-shadow:var(--fi-key-down)!important}
  & .plate-tabs9 button:focus-visible{outline:2px dashed currentColor;outline-offset:-5px}
  & .controlbody9{
@@ -338,3 +342,7 @@ body.standard.flow.paired[data-design=refined] main.nativeTuning #gyro-page .ins
   }
   & .motionGate button.physical49[aria-pressed=true]:before{background:var(--signal)}
 }
+
+/* Keep a suspect projection selectable, with the same subdued ink as inactive options. */
+body.standard .mode-card49 button.gravityWarning{opacity:.42!important;cursor:pointer}
+body.standard .mode-card49 button.gravityWarning[aria-pressed=true]{opacity:.72!important}

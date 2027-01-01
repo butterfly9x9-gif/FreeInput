@@ -71,6 +71,7 @@ function removeAction(index){
   db.names.splice(index,1)
   delete db.aliases?.[db.actionIds[index]]
   delete db.libraryOutputs?.[db.actionIds[index]]
+  delete db.layerSuggestions?.[db.actionIds[index]]
   db.actionIds?.splice(index,1)
   if(layers.current())layers.select(layers.current().id)
   if(!db.names.length){db.names.push('未命名行为');db.actionIds?.push(crypto.randomUUID())}
@@ -87,6 +88,19 @@ function inlineName(anchor,value,apply,remove){
   const alias=actionsView.aliasInput(fields,current),originalAlias=alias.value
   const buttons=editor.querySelector('.nameCommands')
   buttons.before(fields)
+  if(remove&&layers.list().length){
+    const manage=document.createElement('button')
+    manage.type='button'
+    manage.dataset.layers=''
+    manage.textContent='操作层 · '+(layers.current()?.name||'基础层')+'　›'
+    manage.onclick=()=>{
+      const i=current
+      if(input.value!==value||alias.value!==originalAlias){submit();if(editor.isConnected)return}
+      else close()
+      actionManager.manage(i)
+    }
+    buttons.before(manage)
+  }
   host.append(editor)
   const input=editor.firstChild,r=(anchor.querySelector('strong')||anchor).getBoundingClientRect(),box=editor.getBoundingClientRect()
   anchor.style.visibility='hidden'
@@ -132,13 +146,13 @@ function inlineName(anchor,value,apply,remove){
 }
 function editAction(anchor){
   const index=current
-  const count=db.profiles.filter(p=>sides.some(s=>p.bindings[index]?.[s]?.length)||Object.keys(p.params).some(k=>k.startsWith(index+'|'))).length
+  const count=actionsView.usage(index).length
   function finish(){save();render();if(overlay.open)paintLibrary()}
   inlineName(anchor,actionsView.primary(index),(next,aliases)=>{
     if(actionsView.rename(index,next,aliases)===false)return false
     finish()
   },{
-    warning:'将清除该行为的全部记忆'+(count?'，\n并移除 '+count+' 个配置中的关联设置。':'。')+
+    warning:'将删除所有操作层中的该行为和记忆'+(count?'，\n并移除 '+count+' 个配置中的关联设置。':'。')+
       (db.names.length===1?'保留一个空白行为。':''),
     run:()=>{removeAction(index);finish()}
   })

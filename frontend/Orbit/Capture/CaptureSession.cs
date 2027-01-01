@@ -21,10 +21,11 @@ internal sealed class CaptureSession
     static readonly Brush Face=new SolidColorBrush(Color.FromRgb(255,253,247));
     readonly TextBlock info=new(){VerticalAlignment=VerticalAlignment.Center,Margin=new(9,0,9,0),FontWeight=FontWeights.Bold};
     readonly Button shot=new();
+    readonly Button repeat=new(){IsEnabled=false,ToolTip="在原窗口直接截取上次框选的位置"};
     readonly CancellationTokenSource stop=new();
     readonly string id;
     nint hwnd;
-    ScreenRegion? region;
+    ScreenRegion? lastRegion;
     bool busy,ended,hot;
     int pending,number,count;
     readonly int key;
@@ -71,9 +72,9 @@ internal sealed class CaptureSession
         }
         info.MouseLeftButtonDown+=(_,_)=>{if(System.Windows.Input.Mouse.LeftButton==System.Windows.Input.MouseButtonState.Pressed)bar.DragMove();};
         panel.Children.Add(info);
-        Add(shot,"",Take);
+        Add(shot,"",SelectAndCapture);
         shot.Background=new SolidColorBrush(Color.FromRgb(255,202,53));
-        Add(new(),"重选",()=>{region=null;Take();});
+        Add(repeat,"沿用选区",()=>{if(lastRegion is {} previous)Take(previous);});
         Add(new(),"图片",FileInput);
         Add(new(),"预览",()=>End(true));
         Add(new(),"×",()=>End(false));
@@ -82,21 +83,28 @@ internal sealed class CaptureSession
     }
     nint Handle(nint h,int msg,nint w,nint l,ref bool handled){
         if(msg==0x21){handled=true;return 3;} // MA_NOACTIVATE keeps the game as foreground window.
-        if(msg==0x312&&w==HotId){handled=true;Take();}
+        if(msg==0x312&&w==HotId){handled=true;SelectAndCapture();}
         return 0;
     }
     void Update(){
-        shot.Content=(region==null?"框选按键表":"截取下一屏")+(hot?"  F"+key:"");
+        shot.Content="框选按键表"+(hot?"  F"+key:"");
         info.Text=pending>0?"识别中 · "+pending:count>0?"已识别 "+count+" 行":hot?"切回游戏后框选":"快捷键占用，请点击框选";
     }
-    async void Take(){
-        if(busy||ended||pending>=6)return;
+    // Only the explicit repeat button may skip the picker. A cancelled
+    // selection leaves the previous successful region available for reuse.
+    void SelectAndCapture()=>Take(null);
+    async void Take(ScreenRegion? previous){
+        if(busy||ended)return;
+        if(pending>=6){info.Text="识别队列已满，请稍后再试";return;}
         busy=true;bar.Opacity=0;
         try{
-            region??=await ScreenRegion.Select(bar);
+            var region=previous??await ScreenRegion.Select(bar);
             if(region==null||ended)return;
             await Task.Delay(140,stop.Token);
-            Enqueue(region.Value.Read());
+            var image=region.Value.Read();
+            lastRegion=region;
+            repeat.IsEnabled=true;
+            Enqueue(image);
         }catch(Exception e){if(!ended)info.Text=e is InvalidOperationException?e.Message:"请重新框选";}
         finally{busy=false;if(!ended)bar.Opacity=1;}
     }

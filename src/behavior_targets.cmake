@@ -10,6 +10,7 @@ add_library(mapper_signal_primitives STATIC
     ${CMAKE_CURRENT_LIST_DIR}/core/behavior/surface.cpp
     ${CMAKE_CURRENT_LIST_DIR}/core/behavior/output.cpp)
 target_link_libraries(mapper_signal_primitives PUBLIC mapper_contracts)
+target_link_libraries(fi_filters PRIVATE mapper_signal_primitives)
 set_target_properties(mapper_signal_primitives PROPERTIES POSITION_INDEPENDENT_CODE ON
     CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN YES)
 add_library(mapper_behavior STATIC EXCLUDE_FROM_ALL
@@ -65,8 +66,10 @@ add_library(mapper_workspace STATIC EXCLUDE_FROM_ALL
     "${CMAKE_CURRENT_LIST_DIR}/config/workspace/migration.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/config/workspace/projection.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/config/workspace/catalog.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/config/workspace/assignment.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/config/workspace/profiles.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/config/workspace/history.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/config/workspace/surface_recall.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/config/workspace/completion.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/config/workspace/layer_edit.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/config/workspace/commands.cpp"

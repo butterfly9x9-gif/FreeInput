@@ -22,11 +22,12 @@ struct Catalog final:Factory {
         auto it=entries.find(request.key);
         if(it==entries.end()){*absent=Failure::Missing;return {};}
         const auto& e=it->second;
-        if(!e.package.dimensions[dim]){
+        const bool allowed=request.target==core::filters::Target::Stick?e.package.stick&&dim==2:e.package.gyro;
+        if(!allowed||!e.package.dimensions[dim]){
             if(dim!=1)*e.alarm=Failure::Invalid;
             return {};
         }
-        try{return instantiate(e.package,request.values,dim,e.alarm);}
+        try{return instantiate(e.package,request.values,dim,e.alarm,request.curves);}
         catch(const std::exception&){*e.alarm=Failure::Invalid;return {};}
     }
 };
@@ -42,7 +43,7 @@ std::string read(const fs::path& path){
     check(size<=65536,"文件超过 64 KiB");
     std::string data(size_t(size),'\0');
     std::ifstream f(path,std::ios::binary);
-    check(bool(f.read(data.data(),std::streamsize(size))),"读取滤波器失败");
+    check(bool(f.read(data.data(),std::streamsize(size))),"读取整形脚本失败");
     return data;
 }
 void store(const fs::path& dir,const Package& pkg){
@@ -53,10 +54,10 @@ void store(const fs::path& dir,const Package& pkg){
     std::ofstream f(temp,std::ios::binary);
     f.write(pkg.file.data(),pkg.file.size());
     f.close();
-    check(bool(f),"保存滤波器失败");
+    check(bool(f),"保存整形脚本失败");
     std::error_code ec;
     fs::rename(temp,dest,ec);
-    if(ec){fs::remove(temp,ec);throw std::runtime_error("安装滤波器失败");}
+    if(ec){fs::remove(temp,ec);throw std::runtime_error("安装整形脚本失败");}
 }
 Value info(const Package& p){
     auto result=View(p.manifest).object();
@@ -70,7 +71,7 @@ Value alarms(const Catalog& c){
         auto reason=a.exchange(Failure::None);
         if(reason!=Failure::None)out.push_back(Value{name+" · "+reasons[int(reason)]});
     };
-    add("自定义滤波",*c.absent);
+    add("自定义整形",*c.absent);
     for(auto& [k,e]:c.entries)add(k,*e.alarm);
     return Value{Object{{"issues",Value{out}}}};
 }
@@ -88,13 +89,13 @@ std::string command(std::string_view input,const char* directory){
     if(op=="issues")return compact(alarms(*current));
     if(op=="export"){
         auto e=current->entries.find(key);
-        check(e!=current->entries.end(),"没有该滤波器");
+        check(e!=current->entries.end(),"没有该整形脚本");
         return compact(Value{Object{{"file",Value{e->second.package.file}}}});
     }
     Array warnings;
     if(op!="list"){
         const bool probe=op=="check";
-        check(probe||(directory&&*directory),"需要指定滤波器目录");
+        check(probe||(directory&&*directory),"需要指定整形脚本目录");
         auto dir=fs::u8path(directory?directory:"");
         auto next=std::make_shared<Catalog>();
         if(!probe&&fs::is_directory(dir)){
@@ -102,7 +103,7 @@ std::string command(std::string_view input,const char* directory){
                 auto path=file.path();
                 if(path.extension()!=".fifilter"||file.is_symlink()||!file.is_regular_file())continue;
                 try{
-                    check(next->entries.size()<64,"最多安装 64 个滤波器");
+                    check(next->entries.size()<64,"最多安装 64 个整形脚本");
                     auto pkg=config::filters::parse(read(path));
                     check(location(dir,pkg.key)==path,"文件名与清单不匹配");
                     auto old=current->entries.find(pkg.key);
@@ -113,22 +114,22 @@ std::string command(std::string_view input,const char* directory){
                         auto id=pkg.key;
                         next->entries.emplace(id,Entry{std::move(pkg)});
                     }
-                }catch(const std::exception& e){warnings.push_back(Value{std::string("已跳过滤波文件 · ")+e.what()});}
+                }catch(const std::exception& e){warnings.push_back(Value{std::string("已跳过整形脚本文件 · ")+e.what()});}
             }
         }
         if(op=="install"||probe){
             auto p=config::filters::parse(req["file"].str());
             validate(p);
             if(probe)return compact(Value{Object{{"filter",info(p)}}});
-            check(next->entries.size()<64,"最多安装 64 个滤波器");
+            check(next->entries.size()<64,"最多安装 64 个整形脚本");
             store(dir,p);
             auto id=p.key;
             next->entries.emplace(id,Entry{std::move(p)});
         }else if(op=="remove"){
-            check(next->entries.contains(key),"未找到已安装滤波器");
+            check(next->entries.contains(key),"未找到已安装整形脚本");
             check(fs::remove(location(dir,key)),"删除失败");
             next->entries.erase(key);
-        }else check(op=="load","不支持的滤波操作");
+        }else check(op=="load","不支持的脚本操作");
         current=next;
     }
     Array items;

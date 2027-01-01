@@ -31,6 +31,7 @@ DigitalRuntime::DigitalRuntime(Plan plan,Purpose purpose):plan_(std::move(plan))
         inputs[in.action]=true;
         if(in.gesture==Gesture::Range)
             require(in.lower>=-10000 && in.upper<=10000 && in.lower<in.upper,"invalid axis range");
+        if(in.hold)require(in.gesture==Gesture::Range&&in.hold->covers({in.lower,in.upper},-10000,10000),"invalid axis hold band");
         if(in.gesture==Gesture::Release || in.gesture==Gesture::Double || in.gesture==Gesture::Hold)
             require(in.duration>0 && in.duration<=10000*ms,"invalid gesture timing");
         if(in.gesture==Gesture::Chord){
@@ -119,7 +120,7 @@ void DigitalRuntime::disconnect(Time t,Sink& sink) {
     std::fill(recognized_.begin(),recognized_.end(),0);
     std::fill(keys_.begin(),keys_.end(),chord_condition::Sample{});
     std::fill(values_.begin(),values_.end(),0);
-    for(auto& r:recognizers_){r.engine.reset();r.pulse_end=0;r.blocked=false;}
+    for(auto& r:recognizers_){r.engine.reset();r.pulse_end=0;r.blocked=r.in_range=false;}
     clock_=t;
 }
 
@@ -140,6 +141,7 @@ void DigitalRuntime::recognize(Time t,bool sample) {
         if(!enabled(i)){
             state.engine.reset();
             state.pulse_end=0;
+            state.in_range=false;
             state.blocked=keys_[in.channel].down&&in.gesture!=Gesture::Range&&!in.continuous;
             continue;
         }
@@ -164,7 +166,7 @@ void DigitalRuntime::recognize(Time t,bool sample) {
         }
         if(in.gesture==Gesture::Chord)continue;
         if(in.gesture==Gesture::Range){
-            on|=range_hit(i,values_[in.channel]);
+            on=r.in_range=range_hit(i,values_[in.channel]);
             continue;
         }
         if(in.gesture==Gesture::Pulse){

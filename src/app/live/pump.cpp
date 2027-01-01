@@ -2,30 +2,10 @@
 #include <algorithm>
 
 namespace mapper::app::live {
-namespace {
-struct Requirements { bool ordered{},gravity{},processed{},independent{}; };
-Requirements requirements(const core::execution::Program& program){
-    Requirements result;
-    for(const auto& c:program.processors){
-        result.ordered|=bool(c.motion)||bool(c.touch);
-        result.independent|=!c.motion||!c.motion->needs_gravity();
-        if(c.motion){
-            result.gravity|=c.motion->needs_gravity();
-            result.processed|=c.motion->mode!=core::behavior::Motion::Mode::Raw;
-        }
-    }
-    return result;
-}
-}
 Pump::Pump(core::execution::Program p,Device device,Clock& clock,Source& s,Environment& e,Writer& w):
     clock_(clock),source_(s),env_(e),device_(std::move(device)),session_(std::make_unique<core::execution::Session>(std::move(p),&holds_)),
-    delivery_(w,status_.stats,session_->program().names.ports){
-    const auto caps=requirements(session_->program());
-    ordered_=delivery_.ordered()||caps.ordered;
-    needs_gravity_=caps.gravity;
-    processed_motion_=caps.processed;
-    independent_inputs_=caps.independent;
-    sensors_.reset(status_.sensors,needs_gravity_,processed_motion_);
+    delivery_(w,status_.stats,session_->program().names.ports),sampling_(session_->program().sampling()){
+    sensors_.reset(status_.sensors,sampling_.gravity,sampling_.processed);
 }
 // Pausing has already released all held events. Swap only the signal
 // processor, keeping device ownership, calibration and the output ledger.
@@ -34,21 +14,20 @@ bool Pump::retune(core::execution::Program program) noexcept{
     const auto& names=session_->program().names;
     if(names.actions!=program.names.actions||names.ports!=program.names.ports||
        names.targets!=program.names.targets)return false;
-    auto caps=requirements(program);
-    if(caps.gravity!=needs_gravity_||caps.processed!=processed_motion_||
+    const auto caps=program.sampling();
+    if(caps.gravity!=sampling_.gravity||caps.processed!=sampling_.processed||
        (status_.sensors.gravity_blocked()&&!caps.independent))return false;
     try{
         auto next=std::make_unique<core::execution::Session>(std::move(program),&holds_);
         next->set_gravity_available(!status_.sensors.gravity_blocked());
         session_.swap(next);
-        independent_inputs_=caps.independent;
-        ordered_=delivery_.ordered()||caps.ordered;
+        sampling_=caps;
         return true;
     }catch(...){return false;}
 }
 void Pump::check_gravity(){
     const auto& sensors=status_.sensors;
-    if(sensors.gravity_blocked()&&!independent_inputs_)
+    if(sensors.gravity_blocked()&&!sampling_.independent)
         throw std::runtime_error(sensors.gravity==Gravity::Unconfirmed?
             "ACCEL_UNVERIFIED: insufficient movement or missing samples":"ACCEL_UNUSABLE: gravity unavailable");
     session_->set_gravity_available(!sensors.gravity_blocked());
@@ -59,10 +38,10 @@ void Pump::start(Authorization auth){
     try{
         stage_=Reason::Permission;
         delivery_.authorize(auth_);
-        connect();
+        connect(false,auth.review_gravity);
     }catch(...){exception();}
 }
-void Pump::connect(bool paused){
+void Pump::connect(bool paused,bool review){
     stage_=Reason::Lease;
     env_.lock();status_.locked=true;
     stage_=Reason::Input;
@@ -72,8 +51,20 @@ void Pump::connect(bool paused){
     case Attach::Changed:fail(Reason::Layout);return;
     case Attach::Connected:break;
     }
-    sensors_.reset(status_.sensors,needs_gravity_,processed_motion_);
+    sensors_.reset(status_.sensors,sampling_.gravity,sampling_.processed);
     if(!sensors_.verify(status_.sensors,clock_,source_)){lost(Reason::Lost);return;}
+    // The first start may wait for a decision. Reconnects verify afresh,
+    // without inheriting consent or waiting for an unattended host.
+    if(review&&status_.sensors.gravity_blocked()){status_.state=State::Review;return;}
+    finish_connect(paused);
+}
+bool Pump::resolve_gravity(bool allow,bool paused){
+    if(status_.state!=State::Review)return false;
+    status_.sensors.allow_unverified=allow;
+    try{finish_connect(paused);return true;}
+    catch(...){exception();return false;}
+}
+void Pump::finish_connect(bool paused){
     check_gravity();
     ++status_.stats.generation;
     stage_=Reason::Environment;
@@ -94,7 +85,8 @@ void Pump::arm(){
         source_.disarm();
         status_.sensors.calibration=Calibration::Failed;
     }
-    source_.arm(ordered_);
+    source_.arm(sampling_.ordered);
+    if(sampling_.cursor)cursor_feed_=env_.watch_cursor();
     sensors_.resume(clock_.now());
     status_.state=State::Active;
     status_.reason=Reason::None;
@@ -110,6 +102,8 @@ bool Pump::silence(bool closing)noexcept{
     // The physical ledger is independent of the logical stop: a failed
     // transform or allocation must never prevent key-up or neutralization.
     done&=delivery_.release(closing);
+    cursor_feed_.reset();
+    cursor_=core::behavior::Cursor::Unavailable;
     done&=attempt(stats,[&]{
         auto now=clock_.now();
         holds_.clear(now);session_->stop(now);
@@ -154,12 +148,12 @@ void Pump::lost(Reason r){
     if(device_.temporary){fail(Reason::Temporary);return;}
     if(status_.retries>=3){fail(r);return;}
     if(!cleanup())return;
-    sensors_.reset(status_.sensors,needs_gravity_,processed_motion_);
+    sensors_.reset(status_.sensors,sampling_.gravity,sampling_.processed);
     status_.state=State::Waiting;
     status_.retry_at=clock_.now()+(1000*ms<<status_.retries++);
 }
 bool Pump::recalibrate(){
-    if(status_.state!=State::Paused||!processed_motion_||status_.sensors.calibration==Calibration::Collecting)return false;
+    if(status_.state!=State::Paused||!sampling_.processed||status_.sensors.calibration==Calibration::Collecting)return false;
     try{
         stage_=Reason::Input;
         source_.arm(true);
@@ -204,7 +198,7 @@ void Pump::consume(Frame* f,Time now){
         segment_=f->data.segment;
         ++status_.stats.frames;
         stamp={f->arrival,status_.stats.generation,f->sequence,f->basis};
-        if(!ordered_&&f->arrival){
+        if(!sampling_.ordered&&f->arrival){
             if(!origin_||f->arrival<origin_){origin_=f->arrival;anchor_=now;}
             now=std::max(previous_,anchor_+std::min(now-anchor_,f->arrival-origin_));
         }
@@ -216,7 +210,7 @@ void Pump::consume(Frame* f,Time now){
     previous_=now;
     holds_.expire(now);
     stage_=Reason::Input;
-    const auto changes=session_->step(now,f?&f->data:nullptr);
+    const auto changes=session_->step(now,f?&f->data:nullptr,cursor_);
     stage_=Reason::Output;
     delivery_.send(changes,stamp);
     holds_.delivered(clock_.now());
@@ -245,12 +239,14 @@ void Pump::poll(const std::atomic_bool& cancel,const std::atomic_bool& paused){
         if(paused){pause(true);return;}
         now=clock_.now();
         const auto before=status_.sensors.gravity;
-        if(needs_gravity_||processed_motion_)
+        if(sampling_.gravity||sampling_.processed)
             sensors_.feed(status_.sensors,result==Read::Sample?&frame.data:nullptr,now);
         const bool changed=before!=status_.sensors.gravity;
         if(changed)check_gravity();
+        const auto previous_cursor=cursor_;
+        if(cursor_feed_)cursor_=cursor_feed_->latest();
         if(result==Read::Sample)consume(&frame,now);
-        else if(changed||(due&&now>=due))consume(nullptr,now);
+        else if(changed||previous_cursor!=cursor_||(due&&now>=due))consume(nullptr,now);
     }catch(...){exception();}
 }
 }

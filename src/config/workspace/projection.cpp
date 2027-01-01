@@ -1,6 +1,29 @@
 #include "config/workspace/projection.h"
 
 namespace mapper::config::workspace {
+bool editor_change(View path){
+    if(path.at(0).str()!="profiles")return false;
+    size_t i=2;
+    auto take=[&](const char* field){
+        if(path.at(i).str()!=field)return false;
+        ++i;
+        return true;
+    };
+    if(take("operationInstances")){
+        ++i;
+        if(!take("common"))return false;
+    }else{
+        if(take("behaviorLayers")){
+            ++i;
+            if(!take("rows"))return false;
+            ++i;
+        }else if(take("bindings"))++i;
+        if(take("params"))++i;
+        else if(!take("auto")||!take("settings"))return false;
+        if(take("operationTemplate")&&!take("common"))return false;
+    }
+    return take("motion")&&has(motion_view_fields,path.at(i).str());
+}
 namespace {
 constexpr auto tag="editOperation";
 void expand(Value& data,View definitions){
@@ -172,7 +195,10 @@ void collect_editor(Value& doc){
             auto& proposed=d.fields.at("common");
             if(json::write(common)!=json::write(proposed)){
                 auto [it,added]=changed.emplace(d.ref,proposed);
-                check(added||json::write(it->second)==json::write(proposed),"inconsistent common settings");
+                if(!added&&!orbit::same_settings(it->second,proposed)){
+                    if(orbit::same_settings(common,it->second))it->second=proposed;
+                    else check(orbit::same_settings(common,proposed),"inconsistent common settings");
+                }
             }
             auto& locals=object(def["slots"]);
             for(auto& [id,value]:d.slots)locals[id]=std::move(value);

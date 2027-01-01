@@ -27,7 +27,7 @@
 #hub strong{line-height:1.2;max-height:245px;overflow:auto}
 [data-mode=both] #actions button[aria-pressed=true] span{background:var(--marker)}
 #scene:not([data-mode=both]) #actions button[aria-pressed=true] span{background:var(--marker);display:inline-block;max-width:100%;padding:0 6px;vertical-align:middle}
-#strip{position:absolute;top:calc(50% - min(42vh,360px));display:flex;align-items:center;flex-direction:column;animation:fade .4s .34s both}
+#strip{position:absolute;top:max(40px,50% - min(42vh,360px));display:flex;align-items:center;flex-direction:column;animation:fade .4s .34s both}
 #strip div{width:min(850px,90vw);height:81px;position:relative;touch-action:none;overflow:hidden;user-select:none}
 #strip div button{position:absolute;width:146px;left:calc(50% - 73px);top:7px;transition:transform .32s,opacity .3s;font-size:19px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:6px}
 #strip div button[aria-pressed=true]{font-size:24px;font-weight:bold;background:var(--marker);border:2px solid;box-shadow:var(--cut)}
@@ -123,8 +123,9 @@
 .settingsPanel dl>div+div{border-left:1px solid #c7c6be}
 .settingsPanel dd{margin:0;font-weight:bold;white-space:nowrap}
 .settingsPanel a{color:inherit;font-weight:bold;text-underline-offset:4px}
+.settingsPanel [data-project-error]{user-select:text;overflow-wrap:anywhere;margin:12px 0 0}
 @media(max-height:820px){#overlay .settingsPanel{--section-gap:17px}}
-@media(max-height:700px){#strip{top:4vh}#strip div{height:64px}#detail article{padding:16px}}
+@media(max-height:700px){#strip{top:40px}#strip div{height:64px}#detail article{padding:16px}}
 
 
 #scene .side .mini:not(.shown){visibility:hidden}

@@ -92,8 +92,8 @@
 }
 /* Mouse movement and scrolling use a single scope footprint and aligned rails. */
 #detail.buttonFocus :is(.scrollRig.portRig,.analogRig:has([data-output=mouse])){
-  left:416px;top:calc(50% + 20px);width:auto;min-height:576px;
-  grid-template-columns:690px 416px;grid-template-rows:1fr;
+  left:416px;top:calc(50% + 20px);width:auto;height:576px;
+  grid-template-columns:690px 416px;grid-template-rows:minmax(0,1fr);
   & .keyScope{padding:0 30px;grid-template-rows:60px 1fr 68px}
   & .keyReadout{border-bottom:1px solid #ffffff29;justify-content:space-between}
   & .keyFoot{font:var(--fi-key);color:var(--fi-dark-copy);border-top:1px solid #ffffff29}

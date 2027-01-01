@@ -133,9 +133,9 @@ if(MAPPER_BUILD_WINDOWS_PLATFORM)
         mapper_hidmaestro_owned_swd mapper_hidmaestro_official)
     add_library(mapper_live_windows STATIC
         src/platform/windows/live/source.cpp src/platform/windows/live/device_key.cpp src/platform/windows/live/desktop.cpp
-        src/platform/windows/live/output.cpp)
+        src/platform/windows/live/output.cpp src/platform/windows/live/cursor.cpp)
     target_link_libraries(mapper_live_windows PUBLIC mapper_live mapper_orbit_import mapper_pc_app
-        mapper_hidmaestro_official mapper_platform_windows_hidhide shell32 bcrypt)
+        mapper_hidmaestro_official mapper_platform_windows_hidhide shell32 bcrypt user32)
     add_library(freeinput_runtime SHARED src/platform/windows/live/runtime.cpp src/platform/windows/live/sources.cpp)
     target_link_libraries(freeinput_runtime PRIVATE mapper_live_windows fi_filters)
     target_include_directories(freeinput_runtime PUBLIC sdk/runtime/include)

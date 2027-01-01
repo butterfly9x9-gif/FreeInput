@@ -233,3 +233,7 @@ svg{width:17px;height:17px;fill:currentColor;shape-rendering:crispEdges}
 .surface[data-view=raw] .legend output{min-width:0}
 .surface[data-view=raw] .legend i:nth-of-type(2){margin-left:30px}
 .surface .lineHint{white-space:normal;line-height:1.5;padding-block:6px 12px}
+
+.modes button.gravityWarning{opacity:.42}
+.surface .lineHint.gravityWarning{color:var(--fi-paper,#fffcf6)}
+.surface .lineHint.gravityWarning::before{content:"!";display:inline-block;text-align:center;width:16px;line-height:16px;margin-right:8px;background:var(--fi-yellow,#ffcb37);color:var(--fi-ink,#191821);font-weight:900}

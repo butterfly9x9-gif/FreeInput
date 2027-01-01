@@ -1,4 +1,4 @@
-#include "config/workspace/model.h"
+#include "config/workspace/layer_edit.h"
 
 namespace mapper::config::workspace {
 // Only the legacy adapter uses ordinal parameter addresses. Unknown extension
@@ -25,19 +25,25 @@ void forget(Workspace& w,View cmd) {
     auto direction=required(cmd["side"]);
     check(direction=="in"||direction=="out","invalid side");
     auto& m=a.history[direction=="in"?In:Out];
-    check(m.options.erase(port)>0,"unknown historical port");
-    std::erase(m.ports,port);
-    if(direction=="out")a.library_outputs.erase(port);
+    const auto layer=cmd["layer"].str();
+    const string key=layer.empty()?string{}:library_key(find_layer(w.current(),layer));
+    check(m.offers(port,key),"unknown historical port");
+    m.options.at(port).forget(key);
+    if(m.options.at(port).empty()){
+        m.options.erase(port);
+        std::erase(m.ports,port);
+    }
+    if(direction=="out")a.suggestions[key].erase(port);
     for (auto& profile:w.profiles) {
         auto it=profile.rows.find(a.id);
-        if (it!=profile.rows.end() && View(it->second.automatic)[direction].str()==port)
+        if (key.empty()&&it!=profile.rows.end() && View(it->second.automatic)[direction].str()==port)
             it->second.automatic=Value{Object{}};
         // A forgotten suggestion becomes an ordinary binding everywhere.
         // The next allocation must not retract an already configured port.
         auto& meta=object(profile.metadata);
         if(meta.contains("behaviorLayers")){
             for(auto& layer:std::get<Array>(meta.at("behaviorLayers").data)){
-                if(View(layer)["rows"][a.id]["auto"][direction].str()==port)
+                if(library_key(layer)==key&&View(layer)["rows"][a.id]["auto"][direction].str()==port)
                     object(object(object(layer).at("rows")).at(a.id)).erase("auto");
             }
         }

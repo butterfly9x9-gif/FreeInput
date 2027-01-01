@@ -11,7 +11,11 @@ struct Package {
     std::string key,code,file;
     json::Value manifest;
     std::map<std::string,Parameter> parameters;
+    core::filters::Curves curves;
+    bool monitor{};
     bool dimensions[4]{};
+    bool gyro{},stick{};
+    core::filters::Hooks hooks;
 };
 Package parse(std::string file);
 }

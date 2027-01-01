@@ -16,9 +16,15 @@ void Outputs::completed(Time t,Slot target){
     if(visibility_&&states_[target].pulse)visibility_->retain(t,target);
 }
 
-bool Outputs::moving()const{
-    for(const auto& s:states_)if(s.value.velocity.x||s.value.velocity.y)return true;
-    return false;
+Time Outputs::pointer_delay(Time now)const{
+    constexpr Time cadence=4*behavior::ms;
+    Time delay=0;
+    for(const auto& s:states_){
+        if(!delay&&(s.value.velocity.x||s.value.velocity.y))delay=cadence;
+        if(s.route.turn)if(auto left=s.route.turn->remaining(now))
+            delay=std::min(delay?delay:cadence,left);
+    }
+    return delay;
 }
 void Outputs::begin(double seconds){
     for(auto& s:states_){

@@ -28,8 +28,8 @@ function memberPicker(select,items,change){
     jump.replaceChildren()
     if(rich)select.append(jump)
     const groups=new Map()
-    for(const {type,subtype,name,id} of items){
-      if(members.includes(id))continue
+    for(const {type,subtype,name,id,hidden} of items){
+      if(hidden||members.includes(id))continue
       const heading=subtype?type+' · '+subtype:type
       let group=groups.get(heading)
       if(!group){
@@ -96,6 +96,6 @@ function chordMemberEditor(line,candidates,commit){
       keys.append(field)
     }
     syncAdd(selected,'＋',null)
-    add.disabled=candidates.every(item=>selected.includes(item.id))
+    add.disabled=candidates.every(item=>item.hidden||selected.includes(item.id))
   }
 }

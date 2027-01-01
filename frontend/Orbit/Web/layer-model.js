@@ -26,6 +26,19 @@ function layerModel(document,stable=JSON.stringify){
     editor=null
     if(!layer)return
     const {bindings,params}=structuredClone({bindings:source.bindings,params:source.params})
+    // A library hit is a suggestion, not the base layer's running binding.
+    // Keep deliberate sparse overrides live. Give a new local edit its own
+    // endpoints so the other end is solved against this library alone.
+    const isolated=new Set()
+    if(layer.name)for(const i of layerCatalog(document,{base},layer).all){
+      const patch=layer.rows[document.actionIds[i]]
+      if(!patch||patch.member&&((patch.in&&patch.out)||(!patch.in&&!patch.out))){
+        isolated.add(String(i))
+        delete bindings[i]
+      }
+    }
+    for(const k of Object.keys(params))if(isolated.has(k.split('|',1)[0]))delete params[k]
+    const baseline=structuredClone({bindings,params})
     const view={...source,bindings,params}
     for(const key of extras)view[key]=structuredClone(layer[key]??source[key])
     for(const row of Object.values(bindings))for(const key of flags)delete row[key]
@@ -37,7 +50,7 @@ function layerModel(document,stable=JSON.stringify){
       for(const [k,v] of Object.entries(patch.params||{}))params[i+'|'+k]=structuredClone(v)
       for(const key of flags)if(patch[key])row[key]=structuredClone(patch[key])
     }
-    editor={id,base:source,view,baseline:structuredClone({bindings:source.bindings,params:source.params})}
+    editor={id,base:source,view,baseline,isolated}
   }
   function collect(){
     const layer=current()
@@ -67,6 +80,13 @@ function layerModel(document,stable=JSON.stringify){
       const row=next[id]??={}
       ;(row.params??={})[key.slice(split+1)]=structuredClone(value)
     }
+    for(const idx of editor.isolated){
+      const patch=next[document.actionIds[idx]]
+      if(!patch||Object.keys(patch).length===1&&patch.member)continue
+      patch.in??=[]
+      patch.out??=[]
+      patch.member=true
+    }
     layer.rows=next
     for(const key of extras){
       if(same(view[key],base()[key]))delete layer[key]
@@ -83,36 +103,54 @@ function layerModel(document,stable=JSON.stringify){
     layer.rows[action]={in:[],out:[]}
   }
   function include(id){
-    const layer=current()
-    if(!layer)return
-    const i=document.actionIds.indexOf(id)
-    editor.view.bindings[i]??={in:[],out:[]}
-    ;(layer.rows[id]??={}).member=true
+    const layer=current(),i=document.actionIds.indexOf(id)
+    const row=effective().bindings[i]??={in:[],out:[]}
+    if(layer)(layer.rows[id]??={}).member=true
+    else row.member=true
   }
   return {base,list,current,id,effective,select,collect,restore,disable,include,refresh}
 }
 
 // Membership is distinct from runtime inheritance. A layer can hold an
 // unfinished action, while merely viewing a control never adds one.
-function layerCatalog(db,layers){
-  const base=layers.base(),selected=layers.current(),all=[],profile=[],layer=[]
+function libraryKey(layer){return layer?.libraryKey||layer?.name||''}
+function layerMember(p,l,i,id){
   const present=row=>!!(row?.in?.length||row?.out?.length)
-  function local(l,i,id){
-    const patch=l.rows[id]
-    if(!patch||(!patch.in?.length&&!patch.out?.length&&patch.in&&patch.out))return false
-    if(patch.member)return true
-    const inherited=base.bindings[i]
-    if(!present({...inherited,...patch}))return false
-    return !!(patch.in||patch.out||Object.keys(patch.params||{}).some(k=>{
-      const [side,...name]=k.split('|')
-      return inherited?.[side]?.includes(name.join('|'))
-    }))
-  }
-  db.names.forEach((_,i)=>{
-    const id=db.actionIds[i],root=present(base.bindings[i])
-    all.push(i)
-    if(root||layers.list().some(l=>local(l,i,id)))profile.push(i)
-    if(selected?local(selected,i,id):root)layer.push(i)
+  const base=p.bindings[i]
+  if(!l)return !!base?.member||present(base)
+  const row=l.rows[id]
+  if(!row)return false
+  if(row.member)return true
+  if(!present({...base,...row}))return false
+  return !!(row.in||row.out||Object.keys(row.params||{}).some(k=>{
+    const [side,...name]=k.split('|')
+    return base?.[side]?.includes(name.join('|'))
+  }))
+}
+// Global identity, per-library suggestions and local configuration membership
+// are distinct. A passive base binding is never a local membership.
+function layerCatalog(db,layers,selected=layers.current()){
+  const all=[],profile=[],key=libraryKey(selected)
+  db.actionIds.forEach((id,i)=>{
+    const here=layerMember(layers.base(),selected,i,id)
+    if(here)profile.push(i)
+    const origins=new Set()
+    if(!here){
+      const h=db.history?.[i]
+      for(const side of ['in','out'])for(const port of h?.[side]||[]){
+        const lists=h.layerSources?.[side+'|'+port]
+        if(!lists?.length)origins.add('')
+        else for(const list of lists)for(const name of list.length?list:[''])origins.add(name)
+      }
+      if(db.libraryOutputs?.[id]?.length)origins.add('')
+      for(const name of Object.keys(db.layerSuggestions?.[id]||{}))origins.add(name)
+      for(const p of db.profiles){
+        if(layerMember(p,null,i,id))origins.add('')
+        for(const l of p.behaviorLayers||[])if(layerMember(p,l,i,id))origins.add(libraryKey(l))
+        if(origins.has(key))break
+      }
+    }
+    if(here||selected?.rows[id]||origins.has(key)||!key&&!origins.size)all.push(i)
   })
-  return {all,profile,layer}
+  return {all,profile}
 }

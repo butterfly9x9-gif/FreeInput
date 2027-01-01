@@ -4,11 +4,23 @@
 #include <map>
 
 namespace mapper::core::behavior {
+// One-shot consumption belongs to the landing, not a recognizer. Multiple
+// subscribers may receive the same hit in one report, never a later replay.
+class SwipeCycle {
+    std::map<int,Time> consumed_;
+public:
+    void observe(std::span<const Finger> fingers);
+    bool accept(int id,Time report){
+        return consumed_.try_emplace(id,report).first->second==report;
+    }
+};
 // A processor only sees contacts, the physical click and the report clock.
 struct ContactReport {
     std::span<const Finger> fingers;
     Time time;
     bool click;
+    SwipeCycle* cycle{};
+    unsigned subscribed{};
 };
 struct TouchState {
     struct Track {

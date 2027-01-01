@@ -1,8 +1,16 @@
 #include <windows.h>
+#ifdef FI_ORBIT_LAUNCHER
+1 ICON "../Orbit/Shell/FreeInput.ico"
+#else
 1 ICON "../shared/Freeinput.ico"
+#endif
+#ifndef FI_LAUNCHER_VERSION
+#define FI_LAUNCHER_VERSION "0.1"
+#define FI_LAUNCHER_FIELDS 0,1,0,0
+#endif
 1 VERSIONINFO
-FILEVERSION 0,1,0,0
-PRODUCTVERSION 0,1,0,0
+FILEVERSION FI_LAUNCHER_FIELDS
+PRODUCTVERSION FI_LAUNCHER_FIELDS
 FILETYPE VFT_APP
 BEGIN
  BLOCK "StringFileInfo"
@@ -11,9 +19,9 @@ BEGIN
   BEGIN
    VALUE "CompanyName", "SHUxBUTTERFLY"
    VALUE "FileDescription", "FreeInput Desktop Launcher"
-   VALUE "FileVersion", "0.1.0.0"
+   VALUE "FileVersion", FI_LAUNCHER_VERSION
    VALUE "ProductName", "FreeInput"
-   VALUE "ProductVersion", "0.1"
+   VALUE "ProductVersion", FI_LAUNCHER_VERSION
    VALUE "LegalCopyright", "Copyright (c) 2026 SHUxBUTTERFLY"
   END
  END

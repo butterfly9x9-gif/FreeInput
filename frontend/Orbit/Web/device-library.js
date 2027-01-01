@@ -124,7 +124,7 @@ const deviceLibrary=(()=>{
       }
       refs.get(id).actions.add(i)
     }
-    const settings=(i,id)=>p.params[i+'|in|'+id]||db.history[i]?.settings?.[i+'|in|'+id]||{}
+    const settings=(i,id)=>p.params[i+'|in|'+id]||bindingHistory.records(i,'in',id,'')[0]?.settings||{}
     for(const [i,row] of Object.entries(p.bindings))for(const id of row.in){
       note(id,i)
       const params=settings(i,id)
@@ -149,11 +149,6 @@ const deviceLibrary=(()=>{
       const boards=layout.boards??={}
       const b=boards[d.kind]=sameLayout&&origin?structuredClone(origin):{open:[],labels:{},offsets:{}}
       b.bundles=b.bundles?.filter(g=>validGroup(g.id))
-      for(const id of used.keys()){
-        const axis=root(id)
-        if(stickAxes.includes(axis)&&!b.open.includes(axis.slice(0,2)))b.open.push(axis.slice(0,2))
-        if(axis!==id&&!(b.halves??=[]).includes(axis))b.halves.push(axis)
-      }
 
       for(const [i,row] of Object.entries(next.bindings)){
         const kept=[]
@@ -252,10 +247,14 @@ const deviceLibrary=(()=>{
     }
     dialog.showModal()
   }
+  function showAxis(id){
+    const index=hidAxes.indexOf(parentAxis(id))
+    if(index>=0)page=Math.floor(index/4)
+  }
   document.addEventListener('click',e=>{
     if(e.target.dataset?.hidPage==null)return
     page=Number(e.target.dataset.hidPage)
     render()
   })
-  return {attach,select,create,sidebar,preview,source,offline,mismatch,plan,match,variants,tagName,get page(){return page}}
+  return {attach,select,create,sidebar,showAxis,preview,source,offline,mismatch,plan,match,variants,tagName,get page(){return page}}
 })()

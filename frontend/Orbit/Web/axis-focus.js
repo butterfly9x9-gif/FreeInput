@@ -36,8 +36,6 @@ function setupAxisFocus(b){
   const showName=name!==b.dataset.id&&b.textContent.trim()!==name
   detail.classList.add('depthFocus','gyroFocus','buttonFocus','axisFocus')
   detail.setAttribute('aria-label','输入 · '+name)
-  const field=label=>'<div class="poseParam"><span>'+label+'</span><label><input type="number" aria-label="'+label+'">%</label></div>'
-  const grip=label=>'<div class="grip47" role="slider" tabindex="0" aria-label="'+label+'推子"><svg aria-hidden="true" viewBox="-25 -18 32 39">'+rangeGripArt+'</svg></div>'
   detail.innerHTML=`
     <div class="gyroDesk">
       <div class="gyroTitle" data-default="${!showName}">${escapeText(name)}</div>
@@ -62,11 +60,7 @@ function setupAxisFocus(b){
             <div class="keyFoot"><span role="status"></span></div>
           </div>
           <div class="keyControls">
-            <div class="bandFields">${field('范围起点')}${field('范围终点')}</div>
-            <div class="range49">
-              <div class="faderTrack"><i></i></div>
-              ${grip('范围起点')}${grip('范围终点')}
-            </div>
+            ${rangeEditor.panel({caption:'范围'})}
             <div class="keyOption"><b>快速选取</b><div class="keyGroup"></div></div>
           </div>
         </div>
@@ -79,9 +73,7 @@ function connectAxisFocus(button,press,exit,fitKey){
   const pct=x=>(x-min)*100/(max-min)+'%'
   const $d=s=>detail.querySelector(s)
   const link=$d('#bind'),list=$d('.bandList'),add=$d('.addBand'),play=$d('.keyPlay')
-  const plot=$d('.plotRows'),fader=$d('.range49'),foot=$d('.keyFoot span')
-  const handles=[...fader.querySelectorAll('.grip47')]
-  const fields=[...detail.querySelectorAll('.poseParam input')]
+  const plot=$d('.plotRows'),foot=$d('.keyFoot span')
   const clamp=(v,l=min,h=max)=>Math.max(l,Math.min(h,Math.round(v)))
   const bound=i=>!!profile().bindings[i]?.in.includes(id)
   const presets=max===0?[[mid,max],[min,mid],[min,max]]:[[min,mid],[mid,max],[min,max]]
@@ -98,23 +90,34 @@ function connectAxisFocus(button,press,exit,fitKey){
     if(i%10===0)tick.textContent=(min+(max-min)*i/40)+'%'
     $d('.bandTicks').append(tick)
   }
-  let rows=[],selected,frame,demo=null,last=null,dragging
+  let rows=[],selected,frame,demo=null,last=null
   // Drafts have no action ID. A bound row points at the binding object,
   // so that renaming or reindexing actions does not change its identity.
   const indexOf=r=>r.binding?db.names.findIndex((_,i)=>profile().bindings[i]===r.binding):-1
   const draftKey=JSON.stringify([inputKind(),id,min,max])
+  function data(p){return {range:readBand(p,domain),holdBand:p.holdBand?.slice()}}
+  function settings(i){
+    const p={...settingsFor('in',id,i),axisBand:selected.range.slice()}
+    if(selected.holdBand)p.holdBand=selected.holdBand.slice()
+    else delete p.holdBand
+    return p
+  }
+  let rangeHint=''
+  const ranges=rangeEditor.mount($d('.keyControls'),()=>[selected],{
+    preview:()=>{selected.hit=false;draw()},commit:write,domain,shiftStep:10
+  })
   function persistDrafts(){
     const drafts=profile().axisDrafts??={}
-    drafts[draftKey]=rows.filter(r=>!r.binding).map(r=>r.range.slice())
+    drafts[draftKey]=rows.filter(r=>!r.binding).map(r=>r.holdBand?{axisBand:r.range.slice(),holdBand:r.holdBand.slice()}:r.range.slice())
     save()
   }
   function syncRows(){
     rows=rows.filter(r=>!r.binding||indexOf(r)>=0&&r.binding.in.includes(id))
     db.names.forEach((_,i)=>{
       if(bound(i)&&!rows.some(r=>r.binding===profile().bindings[i]))
-        rows.push({binding:profile().bindings[i],range:readBand(settingsFor('in',id,i),domain)})
+        rows.push({binding:profile().bindings[i],...data(settingsFor('in',id,i))})
     })
-    if(!rows.length)rows.push({range:readBand(settingsFor('in',id),domain)})
+    if(!rows.length)rows.push(data(settingsFor('in',id)))
     if(!rows.includes(selected))selected=rows.find(r=>indexOf(r)===current)||rows[0]
   }
   function show(value){
@@ -126,9 +129,10 @@ function connectAxisFocus(button,press,exit,fitKey){
     const hits=[]
     let enteredDraft=false
     for(const r of rows){
-      const [a,b]=r.range
+      const [a,b]=r.hit&&r.holdBand?r.holdBand:r.range
       // A draft can light its own indicator without changing a bound endpoint.
-      const hit=(!!r.binding||r===selected)&&value!==0&&value>=a&&(value<b||value===b&&(!r.binding||!next))
+      const hit=(!!r.binding||r===selected)&&value!==0&&value>=a&&(value<b||value===b&&(!r.binding||!next||b!==r.range[1]))
+      r.hit=hit
       r.el.classList.toggle('hit',hit)
       r.lane.classList.toggle('inBand',hit)
       if(hit&&r.binding)hits.push(db.names[indexOf(r)])
@@ -146,30 +150,23 @@ function connectAxisFocus(button,press,exit,fitKey){
       const other=rows.filter(r=>r!==selected&&r.binding&&Math.max(a,r.range[0])<Math.min(b,r.range[1]))
       if(value)foot.textContent=enteredDraft?'已进入未绑定范围':'当前行程未触发行为'
       else if(other.length)foot.textContent='与「'+other.map(r=>db.names[indexOf(r)]).join('、')+'」重叠，'+(selected.binding?'':'绑定后')+'重叠部分会同时触发。'
-      else foot.textContent='拖动两端调整范围，拖动色块整体移动。'
+      else foot.textContent=rangeHint||'拖动两端调整范围，拖动色块整体移动。'
     }
     foot.title=foot.textContent
   }
   function draw(){
-    const [a,b]=selected.range
-    fader.style.setProperty('--start',pct(a))
-    fader.style.setProperty('--end',pct(b))
-    fields.forEach((field,j)=>{
-      const lo=j?a+1:min,hi=j?max:b-1
-      field.min=lo;field.max=hi
-      field.value=selected.range[j]
-      const h=handles[j]
-      h.setAttribute('aria-valuenow',selected.range[j])
-      h.setAttribute('aria-valuemin',lo)
-      h.setAttribute('aria-valuemax',hi)
-      h.setAttribute('aria-valuetext',selected.range[j]+'%')
-    })
+    rangeHint=ranges.sync()
     for(const r of rows){
       const text=axisBandText(r.range)
       r.el.querySelector('em').textContent=text
       r.el.querySelector('path').setAttribute('d',bandIconPath(r.range,domain))
       r.lane.title=r.label+' · '+text
       r.el.title=r.lane.title
+      r.lane.classList.toggle('dynamic',!!r.holdBand)
+      if(r.holdBand){
+        r.lane.style.setProperty('--hold-start',pct(r.holdBand[0]))
+        r.lane.style.setProperty('--hold-end',pct(r.holdBand[1]))
+      }
       r.lane.style.setProperty('--start',pct(r.range[0]))
       r.lane.style.setProperty('--end',pct(r.range[1]))
     }
@@ -222,66 +219,34 @@ function connectAxisFocus(button,press,exit,fitKey){
       list.append(el)
       const lane=r.lane=document.createElement('button')
       lane.className='bandLane'+(name?' assigned':'')
-      lane.innerHTML='<span></span><div class="bandScale"><i class="bandRegion"></i><i class="bandHandle start"></i><i class="bandHandle end"></i><i class="travelHead"></i></div>'
+      lane.innerHTML='<span></span><div class="bandScale"><i class="bandHold"></i><i class="bandRegion"></i>'+
+        '<i class="bandLimit start" data-edge="holdLo" title="维持起点"></i><i class="bandLimit end" data-edge="holdHi" title="维持终点"></i>'+
+        '<i class="bandHandle start" data-edge="lo"></i><i class="bandHandle end" data-edge="hi"></i><i class="travelHead"></i></div>'
       lane.firstChild.textContent=r.label
       lane.onclick=()=>{if(r!==selected)select(r)}
       plot.append(lane)
-      wire(lane.querySelector('.bandScale'),r,'.bandHandle','.bandRegion')
+      ranges.connectLane(lane.querySelector('.bandScale'),()=>{
+        if(r===selected)return
+        select(r,false)
+        list.scrollTop=r.el.offsetTop-list.clientHeight/2+r.el.offsetHeight/2
+      })
     })
     select(selected)
   }
   function change(pair){
     if(pair[0]===selected.range[0]&&pair[1]===selected.range[1])return draw()
     selected.range=pair
+    rangeEditor.contain(selected)
+    selected.hit=false
+    draw();write()
+  }
+  function write(){
     if(selected.binding){
       const i=indexOf(selected)
-      rememberSettings('in',id,{...settingsFor('in',id,i),axisBand:pair},i)
+      rememberSettings('in',id,settings(i),i)
       save()
     }else persistDrafts()
-    draw()
   }
-  function endpoint(j,x){
-    const [a,b]=selected.range
-    change(j?[a,clamp(x,a+1,max)]:[clamp(x,min,b-1),b])
-  }
-  fields.forEach((num,j)=>{
-    num.onchange=()=>num.value===''?draw():endpoint(j,+num.value)
-    num.onkeydown=e=>{if(e.key==='Enter')num.blur()}
-    handles[j].onkeydown=e=>{
-      const delta={ArrowLeft:-1,ArrowRight:1,ArrowDown:-1,ArrowUp:1}[e.key]
-      if(!delta)return
-      e.preventDefault();e.stopPropagation()
-      endpoint(j,selected.range[j]+delta*(e.shiftKey?10:1))
-    }
-  })
-  function wire(scale,r,handle,band){
-    const xval=e=>{
-      const rect=scale.getBoundingClientRect()
-      return min+(max-min)*(e.clientX-rect.left)/rect.width
-    }
-    scale.onpointerdown=e=>{
-      if(e.button!==0||!e.isPrimary)return
-      if(r&&r!==selected){select(r,false);list.scrollTop=r.el.offsetTop-list.clientHeight/2+r.el.offsetHeight/2}
-      if(r&&e.target===scale)return
-      const x=xval(e),[a,b]=selected.range
-      const thumb=e.target.closest(handle)
-      let j=thumb?[...scale.querySelectorAll(handle)].indexOf(thumb):-1
-      if(!thumb&&!e.target.closest(band))j=Math.abs(x-a)<Math.abs(x-b)?0:1
-      dragging={j,x,a,b,offset:thumb?selected.range[j]-x:0}
-      scale.setPointerCapture(e.pointerId)
-      if(!thumb&&j>=0)endpoint(j,x)
-    }
-    scale.onpointermove=e=>{
-      if(!dragging||!scale.hasPointerCapture(e.pointerId))return
-      const {j,x,a,b,offset}=dragging
-      if(j<0){
-        const start=clamp(a+xval(e)-x,min,max-(b-a))
-        change([start,start+b-a])
-      }else endpoint(j,xval(e)+offset)
-    }
-    scale.onlostpointercapture=()=>dragging=null
-  }
-  wire(fader,null,'.grip47','.faderTrack i')
   function manual(v){
     button.dataset.manual='1'
     const f=v/100
@@ -339,9 +304,9 @@ function connectAxisFocus(button,press,exit,fitKey){
     if(old)delete old.binding
     if(!remove){
       const pair=selected.range.slice()
-      rememberSettings('in',id,{...settingsFor('in',id),axisBand:pair})
+      rememberSettings('in',id,settings(current))
       if(selected.binding){
-        selected={range:pair}
+        selected={range:pair,holdBand:selected.holdBand?.slice()}
         rows.push(selected)
       }
       selected.binding=active()
@@ -366,9 +331,9 @@ function connectAxisFocus(button,press,exit,fitKey){
   detail.refreshAction=()=>{
     if(editOwner!==profile()){
       editOwner=profile()
-      rows=(editOwner.axisDrafts?.[draftKey]||[]).map(range=>({range:readBand({axisBand:range},domain)}))
+      rows=(editOwner.axisDrafts?.[draftKey]||[]).map(r=>data(Array.isArray(r)?{axisBand:r}:r))
     }
-    reset();dragging=null
+    reset()
     syncRows()
     refreshKeys($('#equipment'),'in')
     drawStrip()
@@ -378,7 +343,7 @@ function connectAxisFocus(button,press,exit,fitKey){
   detail.focus({preventScroll:true})
   frame=requestAnimationFrame(tick)
   detail.onclose=()=>{
-    cancelAnimationFrame(frame);reset()
+    ranges.finish();cancelAnimationFrame(frame);reset()
     window.removeEventListener('blur',reset)
     detachDismiss();detachFocus()
     delete detail.refreshAction

@@ -99,13 +99,19 @@ Run("velocity applies to the following interval",()=>{
     Check(s.Step(3005*ms,Sample(x:-32768)).Single().X==6,"previous interval");
     Check(s.Step(3010*ms,Sample()).Single().X==-6&&s.DeadlineNs==0,"last interval");
 });
-Run("whole region matches preview",()=>{
+Run("whole and ring gate travel without rescaling",()=>{
+    foreach(string kind in new[]{"whole","ring"}){
     using var s=Session("\"0\":" + """{"in":["LS"],"out":["Xbox / LS"]}""",
-        """{"0|in|LS":{"stickRanges":[{"kind":"whole","lo":20,"hi":80}]}}""");
+        """{"0|in|LS":{"stickRanges":[{"kind":"whole","lo":20,"hi":80}]}}""".Replace("whole",kind));
     Check(s.Step(1,Sample(x:5000)).Count==0,"below minimum");
-    ulong sTime=1;
-    foreach(var (x,expected) in new[]{(26214,1.0),(11468,.25),(32767,1.0),(-11468,-.25)})
-        Check(Math.Abs(s.Step(sTime+=ms,Sample(x:x)).Single().X-expected)<.001,"wrong travel at "+x);
+    // 26214/32767 exceeds .8. Both neighbours of the boundary matter.
+    Check(s.Step(ms,Sample(x:26214)).Count==0,"above maximum");
+    Check(Math.Abs(s.Step(2*ms,Sample(x:26213)).Single().X-26213.0/32767)<.00001,"inside upper edge");
+    Check(Math.Abs(s.Step(3*ms,Sample(x:11468)).Single().X-11468.0/32767)<.00001,"inner travel");
+    var release=s.Step(4*ms,Sample(x:32767)).Single();
+    Check(!release.Down&&release.X==0,"outside range must release");
+    Check(Math.Abs(s.Step(5*ms,Sample(x:-11468)).Single().X+11468.0/32768)<.00001,"negative reentry");
+    }
 });
 const string touches="""
 "0":{"in":["A"],"out":["DSE / 触摸板"]},"1":{"in":["B"],"out":["DSE / 触摸板"]}
@@ -662,12 +668,17 @@ Run("angle accumulates gyro and flick without rearming on unit crossings",()=>{
             return s.Step(f.TimeNs,f).Sum(e=>e.X);
         }
         Step(1,0,0);
-        Check(Step(11,32767,.0176)==900,"initial right flick lost");
-        Check(Step(21,32767,.0176)==0&&Step(31,32767,.0172)==0,"unit crossing produced a second flick");
-        Check(Step(41,32767,Math.PI)==18,"IMU did not integrate while stick held");
-        Check(Step(42,32767,0,false)==0,"button report repeated gyro");
-        Step(51,0,0);
-        Check(Step(61,32767,0)==900,"return to center did not rearm");
+        // Default 100 ms ease-out. A non-sensor frame advances the turn
+        // but must not replay the last gyro measurement.
+        Check(Step(11,32767,.0176)==0,"initial flick must be timed");
+        Check(Step(21,32767,.0176)==171&&Step(31,32767,.0172)==153,"unit crossing changed turn timing");
+        Check(Step(41,32767,Math.PI)==135+18,"IMU did not integrate during turn");
+        var tick=Step(42,32767,0,false);
+        Check(tick==12,"button report repeated gyro");
+        Check(171+153+135+tick+Step(111,32767,0)==900,"missing or repeated turn");
+        Check(Step(121,32767,0)==0,"held direction rearmed");
+        Step(131,0,0);
+        Check(Step(141,32767,0)==0&&Step(241,32767,0)==900,"return to center did not rearm");
     }
 });
 Run("shared motion chooses a complete packet independently of binding order",()=>{

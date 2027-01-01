@@ -55,11 +55,11 @@ void Inputs::subscribe(plan::Input& input,const string& port,View p){
 
 void band(plan::Input& input,const string& port,View p,Type type){
     auto range=p["axisBand"];
-    int lo,hi;
+    double lo,hi;
     if(range.p){
         require(range.list().size()==2&&range.at(0).get<json::Number>()&&range.at(1).get<json::Number>(),
                 "invalid-range","axisBand");
-        lo=range.at(0).integer();hi=range.at(1).integer();
+        lo=range.at(0).num();hi=range.at(1).num();
     }else{
         auto threshold=bounded(p,"threshold",20,0,99);
         bool negative=port.ends_with("−");
@@ -69,18 +69,26 @@ void band(plan::Input& input,const string& port,View p,Type type){
     require(lo>= (type==Type::Trigger?0:-100)&&lo<hi&&hi<=100,"invalid-range","axisBand");
     require(p["trigger"].str("按下")=="按下","gesture-on-axis","trigger");
     input.rule.gesture=G::Range;
-    input.rule.lower=lo*100;
-    input.rule.upper=hi*100;
+    auto units=[](double value){return int(std::round(value*100));};
+    input.rule.lower=units(lo);
+    input.rule.upper=units(hi);
+    require(input.rule.lower<input.rule.upper,"invalid-range","axisBand");
+    if(auto hold=fields::hold_band(p["holdBand"])){
+        require(hold->covers({lo,hi},type==Type::Trigger?0:-100,100),"invalid-range","holdBand");
+        input.rule.hold=core::geometry::Band<int>{units(hold->lo),units(hold->hi)};
+    }
 }
 
 core::geometry::Region region(View v){
     auto kind=v["kind"].str();
     require(kind=="whole"||kind=="sector"||kind=="inner"||kind=="outer"||kind=="ring",
             "unknown-region","stickRanges.kind",kind);
-    core::geometry::Region r{kind=="whole",kind=="sector",v["lo"].num(),v["hi"].num(100),
+    core::geometry::Region r{kind=="sector",v["lo"].num(),v["hi"].num(100),
         v["start"].num(),v["width"].num(360),v["direction"].integer(-1)};
     require(r.lo>=0&&r.lo<r.hi&&r.hi<=100&&r.width>0&&r.width<=360&&r.direction>=-1&&r.direction<=7,
             "invalid-region","stickRanges");
+    r.hold=fields::hold_band(v["holdBand"]);
+    require(!r.hold||r.hold->covers({r.lo,r.hi},0,100),"invalid-region","holdBand");
     return r;
 }
 
@@ -133,9 +141,14 @@ plan::Processor processor(const Catalog& catalog,const string& port,const Field&
             motion.space=fields::stage(m["stages"]["space"]);
             motion.flat=fields::stage(m["stages"]["flat"]);
         }
+        if(!motion.space.custom.empty()||!motion.flat.custom.empty())channel.controls=catalog.layout.controls;
         channel.motion=std::make_shared<const runtime::Motion>(std::move(motion));
     }else if(field.type==Type::Signal){
         channel.stick=catalog.layout.stick(port,p,channel.source);
+        if(p["stickShape"]["on"].flag(true)){
+            channel.stick_scripts=fields::scripts(p["stickShape"],core::filters::Target::Stick);
+            if(!channel.stick_scripts.empty())channel.controls=catalog.layout.controls;
+        }
     }
     return result;
 }
@@ -168,10 +181,32 @@ void legacy_slots(const string& key,Operation kind,View settings,std::vector<std
 }
 }
 
+Value port_settings(View params,View instance){
+    Object result=params.object();
+    result.erase("bindingId");
+    if(params["instanceId"].p){
+        const auto ref=id(params["instanceId"],"instanceId");
+        require(instance.get<Object>(),"missing-instance",ref);
+        Object definition,slots;
+        for(const auto* field:{"kind","endpoint","common"})
+            if(auto value=instance[field];value.p)definition[field]=*value.p;
+        for(View item:params["slotIds"].list()){
+            const auto slot=id(item,"slotIds");
+            auto local=instance["slots"][slot];
+            require(local.get<Object>(),"missing-slot",ref,slot);
+            slots.emplace(slot,*local.p);
+        }
+        require(!slots.empty(),"empty-slot-selection",ref);
+        definition["slots"]=Value{std::move(slots)};
+        result["operationTemplate"]=Value{std::move(definition)};
+    }
+    return Value{std::move(result)};
+}
+
 void Inputs::read(plan::Action& action,const string& port,View p,const string& key,
-                  std::vector<Issue>& warnings){
+                  std::vector<Issue>& warnings,Value* effective){
     auto field=catalog.resolve(port);
-    if(field.endpoint=="surface/0")return surface(action,port,p,key);
+    if(field.endpoint=="surface/0")return surface(action,port,p,key,effective);
     const auto ref=p["instanceId"].p?id(p["instanceId"],key+".instanceId"):string{};
     View instance=instances[ref];
     View common=ref.empty()?p:instance["common"];
@@ -184,7 +219,7 @@ void Inputs::read(plan::Action& action,const string& port,View p,const string& k
     auto declared=instance["kind"].str();
     if(ref.empty())require(!p["slotIds"].p,"missing-instance",key);
     if(!ref.empty()){
-        require(!common["motion"]["gestures"].p&&!common["axisBand"].p&&!common["stickRanges"].p&&
+        require(!common["motion"]["gestures"].p&&!common["axisBand"].p&&!common["holdBand"].p&&!common["stickRanges"].p&&
                 !common["trigger"].p,"local-in-common",key,ref);
     }
     if(field.type==Type::Signal&&field.endpoint.starts_with("group/")&&(p["axisBand"].p||declared=="ranges"))
@@ -217,6 +252,7 @@ void Inputs::read(plan::Action& action,const string& port,View p,const string& k
         warnings.push_back({"input-skipped","controller.accel",port});
         return;
     }
+    if(effective)*effective=port_settings(p,instance);
     for(const auto& [slot,local]:slots){
         require(!local.p||local.get<Object>(),"invalid-slot",key,slot);
         if(!ref.empty()){
@@ -245,7 +281,7 @@ void Inputs::read(plan::Action& action,const string& port,View p,const string& k
             band(source,port,local,field.type);
             break;
         case Operation::Gestures:
-            require(!local["axisBand"].p,"axis-on-button",key);
+            require(!local["axisBand"].p&&!local["holdBand"].p,"axis-on-button",key);
             source.signal=node->channel.direction>=0?Signal::Direction:Signal::Button;
             subscribe(source,port,local);
             source.rule.exclusive=common["exclusive"].flag();

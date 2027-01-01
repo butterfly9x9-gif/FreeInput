@@ -37,6 +37,17 @@ class Distribution(unittest.TestCase):
         tool['seal'](self.root,'0.2.0','a'*64)
         tool['verify'](self.root)
 
+    def test_preview_sequence(self):
+        manifest=self.root/'RELEASE.json'
+        self.assertEqual(json.loads(manifest.read_bytes())['preview'],0)
+        manifest.unlink()
+        for invalid in ('-1','01','1000000000'):
+            with self.assertRaisesRegex(ValueError,'preview'):
+                tool['seal'](self.root,'0.3.0','a'*64,invalid)
+        tool['seal'](self.root,'0.3.0','a'*64,'12')
+        self.assertEqual(json.loads(manifest.read_bytes())['preview'],12)
+        tool['verify'](self.root)
+
     def test_cannot_publish_without_notices_or_player_guides(self):
         (self.root/'RELEASE.json').unlink()
         for name in ('licenses/rapidocr/LICENSE.txt','docs/START-HERE.zh-CN.md'):

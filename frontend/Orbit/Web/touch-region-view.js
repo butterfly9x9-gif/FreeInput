@@ -188,11 +188,11 @@ const touchRegionView=(()=>{
     const modes={whole:instrumentGlyph('xy')+'整体',eight:instrumentGlyph('eight')+'八向'}
     const tip={
       whole:'保留方向和幅度，适合映射到虚拟摇杆。',
-      eight:'斜向同时触发两个方向，适合 WASD 等方向键组合。',
-      custom:'当前使用自定义范围，可在范围设置中查看各自的绑定。'
+      eight:'斜向同时触发两个方向，适合 WASD。',
+      custom:'可在范围设置中查看各自的绑定。'
     }
     const mapping='<div class="tpVectorMapping">'+choices('vectorMode','映射方式',modes,mode,'tpMode')+
-      summary+note(tip[mode])+'</div>'
+      summary+'<div class="tpVectorOptions">'+note(tip[mode])+btn('ranges','范围设置 ›','class="tpVectorLink"')+'</div></div>'
     // Existing velocity profiles keep working until their owner chooses to convert.
     if(o.type==='delta')return mapping+'<div class="tpVectorSetup">'+note('此区域沿用旧版滑动速度。改用偏移距离后，可设置摇杆的初始位置，已有绑定会保留。')+
       btn('convertVector','改用偏移距离','class="tpCommand"')+'</div>'+outsideControls(o,controls)

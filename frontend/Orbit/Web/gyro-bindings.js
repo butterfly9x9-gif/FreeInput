@@ -18,7 +18,7 @@ function gestureSession(send,link){
   const drafts=new Map()
   const saved=i=>{
     const entries=bindingHistory.records(i,'in',gyroId)
-    return Object.assign({},db.history[i]?.poses,...entries.reverse().map(o=>o.settings.motion?.gestures))
+    return Object.assign({},layers.current()?null:db.history[i]?.poses,...entries.reverse().map(o=>o.settings.motion?.gestures))
   }
   const assigned=i=>usesGyro(i)&&gyroMode(i)==='姿态'?gyroParams(i)?.gestures||{}:{}
   const owners=k=>gyroUsers().filter(i=>assigned(i)[k])

@@ -99,7 +99,7 @@ std::vector<Line> parse_lines(const Workspace& w, View cmd) {
         auto port=v["port"].str(label(key));
         rows.push_back({text,v["group"].str(),port,v["action"].str(),v["replace"].str(),
                         (!v["checked"].flag()&&low) || text.empty() || (port.empty()&&!v["nameOnly"].flag()),false,
-                        cmd["libraryOnly"].flag()?string{}:v["layer"].str(cmd["layer"].str()),
+                        v["layer"].str(cmd["layer"].str()),
                         v["variant"].integer(-1)});
     }
     if (!cmd["directions"].flag(true)) return rows;
@@ -158,7 +158,13 @@ void rename_action(Workspace& w,View cmd) {
     Resources seen{normalize(fresh.title)};
     for (size_t i=1;i<terms.size();++i)
         if (seen.insert(normalize(terms[i])).second) fresh.aliases.push_back(terms[i]);
-    if (create) { w.actions.push_back(std::move(fresh)); return; }
+    if (create) {
+        const auto id=fresh.id,layer=cmd["layer"].str();
+        w.actions.push_back(std::move(fresh));
+        if(layer.empty())w.current().rows[id].extra["member"]=Value{true};
+        else object(object(object(editable(w.current(),layer)).at("rows"))[id])["member"]=Value{true};
+        return;
+    }
     auto& a=w.find(fresh.id);
     auto old=parts(a);
     a.title=fresh.title; a.aliases=fresh.aliases;
@@ -208,7 +214,7 @@ void apply_lines(Workspace& w,std::vector<Line>& lines,bool library,Result& resu
         check(seen.insert(a.id).second,"duplicate table action");
         if(r.port.empty()){
             if(!library){
-                if(!r.layer.empty())p.rows[a.id].extra["member"]=Value{true};
+                p.rows[a.id].extra["member"]=Value{true};
                 object(object(p.metadata)["gameWords"])[word]=Value{a.id};
                 for(auto& n:parts(a))if(normalize(n)==normalize(r.title))
                     object(object(p.metadata)["gameNames"])[a.id]=Value{n};
@@ -220,11 +226,11 @@ void apply_lines(Workspace& w,std::vector<Line>& lines,bool library,Result& resu
         auto target=orbit::output(r.port,Value{Object{}},r.port,notes);
         auto& history=a.history[Out].options;
         if (library) {
-            if (!history.contains(r.port)) {
-                a.library_outputs.insert(r.port);
-                a.history[Out].ports.push_back(r.port);
-                history[r.port].import({Value{Object{}},signature(Out,Value{Object{}})});
-                for (auto& other:w.profiles) defer_library_output(other,a.id);
+            if (!a.history[Out].offers(r.port,p.layer_name)) {
+                a.suggestions[p.layer_name].insert(r.port);
+                if(!history.contains(r.port))a.history[Out].ports.push_back(r.port);
+                history[r.port].import({Value{Object{}},signature(Out,Value{Object{}})},{p.layer_name});
+                for (auto& other:w.profiles) defer_library_output(other,a.id,p.layer_name);
             }
             continue;
         }
@@ -248,7 +254,7 @@ void apply_lines(Workspace& w,std::vector<Line>& lines,bool library,Result& resu
                 }
             }
             Value settings{Object{}};
-            if (history.contains(r.port)) {
+            if (a.history[Out].offers(r.port,p.layer_name)) {
                 settings=recall(history.at(r.port),p.layer_name,r.variant).data;
             }
             attach(w,a,Out,r.port,settings);
@@ -272,7 +278,13 @@ void table(Workspace& w,View cmd,Result& result){
     if(!library)stage_layers(w,cmd["layers"]);
     // Resolve and persist all rows in a single workspace transaction. A
     // duplicate name in another layer reuses the same stable action ID.
-    for(auto& [id,rows]:groups)
-        in_layer(w,id,result,[&]{apply_lines(w,rows,library,result);});
+    for(auto& [id,rows]:groups){
+        if(library){
+            auto& p=w.current();
+            if(!id.empty())p.layer_name=library_key(find_layer(p,id));
+            apply_lines(w,rows,true,result);
+            p.layer_name.clear();
+        }else in_layer(w,id,result,[&]{apply_lines(w,rows,false,result);});
+    }
 }
 }

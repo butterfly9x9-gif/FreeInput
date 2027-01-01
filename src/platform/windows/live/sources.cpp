@@ -2,6 +2,7 @@
 #include "platform/windows/live/source.h"
 #include "input/active_contacts.h"
 #include "platform/windows/preview_frame.h"
+#include "app/live/gravity_probe.h"
 #include <set>
 
 namespace live=mapper::platform::windows::live;
@@ -10,7 +11,10 @@ struct fi_scan_v1 {
     std::vector<live::Entry> entries=live::enumerate(*scan);
     std::string json=live::describe_sources(entries);
 };
-struct fi_source_v1 : fi_stream::Stream {};
+struct fi_source_v1 : fi_stream::Stream {
+    mapper::app::live::GravityProbe gravity;
+    bool accel_rejected{};
+};
 fi_scan_v1* fi_sources_scan_v1(){
     try{
         auto scan=std::make_unique<fi_scan_v1>();
@@ -68,7 +72,11 @@ const char* fi_sources_read_v1(fi_source_v1* s){
         auto status=read_frame(s,-1,f,step,ordered);
         if(status==-2)return R"({"discontinuity":true})";
         if(status<=0)return status==0?"":nullptr;
-        json=fi_stream::preview_json(f,step,ordered);
+        if(f.capabilities.gyro&&f.capabilities.accel&&step.fresh&&!s->accel_rejected){
+            s->accel_rejected=s->gravity.observe({f.gyro[0],f.gyro[1],f.gyro[2]},
+                {f.accel[0],f.accel[1],f.accel[2]},step.measurement,step.segment)==app::live::Gravity::Rejected;
+        }
+        json=fi_stream::preview_json(f,step,ordered,s->accel_rejected);
         return json.c_str();
     }catch(...){return nullptr;}
 }

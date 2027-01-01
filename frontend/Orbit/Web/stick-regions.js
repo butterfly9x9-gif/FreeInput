@@ -1,9 +1,16 @@
 // Bearings are clockwise from up. Region coordinates span the travel remaining outside the dead zone.
-const stickNames={whole:'整体',ring:'圆环',inner:'内环',outer:'外环',sector:'自定义区域',four:'四向',eight:'八向'}
+const stickNames={whole:'整体',ring:'圆环',sector:'自定义区域',four:'四向',eight:'八向'}
 const stickDirections=['上','右上','右','右下','下','左下','左','左上']
+// A radial range has one geometry. Its name follows the two handles even
+// when an older profile retained the original preset name.
+function stickRangeKind(s){
+  if(!['whole','ring','inner','outer'].includes(s.kind))return s.kind
+  const lo=s.lo??0,hi=s.hi??100
+  return lo===0&&hi===100?'whole':'ring'
+}
 function stickSummary(ranges){
   const s=ranges[0]
-  if(ranges.length===1)return s.direction!=null?stickDirections[s.direction]+'区':stickNames[s.kind]
+  if(ranges.length===1)return s.direction!=null?stickDirections[s.direction]+'区':stickNames[stickRangeKind(s)]
   if(s.batch&&ranges.every(r=>r.batch===s.batch)&&ranges.length===(s.linked?4:s.preset==='eight'?8:4))return stickNames[s.preset]+'区域'
   return ranges.length+' 个范围'
 }
@@ -20,7 +27,7 @@ function stickSpec(kind,domain){
     const width=domain.span===90?45:90
     return {kind,lo:30,hi:100,start:domain.span===360?315:domain.start+(domain.span-width)/2,width}
   }
-  return {kind,lo:kind==='outer'?75:0,hi:kind==='inner'?35:100}
+  return {kind,lo:kind==='ring'?50:0,hi:100}
 }
 // Both presets have four cardinal channels. The diagonal is the intersection
 // of two channels. Keep older, explicitly assigned diagonal channels intact.
@@ -124,16 +131,11 @@ function stickOverlapGroup(group,amount,domain){
   }
 }
 function stickExpand(specs,domain){
-  return specs.flatMap(s=>s.cuts?stickPreset(s.kind,domain,s):[s])
+  return specs.flatMap(s=>s.cuts?stickPreset(s.kind,domain,s):[{lo:0,hi:100,...s,kind:stickRangeKind(s)}])
 }
-function stickSample(spec,r,angle,domain){
-  if(r<=0||r+1e-6<spec.lo)return null
-  if(spec.kind==='whole'){
-    const value=Math.min(1,(r-spec.lo)/(spec.hi-spec.lo))
-    if(!value)return null
-    return {value,direction:Math.floor(stickTurn(angle+22.5)/45)%8}
-  }
-  if(r>spec.hi+1e-6)return null
+function stickSample(spec,r,angle,domain,active=false){
+  const band=active&&spec.holdBand
+  if(r<1e-6||r+1e-8<(band?band[0]:spec.lo)||r>(band?band[1]:spec.hi)+1e-8)return null
   if(spec.kind==='sector'&&spec.width<360){
     // Adjacent sectors share a line, deliberate overlaps share an area.
     const d=stickTurn(angle-spec.start)
@@ -142,7 +144,7 @@ function stickSample(spec,r,angle,domain){
       if(!endStop||d>spec.width+1e-7)return null
     }
   }
-  return {value:1,direction:spec.direction}
+  return {value:r/100,direction:spec.direction??Math.floor(stickTurn(angle+22.5)/45)%8}
 }
 
 // Direction keys and mouse turns read the same calibrated input and regions.
@@ -222,6 +224,23 @@ function stickProjection(shape,domain){
     const segment=angle=>'A'+rx+' '+ry+' 0 0 '+(+!reverse)+' '+at(angle)
     return 'M'+at(reverse?a+w:a)+segment(a+w/2)+segment(reverse?a:a+w)
   }
+  // Angular travel along a circular or elliptical edge is known here.
+  // Return its parametric angles so the scope can rasterize the edge once,
+  // without asking the DOM to measure an SVG path for every pixel.
+  function ring(a,w,r){
+    if(!shape.on||shape.form==='圆形'||!split&&r===100){
+      const radius=linear(dead[0],r)
+      return [radius,radius,a,w]
+    }
+    if(split||r!==0||dead.includes(0))return null
+    const [rx,ry]=dead.map(n=>n*1.6)
+    const param=angle=>{
+      const [x,y]=stickXY(angle,1)
+      return Math.atan2(x/rx,-y/ry)*180/Math.PI
+    }
+    const start=param(a)
+    return [rx,ry,start,w===360?360:stickTurn(param(a+w)-start)]
+  }
   function arc(a,w,r,reverse=false){
     if(!shape.on||shape.form==='圆形'){
       const radius=linear(dead[0],r)
@@ -272,7 +291,7 @@ function stickProjection(shape,domain){
     return [x+dx*t,y+dy*t]
   }
   const hasDead=dead[0]>0||shape.form!=='圆形'&&dead[1]>0
-  return {point,grip,arc,ray,area,split,hasDead}
+  return {point,grip,arc,ray,area,ring,split,hasDead}
 }
 function stickEllipse(x,y,cls=''){
   if(!x&&!y)return ''
@@ -296,7 +315,8 @@ function stickOverlay(shape){
 }
 function stickShapeMarkup(direction){
   return `<div class="shapeRack" hidden>
-    <div class="shapeTabs" role="group" aria-label="处理参数"><button data-param="dead">${instrumentGlyph('dead')}<span>死区</span></button><button data-param="end">${instrumentGlyph('reduction')}<span>缩减</span></button><button data-param="direction">${stickIcon('whole')}<span>方向校正</span></button></div>
+    <div class="shapeTabs" role="group" aria-label="处理参数"><button data-param="dead">${instrumentGlyph('dead')}<span>死区</span></button><button data-param="end">${instrumentGlyph('reduction')}<span>缩减</span></button><button data-param="direction">${stickIcon('whole')}<span>方向校正</span></button><button data-param="custom" hidden>${instrumentGlyph('custom')}<span>自定义</span></button></div>
+    <div class="scriptBody" hidden></div>
     ${direction}
     <section class="mode-section31"><h3>形状</h3>
       <div class="rotary-face27">
@@ -330,13 +350,47 @@ function stickShaper(q,plot,domain,save,orient,motion){
     }
     save(shape);draw()
   }
+  const clearEntry=()=>root.closest('.gyroDesk')?.querySelector('.scriptEntry')?.remove()
   function draw(){
+    clearEntry()
     const [ux,uy]=stickXY(domain.start+domain.span/2,1)
+    const configured=!!shape.customFilters?.length
+    root.querySelector('[data-param=custom]').hidden=!configured
+    if(!configured){
+      if(param==='custom')param='dead'
+      const owner=shape
+      scriptEntry(root.closest('.gyroDesk'),{library:filterLibrary,target:'stick',dimension:2,notify:layoutNotice,
+        add:entry=>{
+          if(owner!==shape||root.hidden)return
+          shape.customFilters=[entry]
+          save(shape,true)
+          param='custom';orient(false)
+        }})
+    }
     const single=shape.form==='圆形',dead=param==='dead'
     for(const b of root.querySelectorAll('[data-param]'))b.ariaPressed=String(param===b.dataset.param)
     for(const b of root.querySelectorAll('[data-form]'))b.ariaPressed=String(shape.form===b.dataset.form)
     root.classList.toggle('bypassed',!shape.on)
     root.classList.toggle('orienting',param==='direction')
+    const custom=param==='custom',body=root.querySelector('.scriptBody')
+    root.classList.toggle('scripting',custom)
+    body.hidden=!custom
+    q('.stickScreen .scriptVisual')?.remove()
+    if(!custom)body.replaceChildren()
+    if(custom){
+      art.replaceChildren()
+      q('.stickGuide').textContent=shape.on?'白点为校正后位置，粉点为整形后位置':'二维整形已关闭 · 参数保留，信号直接通过'
+      q('.stickName').textContent='二维整形'
+      mountScriptRack(body,{library:filterLibrary,target:'stick',dimension:2,stage:shape,plot:q('.stickScreen'),
+        hint:'死区决定区域位置，缩减和最终输出只改变强度。同一阶段按列表顺序执行。',
+        disabled:!shape.on,notify:layoutNotice,commit:rows=>{
+          if(rows.length)shape.customFilters=rows
+          else delete shape.customFilters
+          save(shape,true)
+          if(!rows.length){param='dead';orient(false)}
+        }})
+      return
+    }
     if(param==='direction')return
     q('.shapeFields').classList.toggle('perAxis',!single)
     q('.shapeTitle').textContent=single?(dead?'死区半径':'缩减终点'):(dead?'分轴死区':'分轴缩减终点')
@@ -415,7 +469,7 @@ function stickShaper(q,plot,domain,save,orient,motion){
     update(drag,shape.form==='圆形'?Math.hypot(p.x,p.y)/1.6:Math.abs(drag?p.y:p.x)/1.6)
   }
   plot.addEventListener('pointerdown',e=>{
-    if(root.hidden||param==='direction'||e.button!==0||!e.isPrimary)return
+    if(root.hidden||param==='direction'||param==='custom'||e.button!==0||!e.isPrimary)return
     e.preventDefault()
     const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(plot.getScreenCTM().inverse())
     drag=+(e.target.closest('[data-shape]')?.dataset.shape??(shape.form==='圆形'||Math.abs(p.x)>Math.abs(p.y)?0:1))
@@ -423,7 +477,7 @@ function stickShaper(q,plot,domain,save,orient,motion){
   })
   plot.addEventListener('pointermove',e=>{if(drag!=null&&plot.hasPointerCapture(e.pointerId))move(e)})
   plot.addEventListener('lostpointercapture',()=>{drag=null})
-  return next=>{shape=next;toggle.ariaPressed=String(shape.on);if(!root.hidden)draw()}
+  return next=>{clearEntry();shape=next;toggle.ariaPressed=String(shape.on);if(!root.hidden)draw()}
 }
 
 // Calibration is local to this profile's device layout. Only live physical

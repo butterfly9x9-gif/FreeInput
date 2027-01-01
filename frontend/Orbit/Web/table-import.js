@@ -20,7 +20,7 @@ const tableImport=(()=>{
     return patch?.out||[]
   }
   const variants=r=>r.action&&r.port&&!batch.libraryOnly&&!outputs(r).includes(r.port)?
-    bindingHistory.records(existing(r),'out',r.port,destinations().find(l=>l.id===r.layer)?.name||''):[]
+    bindingHistory.records(existing(r),'out',r.port,libraryKey(destinations().find(l=>l.id===r.layer))):[]
   function chosenVariant(r,records=variants(r)){
     if(r.variant!=null)return records.find(o=>o.variant===r.variant)
     const matches=bindingHistory.preferred(records)
@@ -67,7 +67,7 @@ const tableImport=(()=>{
       }
       seen.set(key,r)
       return r
-    }).concat(batch.rows.filter(r=>!r.shot))
+    }).concat(batch.rows.filter(r=>!r.shot||r.sharedCopy&&batch.shots.includes(r.shot)))
   }
   function begin(){
     batch={id:crypto.randomUUID(),owner:layers.base(),layer:layers.id(),layers:[],device:activeInput?.key,sequence:0,shots:[],rows:[],expanded:new Set()}
@@ -116,7 +116,7 @@ const tableImport=(()=>{
   function unchanged(r){
     const i=existing(r)
     if(i<0)return false
-    if(batch.libraryOnly)return !r.port||memory(i).out.includes(r.port)
+    if(batch.libraryOnly)return !r.port||bindingHistory.ports(i,libraryKey(layers.current())).out.includes(r.port)
     return (r.port?outputs(r).includes(r.port):!r.layer||layers.list().some(l=>l.id===r.layer&&l.rows[r.action]?.member))&&
       layers.base().gameWords?.[word(r)]===r.action
   }
@@ -130,7 +130,7 @@ const tableImport=(()=>{
     d.className='studioDialog tableDialog'
     d.id='importKeys'
     d.innerHTML='<header><h3>导入按键表</h3><span></span><button data-dismiss>×</button></header>'+
-      '<div class="tableTools"><select aria-label="导入到" data-destination><option>应用到本配置</option><option>只存入行为库</option></select><button data-more>＋ 继续截取</button><button data-pop>撤销上一屏</button><button data-new>＋ 补一行</button><label><input type="checkbox" data-only> 只看待核对</label></div>'+
+      '<div class="tableTools"><select aria-label="导入到" data-destination><option>应用到本配置</option><option>只存入当前层行为库</option></select><button data-more>＋ 继续截取</button><button data-pop>撤销上一屏</button><button data-new>＋ 补一行</button><label><input type="checkbox" data-only> 只看待核对</label></div>'+
       '<div class="line heading"><input type="checkbox" data-all aria-label="勾选可导入行"><b>游戏原文</b><b>行为</b><b>输出</b><div class="batchLayer"></div></div><section></section>'+
       '<div class="proof"><canvas title="点击原图重新划分名称与按键列"></canvas><span></span></div>'+
       '<footer><span role="status"></span><button data-undo hidden>撤销导入</button><button data-view hidden>查看本配置</button><button data-confirm class="primary">确认导入</button></footer>'
@@ -144,6 +144,7 @@ const tableImport=(()=>{
       const all=destinations()
       picker.add(new Option('基础层','base'))
       for(const l of all)picker.add(new Option(l.name,'layer:'+l.id))
+      if(all.length)picker.add(new Option('共用到多层…','share'))
       if(all.length<16)picker.add(new Option('＋ 新建操作层','new'))
       const original=r?r.layer?'layer:'+r.layer:'base':''
       picker.value=original
@@ -167,6 +168,18 @@ const tableImport=(()=>{
             }
           }
           paint()
+        }
+        if(value==='share'){
+          return actionManager.chooseLayers(all,r?[r.layer]:[batch.layer],ids=>{
+            for(const item of targets){
+              const offset=batch.rows.indexOf(item)
+              const copies=ids.map((layer,n)=>({...item,layer,edited:true,checked:true,
+                origin:n?crypto.randomUUID():item.origin,sharedCopy:!!n||!!item.sharedCopy,
+                variant:null,replace:null,uncertain:r?false:item.uncertain}))
+              batch.rows.splice(offset,1,...copies)
+            }
+            paint()
+          })
         }
         if(value==='new'){
           layerUI.createDraft(picker,batch.layers,layer=>{
@@ -257,7 +270,7 @@ const tableImport=(()=>{
         return mappingBatch.commit(before)
       }
       const ok=behaviorLink?await mappingBatch.execute({
-        op:'table',libraryOnly:!!batch.libraryOnly,directions:false,
+        op:'table',libraryOnly:!!batch.libraryOnly,directions:false,layer:batch.layer,
         layers:pendingLayers,
         rows:rows.map(({name,action,port,replace,group,none,layer,variant})=>({
           name,action,port,replace,group,nameOnly:!!none,checked:true,
@@ -284,7 +297,7 @@ const tableImport=(()=>{
       if(!all&&target.size===1)layers.select(batch.last[0].layer)
       d.close()
       if(!batch.rows.some(r=>!r.done&&!unchanged(r)))batch=null
-      actionsView.scope(!all&&target.size===1&&layers.list().length?'layer':!all,true);changeMode('both')
+      actionsView.scope(!all,true);changeMode('both')
     }
     q('[data-undo]').onclick=async()=>{
       if(!await mappingBatch.undo()){q('footer span').textContent='配置已变化，无法撤销';return}

@@ -12,8 +12,8 @@ struct Contribution {
     std::optional<behavior::Change> pad;
 };
 class Outputs final:public behavior::Sink {
-    // Only synthesized motion has a control clock. A handoff between a
-    // physical report and a manual vector must not integrate an interval twice.
+    // Direction turns and synthesized motion both need the interval between
+    // control reports, independent of IMU samples and host wake-ups.
     struct ControlClock {
         std::optional<Time> report,arrival;
         Vec vector{};
@@ -23,6 +23,7 @@ class Outputs final:public behavior::Sink {
     struct State {
         behavior::RouteState route;
         Contribution value;
+        std::optional<Slot> direction_source;
         bool pulse{};
         ControlClock clock;
     };
@@ -39,7 +40,7 @@ class Outputs final:public behavior::Sink {
                    const behavior::Observation*,bool);
 public:
     explicit Outputs(const Program&,behavior::GestureVisibility*);
-    bool moving()const;
+    Time pointer_delay(Time now)const;
     void begin(double seconds);
     void compose(const Program&,const Inputs&,Time,const behavior::Observation*,
                  std::vector<behavior::Change>&);

@@ -5,7 +5,7 @@ const responseCurve = (() => {
   const increasing = nodes => nodes.every((n,i) =>
     n.y > (i ? nodes[i-1].y : 0) && n.y < 1)
 
-  function segments(nodes, smooth, inverse) {
+  function segments(nodes, smooth, inverse, bounded=false) {
     // Inverse nodes are stored as displayed. Construct the original cubic
     // first, then transpose its controls too, preserving the exact shape.
     const transpose = smooth && inverse
@@ -16,6 +16,17 @@ const responseCurve = (() => {
     })
     // Horizontal tangents at plateaus and turns, no gain overshoot.
     function tangent(i) {
+      // Same bounded derivative as response_segment::bounded_tangent.
+      if(bounded){
+        if(points.length===2)return slopes[0]
+        const j=Math.max(0,Math.min(i-1,points.length-3))
+        const l=slopes[j],r=slopes[j+1]
+        const f=(points[i].x*2-points[j].x-points[j+1].x)/(points[j+2].x-points[j].x)
+        const m=l+(r-l)*f
+        const a=i===0?l:i===points.length-1?r:Math.abs(l)<Math.abs(r)?l:r
+        if((i>0&&i<points.length-1&&l*r<=0)||a*m<=0)return 0
+        return Math.sign(a)*Math.min(Math.abs(m),2*Math.abs(a))
+      }
       const left = slopes[i-1], right = slopes[i]
       return left*right > 0 ? 2*left*right/(left+right) : 0
     }
@@ -33,10 +44,10 @@ const responseCurve = (() => {
     const u = 1-t
     return u*u*u*a + 3*u*u*t*c + 3*u*t*t*d + t*t*t*b
   }
-  function value(nodes, smooth, inverse, x) {
+  function value(nodes, smooth, inverse, x, bounded=false) {
     if (x <= 0) return 0
     if (x >= 1) return 1
-    const {a,b,c,d} = segments(nodes,smooth,inverse).find(s => x <= s.b.x)
+    const {a,b,c,d} = segments(nodes,smooth,inverse,bounded).find(s => x <= s.b.x)
     if (x === b.x) return b.y
     let t = (x-a.x)/(b.x-a.x)
     if (!smooth) return (1-t)*a.y + t*b.y

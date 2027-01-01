@@ -102,12 +102,23 @@ begin
   Result:=PreviousVersion;
 end;
 procedure VerifyInstalledFile(Relative, Expected: String);
+var Code: Integer;
+    Host, Directory: String;
 begin
   { AfterInstall exceptions can be caught by Setup. Latch failure instead,
     gate every activation entry, and return a nonzero setup exit code. }
   try
     if CompareText(GetSHA256OfFile(ExpandConstant('{app}\')+Relative),Expected)<>0 then
       VerificationFailed:=True;
+    { In-app upgrades must also start the new runtime in read-only probe
+      mode before any shortcuts or version pointers are committed. }
+    if Verified and (Relative='FreeInput.exe') and (ExpandConstant('{param:FIUPDATE|0}')='1') then begin
+      Directory:=ExpandConstant('{app}\versions\{#BuildId}');
+      Host:=Directory+'\FreeInput.Orbit.exe';
+      if not Exec(Host,'--update-check',Directory,SW_HIDE,ewWaitUntilTerminated,Code) then
+        VerificationFailed:=True
+      else if Code<>0 then VerificationFailed:=True;
+    end;
   except
     VerificationFailed:=True;
   end;

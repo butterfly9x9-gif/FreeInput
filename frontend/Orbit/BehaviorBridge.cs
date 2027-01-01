@@ -9,7 +9,7 @@ internal static class BehaviorBridge
     const string Message = "freeinput-mapping";
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    public static async Task ConnectAsync(CoreWebView2 web, Options options)
+    public static async Task ConnectAsync(CoreWebView2 web, Options options,DesktopUpdates? updates)
     {
         if (options.Version != "mapping") return;
 #if FI_LAYER_TRIAL
@@ -35,14 +35,18 @@ internal static class BehaviorBridge
         var monitor=(!options.SelfTest||hardwareTest)?await DeviceMonitor.Attach(web,diagnostics):null;
         var live=options.SelfTest?null:monitor?.Live;
         live?.Attach();
+        bool startupTest=options.SelfTest&&!hardwareTest&&Environment.GetEnvironmentVariable("FREEINPUT_TEST_STARTUP")=="1";
+        if(startupTest)WorkspaceChecks.MissingCli(folder);
         var drivers=new DriverTools(folder,live,diagnostics);
         await drivers.Attach(web);
         if(monitor!=null)monitor.Frame=recording.Observe;
         string seed = JsonSerializer.Serialize(snapshot, Json);
         await web.AddScriptToExecuteOnDocumentCreatedAsync(
             "if(self===top && location.href.startsWith('https://appassets.local/index.html?'))" +
-            "Object.defineProperty(window,'freeInputMapping',{value:" + seed + "});");
-        var flush = GuardClose(web,options.SelfTest,monitor,drivers);
+            "{Object.defineProperty(window,'freeInputMapping',{value:" + seed + "});" +
+            (!options.SelfTest||startupTest?"window.orbitStartupCheck=true;":"")+"}");
+        var flush = GuardClose(web,options.SelfTest,monitor,drivers,updates,folder);
+        if(updates!=null)await updates.Attach(web,()=>drivers.Busy||live?.InUse==true);
         if (options.SelfTest) Program.TestDocument = async view =>
         {
             if(hardwareTest){
@@ -97,6 +101,7 @@ internal static class BehaviorBridge
                     plan=new(){Checks=["核心校验未通过 · "+ex.Message]};
                     diagnostics.Log(plan.Checks[0],true);
                 }
+                if(plan.Inspection!=null)drivers.Requirements=plan.Requirements;
                 var profile=editor["profiles"]![editor["profile"]!.GetValue<int>()]!["profileId"]!.ToString();
                 var physical=request["physical"]?.DeepClone() as JsonObject;
                 if(tuning){
@@ -153,7 +158,7 @@ internal static class BehaviorBridge
 
     // Covers both the custom close button and Alt+F4. A final change may
     // still be coalesced behind an outstanding write in the WebView.
-    static Func<Task<bool>> GuardClose(CoreWebView2 web, bool selfTest,DeviceMonitor? monitor,DriverTools drivers)
+    static Func<Task<bool>> GuardClose(CoreWebView2 web, bool selfTest,DeviceMonitor? monitor,DriverTools drivers,DesktopUpdates? updates,string folder)
     {
         var window = System.Windows.Application.Current.MainWindow;
         TaskCompletionSource<bool>? drained = null;
@@ -182,24 +187,52 @@ internal static class BehaviorBridge
             if (window.Dispatcher.HasShutdownStarted) return;
             if (closing){e.Cancel=true;return;}
             e.Cancel = true;
-            if (drained != null) return;
+            bool install=updates?.Installing==true;
+            if (drained != null){
+                if(install&&window.IsEnabled)updates!.Abort("正在保存配置，请稍后重试");
+                return;
+            }
+            if(install&&(drivers.Busy||monitor?.Live.InUse==true)){
+                updates!.Abort("请先停止映射，并等待驱动操作结束");
+                return;
+            }
             if(drivers.Busy){
                 System.Windows.MessageBox.Show(window,"驱动管理仍在执行，请等待操作结束后再退出。","FreeInput");
                 return;
             }
+            if(install)window.IsEnabled=false;
             bool saved = await Flush();
+            if(install&&(!saved||drivers.Busy||monitor?.Live.InUse==true)){
+                window.IsEnabled=true;
+                updates!.Abort(!saved?"配置尚未保存，已取消安装":"请先停止映射，并等待驱动操作结束");
+                return;
+            }
             if (!saved && System.Windows.MessageBox.Show(window, "配置尚未保存。仍要退出吗？",
                 "FreeInput", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Warning,
                 System.Windows.MessageBoxResult.No) != System.Windows.MessageBoxResult.Yes) return;
+            if(install){
+                try{WorkspaceBackup.BeforeUpgrade(folder);}
+                catch(Exception){
+                    window.IsEnabled=true;
+                    updates!.Abort("无法备份配置和行为记忆，已取消安装");
+                    return;
+                }
+            }
             closing = true;
             if(monitor!=null){
                 if(!await monitor.Live.Stop()){
                     closing=false;
+                    if(install){
+                        window.IsEnabled=true;
+                        updates!.Abort("输出尚未释放，已取消安装");
+                        return;
+                    }
                     System.Windows.MessageBox.Show(window,"输出尚未释放，窗口已保留。请重试释放后再退出。","FreeInput");
                     return;
                 }
                 await monitor.Stop();
             }
+            if(install)updates!.Committed=true;
             window.Closing-=OnClosing;
             window.Close();
         }

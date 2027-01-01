@@ -8,6 +8,9 @@ internal static class WorkspaceChecks
     // Only attached to the isolated self-test store. The normal desktop
     // accepts receipts exclusively from the native output worker.
     internal static void AttachFixture(Microsoft.Web.WebView2.Core.CoreWebView2 web,WorkspaceClient store){
+        foreach(var blocked in new[]{"file:///example","https://github.com.example/FreeInput",
+                "https://github.com/SHUxBUTTERFLY/FreeInput/other","https://github.com/SHUxBUTTERFLY/FreeInput?next=other"})
+            Check(!FreeInput.DesktopPreview.ProjectLinks.Allowed(blocked),"仅允许两个项目主页");
         string session="";
         web.WebMessageReceived+=(_,e)=>{
             if(e.WebMessageAsJson is not ("\"test-started\"" or "\"test-applied\""))return;
@@ -23,6 +26,12 @@ internal static class WorkspaceChecks
     }
     static void Check(bool condition,string label){
         if(!condition)throw new InvalidDataException("映射回归失败 · "+label);
+    }
+    internal static void MissingCli(string isolatedFolder){
+        Directory.CreateDirectory(isolatedFolder);
+        var settings=new JsonObject{["version"]=1,["hidHideCli"]=Path.Combine(isolatedFolder,"missing","HidHideCLI.exe")};
+        using var file=new FileStream(Path.Combine(isolatedFolder,"driver-tools.json"),FileMode.CreateNew);
+        System.Text.Json.JsonSerializer.Serialize(file,settings);
     }
     static void Visibility(){
         JsonObject info=new(){["state"]="ready"};
@@ -60,6 +69,29 @@ internal static class WorkspaceChecks
         Check(MappingStart.VisibilityLabel(new(){["visibilityHeld"]=true})=="实体手柄已隐藏"
             &&MappingStart.VisibilityLabel(new())=="本次未启用隐藏","仅显示已确认的隐藏状态");
     }
+    static void DriverInspection(JsonObject seed){
+        var ok=new Mapper.Frontend.EnvironmentSetup.Report(false,false,new("ready",""),
+            new("registered","",usbip:"12.1.30.403"),new("clear",""),false,"");
+        var missing=ok with{hidHide=new("missing",""),virtualOutput=new("partial","",usbip:"未找到")};
+        var doc=seed.DeepClone().AsObject();
+        var output=doc["document"]!["profiles"]![0]!["bindings"]!["2"]!["out"]!.AsArray();
+        Mapper.Frontend.EnvironmentRequirements Plan()=>DesktopPlan.Read(doc,new()).Requirements;
+        var keyboard=Plan();
+        Check(keyboard.Attention(missing).Length==0,"仅键鼠且不隐藏时不强制准备驱动");
+        Check(keyboard.Attention(ok with{recovery=new("pending","")}).SequenceEqual(["recovery"]),"关闭隐藏也须提醒未恢复记录");
+        doc["document"]!["hideController"]=true;
+        Check(Plan().Attention(missing).SequenceEqual(["hidHide"]),"键鼠映射只检查已请求的隐藏");
+        output[0]="Xbox / A";
+        Check(Plan().Attention(missing).SequenceEqual(["hidHide","virtualOutput"]),"普通虚拟手柄不要求 USB/IP");
+        output[0]="Switch 2 / A";
+        var composite=Plan();
+        Check(composite.Attention(missing).SequenceEqual(["hidHide","virtualOutput","usbip"]),"复合输出取自编译结果");
+        Check(composite.Attention(ok).Length==0,"普通权限可正常编辑");
+        Check(composite.Attention(ok with{hidHide=new("busy",""),recovery=new("active","")}).Length==0,"正常活动会话不能误报恢复");
+        Check(composite.Attention(ok with{restartPending=true}).SequenceEqual(["hidHide"]),"待重启的隐藏组件");
+        Check(composite.Attention(ok with{virtualOutput=new("newer","",usbip:"unknown")}).SequenceEqual(["usbip"]),"较新基础驱动无需降级");
+        Check(composite.Attention(ok with{virtualOutput=new("restart","",restartPending:true,usbip:"1.0")}).SequenceEqual(["virtualOutput"]),"基础输出驱动待重启");
+    }
     static void CheckPartialStart(Access baseline){
         var mixed=JsonNode.Parse("""
             {"document":{"profile":0,"hideController":false,
@@ -72,6 +104,7 @@ internal static class WorkspaceChecks
                 "params":{"0|in|陀螺仪":{"motion":{"mode":"四元数"}},
                           "1|in|陀螺仪":{"motion":{"mode":"姿态","gestures":{"4":{"threshold":20}}}}}}]}}
             """)!.AsObject();
+        DriverInspection(mixed);
         var plan=DesktopPlan.Read(mixed,new(){["finish"]=true});
         using var recording=plan.Recording;
         var partial=MappingStart.Prepare(plan,null);
@@ -84,6 +117,18 @@ internal static class WorkspaceChecks
         var summary=MappingStart.Prepare(kept,null).Prompt;
         Check(keptRecording!=null&&kept.PartialInputs.Count==1&&summary is {Actions:3,Skipped.Length:1,Partial.Length:1}
             &&summary.Partial[0].Contains("跳过四元数输入")&&summary.Skipped[0].Contains("「射击」缺少输出"),"同一行为保留可用输入");
+        var layered=mixed.DeepClone().AsObject();
+        var profile=layered["document"]!["profiles"]![0]!;
+        profile["bindings"]!["0"]!["in"]=new JsonArray("LS");
+        profile["behaviorLayers"]=JsonNode.Parse("""
+            [{"id":"scope","name":"开镜","mode":"hold","port":"LT",
+              "rows":{"aim":{"in":["LS","陀螺仪"]},"jump":{"out":[]}}}]
+            """);
+        var scoped=DesktopPlan.Read(layered,new(){["finish"]=true});
+        using var scopedRecording=scoped.Recording;
+        var notices=MappingStart.Prepare(scoped,null).Prompt?.Partial;
+        Check(notices?.Length==2&&notices.Any(s=>s.Contains("操作层「开镜」「瞄准」缺少加速度计"))
+            &&notices.Any(s=>s.Contains("操作层「开镜」「跳跃」映射未完成")),"操作层警告显示来源并保留有效输入");
         // The same row now has an available angular input and a speed output.
         // This is one invalid action, not a partial sensor or a separate warning.
         mixed["document"]!["profiles"]![0]!["controller"]!["accel"]=true;
@@ -97,6 +142,14 @@ internal static class WorkspaceChecks
             "模式不兼容和缺少输出在同一份启动确认中各提示一次");
         Check(new SensorReport("active","rejected","idle",false,0).GravityNotice.Contains("其他映射仍可用"),
             "运行中失去加速度计时说明其余映射仍可用");
+        foreach(var gravity in new[]{"unconfirmed","rejected"}){
+            var report=SensorReport.Read(new System.Text.Json.Nodes.JsonObject{
+                ["state"]="paused",["gravity"]=gravity,["calibration"]="idle",
+                ["sessionBias"]=false,["calibrationSamples"]=0,["gravityBlocked"]=false
+            });
+            Check(!report.GravityBlocked&&report.GravityNotice.Contains("可能有误")&&!report.GravityNotice.Contains("停用"),
+                "确认后仍显示加速度计风险，四元数实际运行时允许记忆");
+        }
     }
     public static void Migration(string folder){
         Visibility();
@@ -110,6 +163,7 @@ internal static class WorkspaceChecks
         File.WriteAllText(file,previous);
         var store=new WorkspaceClient(folder);
         var seed=store.Load();
+        Check(seed.MotionView?.Contains("focus")==true,"空工作区提供后端定义的编辑器字段");
         Check(seed.Revision==0&&seed.Document!["names"]![0]!.ToString()=="跳跃","旧配置只读导入");
         Check(JsonNode.DeepEquals(seed.Document,store.Load().Document),"旧配置导入 ID 稳定");
         Check(store.Migration?["before"]?["bindings"]?.GetValue<int>()==1,"导入绑定统计");

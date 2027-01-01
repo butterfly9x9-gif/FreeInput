@@ -10,7 +10,7 @@ int main(){
     fi_sources_free_v1(nullptr);
     fi_runtime* r=nullptr;
     if(fi_runtime_preview_v1(r))return 5;
-    if(fi_runtime_recalibrate_v1(r)||fi_runtime_start_v1(r,0)||fi_runtime_pause_v1(r,1)||fi_runtime_stop_v1(r))return 1;
+    if(fi_runtime_resolve_gravity_v1(r,1)||fi_runtime_recalibrate_v1(r)||fi_runtime_start_v1(r,0)||fi_runtime_pause_v1(r,1)||fi_runtime_stop_v1(r))return 1;
     if(fi_runtime_prepare_v1(nullptr,nullptr)||!std::strlen(fi_runtime_error_v1()))return 2;
     if(!fi_runtime_close_v1(&r)||fi_runtime_close_v1(nullptr))return 3;
     auto capabilities=fi_runtime_environment_v1();

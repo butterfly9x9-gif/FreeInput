@@ -10,6 +10,7 @@ import execution
 from execution import desktop_document, run, stream, frame, events, edges, mouse
 sys.argv.insert(1,dll)
 import workspace as w
+import mixed_memory as mixed
 
 
 source = desktop_document()
@@ -26,6 +27,266 @@ class Boundaries(unittest.TestCase):
         self.doc = deepcopy(source)
         self.p = self.doc["profiles"][self.doc["profile"]]
         self.seq = execution.DesktopReplay.sequence()
+
+    def test_effective_receipts_explicit_recall_and_manual_default(self):
+        draft = mixed.learned(self.doc)
+        self.assertFalse(draft["document"]["history"])
+        confirmed = w.confirm(draft)
+        expected = [(70, [""]), (15, ["商店"])]
+        self.assertEqual(mixed.distances(confirmed), expected)
+        action = self.doc["actionIds"][9]
+        def swipe(result, cursor, target, at):
+            data = [execution.gyro(i*30,keys=[1],axes=[18000,0],touch=[[u,.5,7]],cursor=cursor)
+                    for i,u in enumerate([.55,.7,.81,.95])] + [frame(150,stop=True)]
+            trace = run(result["document"], data)
+            self.assertEqual(events(trace),events(stream(dict(document=result["document"]),data)))
+            self.assertEqual([t for t,down in edges(trace,target) if down],[at])
+        swipe(confirmed,"hidden","keyboard/21",90)
+        swipe(confirmed,"visible","keyboard/9",30)
+        for distance in (None,40,70):
+            for variant in (None,0,1):
+                with self.subTest(distance=distance,variant=variant):
+                    doc=mixed.fresh(confirmed,distance)
+                    command=dict(op="bind",action=action,layer="shop",side="out",port=mixed.F)
+                    if variant is not None:
+                        command.update(side="in",port=mixed.PAD,variant=variant)
+                    if variant==0:
+                        with self.assertRaisesRegex(ValueError,"another layer"):
+                            w.start(doc,command)
+                        # An explicit manual value is still legal in either library.
+                        del command["variant"]
+                        command["settings"]=deepcopy(doc["history"]["9"]["settings"][mixed.INPUT])
+                        command["preset"]=True
+                    result=w.start(doc,command)
+                    self.assertFalse(result["pending"])
+                    self.assertEqual(mixed.distances(result),expected)
+                    profile=w.active(result)
+                    self.assertEqual(profile.get("touchBoard"),doc["profiles"][-1].get("touchBoard"))
+                    layer=profile["behaviorLayers"][0]
+                    self.assertEqual(layer["rows"][action]["out"],[mixed.F])
+                    self.assertEqual(layer.get("touchBoard",profile.get("touchBoard"))["zones"][-1]["input"]["distance"],
+                                     70 if variant==0 else 15)
+                    swipe(w.start(result["document"]),"visible","keyboard/9",90 if variant==0 else 30)
+        doc=mixed.fresh(confirmed)
+        manual=deepcopy(doc["history"]["9"]["settings"][mixed.INPUT])
+        manual["touchInput"][0]["op"]["distance"]=40
+        r=w.start(doc,dict(w.bind(action,"in",mixed.PAD,**manual),layer="shop"))
+        self.assertEqual(mixed.distances(r),expected)
+        swipe(r,"visible","keyboard/9",60)
+        started=w.confirm(r,"gameB")
+        self.assertCountEqual(mixed.distances(started),expected+[(40,["商店"])])
+        # No silent tie break among two local settings on a subsequent profile.
+        next_doc=mixed.fresh(started)
+        next_doc["profiles"][-1]["profileId"]="another"
+        pending=w.start(next_doc,dict(w.bind(action,"out",mixed.F),layer="shop"))
+        self.assertEqual(pending["pending"][0]["kind"],"choice")
+        choices=pending["pending"][0]["options"]
+        self.assertEqual(sorted(item["settings"]["touchInput"][0]["op"]["distance"] for item in choices),[15,40])
+
+    def test_assignment_replays_actual_dual_layer_outputs_then_moves_without_double_delivery(self):
+        action=self.doc["actionIds"][0]
+        key="0|out|"+w.MOVE
+        self.doc["history"]={}
+        self.p["params"][key]["analogOutput"]["paths"]["xy"]["scale"]=100
+        self.p["behaviorLayers"]=[mixed.shop(),dict(mixed.shop(),id="bag",name="背包",
+            conditions=[dict(port="LT",event="hold",threshold=80)])]
+        s=w.start(self.doc)
+        share={"op":"assign","mode":"share","from":"","actions":[action],"targets":["shop"]}
+        shared=w.edit(s,share)
+        self.assertEqual(shared["document"]["history"],{})
+        scoped=deepcopy(self.p["params"][key])
+        scoped["analogOutput"]["paths"]["xy"]["scale"]=50
+        adjusted=w.edit(shared,dict(w.bind(action,"out",w.MOVE,**scoped),layer="shop"))
+        logged=w.confirm(adjusted)
+        moved=w.edit(logged,dict(share,mode="move",targets=["bag"]))
+        self.assertFalse(w.active(moved)["bindings"].get("0"))
+        self.assertEqual(logged["document"]["history"],moved["document"]["history"])
+        for state,cursor,expect in ((shared,"visible",-200),(adjusted,"hidden",-200),
+                                    (adjusted,"visible",-100),(moved,"visible",-100)):
+            seq=[execution.gyro(i*10,y=200,axes=[15000,0],keys=[1],touch=[[.25,.5,7]],
+                                cursor=cursor) for i in range(7)]+[frame(90,stop=True)]
+            doc=state["document"]
+            trace=run(doc,seq)
+            self.assertEqual(events(trace),events(stream(dict(document=doc),seq)))
+            self.assertEqual([e["value"] for e in events(trace,"mouse/move")],[[expect,0]]*6)
+        self.assertEqual(w.edit(moved,undo=str(logged["revision"]+1))["document"],logged["document"])
+
+    def test_output_history_restores_actual_mouse_motion_and_keeps_manual_scale(self):
+        d=self.doc
+        d["history"]={}
+        action=d["actionIds"][0]
+        output="0|out|"+w.MOVE
+        base=self.p["params"][output]
+        base["analogOutput"]["paths"]["xy"]["scale"]=100
+        scoped=deepcopy(base)
+        scoped["analogOutput"]["paths"]["xy"]["scale"]=50
+        self.p["behaviorLayers"]=[mixed.shop(**{action:{"params":{"out|"+w.MOVE:scoped}}})]
+        saved=w.confirm(w.start(d))
+        def scales(result):
+            h=result["document"]["history"]["0"]
+            opts=[h["settings"][output],*h.get("variants",{}).get("out|"+w.MOVE,[])]
+            return [s["analogOutput"]["paths"]["xy"]["scale"] for s in opts]
+        def horizontal(state,expected):
+            seq=[execution.gyro(i*10,y=200,axes=[15000,0],keys=[1],touch=[[.25,.5,7]],
+                                cursor="visible") for i in range(7)]+[frame(90,stop=True)]
+            doc=state["document"]
+            trace=run(doc,seq)
+            self.assertEqual(events(trace),events(stream(dict(document=doc),seq)))
+            self.assertEqual([e["value"] for e in events(trace,"mouse/move")],[[expected,0]]*6)
+        self.assertEqual(scales(saved),[100,50])
+        horizontal(saved,-100)
+        for opts,value in [({"side":"in","port":w.GYRO},-100),
+                           ({"side":"out","port":w.MOVE,"settings":deepcopy(base)},-200),
+                           ({"side":"out","port":w.MOVE,"variant":1},-100)]:
+            trial=w.start(mixed.fresh(saved),dict(op="bind",action=action,layer="shop",**opts))
+            self.assertEqual(scales(trial),[100,50])
+            horizontal(trial,value)
+        def output_cmd(value):
+            custom=deepcopy(base)
+            custom["analogOutput"]["paths"]["xy"]["scale"]=value
+            return dict(w.bind(action,"out",w.MOVE,**custom),layer="shop")
+        manual=w.start(mixed.fresh(saved),output_cmd(40))
+        horizontal(manual,-80)
+        self.assertEqual(scales(manual),[100,50])
+        started=w.confirm(manual,"session")
+        self.assertCountEqual(scales(started),[100,50,40])
+        changed=w.edit(started,output_cmd(30))
+        self.assertEqual(scales(changed),scales(started))
+        horizontal(changed,-60)
+        self.assertCountEqual(scales(w.confirm(changed,"session",update=True)),[100,50,30])
+        self.assertCountEqual(scales(w.confirm(changed,"new-run")),[100,50,40,30])
+
+    def test_absent_manual_settings_do_not_borrow_later_history(self):
+        d=deepcopy(self.doc)
+        d["history"]={}
+        key="6|in|A"
+        original=deepcopy(self.p)
+        original["profileId"]="older"
+        del original["params"][key]
+        original["params"].pop("6|out|键盘 / Space",None)
+        d["profiles"].append(original)
+        p=d["profiles"][d["profile"]]
+        p["params"][key]={"trigger":"长按","hold":600}
+        p["params"]["6|out|键盘 / Space"]={"repeat":True,"hz":20}
+        recorded=w.confirm(w.start(d))
+        trial=w.edit(recorded,dict(op="select",profile="older"))
+        for key in ["6|in|A","6|out|键盘 / Space"]:
+            self.assertEqual(w.active(trial)["params"][key],{})
+        seq=[frame(t,keys=[down]) for t,down in [(0,0),(10,1),(260,0)]]+[frame(300,stop=True)]
+        self.assertEqual(edges(run(trial["document"],seq),"keyboard/44"),[(10,True),(260,False)])
+
+    def test_recall_respects_a_live_sibling_and_does_not_mutate_on_preview(self):
+        recorded=w.confirm(mixed.learned(self.doc))
+        doc=mixed.fresh(recorded)
+        ids=doc["actionIds"]
+        layer=doc["profiles"][-1]["behaviorLayers"][0]
+        layer["rows"][ids[8]]={"in":[mixed.PAD],"out":[w.Q]}
+        sibling=deepcopy(doc["history"]["9"]["settings"][mixed.INPUT])
+        zone=doc["profiles"][-1]["touchBoard"]["zones"][1]["input"]
+        sibling["touchInput"][0]["op"].update(zone["slots"][0],distance=40)
+        layer["rows"][ids[8]]["params"]={"in|"+mixed.PAD:sibling}
+        r=w.start(doc)
+        select=dict(op="bind",side="in",action=ids[9],port=mixed.PAD,layer="shop",variant=1)
+        preview=w.edit(r,select,preview=True)
+        self.assertEqual(preview["document"],r["document"])
+        self.assertEqual(preview["pending"][0]["options"][0]["affected"],[ids[8]])
+        with self.assertRaises(ValueError):
+            w.edit(r,select)
+        auto=w.edit(r,dict(w.bind(ids[9],"out",mixed.F),layer="shop"))
+        item=auto["pending"][0]
+        self.assertEqual(item["kind"],"review")
+        self.assertTrue(item["options"][0]["keepCommon"])
+        chosen=w.edit(auto,dict(op="choose",revision=auto["revision"],action=ids[9],side="in",
+                                port=mixed.PAD,choice=0,layer="shop"))
+        for state in [chosen,w.edit(r,dict(select,keepCommon=True))]:
+            current=w.active(state)["behaviorLayers"][0]
+            for action in [ids[8],ids[9]]:
+                self.assertEqual(current["rows"][action]["params"]["in|"+mixed.PAD]["touchInput"][0]["op"]["distance"],40)
+            self.assertEqual(mixed.distances(state),mixed.distances(recorded))
+
+    def test_simultaneous_surface_recalls_only_block_the_conflicting_area(self):
+        recorded=w.confirm(mixed.learned(self.doc))
+        for distance in (15,35):
+            doc=mixed.fresh(recorded)
+            ids=doc["actionIds"]
+            p=doc["profiles"][-1]
+            h=doc["history"]
+            other=deepcopy(h["9"]["variants"]["in|触摸板"][0])
+            zone=p["touchBoard"]["zones"][1]
+            other["touchInput"][0]["op"].update(zone["input"]["slots"][0],distance=distance)
+            h["6"]=w.row([mixed.PAD],[],settings={"6|in|触摸板":other},layerSources={"in|触摸板":[["商店"]]})
+            p["behaviorLayers"][0]["rows"]={ids[i]:{"out":[key]} for i,key in
+                [(8,"键盘 / T"),(9,mixed.F),(6,"键盘 / B")]}
+            r=w.start(doc)
+            live=w.active(r)["behaviorLayers"][0]
+            left,right=live["touchBoard"]["zones"]
+            self.assertEqual(left["input"]["gestures"]["长按"]["hold"],650)
+            self.assertEqual(live["rows"][ids[8]]["in"],[mixed.PAD])
+            if distance==15:
+                self.assertFalse(r["pending"])
+                self.assertEqual(right["input"]["distance"],15)
+                for i in (6,9):
+                    self.assertEqual(live["rows"][ids[i]]["in"],[mixed.PAD])
+            else:
+                self.assertEqual(right["input"]["distance"],40)
+                self.assertCountEqual([(item["action"],item["kind"]) for item in r["pending"]],
+                                      [(ids[i],"review") for i in (6,9)])
+            self.assertEqual(w.active(r)["touchBoard"],p["touchBoard"])
+            self.assertEqual(w.edit(r)["document"],r["document"])
+
+    def test_pose_peer_survives_destination_mute_and_incomplete_layer(self):
+        ids=self.doc["actionIds"]
+        data=[execution.gyro(i*10,z=-600 if i<7 else 0,keys=[int(10<=i<14)],axes=[18000,0],
+              touch=[[.15,.4,4]],cursor="hidden" if i<9 or i>=25 else "visible") for i in range(40)]
+        data.append(frame(400,stop=True))
+        for change in [None,{"out":[]},{"out":["键盘 / B"]},{"in":[],"out":[]}]:
+            with self.subTest(change=change):
+                rows={ids[6]:{"out":[mixed.F]}}
+                if change: rows[ids[1]]=change
+                self.p["behaviorLayers"]=[mixed.shop(**rows)]
+                doc=w.start(self.doc)["document"]
+                trace=run(doc,data,issues=True)["frames"]
+                self.assertEqual(events(trace),events(stream(dict(document=doc),data)))
+                self.assertEqual(edges(trace,"keyboard/8"),[(40,True),(400,False)])
+                self.assertEqual(edges(trace,"keyboard/9"),[(140,True),(250,False)])
+                self.assertEqual(edges(trace,"keyboard/23"),[(300,True),(400,False)])
+
+    def test_single_swipe_follows_finger_not_layer(self):
+        zone=self.p["touchBoard"]["zones"][1]["input"]
+        op=self.p["params"][mixed.INPUT]["touchInput"][0]["op"]
+        for item in (zone,op):
+            item.pop("once",None)
+            item["continuous"]=False
+        up=deepcopy(self.p["params"][mixed.INPUT])
+        up["touchInput"][0]["op"].update(zone["slots"][0])
+        action=self.doc["actionIds"][9]
+        self.p["behaviorLayers"]=[dict(id="shop",name="商店",conditions=[dict(port="A",event="hold")],
+             rows={action:{"out":[mixed.F],"params":{"in|触摸板":up}}})]
+        data=[execution.gyro(i*80,keys=[int(i>=3)],axes=[18000,0],touch=[[u,v,7]])
+              for i,(u,v) in enumerate([(.70,.5),(.94,.5),(.70,.36),(.70,.36),(.70,.34),(.70,.34)])]
+        for t,fingers in [(420,[[.7,.34,7],[.7,.6,8]]),(450,[[.7,.33,7],[.7,.4,8]]),
+                          (480,[]),(500,[[.7,.6,7]]),(530,[[.7,.4,7]])]:
+            data.append(frame(t,keys=[1],touch=fingers))
+        data.append(frame(580,stop=True))
+        doc=w.start(self.doc)["document"]
+        trace=run(doc,data)
+        self.assertEqual(events(trace),events(stream(dict(document=doc),data)))
+        self.assertEqual(edges(trace,"keyboard/21"),[(80,True),(81,False)])
+        self.assertEqual([t for t,down in edges(trace,"keyboard/9") if down],[450,530])
+
+    def test_motion_view_is_not_a_retune(self):
+        original=w.confirm(w.start(self.doc))
+        for key,value in [("selected","project"),("focus","dead"),("camera",[1,2,3])]:
+            r=w.edit(original,view="editor",edits=[dict(path=["profiles",str(self.doc["profile"]),"params",
+                     "0|in|陀螺仪","motion",key],value=value)])
+            self.assertTrue(r["changes"])
+            self.assertFalse(r["executionChanged"])
+            self.assertEqual(r["document"]["history"],original["document"]["history"])
+            self.assertEqual(events(run(original["document"],self.seq)),events(run(r["document"],self.seq)))
+        for key in ["focus","camera"]:
+            edited=w.edit(original,view="editor",edits=[dict(path=["profiles",str(self.doc["profile"]),"params",
+                     "1|in|陀螺仪","motion",key],value=[3,1,2])])
+            self.assertFalse(edited["executionChanged"])
 
     def test_swipe_deadline_uses_current_board_and_its_own_contact(self):
         # Legacy fixtures contain speed, current desktop exports use swipeMs.
@@ -378,10 +639,32 @@ class Boundaries(unittest.TestCase):
             ids.add(ref)
         self.assertEqual(len(ids),2)
 
+    def test_scoped_option_applies_recorded_hold_to_the_board_and_the_timeline(self):
+        d=mixed.fresh(w.confirm(mixed.learned(self.doc)))
+        d["history"]["8"]["in"].append("A")
+        d["history"]["8"]["layerSources"]["in|A"]=[[""]]
+        d["history"]["8"]["settings"]["8|in|A"]=dict(trigger="按下")
+        p=d["profiles"][-1]
+        p["touchBoard"]["zones"][0]["input"]["gestures"]["长按"]["hold"]=450
+        p["bindings"]["8"]=w.row([],["键盘 / T"])
+        action=d["actionIds"][8]
+        r=w.start(d,view="editor")
+        options=next(e for e in r["pending"] if e["action"]==action)["options"]
+        i=next(i for i,v in enumerate(options) if v["port"]==mixed.PAD)
+        self.assertEqual(options[i]["settings"]["touchInput"][0]["op"]["hold"],300)
+        self.assertEqual(w.active(r)["touchBoard"]["zones"][0]["input"]["gestures"]["长按"]["hold"],450)
+        chosen=w.edit(r,dict(op="choose",revision=r["revision"],action=action,side="in",port=mixed.PAD,choice=i))
+        self.assertEqual(w.active(chosen)["touchBoard"]["zones"][0]["input"]["gestures"]["长按"]["hold"],300)
+        data=[frame(0,touch=[[.15,.5,4]]),frame(470,timer=True),frame(500,stop=True)]
+        self.assertEqual(edges(run(chosen["document"],data),"keyboard/23"),[(300,True),(500,False)])
+
     def test_choose_resolved_option_from_committed_revision(self):
         self.p["bindings"]["8"]["in"]=[]
         del self.p["params"]["8|in|触摸板"]
         h=self.doc["history"]["8"]
+        # This case intentionally loads the legacy reference-only format.
+        # Current receipts carry origins and are tested separately above.
+        h.pop("layerSources",None)
         # Older recordings predate the second confirmed location.
         if "A" not in h["in"]:
             h["in"].append("A")

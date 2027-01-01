@@ -13,7 +13,7 @@ extern "C" {
 typedef struct fi_runtime fi_runtime;
 enum fi_runtime_permission {
     FI_ALLOW_DESKTOP=1, FI_ALLOW_VIRTUAL=2, FI_ALLOW_MAINTENANCE=4,
-    FI_ALLOW_FEEDBACK=8, FI_ALLOW_HIDHIDE=16, FI_START_PAUSED=32, FI_MONITOR=64
+    FI_ALLOW_FEEDBACK=8, FI_ALLOW_HIDHIDE=16, FI_START_PAUSED=32, FI_MONITOR=64, FI_REVIEW_GRAVITY=128
 };
 /* UTF-8, NUL terminated. Returned strings are borrowed until the next
    string-returning call on this thread. No handle or ownership transfer. */
@@ -31,6 +31,9 @@ FI_LIVE const char* fi_runtime_status_v1(fi_runtime*);
    {"discontinuity":true} means reset recorder state before the next sample.
    A monitor gap does not imply loss of the independent live output stream. */
 FI_LIVE const char* fi_runtime_preview_v1(fi_runtime*);
+// FI_REVIEW_GRAVITY allows start to return success in state "review" before
+// any output opens. Resolve once (1 accept risk, 0 skip), or stop.
+FI_LIVE int fi_runtime_resolve_gravity_v1(fi_runtime*,int allow);
 FI_LIVE int fi_runtime_start_v1(fi_runtime*,uint32_t permissions);
 FI_LIVE int fi_runtime_pause_v1(fi_runtime*,int pause);
 /* Apply a new program to a paused session with unchanged profile, actions,

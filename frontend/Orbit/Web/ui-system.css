@@ -45,19 +45,19 @@ body,body[data-view=gyro] {
 
 /* The readout is recessed into the rack. Keep the grey lower edge inside
    the box so that focus and editing never move the adjacent controls. */
-.poseParam label {
+.poseParam label, .bandNumbers label {
   box-sizing:border-box;display:flex;align-items:center;gap:4px;height:var(--fi-lcd-height);
   padding:0 9px;cursor:text;background:var(--fi-lcd);color:var(--fi-lcd-unit);
   border:var(--fi-lcd-frame);border-bottom:var(--fi-lcd-bottom);
   font:13px var(--fi-font);white-space:nowrap;
 }
-.poseParam label:focus-within {outline:2px solid var(--signal);outline-offset:2px}
-.poseParam label input[type=number] {
+.poseParam label:focus-within, .bandNumbers label:focus-within {outline:2px solid var(--signal);outline-offset:2px}
+.poseParam label input[type=number], .bandNumbers label input[type=number] {
   appearance:textfield;width:100%;min-width:0;padding:0;cursor:text;
   color:var(--fi-digit);font:bold 17px var(--fi-font);text-align:center;
   background:transparent;border:none;outline:none;caret-color:var(--face);
 }
-.poseParam input::-webkit-inner-spin-button{appearance:none}
+.poseParam input::-webkit-inner-spin-button, .bandNumbers input::-webkit-inner-spin-button{appearance:none}
 
 /* Navigation keys move within a fixed bed. Do not apply the button offsets to
    device artwork, compact chips or the split control's child buttons. */
@@ -65,12 +65,13 @@ body,body[data-view=gyro] {
   --cap:var(--face);
   font-family:var(--fi-font);
 }
-#scene #profiles button, #scene .devices.deviceBar .unit, #scene .devices.deviceBar .padChoice {
+#scene #profiles>button, .fiLayerCap, #scene .devices.deviceBar .unit, #scene .devices.deviceBar .padChoice {
   font:var(--fi-label);
   border:var(--fi-stroke);
   box-shadow:var(--fi-lift);
   transition:translate var(--fi-speed),box-shadow var(--fi-speed),background var(--fi-speed);
 }
+#scene #profiles>button:hover, .fiLayerNav button:enabled:hover .fiLayerCap,
 #scene .devices.deviceBar .unit:enabled:not([aria-pressed=true]):hover,
 #scene .devices.deviceBar .padChoice:not([data-active=true]):hover {
   background:white;translate:0 -1px;box-shadow:var(--fi-hover)
@@ -81,7 +82,7 @@ body,body[data-view=gyro] {
 }
 #scene .devices.deviceBar .unit:enabled:not([aria-pressed=true]):active,
 #scene .devices.deviceBar .padChoice:not([data-active=true]):has(button:active),
-#scene #profiles button:active {translate:var(--fi-press);box-shadow:none}
+#scene #profiles>button:active, .fiLayerNav button:enabled:active .fiLayerCap {translate:var(--fi-press);box-shadow:none}
 #scene .chip:not(:active):not(:has(button:active)) {box-shadow:var(--fi-lift)}
 #scene #equipment .recall b,#scene .devices.deviceBar .idle {color:var(--fi-secondary)}
 #scene #add,#detail #strip #newAction {font:var(--fi-key);text-decoration:none}
@@ -93,7 +94,7 @@ body,body[data-view=gyro] {
 #scene #start:active{translate:none}
 #scene #start:active span{translate:calc(-50% + 3px) 4px;box-shadow:none}
 @media(prefers-reduced-motion:reduce){
-  #scene #profiles button,#scene .devices.deviceBar :is(.unit,.padChoice){transition:none}
+  #scene #profiles>button,.fiLayerCap,#scene .devices.deviceBar :is(.unit,.padChoice){transition:none}
 }
 /* Short confirmations share one surface. The profile library and settings
    retain their black heading; the component menu identifies the object in yellow. */

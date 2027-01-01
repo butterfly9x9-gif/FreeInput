@@ -84,6 +84,7 @@ const sourceSession=(()=>{
     if(p?.type==='orbit-list'){
       selected=p.key
       state=p.state
+      gyroSafety.connect(state==='已连接'?selected:null)
       list=p.items?.map(sourceModel.describe)||[]
       if(live&&(selected!==live.key||state!=='已连接')){
         nativePads.clear()
@@ -108,6 +109,7 @@ const sourceSession=(()=>{
     const d=list.find(v=>v.key===selected)
     if(!d)return
     const f=p.frame
+    gyroSafety.observe(f)
     if(!live||['buttons','axes','hats','gyro','contacts','accel'].some(k=>live[k]!==f[k])){
       const {buttons,axes,hats,gyro,contacts,accel}=f
       live=sourceModel.describe({...d,buttons,axes,hats,gyro,contacts,accel})
@@ -118,7 +120,7 @@ const sourceSession=(()=>{
     if(activeInput?.key===selected){
       mappingTrace.observe(sample)
       quickPair.observe(sample)
-      if(sample.motion)detail.sampleMotion?.(sample.motion)
+      if(sample.motion)detail.sampleMotion?.(sample.motion,sample,live)
     }
   }
   function start(){

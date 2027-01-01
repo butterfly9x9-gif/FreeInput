@@ -17,6 +17,7 @@ class Signals {
     std::vector<Signal> channels_;
     std::vector<ActionSignal> actions_;
     std::vector<int> samples_;
+    std::vector<geometry::Regions::State> ranges_;
     std::map<Slot,MotionState> motion_;
     std::map<Slot,TouchState> touch_;
     struct SampleClock {

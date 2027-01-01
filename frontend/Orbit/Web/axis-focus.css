@@ -7,9 +7,9 @@
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:56px
 }
 #detail.axisFocus.buttonFocus{
- & .buttonRig{height:558px}
+ & .buttonRig{height:614px}
  & .keyTrace{grid-template-rows:60px minmax(0,1fr) 44px;gap:12px;min-width:0;min-height:0}
- & .bandList,& .plotRows{overflow:auto;position:relative;scrollbar-width:thin;overscroll-behavior:contain}
+ & .bandList,& .plotRows{overflow:auto;position:relative;scrollbar-width:thin;scrollbar-gutter:stable;overscroll-behavior:contain}
  & .bandList{padding:1px 6px 6px 0}
  & .keyLane{position:relative;margin-bottom:12px}
  & .laneName{height:62px}
@@ -23,17 +23,19 @@
  & .addBand:hover{background:var(--paper)}
  & .addBand:active{box-shadow:none;translate:var(--fi-press)}
  & .axisValue{font:var(--fi-window-title);font-variant-numeric:tabular-nums}
- & .keyEditor{grid-template-rows:338px 220px;min-height:0}
+ /* Keep the original 370px scope, including its readout and status bar. */
+ & .keyEditor{grid-template-rows:370px minmax(0,1fr);min-height:0}
  & .keyScope{grid-template-rows:68px minmax(0,1fr) 54px;min-height:0}
- & .bandPlot{background:var(--fi-scope-grid);--indent:117px;--tail:34px;display:grid;grid-template-rows:36px minmax(0,1fr);user-select:none;min-height:0;padding-bottom:10px}
+ & .bandPlot{container-type:inline-size;background:var(--fi-scope-grid);--indent:117px;--tail:34px;display:grid;grid-template-rows:36px minmax(0,1fr);user-select:none;min-height:0;padding-bottom:10px}
  & .bandTicks{position:relative;margin:0 var(--tail) 0 var(--indent)}
  & .bandTicks i{position:absolute;top:0;translate:-50% 0;font:var(--fi-label);color:var(--fi-dark-copy)}
  & .bandTicks i:after{content:'';position:absolute;top:27px;left:50%;height:5px;width:2px;background:#868593;translate:-50% 0}
  & .bandTicks i:nth-child(5n+1):after{height:10px;top:22px;background:var(--face)}
- & .plotRows{display:grid;align-content:stretch;grid-auto-rows:1fr;scrollbar-color:#797886 transparent}
+ /* Keep the scrollbar in the margin. Limit each lane to the tick width
+    on systems using overlay scrollbars as well. */
+ & .plotRows{margin-right:-10px;display:grid;align-content:stretch;grid-auto-rows:1fr;scrollbar-color:#797886 transparent}
  & .plotRows:has(>:nth-child(4)){align-content:start;grid-auto-rows:42px}
- & .plotRows:has(>:nth-child(5)){margin-right:-10px;scrollbar-gutter:stable}
- & .bandLane{position:relative;min-height:0;display:grid;grid-template-columns:var(--indent) 1fr;align-items:center;min-width:0;padding:0 var(--tail) 0 0;width:100%;color:var(--fi-dark-copy);font:var(--fi-key);text-align:left;translate:none}
+ & .bandLane{position:relative;max-width:100cqw;min-height:0;display:grid;grid-template-columns:var(--indent) 1fr;align-items:center;min-width:0;padding:0 var(--tail) 0 0;width:100%;color:var(--fi-dark-copy);font:var(--fi-key);text-align:left;translate:none}
  & .bandLane span{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;padding-right:18px}
  & .bandLane[aria-current=true] span{color:var(--face)}
  & .bandLane.inBand span{color:var(--marker)}
@@ -51,15 +53,35 @@
  & .bandHandle.end{left:var(--end);translate:-4% -50%}
  & .travelHead{position:absolute;top:0;bottom:0;left:var(--live);width:2px;translate:-50% 0;background:var(--marker);pointer-events:none}
  & .inBand .travelHead:after{content:"";position:absolute;top:50%;translate:-4px -50%;width:10px;height:10px;background:var(--marker);box-shadow:0 0 0 2px var(--ink)}
- & .keyControls{gap:18px;padding:22px 32px}
- & .bandFields{display:flex;justify-content:space-between}
- & .poseParam:not([hidden]){grid-template-columns:auto 96px;gap:14px}
+ & .keyControls{gap:16px;padding:0 32px 20px}
+ & .keyEditor .rangeBands{border-top:0}
+ & .keyEditor .keyControls{align-content:start}
+ /* Reduced motion sets a short duration even on elements that normally
+    have no transition. Lay out both rails together on the first frame. */
+ @media(prefers-reduced-motion:reduce){
+   & .keyControls,& .keyControls *{transition-property:none}
+ }
+ /* The hold rail takes the place of the presets. Scale the grip around
+    its marker, keeping the original pointer target and horizontal span. */
+ & .keyEditor .keyControls.dynamicOn{
+   --fi-lcd-height:32px;--band-gap:7px;--band-rail-gap:4px;
+   padding-bottom:8px;
+   & .keyOption{display:none}
+   & .rangeSwitch{padding-bottom:3px}
+   & .bandEndpoint{gap:2px}
+   & .range49{height:36px}
+   & .faderTrack{top:9px}
+   & .grip47{top:-3px}
+   & .grip47 svg{transform-origin:25px 18px;scale:.82}
+ }
  & .keyOption{grid-template-columns:108px 1fr}
  & .keyOption b{font:var(--fi-subhead)}
  & .keyOption .keyGroup button{
     transition:translate var(--fi-speed),box-shadow var(--fi-speed);
     &:active{background:var(--face);box-shadow:none;translate:var(--fi-press)}
  }
+}
+:is(#detail.axisFocus.buttonFocus, #detail.touchFocus .radialControls){
  & .range49{position:relative;margin:0 30px;height:46px;cursor:ew-resize;touch-action:none;user-select:none;
    background:repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 25%) left bottom / 100% 7px no-repeat,
      repeating-linear-gradient(90deg,var(--fi-bed) 0 1px,transparent 1px 5%) bottom / 100% 4px no-repeat}

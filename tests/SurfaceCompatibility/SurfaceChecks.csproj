@@ -9,6 +9,8 @@
     <Compile Include="../../src/platform/windows/output/hidmaestro_official/SlotRelease.cs" />
     <Compile Include="../../sdk/mapping/dotnet/MappingClient.cs" />
     <Compile Include="../../frontend/Orbit/Mapping/RuntimeRelease.cs;../../frontend/Orbit/Mapping/MonitorFrames.cs" />
+    <Compile Include="../../frontend/shared/maintenance/EnvironmentRequirements.cs;../../frontend/shared/maintenance/EnvironmentSetup.cs" />
+    <Compile Include="../../frontend/shared/maintenance/EnvironmentChecks.cs;../../frontend/shared/OutputEnvironment.cs" />
     <Compile Include="../../frontend/Orbit/Mapping/DesktopPlan.cs;../../frontend/Orbit/Mapping/Recording.cs" />
     <None Include="$(BehaviorCoreDirectory)/../sdk/mapping/Release/freeinput_mapping.dll" Link="freeinput_mapping.dll" CopyToOutputDirectory="Always" />
     <None Include="../../sdk/mapping/tests/fixtures/mixed-orbit.json" Link="mixed-orbit.json" CopyToOutputDirectory="PreserveNewest" />

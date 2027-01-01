@@ -1,17 +1,31 @@
 #detail.buttonFocus.axisFocus.stickFocus{
- & .buttonRig{height:614px;grid-template-columns:654px 426px}
- & .stickRack{display:grid;grid-template-rows:minmax(0,1fr) auto;min-width:0;min-height:0;padding:0 26px}
- & .keyTrace{grid-template-rows:62px minmax(0,1fr);gap:6px;padding:0 0 6px;border:none;background:none}
- & .bandList{padding-bottom:1px}
- & .keyLane{scroll-margin-bottom:4px}
+ --stick-left:528px;--stick-center:calc(50% + 26px);--stick-height:614px;--stick-width:1080px;
+ & .buttonRig{height:var(--stick-height);grid-template: minmax(0,1fr) / 654px 426px}
+ /* The same list window fits three full rows or a heading and four
+    compact directions. Selecting a range never sets its own row size. */
+ & .stickRack{
+   --list-height:180px;
+   display:grid;grid-template-rows:minmax(0,1fr) auto;min-width:0;min-height:0;
+   padding:0 26px
+ }
+ & .keyTrace{
+   grid-template-rows:56px var(--list-height);align-content:start;
+   gap:4px;padding:0 0 6px;border:none;background:none
+ }
+ & .bandList{
+   --row:calc(var(--list-height) / 3);
+   min-height:0;padding-block:0;
+   scrollbar-color:var(--fi-secondary) var(--paper);scroll-snap-type:y mandatory
+ }
+ & .bandList.showingDirections{--row:calc(var(--list-height) / 5)}
  & .keyListTitle{padding:0;position:relative}
  & .keyListTitle b{font-size:20px}
- & .keyLane{margin-bottom:4px}
- & .laneName{height:48px}
- & .removeBand{top:6px}
+ & .keyLane{height:var(--row);margin:0;scroll-snap-align:start}
+ & .laneName{height:calc(var(--row) - 4px);padding-inline:12px;gap:7px}
+ & .showingDirections .keyLane.assigned span{padding-block:2px}
+ & .keyLane .removeBand{top:0;height:calc(var(--row) - 4px)}
  & .laneName b{gap:10px}
  & .laneName em{font-style:normal}
- & .laneName{padding-inline:12px;gap:7px}
  & .laneName span{font-size:15px}
  & .stickAdd{position:relative;width:132px}
  & .stickAdd .addBand{font:var(--fi-key);height:38px}
@@ -42,9 +56,7 @@
  & .stickGhost .peer{pointer-events:visiblePainted;fill:var(--face);fill-opacity:.065;cursor:grab;stroke-dasharray:none}
  & .stickGhost .peer:hover{fill-opacity:.17;stroke-opacity:1}
  & .stickOverlap{opacity:.68}
- & .keyLane[data-direction] .laneName{height:44px}
  & .keyLane[data-direction] .laneName b{font-size:15px;gap:7px}
- & .keyLane[data-direction] .removeBand{top:5px}
  & .keyLane[data-direction] .laneName span{font-size:14px}
  & .stickMeters div:last-of-type{min-width:0;white-space:nowrap}
  & .stickMeters div:last-of-type output{max-width:182px;text-overflow:ellipsis;overflow:hidden}
@@ -75,10 +87,14 @@
  & .stickGuide{color:var(--fi-dark-copy);font:15px/1.55 var(--fi-font);margin:0;padding:0 24px}
  & .keyFoot{padding:0 24px;justify-content:space-between;font:var(--fi-key)}
  & .stickName{white-space:nowrap}
- & .keyControls{gap:14px;padding:23px 0 28px;border-top:1px solid var(--fi-rule)}
+ /* Keep the divider, switch and sliders together at the foot of the rack. */
+ & .keyControls{
+   display:flex;flex-direction:column;gap:0;padding:0 0 24px;
+   --band-gap:24px;--band-rail-gap:14px
+ }
+ & .keyControls .rangeBands{width:100%}
+ & .rangeSwitch{padding-block:16px}
  & .keyControls .poseParam:not([hidden]){font:var(--fi-key)}
- & .keyOption{grid-template-columns:1fr}
- & .keyOption b{display:none}
  & .stickAngles{display:flex;align-items:center;justify-content:space-around;border-top:1px solid var(--fi-rule)}
  & .stickAngles:not(.angleFields){padding-top:20px;justify-content:center;gap:32px}
  & .stickAngles canvas{width:66px;height:66px;image-rendering:pixelated;touch-action:none;cursor:ns-resize}
@@ -95,7 +111,7 @@
  & .stickReset{color:var(--fi-dark-copy);font:var(--fi-key);margin-left:auto;margin-right:10px}
  & .stickReset::before{content:"↶　"}
  & .stickReset:hover{color:var(--face);text-decoration:underline}
- & .stickXY{border-top:1px solid var(--fi-rule);padding-top:19px;display:grid;gap:13px;font:var(--fi-key)}
+ & .stickXY{display:grid;gap:19px;font:var(--fi-key)}
  & .stickXY div{display:grid;grid-template-columns:24px 1fr 64px;align-items:center;gap:12px}
  & .stickXY i{position:relative;height:12px;background:var(--fi-rule);mask:repeating-linear-gradient(90deg,#000 0 5px,transparent 5px 7px)}
  & .stickXY i:before{content:"";position:absolute;left:calc(50% + var(--offset));width:var(--level);height:100%;background:var(--ink)}
@@ -105,7 +121,7 @@
 
 /* The motion rack and the stick use the same scale and switch travel. */
 #detail.buttonFocus.axisFocus.stickFocus{
- & .buttonRig{left:528px;top:calc(50% + 26px)}
+ & .buttonRig{left:var(--stick-left);top:var(--stick-center)}
  & .gyroDesk #bind[hidden]{display:none}
  & .stickFlow{position:absolute;left:322px;top:calc(50% - 105px);width:164px;pointer-events:auto}
  & .stickTrail{fill:none;stroke:var(--signal);stroke-width:1.6}
@@ -118,7 +134,6 @@
  & .rawRack section,& .shapeRack section{padding:25px 0;border-bottom:1px solid var(--fi-rule)}
  & .rawRack p,& .shapeRack p{font:16px/1.55 var(--fi-font);color:var(--fi-secondary);margin:20px 0 0}
  & .rawRack .clearTrail{border:var(--fi-stroke);box-shadow:var(--fi-lift);padding:9px 14px;font:var(--fi-key)}
- & .rawXY{border:none;padding:0;gap:19px}
  & .peaks{display:grid;gap:18px}
  & .peaks div{display:grid;grid-template-columns:24px 1fr 64px;gap:12px;align-items:center}
  & .peaks i{height:12px;background:linear-gradient(to right,var(--ink) var(--level),var(--fi-rule) var(--level));mask:repeating-linear-gradient(90deg,#000 0 5px,transparent 5px 7px)}
@@ -187,10 +202,8 @@
 }
 
 #detail.buttonFocus.axisFocus.stickFocus{
- & .groupHeader .laneName{height:44px}
- & .groupHeader .removeBand{top:5px}
  & .keyLane.directionChild{margin-left:24px}
- & .keyLane.directionChild:before{content:"";position:absolute;left:-15px;top:-8px;width:10px;height:30px;border:solid var(--fi-rule);border-width:0 0 2px 2px}
+ & .keyLane.directionChild:before{content:"";position:absolute;left:-15px;top:-8px;width:10px;height:calc(50% + 8px);border:solid var(--fi-rule);border-width:0 0 2px 2px}
  & .directionChild .laneName b{font-size:14px}
  & .directionChild .laneName svg{width:18px}
  & .compassLabel{fill:var(--face);stroke:var(--fi-display);stroke-width:3px;paint-order:stroke;font:var(--fi-key);text-anchor:middle;dominant-baseline:central}
@@ -198,7 +211,7 @@
 
  & .shapeRack .shapeTabs svg{width:18px;height:18px;flex:none}
  & .buttonRig:has(.directionChild.editing,.groupHeader.editing) .stickGrid text{display:none}
- & .directionChild:has(+.directionChild):after{content:'';position:absolute;left:-15px;top:24px;bottom:-6px;border-left:2px solid var(--fi-rule)}
+ & .directionChild:has(+.directionChild):after{content:'';position:absolute;left:-15px;top:50%;bottom:-6px;border-left:2px solid var(--fi-rule)}
  & .shapeRack:not(.orienting) :is(.axisRotate,.axisFlip,.directionTools),& .shapeRack.orienting>:is(section:not(.axisRotate,.axisFlip),.shapeNote){display:none}
  & .axisRotate,& .axisFlip{text-align:center}
  & .shapeRack.orienting{grid-template-rows:60px 237px 204px 1fr}
@@ -217,28 +230,25 @@
 
 #detail.buttonFocus.axisFocus.stickFocus{
  & .groupHeader{position:relative}
- & .groupHeader .laneName{padding-left:38px}
- & .foldDirections{position:absolute;left:2px;top:3px;width:34px;height:40px;z-index:1;display:grid;place-items:center;translate:none}
- & .foldDirections:before{content:"";width:10px;height:14px;background:var(--ink);clip-path:polygon(0 0,40% 0,40% 20%,70% 20%,70% 38%,100% 38%,100% 62%,70% 62%,70% 80%,40% 80%,40% 100%,0 100%)}
- & .foldDirections[aria-expanded=true]:before{rotate:90deg}
+ & .showingDirections .groupHeader .laneName{padding-left:38px}
+ & .foldDirections{position:absolute;left:2px;top:2px;width:34px;height:calc(var(--row) - 8px);z-index:1;display:grid;place-items:center;translate:none}
+ & .foldDirections:before{content:"";rotate:90deg;width:10px;height:14px;background:var(--ink);clip-path:polygon(0 0,40% 0,40% 20%,70% 20%,70% 38%,100% 38%,100% 62%,70% 62%,70% 80%,40% 80%,40% 100%,0 100%)}
  & .foldDirections:hover{background:var(--marker)}
- & .stickAngles.angleFields{justify-content:space-between;padding-top:12px}
- & :is(.bandFields,.angleFields,.travelScale,.angleScale){width:360px;justify-self:center}
- & :is(.bandFields,.angleFields) .poseParam:not([hidden]){
+ & .stickAngles.angleFields{justify-content:space-between;padding-top:10px}
+ & .keyControls :is(.stickAngles,.angleScale){width:100%}
+ & .angleFields .poseParam:not([hidden]){
    grid-template:auto auto / 130px;gap:6px;text-align:left;font:var(--fi-label);
    &:last-child{text-align:right}
    & label{justify-content:space-between}
    & input[type=number]{width:83px}
  }
  & .angleFields canvas{display:none}
- & .keyControls:has(.angleFields:not([hidden])){gap:12px;padding-block:14px 12px}
- & .keyControls:has(.stickAngles:not(.angleFields,[hidden])){gap:16px;padding-block:20px 21px}
- & .keyControls:has(.stickAngles:not(.angleFields,[hidden])) .travelScale{margin-top:3px}
+ & .stickAngles{margin-top:calc(var(--band-gap) - 11px)}
+ & .stickAngles:not(.angleFields){min-height:130px}
  /* A single visible dial gets a double-size 41px pixel grid. Use the
     spare space around it so the list and travel slider stay in place. */
  & .keyControls:has(.stickAngles:not(.angleFields,[hidden]) > .poseParam[hidden]){
-   padding-bottom:13px;
-   & .stickAngles{padding-top:14px}
+   &:not(.dynamicOn) .stickAngles{padding-top:14px}
    & .stickAngles .poseParam:not([hidden]){
      grid-template-columns:82px 130px;gap:4px 20px;
      & canvas{width:82px;height:82px}
@@ -246,11 +256,20 @@
      & input[type=number]{font-size:24px}
    }
  }
+ /* A third scale changes spacing inside the controls only. */
+ & .keyControls.dynamicOn:has(.stickAngles:not([hidden])){
+   padding-bottom:10px;--fi-lcd-height:32px;--band-gap:6px;--band-rail-gap:4px;
+   & .rangeSwitch{padding-block:3px 1px}
+   & .stickAngles:not(.angleFields){min-height:110px;padding-top:5px}
+   & .bandEndpoint,& .angleFields .poseParam:not([hidden]){gap:2px}
+   & .stickAngles{margin-top:7px}
+   & .scaleTicks{margin-top:0}
+ }
  /* The gyro's 524 × 63 drawing has a 468-unit active span. Shrink only
     the artwork around each pink mark, leaving the full grip hit box. */
+ & :is(.rangeBands,.angleScale){--rail-edge:calc(100% * 28 / 524)}
+ & .angleScale{margin-top:var(--band-rail-gap)}
  & :is(.travelScale,.angleScale){
-   --rail-edge:calc(100% * 28 / 524);
-   margin-top:5px;
    & .range49{
      margin-inline:var(--rail-edge);height:31px;
      background:repeating-linear-gradient(90deg,#96978a 0 1px,transparent 1px 5%) bottom / 100% 3px no-repeat;

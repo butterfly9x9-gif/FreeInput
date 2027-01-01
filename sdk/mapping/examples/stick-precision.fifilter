@@ -1,0 +1,18 @@
+--[[
+{
+  "apiVersion": 1,
+  "id": "freeinput.stick-precision",
+  "version": "1.0.0",
+  "name": "扳机精调",
+  "description": "扣下左扳机时按行程减小二维位移，松开后恢复。适用于摇杆和双轴组合。",
+  "targets": ["stick"],
+  "dimensions": [2],
+  "parameters": [
+    {"key":"scale","label":"扣到底时的行程","min":10,"max":100,"step":1,"default":50,"unit":"%"}
+  ]
+}
+]]
+function process(input, state, params)
+    local k = 1 - input.controls.triggers.left * (1 - params.scale / 100)
+    return {x = input.x * k, y = input.y * k}
+end

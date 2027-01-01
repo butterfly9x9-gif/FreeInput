@@ -7,7 +7,9 @@
 #include "fakes.h"
 #include "platform/windows/live/device_key.h"
 #include "platform/windows/live/source.h"
+#include "platform/windows/live/output.h"
 #include "config/json_view.h"
+#include "config/orbit/physical.h"
 
 using namespace test;
 namespace win=mapper::platform::windows;
@@ -105,9 +107,103 @@ int read_sensors(){
         return status.has_bias?0:6;
     }catch(const std::exception& error){std::cerr<<error.what()<<'\n';return 7;}
 }
+void global_cursor(){
+    // Register and dispose the real WinEvent listener without touching hardware.
+    using enum core::behavior::Cursor;
+    win::live::Input input;
+    win::live::Output output;
+    win::live::Services services(input,output);
+    for(int i=0;i<2;++i){
+        auto listener=services.watch_cursor();
+        VERIFY(listener);
+        // On an interactive desktop a stable global reading must become
+        // available even when no game has ever taken focus. No OS input.
+        CURSORINFO info{sizeof(CURSORINFO)};
+        if(!GetCursorInfo(&info)||(info.flags!=0&&info.flags!=CURSOR_SHOWING))continue;
+        const auto initial=info.flags;
+        for(int attempt=0;attempt<100;++attempt){
+            Sleep(10);
+            if(!GetCursorInfo(&info)||info.flags!=initial)break;
+            if(listener->latest()==(initial==0?Hidden:Visible))break;
+            VERIFY(attempt!=99);
+        }
+    }
+}
+// Feed real stream delivery and the live pump without opening a HID device.
+class SensorReports final:public Source {
+    fi_stream::Stream stream_;
+    win::live::ReportReader reader_;
+    Host& host_;
+    int sequence_{};
+public:
+    bool missing{};
+    int fresh{};
+    bool ordered{};
+    explicit SensorReports(Host& host):host_(host){stream_.preview=false;}
+    Attach connect(const Device&,bool)override{return Attach::Connected;}
+    void arm(bool samples)override{ordered=samples;reader_.arm(stream_,samples);}
+    void disarm()noexcept override{fi_stream::arm(&stream_,0);}
+    bool lost()const noexcept override{return false;}
+    void disconnect()noexcept override{}
+    Read read(unsigned wait,Frame& frame)override{
+        if(missing)return Read::Lost;
+        fi_stream::Frame report;
+        report.buttons={bool(host_.key)};
+        report.sequence=++sequence_;
+        report.timestamp_ns=host_.t;
+        mapper::input::SensorSample sample;
+        sample.timestamp_ns=host_.t;
+        sample.timing=mapper::input::SensorTiming::DeviceClockAnchored;
+        sample.measurement_time=mapper::input::SensorMeasurementTime{host_.t,7};
+        sample.gyro={1,2,3};
+        report.sensor_samples.push_back(sample);
+        stream_.enqueue(report);
+        VERIFY(reader_.read(stream_,wait,frame)==Read::Sample);
+        fresh+=frame.data.motion;
+        return Read::Sample;
+    }
+};
+
+void sensor_only_layer(){
+    auto plan=[](std::string trigger){
+        auto doc=std::string(R"({"names":["jump"],"actionIds":["jump"],"profile":0,"profiles":[{
+            "controller":{"kind":"DSE","ports":["A","B","陀螺仪"],"gyro":true},
+            "bindings":{"0":{"in":["A"],"out":["键盘 / Q"]}},
+            "behaviorLayers":[{"id":"scope","name":"sensor","conditions":[{"port":")")+trigger+
+            R"(","event":"hold"}],"rows":{"jump":{"out":["键盘 / E"]}}}]}]})";
+        return core::execution::lower(mapper::config::orbit::inspect(doc).compilation.graph);
+    };
+    Host h;
+    SensorReports reports(h);
+    Pump pump(plan("陀螺仪"),h.device,h,reports,h,h);
+    pump.start(allowed);
+    for(int key:{0,1,0}){h.t+=10*ms;h.key=key;pump.poll(h.cancel,h.paused);}
+    VERIFY(reports.fresh==3);
+    VERIFY(h.desktop_log.size()==2&&h.desktop_log[0].down&&!h.desktop_log[1].down);
+    VERIFY(h.desktop_log[0].code==8&&h.desktop_log[1].code==8);
+    for(auto trigger:{"B","陀螺仪"}){
+        h.paused=true;pump.poll(h.cancel,h.paused);
+        VERIFY(pump.retune(plan(trigger)));
+        h.paused=false;h.t+=10*ms;pump.poll(h.cancel,h.paused);
+        VERIFY(reports.ordered==(std::string_view(trigger)!="B"));
+    }
+    reports.missing=true;
+    pump.poll(h.cancel,h.paused);
+    VERIFY(pump.status().state==State::Waiting);
+    reports.missing=false;
+    h.t=pump.status().retry_at;
+    pump.poll(h.cancel,h.paused);
+    VERIFY(reports.ordered&&pump.status().stats.generation==2);
+    h.key=1;h.t+=10*ms;pump.poll(h.cancel,h.paused);
+    VERIFY(h.desktop_log.back().code==8&&h.desktop_log.back().down);
+    VERIFY(pump.stop());
+}
+
 int main(int argc,char** argv){
     if(argc==2&&std::string_view(argv[1])=="--read-sensors")return read_sensors();
+    sensor_only_layer();
     selection_scope();
+    global_cursor();
     visibility_session();
     VERIFY(win::live::device_key("abc")=="pad-BA7816BF8F01CFEA414140DE5DAE2223");
     VERIFY(win::live::device_key("616263")!=win::live::device_key("abc"));
@@ -178,6 +274,27 @@ int main(int argc,char** argv){
         VERIFY(n==1);calls.push_back(*p);return UINT(accept);
     });
     auto send=[&](out::DesktopEvent e){win::live::submit(*api,e);return calls.back();};
+    // Inspect the actual INPUT records without sending keys to the desktop.
+    // Without E0, the dedicated arrows and navigation block hit the number pad.
+    struct PhysicalKey { unsigned short usage, scan; bool extended; };
+    constexpr PhysicalKey physical[]{
+        {80,0x4b,true},{79,0x4d,true},{81,0x50,true},{82,0x48,true},
+        {73,0x52,true},{74,0x47,true},{75,0x49,true},{76,0x53,true},
+        {77,0x4f,true},{78,0x51,true},{70,0x37,true},{101,0x5d,true},
+        {224,0x1d,false},{228,0x1d,true},{226,0x38,false},{230,0x38,true},
+        {225,0x2a,false},{229,0x36,false},{227,0x5b,true},{231,0x5c,true},
+        {40,0x1c,false},{56,0x35,false},{33,0x05,false}
+    };
+    for(auto [usage,scan,extended]:physical)for(bool down:{true,false}){
+        auto k=send({K::Key,usage,down}).ki;
+        VERIFY(!k.wVk&&k.wScan==scan);
+        VERIFY(k.dwFlags==DWORD(KEYEVENTF_SCANCODE|(extended?KEYEVENTF_EXTENDEDKEY:0)|(down?0:KEYEVENTF_KEYUP)));
+    }
+    for(bool down:{true,false}){
+        VERIFY(api->send({mapper::core::EventKind::Keyboard,VK_NUMPAD4,down,0,0,true})==mapper::output::Status::Ok);
+        auto k=calls.back().ki;
+        VERIFY(k.wScan==0x4b&&!(k.dwFlags&KEYEVENTF_EXTENDEDKEY));
+    }
     auto key=send({K::Key,228,true});
     VERIFY(!key.ki.wVk&&key.ki.wScan==0x1d&&key.ki.dwFlags==(KEYEVENTF_SCANCODE|KEYEVENTF_EXTENDEDKEY));
     VERIFY(send({K::Key,228,false}).ki.dwFlags&KEYEVENTF_KEYUP);

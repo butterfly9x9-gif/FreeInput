@@ -5,6 +5,23 @@
 
 namespace mapper::core::execution {
 
+Sampling Program::sampling()const{
+    Sampling result;
+    result.ordered=watches_sensor;
+    result.cursor=watches_cursor;
+    for(const auto& c:processors){
+        result.ordered|=bool(c.motion)||bool(c.touch);
+        result.independent|=!c.motion||!c.motion->needs_gravity();
+        if(c.motion){
+            result.gravity|=c.motion->needs_gravity();
+            result.processed|=c.motion->mode!=behavior::Motion::Mode::Raw;
+        }
+    }
+    for(const auto& dest:destinations)
+        result.ordered|=dest.route.kind==behavior::Route::Kind::Motion;
+    return result;
+}
+
 Program lower(const planning::Graph& graph){
     Program p;
     auto& plan=p.timeline;
@@ -26,8 +43,22 @@ Program lower(const planning::Graph& graph){
     std::set<std::pair<Slot,Slot>> inherited;
     for(const auto& r:graph.layers){
         p.names.layers.push_back(r.id);
-        auto& selector=p.layers.emplace_back(Program::Selector{r.trigger,r.enter,r.leave,r.toggle,{},{}});
+        auto& selector=p.layers.emplace_back();
+        for(const auto& t:r.triggers){
+            using Signal=behavior::ConditionSource::Signal;
+            auto& item=selector.triggers.emplace_back(Program::Trigger{t.condition,{}});
+            if(t.condition.signal==Signal::Reports||t.condition.signal==Signal::Enabled)p.watches_sensor=true;
+            p.watches_cursor|=t.condition.cursor();
+            p.needs_snapshot|=p.watches_sensor||p.watches_cursor||t.condition.rule.duration!=0;
+            if(t.condition.signal==Signal::Enabled){
+                const auto slot=nodes.at(t.motion_owner);
+                item.motion=slot;
+                if(std::find(p.watched_gates.begin(),p.watched_gates.end(),slot)==p.watched_gates.end())
+                    p.watched_gates.push_back(slot);
+            }
+        }
         for(const auto& id:r.overrides)if(groups.contains(id))selector.groups.push_back(groups.at(id));
+        for(const auto& id:r.disabled)if(groups.contains(id))selector.groups.push_back(groups.at(id));
         for(const auto& id:r.peers)if(groups.contains(id)){
             selector.peers.push_back(groups.at(id));
             inherited.emplace(Slot(p.layers.size()),groups.at(id));
@@ -79,13 +110,13 @@ Program lower(const planning::Graph& graph){
             }
             if(in.region){
                 item.regions.add(*in.region);
-                item.restrict_contact=!in.region->whole||in.region->lo>0;
+                item.restrict_contact=!in.region->whole();
             }
             if(!p.layers.empty()){
                 auto [domain,added]=domains.try_emplace(planning::input_domain(in),Slot(domains.size()));
                 const bool primary=action.layer&&!inherited.contains({action.layer,groups.at(action.id)});
                 const Slot rank=primary?Slot(p.layers.size()+1-action.layer):0;
-                p.claims.push_back({domain->second,rank,bool(in.region&&!in.region->whole)});
+                p.claims.push_back({domain->second,rank,bool(in.region&&!in.region->whole())});
             }
             p.names.bindings.push_back(in.binding);
             p.names.slots.push_back(in.slot);

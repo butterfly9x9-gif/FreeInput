@@ -6,32 +6,60 @@ namespace mapper::core::behavior {
 double Gain::apply(double speed)const{
     return start+(finish-start)*curve.apply((speed-low)/std::max(.0001,high-low));
 }
-static void shape(const Stage& s,Triple& v,double dt,gyro_filter::Engine& filter,gyro_filter::Engine* depth=nullptr){
+namespace {
+using filters::Hook;
+struct Geometry {
+    Triple speed,dead,end;
+    Geometry(const Stage& s,const Triple& v){
+        if(s.shape==Shape::Axial){
+            for(int i=0;i<3;i++)speed[i]=std::abs(v[i]);
+            dead=s.dead;end=s.end;
+            return;
+        }
+        const double length=std::hypot(v[0],v[1],v[2]);
+        auto edge=[&](const Triple& limits){
+            if(s.shape!=Shape::Ellipse)return limits[0];
+            double sum=0;
+            for(int i=0;i<3;i++)sum+=std::pow(v[i]/std::max(.000001,limits[i]),2);
+            return sum?length/std::sqrt(sum):0;
+        };
+        speed.fill(length);dead.fill(edge(s.dead));end.fill(edge(s.end));
+    }
+};
+void shape(const Stage& s,Triple& v,double dt,gyro_filter::Engine& filter,filters::Chain& scripts,
+           const Triple& accel,const filters::Controls& controls,gyro_filter::Engine* depth=nullptr){
     if(!s.on)return;
-    auto norm=[&](){return std::hypot(v[0],v[1],v[2]);};
-    double length=norm();
-    auto edge=[&](Triple limits){
-        if(s.shape!=Shape::Ellipse)return limits[0];
-        double sum=0;
-        for(int i=0;i<3;i++)sum+=std::pow(v[i]/std::max(.000001,limits[i]),2);
-        return sum?length/std::sqrt(sum):0;
-    };
-    double dead=edge(s.dead),end=edge(s.end);
-    for(int i=0;i<3;i++){
-        bool axial=s.shape==Shape::Axial;
-        auto d=axial?s.dead[i]:dead,e=axial?s.end[i]:end;
-        v[i]*=gyro_motion::reduction_gain(axial?std::abs(v[i]):length,d,e>d?e:0);
+    auto run=[&](Hook h){return scripts.apply(h,v,dt,accel,controls);};
+    const auto skipDead=run(Hook::Deadzone);
+    Geometry g(s,v);
+    for(int i=0;i<3;i++)if(!skipDead[i]&&g.speed[i]<=g.dead[i])v[i]=0;
+    const auto before=v;
+    const auto skipReduction=run(Hook::Reduction);
+    if(v!=before)g=Geometry(s,v);
+    for(int i=0;i<3;i++)if(!skipReduction[i]&&g.end[i]>g.dead[i]){
+        v[i]*=gyro_motion::reduction_gain(g.speed[i],skipDead[i]?0:g.dead[i],g.end[i]);
     }
+    const auto skipAcceleration=run(Hook::Acceleration);
     if(s.acceleration){
-        double gain=s.gains[0].apply(norm());
-        for(int i=0;i<3;i++)v[i]*=s.per_axis?s.gains[i].apply(std::abs(v[i])):gain;
+        // Compute the common gain from the complete vector, even if X is bypassed.
+        double gain=s.gains[0].apply(std::hypot(v[0],v[1],v[2]));
+        for(int i=0;i<3;i++)if(!skipAcceleration[i])
+            v[i]*=s.per_axis?s.gains[i].apply(std::abs(v[i])):gain;
     }
+    const auto skipFilter=run(Hook::Filter);
     if(s.filter&&dt>0){
+        // Keep the history current even when the user wants the unfiltered sample.
         auto result=filter.process({v[0]*rad,v[1]*rad},dt,s.settings);
-        v[0]=result.x/rad;v[1]=result.y/rad;
+        if(!skipFilter[0])v[0]=result.x/rad;
+        if(!skipFilter[1])v[1]=result.y/rad;
         // Engine is planar. Z has its own history, never injected into XY.
-        if(depth)v[2]=depth->process({v[2]*rad,0},dt,s.settings).x/rad;
+        if(depth){
+            auto z=depth->process({v[2]*rad,0},dt,s.settings).x/rad;
+            if(!skipFilter[2])v[2]=z;
+        }
     }
+    run(Hook::Output);
+}
 }
 bool MotionPipeline::Gate::open(const Motion& c,const Observation& f){
     if(c.members.empty())return true;
@@ -54,9 +82,12 @@ void MotionPipeline::reset_measurement(){
     pose={};space.reset();flat.reset();depth.reset();roll.reset();
     enabled=false;
 }
-MotionSample MotionPipeline::process(const Motion& c,const Observation& f,double dt){
+MotionSample MotionPipeline::process(const Motion& c,const Observation& f,double dt,const filters::Controls& controls){
+    return process_enabled(c,f,dt,controls,activation(c,f));
+}
+MotionSample MotionPipeline::process_enabled(const Motion& c,const Observation& f,double dt,const filters::Controls& controls,bool active){
     using Mode=Motion::Mode;
-    if(!gate.open(c,f)){
+    if(!active){
         if(enabled)reset_measurement();
         return {};
     }
@@ -75,18 +106,15 @@ MotionSample MotionPipeline::process(const Motion& c,const Observation& f,double
     const auto& bias=f.gyro_bias?*f.gyro_bias:c.bias;
     for(int i=0;i<3;i++)rates[i]=result.body[i]-bias[i];
     if(c.space.on&&c.space.filter&&!depth)depth=std::make_unique<gyro_filter::Engine>();
-    shape(c.space,rates,dt,space,depth.get());
-    if(c.space.on)spatial.apply(rates,dt,f.accel);
+    shape(c.space,rates,dt,space,spatial,f.accel,controls,depth.get());
     if(c.mode==Mode::Pose){
         // Body rate, not an aim projection. Roll uses the horizontal response
         // with its own history even if no roll slot is currently subscribed.
         Triple yawPitch{rates[1],rates[0],0},bank{rates[2],0,0};
-        shape(c.flat,yawPitch,dt,flat);
+        shape(c.flat,yawPitch,dt,flat,planar,f.accel,controls);
         if(c.flat.on){
             if(!roll)roll=std::make_unique<gyro_filter::Engine>();
-            shape(c.flat,bank,dt,*roll);
-            planar.apply(yawPitch,dt,f.accel);
-            banking.apply(bank,dt,f.accel);
+            shape(c.flat,bank,dt,*roll,banking,f.accel,controls);
         }
         result.shaped={yawPitch[1],yawPitch[0],bank[0]};
         return result;
@@ -104,8 +132,7 @@ MotionSample MotionPipeline::process(const Motion& c,const Observation& f,double
     }
     xy[0]*=c.sign.x;xy[1]*=c.sign.y;
     result.projected={xy[0],xy[1]};
-    shape(c.flat,xy,dt,flat);
-    if(c.flat.on)planar.apply(xy,dt,f.accel);
+    shape(c.flat,xy,dt,flat,planar,f.accel,controls);
     result.plane={xy[0],xy[1]};
     return result;
 }

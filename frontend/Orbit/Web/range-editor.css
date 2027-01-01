@@ -1,0 +1,45 @@
+/* A single switch controls both rows. Identical columns keep corresponding
+   endpoints and their markers on the same vertical line in each instrument. */
+#detail {
+  & .rangeBands {display:grid;min-width:0;border-top:1px solid var(--fi-rule)}
+  & .rangeSwitch {display:flex;justify-content:flex-end;padding-block:10px}
+  & .rangeSwitch button.outputSwitch {
+    display:flex;align-items:center;gap:10px;
+    background:none;border:none;box-shadow:none;padding:4px 0;color:var(--ink);
+    font:var(--fi-key);cursor:pointer;white-space:nowrap;translate:none
+  }
+  & .rangeSwitch button:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:5px}
+  & .travelScale[hidden] {display:none}
+  & .extraBand {margin-top:var(--band-gap,18px)}
+  & .bandNumbers {display:flex;justify-content:space-between;margin-bottom:var(--band-rail-gap,10px)}
+  & .bandEndpoint {display:grid;grid-template-columns:130px;gap:6px;font:var(--fi-label);text-align:left}
+  & .bandEndpoint:last-child {text-align:right}
+  & .bandEndpoint label {min-width:0}
+  & .holdGrip {cursor:grab;touch-action:none}
+  & .holdOutline {
+    stroke:var(--memory);stroke-width:1.5;stroke-dasharray:5 5;fill:var(--memory);fill-opacity:.05;
+    pointer-events:none;transition:fill-opacity var(--fi-speed);
+  }
+  & .holdOutline.holding {fill:var(--signal);fill-opacity:.24;stroke-dasharray:none}
+  & .dynamic .bandHold {
+    position:absolute;left:var(--hold-start);right:calc(100% - var(--hold-end));
+    top:50%;translate:0 -50%;height:26px;border:1px dashed var(--memory);pointer-events:none;
+  }
+  & .dynamic.inBand .bandHold {background:var(--memory);border-style:solid}
+  /* A second grip below each dashed boundary remains reachable even
+     when the two ranges coincide. The shortest plot row is 42px. */
+  & .bandLimit {display:none}
+  & .dynamic .bandHandle {margin-top:-5px}
+  & .dynamic .bandLimit {
+    display:block;position:absolute;top:calc(50% + 9px);width:14px;height:11px;
+    border:2px solid var(--fi-display);background:var(--memory);opacity:0
+  }
+  & .dynamic .bandLimit.start {left:var(--hold-start);translate:-96% 0}
+  & .dynamic .bandLimit.end {left:var(--hold-end);translate:-4% 0}
+  & .dynamic .bandLimit:before {content:"";position:absolute;inset:-25px -3px -2px}
+  & .dynamic .bandLimit:after {content:"";position:absolute;inset:1px 4px;background:var(--ink)}
+  & .dynamic:is([aria-current=true],:hover) .bandLimit {opacity:1}
+}
+#detail.touchFocus .radialControls {
+  --band-gap:14px;--band-rail-gap:8px
+}

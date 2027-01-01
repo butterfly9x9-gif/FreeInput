@@ -81,9 +81,10 @@ Value selected_binding(const State& state,View cmd){
     for(View item:state.pending){
         if(item["action"].str()!=id||item["side"].str()!=side||item["layer"].str()!=cmd["layer"].str())continue;
         auto choice=item["options"].at(cmd["choice"].integer(-1));
-        check(choice["port"].str()==port&&choice["settings"].get<Object>(),"invalid choice");
+        check(!choice["unavailable"].flag()&&choice["port"].str()==port&&choice["settings"].get<Object>(),"invalid choice");
         return Value{Object{{"op",Value{string("bind")}},{"action",Value{id}},
-            {"layer",Value{cmd["layer"].str()}},{"side",Value{side}},{"port",Value{port}},{"settings",*choice["settings"].p}}};
+            {"layer",Value{cmd["layer"].str()}},{"side",Value{side}},{"port",Value{port}},{"settings",*choice["settings"].p},
+            {"preset",Value{true}},{"keepCommon",Value{choice["keepCommon"].flag()}}}};
     }
     throw std::invalid_argument("choice no longer pending");
 }
@@ -117,6 +118,7 @@ string report(const State& s,Result result,Array delta,bool memory,bool repeated
         upgrade_choices(std::get<Array>(out.at("pending").data));
     }
     if(intent["view"].str()=="editor"){
+        if(intent["load"].flag())out["motionView"]=strings(motion_view_fields);
         out["editor"]=project_editor(out.at("document"));
         project_choices(std::get<Array>(out.at("pending").data));
     }
@@ -145,7 +147,11 @@ string transact(std::string_view request,policy::Lease* store) {
     }
     const EditSource source(intent["physical"]);
     if (intent["load"].flag()) {
-        if(fresh && intent["optional"].flag())return R"({"revision":0,"document":null})";
+        if(fresh&&intent["optional"].flag()){
+            Object empty{{"revision",number(0)},{"document",Value{nullptr}}};
+            if(editor)empty["motionView"]=strings(motion_view_fields);
+            return json::write(Value{std::move(empty)});
+        }
         check(!fresh,"workspace not initialized");
         return report(s,{s.pending,s.notices,{}},{},memory,false,intent,source);
     }
@@ -243,6 +249,7 @@ string transact(std::string_view request,policy::Lease* store) {
     const bool execution_changed=!confirmation&&(fresh||std::any_of(delta.begin(),delta.end(),[](View entry){
         auto path=entry["path"];
         auto root=path.at(0).str();
+        if(editor_change(path))return false;
         if(root=="profiles"&&path.list().size()==3&&path.at(2).str()=="name")return false;
         return root!="noGhost"&&root!="mouseRoles"&&root!="captureKey"&&root!="hideController";
     }));

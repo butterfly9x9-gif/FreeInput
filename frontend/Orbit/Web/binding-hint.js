@@ -118,7 +118,7 @@ const bindingHint=(()=>{
     const d=b.dataset,side=d.end||d.memory||mode,id=d.id||d.port||d.recall
     if(side==='out'&&d.id&&document.querySelector('.directionBar.editing'))return
     const stickZone=d.id&&b.matches('.stick,.stickPress')
-    const record=db.history[current]?.[side]?.includes(id)
+    const record=memory()[side].includes(id)
     if(!stickZone&&!d.chordOwner&&!record)return
     const bound=active()[side].includes(id)
     let verb=bound?'解除':'绑定'

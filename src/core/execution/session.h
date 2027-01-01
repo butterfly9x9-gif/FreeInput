@@ -14,7 +14,7 @@ class Session {
     bool gravity_available_{true};
     std::vector<behavior::Change> changes_;
     Time next_rule()const;
-    void tick(Time,const behavior::Observation*);
+    void tick(Time,const behavior::Observation*,std::optional<behavior::Cursor> ={});
     void reset(Time);
 public:
     explicit Session(Program,behavior::GestureVisibility* =nullptr,
@@ -25,7 +25,8 @@ public:
     void set_gravity_available(bool available){gravity_available_=available;}
     bool finishing_release()const;
     Time deadline()const;
-    std::span<const behavior::Change> step(Time,const behavior::Observation* =nullptr);
+    std::span<const behavior::Change> step(Time,const behavior::Observation* =nullptr,
+                                           std::optional<behavior::Cursor> ={});
     std::span<const behavior::Change> stop(Time);
 };
 }

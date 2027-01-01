@@ -1,6 +1,7 @@
 #pragma once
 #include "core/behavior/samples.h"
 #include "core/behavior/response.h"
+#include "core/behavior/turn_timing.h"
 #include <variant>
 
 namespace mapper::core::behavior {
@@ -14,7 +15,11 @@ struct AxisResponse {
 struct AxisTravel { AxisResponse x,y; };
 struct PadTravel { AxisResponse x,y; Vec full{360,360}; };
 struct MouseSpeed { AxisResponse x,y; };
-struct MouseView { Vec counts_per_degree; bool follow{true}; };
+struct MouseView {
+    Vec counts_per_degree;
+    bool follow{true};
+    TurnTiming timing;
+};
 struct FixedTravel { Vec offset; };
 struct Route {
     enum class Kind {Digital,Keys,Mouse,Analog,Motion,Touch} kind{};

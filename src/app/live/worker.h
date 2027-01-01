@@ -14,6 +14,7 @@ class Worker {
     std::atomic_bool stopping_{},paused_{};
     Status published_;
     std::optional<core::execution::Program> replacement_;
+    std::optional<bool> gravity_decision_;
     bool pending_{},finished_{},calibrate_{},accepted_{};
     std::thread thread_;
     void run(Authorization);
@@ -24,6 +25,7 @@ public:
     ~Worker();
     Status status()const;
     bool start(Authorization,bool paused=false);
+    bool resolve_gravity(bool allow);
     bool pause(bool);
     bool retune(core::execution::Program);
     bool recalibrate();

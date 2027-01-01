@@ -2,6 +2,32 @@
 // same IPC, persistence and C++ validation paths as a real window.
 ;(async()=>{
   function check(condition,message){if(!condition)throw new Error(message)}
+  if(window.orbitStartupCheck){
+    const failed=()=>document.querySelector('#overlay[open] .driverReport [data-component="hidHide"] .driverFlag')
+    for(let i=0;i<180&&!failed();i++)await new Promise(resolve=>setTimeout(resolve,50))
+    check(failed(),'invalid isolated CLI path must open driver management at startup')
+    overlay.close()
+  }
+  showOverlay('settings')
+  try{
+    const links=[...overlay.querySelectorAll('.settingsPanel a[target="_blank"]')]
+    check(links.length===2,'both repositories are present')
+    for(const [i,project] of ['FreeInput','FreeHid'].entries()){
+      const opened=await new Promise(resolve=>{
+        const bridge=window.chrome.webview
+        const timeout=setTimeout(()=>finish(null),3000)
+        function finish(url){
+          clearTimeout(timeout)
+          bridge.removeEventListener('message',receive)
+          resolve(url)
+        }
+        function receive({data}){if(data?.type==='test-project-link')finish(data.url)}
+        bridge.addEventListener('message',receive)
+        links[i].click()
+      })
+      check(opened==='https://github.com/SHUxBUTTERFLY/'+project&&overlay.open,'shell project link '+project)
+    }
+  }finally{overlay.close()}
   async function confirmRun(update=false){
     const ack=await behaviorLink.flush()
     check(ack,'save before simulated native acknowledgement')
@@ -152,18 +178,18 @@
     layerDialog.querySelector('[data-add]').click()
     const fields=layerDialog.querySelector('form').elements
     fields.name.value='开镜'
-    check(fields.port.value==='LT','DSE L2 activation source')
+    check(layerDialog.querySelector('[data-prop="port"]').value==='LT','DSE L2 activation source')
     layerDialog.querySelector('[type=submit]').click()
     check(detail.open&&layers.current()?.name==='开镜','gyro edit context')
-    const starter=current
-    check(actionsView.primary(starter)==='新行为 1'&&actionsView.list().length===1&&
-      detail.querySelector('#strip .scopeLabel b').textContent==='开镜','new layer did not select its own action in gyro')
-    check(await behaviorLink.drain(),'save empty gyro member')
+    const add=document.querySelector('dialog.actionManager[open]')
+    check(add&&!actionsView.list().length,'new layer must open empty')
+    add.querySelector('[data-item="'+action+'"]').click()
+    add.querySelector('[data-share]').click()
+    for(let n=0;n<80&&add.open;n++)await wait(40)
+    check(!add.open&&await behaviorLink.drain(),'share gyro '+add.innerText)
     const created=behaviorLink.open()
-    check(created.profiles[created.profile].behaviorLayers[0].rows[db.actionIds[starter]]?.member,
-      'unbound layer action lost before editing')
-    detail.querySelector('#strip [data-scope-step="-1"]').click()
-    detail.querySelector('#strip [data-index="'+db.actionIds.indexOf(action)+'"]').click()
+    check(created.profiles[created.profile].behaviorLayers[0].conditions[0].port==='LT','saved layer condition')
+    check(created.profiles[created.profile].behaviorLayers[0].rows[action]?.member,'missing shared member')
     check(db.actionIds[current]===action&&layers.current()?.name==='开镜','select existing gyro action inside a layer')
     await wait(180)
     gyroWindow.writeRig('stages.space.dead',11)
@@ -184,7 +210,6 @@
     remove.querySelector('[data-remove]').click()
     remove.querySelector('[data-confirm]').click()
     check(await behaviorLink.drain()&&!layers.list().length&&dead(profile())===7.25,'delete layer retains base')
-    removeAction(starter)
     current=db.actionIds.indexOf(action)
     save();render()
     check(await behaviorLink.drain(),'clean up gyro starter')
@@ -202,11 +227,14 @@
     dialog.querySelector('form').elements.name.value='商店'
     dialog.querySelector('[type=submit]').click()
     check(layers.current()?.name==='商店','home layer create')
+    const add=document.querySelector('dialog.actionManager[open]')
+    add.querySelector('[data-new]').click()
+    add.querySelector('input[name=action]').value='购买物品'
+    add.querySelector('[type=submit]').click()
+    for(let n=0;n<80&&add.open;n++)await wait(40)
     const i=current,id=db.actionIds[i]
-    check(actionsView.primary(i)==='新行为 1'&&actionsView.list().length===1&&layers.current().rows[id].member,
-      'new action inside layer')
-    check(actionsView.rename(i,'购买物品','')===i,'rename layer starter')
-    save();render()
+    check(!add.open&&actionsView.primary(i)==='购买物品'&&actionsView.list().length===1&&layers.current().rows[id].member,
+      'new action inside layer '+add.innerText)
     bind('in','A',true,true)
     bind('out','键盘 / E',true,true)
     check(await behaviorLink.drain(),'save shop binding')
@@ -214,13 +242,30 @@
     const patch=p.behaviorLayers[0].rows[id]
     check(patch?.member&&patch.in[0]==='A'&&patch.out[0]==='键盘 / E'&&!p.bindings[i]?.in?.length,
           'shop leaked to base or lost through native autosave')
-    actionsView.scope('layer')
+    actionsView.scope('profile')
     check(actionsView.list().length===1&&current===i,'layer catalog')
     document.querySelector('#profiles [data-step="1"]').click()
     for(let n=0;n<60&&layers.current();n++)await wait(50)
     check(!layers.current()&&!actionsView.list().includes(i),'shop hidden on base')
     actionsView.scope('profile')
-    check(actionsView.list().filter(n=>n===i).length===1,'shop action in profile once')
+    check(!actionsView.list().includes(i),'current profile must not expose other layers')
+    actionManager.add(true)
+    const transfer=document.querySelector('dialog.actionManager[open]')
+    transfer.querySelector('[data-item="'+id+'"]').click()
+    transfer.querySelector('[data-move]').click()
+    for(let n=0;n<80&&transfer.open;n++)await wait(40)
+    check(!transfer.open&&current===i&&active().in[0]==='A'&&active().out[0]==='键盘 / E'&&
+      !layers.list()[0].rows[id],'move from shop to base '+transfer.innerText)
+    actionManager.manage(i)
+    const manager=document.querySelector('dialog.actionManager[open]')
+    manager.querySelector('[data-target="'+layers.list()[0].id+'"]').click()
+    manager.querySelector('[data-share]').click()
+    for(let n=0;n<80&&manager.open;n++)await wait(40)
+    const persisted=behaviorLink.open()
+    const both=persisted.profiles[persisted.profile]
+    check(!manager.open&&both.bindings[i].out[0]==='键盘 / E'&&
+      both.behaviorLayers[0].rows[id].out[0]==='键盘 / E'&&!persisted.history[i],
+      'share back keeps one identity and no premature memory '+manager.innerText)
     removeAction(i)
     delete layers.base().behaviorLayers
     current=before
@@ -424,6 +469,23 @@
   tableImport.add({rows:[cells('切换地图','-',0),cells('未绑定技能','—',30)],image:''})
   check(tableImport.draft.rows.length===2&&tableImport.draft.rows.every(r=>r.none&&!r.port&&!r.checked),'unbound dashes')
   {
+    // Different screen regions can have identical row offsets. Page order
+    // comes from capture time, even when OCR finishes out of order.
+    tableImport.begin()
+    const shot=(name,key)=>({rows:[cells(name,key,0)],image:''})
+    tableImport.add(shot('地图','M'),1)
+    const first=tableImport.draft.rows[0]
+    Object.assign(first,{edited:true,name:'打开地图'})
+    tableImport.add(shot('背包','B'),3)
+    tableImport.add(shot('换弹','R'),2)
+    check(tableImport.draft.rows.map(r=>r.name).join('/')==='打开地图/换弹/背包','reselect preserves edits and capture order')
+    tableImport.preview()
+    document.querySelector('#importKeys [data-pop]').click()
+    check(tableImport.draft.rows.length===2&&tableImport.draft.rows[0]===first,'undo only the latest capture')
+    document.querySelector('#importKeys [data-dismiss]').click()
+    await wait(40)
+  }
+  {
     save()
     check(await behaviorLink.drain(),'prepare layered import')
     const original=structuredClone(db),saved=current
@@ -441,11 +503,20 @@
     for(let n=0;n<60&&!document.querySelector('dialog.fiLayers[open]');n++)await wait(30)
     const form=document.querySelector('dialog.fiLayers[open] form')
     form.elements.name.value='试验商店'
+    form.querySelector('[data-append="进入"]').click()
+    form.querySelector('[data-append="退出"]').click()
+    const exitEvent=form.querySelector('[data-row="2"] [data-prop="event"]')
+    exitEvent.value='double'
+    exitEvent.dispatchEvent(new Event('change',{bubbles:true}))
     form.querySelector('[type=submit]').click()
     await wait(60)
     const staged=tableImport.draft.rows[1].layer
     check(staged&&!layers.list().length,'new layers remain in the OCR draft')
-    assign(2,'layer:'+staged)
+    assign(2,'share')
+    const pick=document.querySelector('dialog.actionManager[open]')
+    pick.querySelector('[data-target="'+staged+'"]').click()
+    pick.querySelector('[data-confirm]').click()
+    check(lines().length===4,'OCR shared row needs two independent output editors')
     const first=lines()[0].querySelector('input[type=checkbox]')
     if(!first.checked)first.click()
     panel.querySelector('[data-confirm]').click()
@@ -459,12 +530,15 @@
     document.querySelector('#profiles [data-step="1"]').click()
     for(let n=0;n<60&&!layers.current();n++)await wait(30)
     check(layers.id()===staged,'open imported layer')
-    const gate=layers.current().port
+    const rules=layers.current().conditions
+    check(rules.length===3&&rules[2].exit&&rules[2].event==='double','OCR lost a transition')
+    const [gate,alternate]=rules.map(r=>r.port)
+    check(gate==='LT'&&alternate==='RT','activation triggers were not preserved')
     db.quickMapping=true
     window.dispatchEvent(new Event('focus'))
     quickPair.paint()
     quickPair.observe({keys:{}})
-    quickPair.observe({keys:{[gate]:true,A:true},travel:{[gate]:.9}})
+    quickPair.observe({keys:{[gate]:true,[alternate]:true,A:true},travel:{[gate]:.9,[alternate]:.9}})
     const key=type=>document.querySelector('#studio').dispatchEvent(
       new KeyboardEvent(type,{code:'KeyF',key:'f',bubbles:true}))
     key('keydown')
@@ -742,20 +816,32 @@
     check(restored.inspection.actions.length===7&&!restored.inspection.issues.length,'imported execution plan')
     await timedRelease(restored)
     overlay.close()
-    // Resolve against the current board, not the stale snapshot in history.
+    // A manual edit and a deliberate recall have different sources.
+    // Neither is a receipt until the runtime actually accepts the mapping.
     current=8
     profile().bindings[current].in=[]
     delete profile().params['8|in|触摸板']
-    profile().touchBoard.zones[0].input.gestures['长按'].hold=450
+    const editedArea=profile().touchBoard.zones[0]
+    editedArea.input.gestures['长按'].hold=450
+    const savedHold=()=>db.history[8].settings['8|in|触摸板'].touchInput[0].op.hold
+    const currentHold=()=>profile().touchBoard.zones[0].input.gestures['长按'].hold
+    const boundHold=()=>profile().params['8|in|触摸板']?.touchInput[0].op.hold
+    rememberSettings('in','触摸板',{touchInput:[touchModel.snapshot(editedArea,editedArea.input.gestures['长按'])]})
+    bind('in','触摸板',true,true)
+    check(await behaviorLink.drain()&&boundHold()===450&&currentHold()===450&&savedHold()===300,
+      'manual touch timing stays independent until runtime acceptance')
+    profile().bindings[current].in=[]
+    delete profile().params['8|in|触摸板']
     const changed=await behaviorLink.flush()
     const options=changed.pending.find(e=>e.index===current)?.options
     check(options?.length===2&&behaviorLink.choose(),'resolved board choice')
     const rows=document.querySelectorAll('dialog.mappingReview[open] section button:enabled')
     const slot=options.findIndex(e=>e.port==='触摸板')
-    check(rows.length===options.length&&slot>=0,'all available options visible')
+    check(rows.length===options.length&&slot>=0&&options[slot].settings.touchInput[0].op.hold===300&&
+      currentHold()===450,'saved option preview leaves the live board unchanged')
     rows[slot].click()
-    check(await behaviorLink.drain()&&profile().params['8|in|触摸板']?.touchInput[0].op.hold===450,
-      'exact resolved preset after selection')
+    check(await behaviorLink.drain()&&boundHold()===300&&currentHold()===300&&savedHold()===300,
+      'selected preset restored to both the binding and the board')
     Object.assign(db,prior)
     current=index
     await behaviorLink.flush()

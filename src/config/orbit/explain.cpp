@@ -75,9 +75,10 @@ Value describe(const plan::Input& input){
         data["windowSeconds"]=number(c.window_seconds);
     }else if(input.region){
         const auto& zone=*input.region;
-        data["region"]=Value{Object{{"whole",Value{zone.whole}},{"sector",Value{zone.sector}},
+        data["region"]=Value{Object{{"whole",Value{zone.whole()}},{"sector",Value{zone.sector}},
             {"lower",number(zone.lo)},{"upper",number(zone.hi)},{"start",number(zone.start)},
             {"width",number(zone.width)},{"direction",number(zone.direction)}}};
+        if(zone.hold)data["holdBand"]=Value{Array{number(zone.hold->lo),number(zone.hold->hi)}};
     }else if(input.processor->operation==plan::Operation::Gestures){
         data["gesture"]=name(r.gesture,{"press","release","hold","double","chord","range","pulse"});
         data["durationMs"]=number(double(r.duration)/runtime::ms);
@@ -88,6 +89,7 @@ Value describe(const plan::Input& input){
         }
     }else if(r.gesture==runtime::Gesture::Range){
         data["band"]=Value{Array{number(r.lower/100.),number(r.upper/100.)}};
+        if(r.hold)data["holdBand"]=Value{Array{number(r.hold->lo/100.),number(r.hold->hi/100.)}};
     }
     return Value{std::move(data)};
 }
@@ -111,6 +113,8 @@ Value describe(const plan::Output& out){
         else if(auto view=std::get_if<runtime::MouseView>(&r.transfer)){
             data["countsPerDegree"]=xy(view->counts_per_degree);
             data["follow"]=Value{view->follow};
+            data["turnMs"]=number(view->timing.half_turn/runtime::ms);
+            data["timeExponent"]=number(view->timing.exponent);
         }else data["fixed"]=xy(std::get<runtime::FixedTravel>(r.transfer).offset);
     }else if(r.kind==K::Motion){
         data["limitDps"]=number(r.limitDps);
@@ -128,6 +132,22 @@ Value problem(const string& action,const Issue& issue){
         {"field",Value{issue.field}},{"detail",Value{issue.detail}}};
     if(!issue.reason.empty())data.emplace("reason",Value{issue.reason});
     return Value{std::move(data)};
+}
+Value layer_problem(const Review::LayerDiagnostic& d){
+    using Kind=Review::LayerDiagnostic::Kind;
+    Value result=problem(d.action,d.issue);
+    auto& fields=std::get<Object>(result.data);
+    fields.emplace("layer",Value{d.layer});
+    fields.emplace("layerName",Value{d.label});
+    if(d.kind!=Kind::Note){
+        // Keep the v1 envelope for existing clients, plus the full cause.
+        auto unavailable=d.kind==Kind::Unavailable;
+        fields.emplace("cause",problem(d.action,d.issue));
+        fields["code"]=Value{string(unavailable?"layer-unavailable":"layer-invalid")};
+        fields["field"]=Value{d.label};
+        fields["detail"]=Value{unavailable?d.issue.code+" "+d.issue.field+" "+d.issue.detail:d.issue.code};
+    }
+    return result;
 }
 }
 string explain(const Review& review){
@@ -157,6 +177,7 @@ string explain(const Review& review){
     }
     for(auto& [key,issue]:review.compilation.rejected)issues.push_back(problem(key,issue));
     for(auto& [key,items]:review.notes)for(auto& issue:items)notes.push_back(problem(key,issue));
+    for(const auto& d:review.layer_diagnostics)notes.push_back(layer_problem(d));
     return json::write(Value{Object{{"version",number(1)},{"readOnly",Value{true}},
         {"profile",Value{graph.profile}},{"device",Value{review.device}},{"fields",Value{std::move(fields)}},
         {"processors",Value{std::move(nodes)}},{"actions",Value{std::move(actions)}},

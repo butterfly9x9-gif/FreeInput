@@ -1,5 +1,5 @@
 /* All full-sized latching switches share the same casing and travel. */
-:is(body.standard.pixelParts[data-design=refined] #gyro-page .instrument #rig-inspector[id], #detail.portFocus .keyControls, #detail.analogFocus .aoHardware){
+:is(body.standard.pixelParts[data-design=refined] #gyro-page .instrument #rig-inspector[id], #detail.portFocus .keyControls, #detail .rangeSwitch, #detail.analogFocus .aoHardware){
  & :is(.hardware-toggle,.outputSwitch) i {
    display:block;position:relative;order:-1;flex:0 0 40px;width:40px;height:22px;
    border:0;box-shadow:none!important;outline:none;background:var(--fi-switch-track,var(--ink));

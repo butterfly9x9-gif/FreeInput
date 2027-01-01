@@ -52,7 +52,7 @@ void load_history(Action& a, size_t index, View h) {
         }
     }
 }
-Row load_row(Profile& p, const Action& a, size_t index, View v) {
+Row load_row(Profile& p, size_t index, View v) {
     Row row;
     row.extra=fields(v);
     row.automatic=Value{fields(v["auto"])};
@@ -69,10 +69,10 @@ Row load_row(Profile& p, const Action& a, size_t index, View v) {
                 check(View(it->second).get<Object>(), "invalid binding parameters");
                 data=std::move(it->second);
                 p.unused.erase(it);
-            } else if (auto prev=a.history[side].options.find(port);prev!=a.history[side].options.end()) {
-                const auto& saved=prev->second;
-                data=restore(p,saved.at(saved.preferred(p.layer_name).front()));
-            } else link.implicit.insert(port);
+            } else {
+                // Loading a bound port never requests a historical variant.
+                link.implicit.insert(port);
+            }
             link.settings.emplace(port,std::move(data));
         }
     }
@@ -83,11 +83,14 @@ Value save_history(const Action& a, size_t index) {
     for (auto side:sides) {
         auto& m=a.history[side];
         auto ports=m.ports;
-        if(side==Out)std::erase_if(ports,[&](const auto& port){return a.library_outputs.contains(port);});
-        h[name(side)]=strings(ports);
+        Strings confirmed;
         for (auto& port:ports) {
             auto k=key(index,side,port), vk=name(side)+"|"+port;
-            const auto& options=m.options.at(port).entries();
+            auto saved=m.options.at(port);
+            if(side==Out)for(auto& [key,items]:a.suggestions)if(items.contains(port))saved.forget(key);
+            if(saved.empty())continue;
+            confirmed.push_back(port);
+            const auto& options=saved.entries();
             object(h["settings"])[k]=options.front().value.data;
             Array prior,sources;
             bool attributed=false;
@@ -100,6 +103,7 @@ Value save_history(const Action& a, size_t index) {
             if (!prior.empty()) object(h["variants"])[vk]=Value{std::move(prior)};
             else if (h.contains("variants")) object(h["variants"]).erase(vk);
         }
+        h[name(side)]=strings(confirmed);
     }
     // A drag returning to its start must not leave a synthetic history edit.
     if(h.contains("variants")&&object(h.at("variants")).empty())h.erase("variants");
@@ -125,14 +129,19 @@ Workspace decode(View doc,bool allow_empty_catalog) {
         auto aliases=doc["aliases"][a.id];
         if (aliases.p) a.aliases=list(aliases);
         load_history(a,i,doc["history"][std::to_string(i)]);
-        if(auto saved=doc["libraryOutputs"][a.id];saved.p)for(auto& port:list(saved)){
-            auto& out=a.history[Out];
-            if(out.options.contains(port))continue;
-            a.library_outputs.insert(port);
-            out.ports.push_back(port);
-            Value settings{Object{}};
-            out.options[port].import({settings,signature(Out,settings)});
-        }
+        auto suggest=[&](string key,View saved){
+            if(!saved.p)return;
+            for(auto& port:list(saved)){
+                auto& out=a.history[Out];
+                if(out.offers(port,key))continue;
+                a.suggestions[key].insert(port);
+                if(!out.options.contains(port))out.ports.push_back(port);
+                Value settings{Object{}};
+                out.options[port].import({settings,signature(Out,settings)},{key});
+            }
+        };
+        suggest("",doc["libraryOutputs"][a.id]);
+        for(auto& [key,saved]:doc["layerSuggestions"][a.id].object())suggest(key,saved);
     }
     seen.clear();
     for (View profile:doc["profiles"].list()) {
@@ -146,10 +155,10 @@ Workspace decode(View doc,bool allow_empty_catalog) {
         check_rows(profile["bindings"],count);
         for (size_t i=0;i<count;++i) {
             auto v=profile["bindings"][std::to_string(i)];
-            if (v.p) p.rows.emplace(w.actions[i].id,load_row(p,w.actions[i],i,v));
+            if (v.p) p.rows.emplace(w.actions[i].id,load_row(p,i,v));
         }
     }
-    for (auto k:{"profiles","names","history","libraryOutputs","actionIds","profile"}) w.extra.erase(k);
+    for (auto k:{"profiles","names","history","libraryOutputs","layerSuggestions","actionIds","profile"}) w.extra.erase(k);
     return w;
 }
 
@@ -207,8 +216,10 @@ Value encode(const Workspace& w) {
         ids.push_back(Value{a.id});
         if (!a.aliases.empty()) object(doc["aliases"])[a.id]=strings(a.aliases);
         else if (doc.contains("aliases")) object(doc["aliases"]).erase(a.id);
-        if(!a.library_outputs.empty())
-            object(doc["libraryOutputs"])[a.id]=strings(a.library_outputs);
+        for(auto& [key,ports]:a.suggestions)if(!ports.empty()){
+            if(key.empty())object(doc["libraryOutputs"])[a.id]=strings(ports);
+            else object(object(doc["layerSuggestions"])[a.id])[key]=strings(ports);
+        }
         if (a.recorded) history.emplace(std::to_string(i),save_history(a,i));
     }
     for (auto& p:w.profiles) profiles.push_back(encode_profile(w,p));

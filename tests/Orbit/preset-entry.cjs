@@ -8,6 +8,7 @@ const host='https://appassets.local/'
 async function check(browser,method,folder){
   const page=await browser.newPage({viewport:{width:1444,height:928},reducedMotion:'reduce'})
   const errors=[],operations=[]
+  let writes=0
   page.setDefaultTimeout(6000)
   page.on('pageerror',e=>errors.push(e))
   await page.route('**/*',route=>{
@@ -18,6 +19,7 @@ async function check(browser,method,folder){
   const call=msg=>JSON.parse(execFileSync('python',['-B',path.join(__dirname,'preset-host.py'),dll,
       path.join(folder,method+'.json')],{input:JSON.stringify(msg),encoding:'utf8',env:{...process.env,PYTHONUTF8:'1'}}))
   await page.exposeFunction('writeNative',msg=>{
+    writes++
     if(msg.commands)operations.push(...msg.commands.map(c=>c.op))
     const reply=call(msg)
     if(reply.error)errors.push([reply.error,msg.revision,msg.commands])
@@ -34,11 +36,191 @@ async function check(browser,method,folder){
   await page.evaluate(async()=>{$('#start').click();current=0;showMode('in');await behaviorLink.flush()})
   if(method.startsWith('m08'))await checkFirstClick(page,method,operations,errors)
   else if(method==='layer')await checkLayerPresets(page)
+  else if(method.startsWith('surface-'))await checkSurfacePreset(page,method)
+  else if(method==='axes'){
+    await checkAxisViews(page)
+    await page.evaluate(()=>actionsView.go(1))
+    await checkRangeDrag(page,'LS X',()=>writes)
+    await checkRangeDrag(page,'RS',()=>writes)
+  }else if(method==='travel')await checkRangeDrag(page,'LT',()=>writes)
   else if(method==='navigation')await checkLayerNavigation(page)
   else if(method==='chord')await checkChordEdits(page)
   else await checkPreset(page,method,operations)
   assert.deepEqual(errors,[])
   await page.close()
+}
+// Each native acknowledgement can repopulate the inspector. Wait for real
+// traffic between moves to catch both lost capture and intermediate saves.
+async function checkRangeDrag(page,id,writes){
+  const drain=async()=>assert.ok(await page.evaluate(()=>behaviorLink.drain()))
+  const open=async()=>{
+    const position=id==='RS'?{x:8,y:45}:undefined
+    await page.locator('#equipment [data-id="'+id+'"]').first().click({button:'right',position})
+    await page.locator('.entryBand').waitFor()
+  }
+  await drain()
+  await open()
+  const bind=page.locator('#bind')
+  if(await bind.getAttribute('aria-pressed')!=='true'){await bind.click();await drain()}
+  const read=()=>page.locator('.travelScale:visible input').evaluateAll(nodes=>nodes.map(n=>n.valueAsNumber))
+  const drag=async(selector,index,dir)=>{
+    const start=writes(),before=await read()
+    const grip=page.locator(selector).first()
+    await grip.hover()
+    const b=await grip.boundingBox()
+    const x=b.x+b.width/2,y=b.y+b.height/2
+    // Stay within the endpoint's legal travel. The hold start cannot
+    // move beyond the activation start, even on the shorter stick rail.
+    const stepPx=id==='RS'&&index===2?5:12
+    await page.mouse.move(x,y)
+    await page.mouse.down()
+    let prev=before[index]
+    for(let step=1;step<=4;step++){
+      await page.mouse.move(x+dir*step*stepPx,y+step*7,{steps:4})
+      await drain()
+      const next=(await read())[index]
+      assert.ok((next-prev)*dir>0,id+' stopped moving at '+prev)
+      prev=next
+    }
+    assert.equal(writes(),start,id+' saved during a drag')
+    await page.mouse.up()
+    await drain()
+    assert.equal(writes(),start+1,id+' should commit exactly once')
+    const after=await read()
+    assert.equal(after[index],prev)
+    if(index>=2)assert.deepEqual(after.slice(0,2),before.slice(0,2))
+    await page.locator('#back').click()
+    await open()
+    assert.deepEqual(await read(),after)
+  }
+  await drag('.entryBand [data-edge=hi]',1,-1)
+  await drag('.entryBand [data-edge=lo]',0,1)
+  await page.locator('.rangeSwitch button').click()
+  await drain()
+  if(id==='RS')await drag('.extraBand [data-edge=holdLo]',2,1)
+  else{
+    await drag('.extraBand [data-edge=holdLo]',2,-1)
+    await drag('.bandLane[aria-current=true] .bandLimit.start',2,-1)
+  }
+  await page.locator('#back').click()
+}
+async function checkAxisViews(page){
+  const key=id=>page.locator('#equipment [data-id="'+id+'"]')
+  const switchView=id=>page.locator('#equipment [data-axis-view="'+id+'"]').click()
+  const drain=async()=>assert.ok(await page.evaluate(async()=>!!await behaviorLink.flush()))
+  const monitor=async()=>assert.deepEqual(await page.evaluate(()=>{
+    const conditions=conditionSources('A')
+    const sample=(x,y)=>{
+      paintSample({...idleReport,axes:[x,y]})
+      return conditions.filter(k=>sourceActive(k)&&k.id.startsWith('LS')).map(k=>k.id).sort()
+    }
+    return [sample(.4,-.4),sample(.65,-.75),sample(0,0)]
+  }),[['LS'],['LS','LS X','LS X+','LS Y','LS Y−'],[]])
+  const go=async i=>{await page.evaluate(i=>actionsView.go(i),i);await drain()}
+  const state=()=>page.evaluate(()=>({input:active().in,open:board().open,half:board().halves||[]}))
+  const preview=async(id,role)=>{
+    const before=await state()
+    await page.locator('#views [data-mode=both]').click()
+    const control=page.locator('#left .mini .featured.'+role+'[data-port="'+id+'"]')
+    await control.waitFor({state:'visible'})
+    await page.locator('#left .ports .mapped [data-port="'+id+'"]').click()
+    await page.waitForFunction(()=>mode==='in')
+    assert.deepEqual(await state(),before)
+  }
+  const split=async id=>{
+    await key(id).click({button:'middle'})
+    await page.locator('.buildTools [data-command=split]').first().click()
+    await drain()
+  }
+  const whole={input:['LS'],open:[],half:[]}
+  assert.deepEqual(await state(),whole)
+  await monitor()
+  // An output recalls the X axis. Replaying that binding must not expand LS.
+  await go(1)
+  await page.evaluate(()=>bind('out','键盘 / Q'))
+  await drain()
+  assert.deepEqual(await state(),{...whole,input:['LS X']})
+  assert.deepEqual(await page.evaluate(()=>settingsFor('in','LS X').axisBand),[35,90])
+  await preview('LS X','rail')
+  await go(0)
+  await split('L3')
+  const opened={...whole,open:['LS']}
+  assert.deepEqual(await state(),opened)
+  await preview('LS','stick')
+  await monitor()
+  await go(1)
+  await key('LS X').waitFor({state:'visible'})
+  await go(2)
+  await page.locator('#equipment [data-recall="LS Y−"]').click()
+  await drain()
+  assert.deepEqual(await state(),{...opened,input:['LS Y−']})
+  await preview('LS Y−','rail')
+  await switchView('LS Y−')
+  await drain()
+  await key('LS Y−').waitFor({state:'visible'})
+  // First reveal from history has no saved pair positions. Keep both rails
+  // clear of the other controls, including the detached press button.
+  assert.deepEqual(await page.evaluate(()=>{
+    const keys=[...document.querySelectorAll('#equipment .pad .control')].filter(b=>b.offsetWidth)
+    const rect=b=>b.getBoundingClientRect()
+    return keys.filter(a=>parentAxis(a.dataset.id)==='LS Y').flatMap(a=>keys.filter(b=>
+      a!==b&&rect(a).right>rect(b).left&&rect(a).left<rect(b).right&&
+      rect(a).bottom>rect(b).top&&rect(a).top<rect(b).bottom).map(b=>b.dataset.id))
+  }),[])
+  await go(0)
+  const splitBoth={...opened,half:['LS Y']}
+  assert.deepEqual(await state(),splitBoth)
+  await switchView('LS')
+  await drain()
+  assert.deepEqual(await state(),{...whole,half:['LS Y']})
+  await go(1)
+  await switchView('LS X')
+  await drain()
+  await key('LS Y−').waitFor({state:'visible'})
+  // A second layer edits the same physical layout, with a separate mapping.
+  await page.locator('#profiles .fiLayerKey').click()
+  await page.locator('dialog.fiLayers [data-add]').click()
+  await page.locator('dialog.fiLayers input[name=name]').fill('开镜')
+  await page.locator('dialog.fiLayers [type=submit]').click()
+  await page.waitForFunction(()=>layers.current()?.name==='开镜')
+  await createMember(page,'精瞄')
+  await split('LS X')
+  await monitor()
+  await key('LS X+').click()
+  await drain()
+  await page.locator('#profiles [data-step="1"]').click()
+  await page.waitForFunction(()=>!layers.current())
+  await go(0)
+  assert.deepEqual(await state(),{...splitBoth,half:['LS Y','LS X']})
+  await preview('LS','stick')
+  await go(1)
+  await preview('LS X','rail')
+  await switchView('LS X')
+  await drain()
+  await go(0)
+  assert.deepEqual(await state(),splitBoth)
+  const p=await page.evaluate(()=>{const d=behaviorLink.open();return d.profiles[d.profile]})
+  assert.deepEqual(p.layout.boards.DSE.open,['LS'])
+  assert.deepEqual(p.layout.boards.DSE.halves,['LS Y'])
+  assert.deepEqual(p.bindings[0].in,['LS'])
+  assert.deepEqual(p.bindings[1].in,['LS X'])
+  assert.deepEqual(p.bindings[2].in,['LS Y−'])
+  assert.deepEqual(p.params['2|in|LS Y−'].axisBand,[-95,-50])
+  assert.ok(Object.values(p.behaviorLayers[0].rows).some(row=>row.in?.includes('LS X+')))
+  await page.evaluate(()=>deviceLibrary.select(0))
+  await drain()
+  await page.evaluate(()=>deviceLibrary.select(1))
+  await drain()
+  await go(0)
+  assert.deepEqual(await state(),splitBoth)
+  await key('LS Y−').waitFor({state:'visible'})
+}
+async function createMember(page,name){
+  const dialog=page.locator('dialog.actionManager[open]')
+  await dialog.locator('[data-new]').click()
+  await dialog.locator('[name=action]').fill(name)
+  await dialog.locator('[type=submit]').click()
+  await dialog.waitFor({state:'hidden'})
 }
 async function checkLayerNavigation(page){
   const click=s=>page.locator(s).click()
@@ -47,6 +229,7 @@ async function checkLayerNavigation(page){
     await click('dialog.fiLayers [data-add]')
     await page.locator('dialog.fiLayers input[name=name]').fill(name)
     await click('dialog.fiLayers [type=submit]')
+    await createMember(page,name==='商店'?'新行为 1':'新行为 2')
   }
   const expectLayer=async (layer,action)=>{
     await page.waitForFunction(name=>layers.current()?.name===name,layer)
@@ -72,10 +255,22 @@ async function checkLayerNavigation(page){
   await click('#detail [data-step="1"]')
   await expectLayer('商店','新行为 1')
   assert.match(await page.locator('#bind').innerText(),/新行为 1/)
-  await click('#strip [data-scope-step="1"]')
-  assert.equal(await page.locator('#strip .scopeLabel b').innerText(),'本配置')
-  assert.deepEqual(await page.evaluate(()=>actionsView.list().map(i=>db.names[i])),['新行为 1','新行为 2'])
-  await click('#strip [data-scope-step="-1"]')
+  await click('#strip .scopeLabel')
+  assert.equal(await page.locator('#strip .scopeLabel b').innerText(),'全部')
+  for(const [width,height] of [[1100,800],[1366,768],[1444,928]]){
+    await page.setViewportSize({width,height})
+    await page.waitForFunction(()=>Math.abs(parseFloat(getComputedStyle(document.querySelector('#detail')).getPropertyValue('--rig-scale'))-Math.min(innerWidth/1680,innerHeight/960))<.001)
+    const [scope,action,addAction,rig]=await Promise.all(['#strip .scopeLabel','#strip [aria-pressed=true]','#newAction','.buttonRig'].map(s=>page.locator(s).boundingBox()))
+    assert.ok(scope.y>=0&&scope.y+scope.height<action.y)
+    assert.ok(action.y+action.height<addAction.y&&addAction.y+addAction.height<rig.y)
+    for(const b of [scope,action,addAction])assert.ok(Math.abs(b.x+b.width/2-width/2)<1)
+  }
+  if(process.env.FI_TURN_SHOTS){
+    await page.mouse.move(20,20)
+    await page.screenshot({path:path.join(process.env.FI_TURN_SHOTS,'layer-strip.png')})
+  }
+  assert.deepEqual(await page.evaluate(()=>actionsView.list().map(i=>db.names[i])),['新行为 1'])
+  await page.locator('#strip .scopeLabel').click({button:'right'})
   await expectLayer('商店','新行为 1')
   await click('#back')
   await page.locator('#detail').waitFor({state:'hidden'})
@@ -90,6 +285,31 @@ async function checkLayerNavigation(page){
     assert.ok(!data.history[i]?.in.length&&!data.history[i]?.out.length)
   }
 }
+async function checkSurfacePreset(page,method){
+  await page.evaluate(async()=>{
+    layers.select('shop')
+    current=9
+    render()
+    await behaviorLink.flush()
+  })
+  const before=await page.evaluate(()=>structuredClone(db.history[9]))
+  if(method==='surface-chip'){
+    await page.locator('.recall [data-recall="触摸板"]').click()
+    const options=page.locator('.mappingReview[open] section button')
+    assert.equal(await options.count(),0)
+    assert.equal(await page.evaluate(()=>bindingHistory.records(9,'in','触摸板').length),1)
+  }else await page.locator('#equipment [data-id="触摸板"]').first().click()
+  await page.waitForFunction(()=>profile().bindings[9]?.in.includes('触摸板'))
+  await page.evaluate(()=>behaviorLink.drain())
+  const expected=15
+  assert.deepEqual(await page.evaluate(()=>[
+    profile().params['9|in|触摸板'].touchInput[0].op.distance,
+    profile().touchBoard.zones[1].input.distance,
+    layers.base().touchBoard.zones[1].input.distance,
+    profile().bindings[9].out,
+    db.history[9]
+  ]),[expected,expected,40,['键盘 / F'],before])
+}
 async function checkLayerPresets(page){
   const selectLayer=async()=>{await page.locator('#profiles [data-step="1"]').click()
     await page.waitForFunction(()=>layers.current()?.name==='开镜')}
@@ -103,11 +323,14 @@ async function checkLayerPresets(page){
     tableImport.preview()
   })
   const picker=page.locator('#importKeys select[aria-label="输出参数"]')
-  assert.equal(await picker.inputValue(),'1')
+  assert.equal(await picker.count(),0)
+  assert.deepEqual(await page.evaluate(()=>bindingHistory.records(0,'out','键盘 / Q').map(x=>x.variant)),[1])
   await page.locator('#importKeys section .layerSelect').selectOption('base')
-  assert.equal(await picker.inputValue(),'0')
+  assert.equal(await picker.count(),0)
+  assert.deepEqual(await page.evaluate(()=>bindingHistory.records(0,'out','键盘 / Q','').map(x=>x.variant)),[0])
   await page.locator('#importKeys section .layerSelect').selectOption('layer:new-ads')
-  assert.equal(await picker.inputValue(),'1')
+  assert.equal(await picker.count(),0)
+  assert.deepEqual(await page.evaluate(()=>bindingHistory.records(0,'out','键盘 / Q').map(x=>x.variant)),[1])
   await page.locator('#importKeys [data-confirm]').click()
   await page.locator('#importKeys [data-undo]').waitFor()
   const values=()=>page.evaluate(()=>[profile().params['0|in|X']?.hold,profile().params['0|out|键盘 / Q']?.hz])
@@ -117,13 +340,11 @@ async function checkLayerPresets(page){
   await page.locator('#importKeys [data-dismiss]').click()
   await page.locator('.recall [data-recall="X"]').click()
   const options=page.locator('.mappingReview[open] section button')
-  const labels=await options.allTextContents()
-  assert.match(labels[0],/开镜/)
-  assert.match(labels[1],/基础层/)
-  await options.nth(1).click()
+  assert.equal(await options.count(),0)
+  assert.deepEqual(await page.evaluate(()=>bindingHistory.records(0,'in','X').map(x=>x.settings.hold)),[250])
   await page.waitForFunction(()=>profile().bindings[0]?.in.includes('X'))
   await page.evaluate(()=>behaviorLink.drain())
-  assert.deepEqual(await values(),[500,12])
+  assert.deepEqual(await values(),[250,12])
   assert.deepEqual(await page.evaluate(()=>layers.base().bindings[0]?.in||[]),[])
   // Switch back to a clean profile with both variants. A direct device
   // click takes the unique local setting without displaying the chooser.
@@ -263,10 +484,10 @@ async function checkChordEdits(page){
 ;(async()=>{
   const browser=await chromium.launch({channel:'msedge',headless:true})
   const folder=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'orbit-picker-'))
-  const cases=['m08-hold','m08-release','m08-hold-out','m08-release-out','choose','bind','stale','chord','layer','navigation']
+  const cases=['surface-chip','surface-mark','m08-hold','m08-release','m08-hold-out','m08-release-out','choose','bind','stale','chord','layer','navigation','axes','travel']
   try{
     for(const method of cases)await check(browser,method,folder)
-    console.log('PASS M08 first click X and J/K, preset choices across autosave, stale rejection, chord edits, layer-specific OCR / manual recall and new layer navigation')
+    console.log('PASS surface history chip and device preset, M08 first click X and J/K, preset choices across autosave, stale rejection, chord edits, layer-specific OCR / manual recall and new layer navigation, shared stick / axis layouts and range drag commits')
   }finally{
     await browser.close()
     for(const name of cases)fs.rmSync(path.join(folder,name+'.json'),{force:true})

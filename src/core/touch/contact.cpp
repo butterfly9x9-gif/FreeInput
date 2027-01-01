@@ -13,6 +13,12 @@ bool in_start_zone(const TouchInput& t,Vec point,bool circle){
 }
 }
 
+void SwipeCycle::observe(std::span<const Finger> fingers){
+    std::erase_if(consumed_,[&](const auto& item){
+        return std::none_of(fingers.begin(),fingers.end(),[&](auto p){return p.id==item.first;});
+    });
+}
+
 Signal TouchState::read(const TouchInput& t,ContactReport f){
     const bool click=f.click;
     using std::clamp;
@@ -64,9 +70,12 @@ Signal TouchState::read(const TouchInput& t,ContactReport f){
             const unsigned mask=1u<<dir;
             if(t.swipe_limit_ns&&(stamp<prev.started||stamp-prev.started>t.swipe_limit_ns))continue;
             if(!prev.done&&(t.free||(t.active_directions&mask))&&d.length()>=t.distance){
-                result.directions|=mask;
                 if(t.continuous){prev.start={x,y};prev.started=stamp;}
-                else prev.done=true;
+                else{
+                    prev.done=true;
+                    if(f.cycle&&(!(f.subscribed&mask)||!f.cycle->accept(p.id,stamp)))continue;
+                }
+                result.directions|=mask;
             }
             continue;
         }

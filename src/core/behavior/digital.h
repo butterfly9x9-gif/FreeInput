@@ -1,5 +1,6 @@
 #pragma once
 #include "core/behavior/effects.h"
+#include "core/geometry/band.h"
 #include "core/mapping/button_behavior.h"
 #include "core/mapping/chord_condition.h"
 #include <span>
@@ -17,6 +18,7 @@ struct Input {
     chord_condition::Rule chord;
     std::vector<Slot> members;
     bool continuous{};
+    std::optional<geometry::Band<int>> hold{};
 };
 struct Plan {
     Slot actions{}, channels{}, targets{};
@@ -34,7 +36,9 @@ public:
     }
     bool range_hit(Slot i,int x)const noexcept {
         const auto& in=plan_.inputs[i];
-        return x!=0 && x>=in.lower && (x<in.upper || (x==in.upper && recognizers_[i].include_upper));
+        const auto& state=recognizers_[i];
+        const auto band=geometry::Band<int>{in.lower,in.upper}.limits(in.hold,state.in_range);
+        return x!=0 && band.contains(x,band.hi!=in.upper||state.include_upper);
     }
     void sample(Time, std::span<const int> values, Sink&);
     void advance(Time, Sink&);
@@ -47,7 +51,7 @@ private:
     struct Recognition {
         button_behavior::Engine engine;
         Time pulse_end{};
-        bool include_upper{true},blocked{};
+        bool include_upper{true},blocked{},in_range{};
         explicit Recognition(button_behavior::Config c):engine(c){}
     };
     std::span<const unsigned char> enabled_,selected_;

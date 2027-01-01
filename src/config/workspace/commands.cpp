@@ -1,4 +1,5 @@
 #include "config/workspace/migration.h"
+#include "config/workspace/surface_recall.h"
 #include "config/orbit/readers.h"
 
 namespace mapper::config::workspace {
@@ -86,15 +87,29 @@ void command(Workspace& w,View cmd,Result& result) {
     check(op=="bind","unknown command "+op);
     port=required(cmd["port"]);
     Value data{fields(cmd["settings"])};
+    bool recalled=cmd["preset"].flag();
     if (cmd["variant"].p) {
+        recalled=true;
         check(!cmd["settings"].p,"ambiguous settings");
         check(cmd["variant"].integer(-1)>=0,"invalid variant");
         data=recall(a.history[side].options.at(port),p.layer_name,cmd["variant"].integer()).data;
     } else if (!cmd["settings"].p) {
         if (b.settings.contains(port)) data=b.settings.at(port);
-        else if (a.history[side].options.contains(port)) {
+        else if (a.history[side].offers(port,p.layer_name)) {
+            recalled=true;
             data=recall(a.history[side].options.at(port),p.layer_name).data;
         }
+    }
+    if(recalled&&side==In&&!View(data)["touchInput"].list().empty()&&!View(data)["passTouch"].flag()){
+        auto plan=recall_surface(p,a.id,port,data);
+        if(!plan.affected.empty()&&!cmd["keepCommon"].flag()){
+            Value option{Object{{"port",Value{port}},{"settings",data},{"keepCommon",Value{true}},
+                                {"affected",strings(plan.affected)}}};
+            result.pending.push_back(Value{Object{{"action",Value{a.id}},{"side",Value{sideName}},
+                {"kind",Value{string("review")}},{"options",Value{Array{std::move(option)}}},{"rivals",Value{Array{}}}}});
+            return;
+        }
+        object(p.metadata)["touchBoard"]=std::move(plan.board);
     }
     attach(w,a,side,port,data);
     Row manual=row;

@@ -15,7 +15,10 @@ Session::Session(ExecutionPlan p,GestureVisibility& visibility):plan_(std::move(
 }
 Time Session::next_rule()const{return earlier(timeline_.deadline().value_or(0),signals_.deadline());}
 Time Session::deadline()const{
-    return earlier(next_rule(),(velocity_.x||velocity_.y)&&last_<UINT64_MAX-4*ms?last_+4*ms:0);
+    Time delay=(velocity_.x||velocity_.y)?4*ms:0;
+    for(const auto& state:states_)if(state.turn)if(auto left=state.turn->remaining(last_))
+        delay=std::min(delay?delay:4*ms,left);
+    return earlier(next_rule(),delay&&last_<=UINT64_MAX-delay?last_+delay:0);
 }
 void Session::completed(Time at,Slot target){
     const auto& route=plan_.routes[target];
@@ -78,7 +81,11 @@ void Session::process(Time now,const Observation* f,std::span<const int> manual,
                 vectors_.at(r.port).offer({now,r.port,false});
             }
             if(stop)state=RouteState{};
-            else {state.edge=state.was_active=false;state.turn.reset();state.previous.reset();}
+            else {
+                state.edge=state.was_active=false;
+                counts_.x+=state.release_direction(now);
+                state.previous.reset();
+            }
             continue;
         }
         switch(r.kind){
@@ -91,7 +98,7 @@ void Session::process(Time now,const Observation* f,std::span<const int> manual,
                 sample.include_turns(s.v);
                 sample.control.v={};
             }
-            auto v=state.mouse(r,sample,now,signals_.interval,fresh);
+            auto v=state.mouse(r,sample,now,{fresh,signals_.interval,signals_.report_interval});
             auto& total=r.is<MouseSpeed>()?velocity_:counts_;
             total.x+=v.x;total.y+=v.y;
             break;

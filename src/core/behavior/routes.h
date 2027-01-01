@@ -3,7 +3,7 @@
 #include <memory>
 #include <optional>
 #include "core/gyro/quaternion_motion/aim_matched_imu.h"
-#include "core/mapping/flick_stick.h"
+#include "core/behavior/direction_turn.h"
 
 namespace mapper::core::behavior {
 // Output ownership is decided before composing shared buttons, pads and contacts.
@@ -27,13 +27,18 @@ struct Change {
 };
 
 class Surface;
+// Timer wakes, motion samples and direction reports have independent clocks.
+struct MouseTick {
+    bool fresh{};
+    double rate_seconds{},direction_seconds{};
+};
 struct RouteState {
     bool active{},edge{},was_active{};
     std::optional<Vec> previous;
-    std::optional<flick_stick::Engine> turn;
+    std::unique_ptr<DirectionTurn> turn;
     std::unique_ptr<quaternion_motion::MatchedTrajectory> synthesis;
-    double flick(Vec,Time,bool);
-    Vec mouse(const Route&,const ActionSignal&,Time,double,bool);
+    double release_direction(Time);
+    Vec mouse(const Route&,const ActionSignal&,Time,MouseTick);
     void touch(Slot,const Route&,Surface&,Signal,std::span<const Finger>,bool);
     Change pad(const Route&,const ActionSignal&,const Observation&,Time,double);
 };

@@ -5,6 +5,7 @@ dialog#filterLibrary.studioDialog {
   & h3{font:var(--fi-key);margin:0}
   & header span{color:var(--face);opacity:.8}
   & button.dismiss{z-index:2;top:16px;right:23px;background:var(--face);color:var(--ink);box-shadow:3px 3px var(--fi-bed)}
+  & nav button[data-compatible=false]:not([aria-pressed=true]){color:var(--fi-secondary)}
   & .flBody{display:flex;height:min(558px,68vh)}
   & aside{background:var(--paper);border-right:var(--fi-stroke);padding:20px;width:232px}
   & aside:not([hidden]){display:flex;flex-direction:column;gap:13px}

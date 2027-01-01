@@ -13,11 +13,92 @@ await page.goto('file:///'+path.resolve(web,'index.html').replaceAll('\\','/'))
 await click('#start')
 await page.waitForTimeout(400)
 const check=require('node:assert/strict')
+// Collecting an override must retain user-supplied keys even when their
+// names also occur in the visualizer's own view state.
+const retained=await page.evaluate(()=>{
+  const result=[]
+  for(const key of ['focus','camera','expanded','panelOpen','viewport','selected','amount']){
+    const motion={mode:'简单',focus:'dead',stages:{flat:{customFilters:[{key:'scale@1',params:{[key]:1}}]}}}
+    const profile={bindings:{0:{in:['陀螺仪'],out:['鼠标 / 移动']}},params:{'0|in|陀螺仪':{motion}},
+      behaviorLayers:[{id:'scope',rows:{}}]}
+    const m=layerModel({profile:0,actionIds:['aim'],profiles:[profile]},bindingHistory.stable)
+    const value=()=>m.effective().params['0|in|陀螺仪'].motion
+    m.select('scope')
+    value().focus='filter'
+    m.collect()
+    if(Object.keys(m.current().rows).length)throw Error('view-only layer override')
+    value().stages.flat.customFilters[0].params[key]=2
+    m.collect()
+    m.select('scope')
+    result.push(value().stages.flat.customFilters[0].params[key])
+    if(motion.stages.flat.customFilters[0].params[key]!==1)throw Error('base modified')
+  }
+  return result
+})
+check.deepEqual(retained,Array(7).fill(2))
 const range=async (n,expected,host='#scopeChoice')=>{
-  await click(host+' [data-scope-step="'+n+'"]')
+  await page.locator(host+' .scopeLabel').click({button:n>0?'left':'right'})
   check.equal(await page.locator(host+' .scopeLabel b').textContent(),expected)
   check.equal(await page.locator('dialog[open].fiLayers').count(),0)
 }
+const checkHover=async selector=>{
+  const target=page.locator(selector)
+  const colors=()=>target.evaluate(node=>[node.parentElement,node,node.querySelector('svg')].filter(Boolean)
+    .map(el=>[getComputedStyle(el).backgroundColor,getComputedStyle(el).color]))
+  await page.mouse.move(2,2)
+  await target.waitFor({state:'visible'})
+  const resting=await colors()
+  await target.hover()
+  check.deepEqual(await colors(),resting,selector+' hover changed the layer colors')
+  await page.mouse.move(2,2)
+}
+// Capture the actual Settings face so the segments cannot drift to a separate hover style.
+const keyFaces=locator=>locator.evaluateAll(async nodes=>{
+  const transitions=nodes.flatMap(el=>el.getAnimations({subtree:true})).filter(a=>a instanceof CSSTransition)
+  await Promise.all(transitions.map(a=>a.finished))
+  return nodes.map(el=>{
+    const s=getComputedStyle(el)
+    return {background:s.backgroundColor,color:s.color,icon:getComputedStyle(el.querySelector('svg')||el).color,
+      border:s.border,shadow:s.boxShadow,translate:s.translate,transition:s.transition}
+  })
+})
+const settings=page.locator('#settings')
+await settings.hover()
+const [hoverFace]=await keyFaces(settings)
+await page.mouse.down()
+const [pressFace]=await keyFaces(settings)
+await page.mouse.move(2,2)
+await page.mouse.up()
+const checkLayerHover=async host=>{
+  const nav=page.locator(host+' .fiLayerNav')
+  const frame=()=>nav.evaluate(el=>[el,...el.children].map(item=>{
+    const style=getComputedStyle(item)
+    return [item.offsetLeft,item.offsetWidth,item.offsetHeight,style.transform,style.translate,style.boxShadow,style.backgroundColor,style.color]
+  }))
+  const caps=()=>keyFaces(nav.locator('.fiLayerCap'))
+  await nav.waitFor({state:'visible'})
+  await page.mouse.move(2,2)
+  const resting=await frame()
+  const flat=await caps()
+  check.equal(flat.length,3)
+  check.ok(flat.every(c=>c.shadow==='none'&&c.border.includes('rgba(0, 0, 0, 0)')),'segments must blend together at rest')
+  for(const [index,button] of (await nav.locator('button').all()).entries()){
+    await button.hover()
+    check.deepEqual(await frame(),resting,'hover moved or recolored the layer switch')
+    const expected=flat.slice()
+    if(await button.isEnabled())expected[index]=hoverFace
+    check.deepEqual(await caps(),expected,'only the hovered segment should match Settings')
+    await page.mouse.down()
+    check.deepEqual(await frame(),resting,'press moved the click targets')
+    if(await button.isEnabled())expected[index]=pressFace
+    check.deepEqual(await caps(),expected,'press should match Settings')
+    await page.mouse.move(2,2)
+    await page.mouse.up()
+    check.deepEqual(await caps(),flat,'leaving the switch should restore the seamless face')
+  }
+}
+await checkLayerHover('#profiles')
+await checkHover('#scopeChoice .scopeLabel')
 await range(1,'本配置')
 await range(-1,'全部')
 const sample=JSON.parse(fs.readFileSync(path.join(__dirname,'../../sdk/mapping/examples/operation-layers.freeinput.json'),'utf8')).document
@@ -29,8 +110,15 @@ await page.evaluate(doc=>{
 },sample)
 const step=async direction=>{await click('#profiles [data-step="'+direction+'"]');await page.waitForTimeout(130)}
 const state=()=>page.evaluate(()=>[layers.current()?.name||'基础层',db.names[current],actionsView.list().map(i=>db.names[i])])
+await checkLayerHover('#profiles')
 await step(1)
 check.deepEqual(await state(),['商店','购买物品',['购买物品','查看详情']])
+await checkLayerHover('#profiles')
+await click('#views [data-mode=out]')
+await page.locator('#equipment .mouse7').click({button:'right'})
+await checkLayerHover('#detail')
+await checkHover('#strip .scopeLabel')
+await click('#back')
 for(const size of [[1560,920],[1280,720],[1444,928]]){
   await page.setViewportSize({width:size[0],height:size[1]})
   let rect
@@ -47,16 +135,15 @@ for(const size of [[1560,920],[1280,720],[1444,928]]){
     check.ok(visible&&gap>10,'clipped profile or chip collision')
     await step(-1);check.deepEqual(await state(),['基础层','跳跃',['跳跃','移动']])
     await step(1);check.equal((await state())[0],'商店')
-    await range(1,'本配置')
-    check.equal((await state())[2].length,4)
     await range(1,'全部')
-    await range(1,'商店')
+    check.equal((await state())[2].length,2)
+    await range(1,'本配置')
     check.equal((await state())[0],'商店')
   }
 }
 await range(-1,'全部')
 await range(-1,'本配置')
-await range(-1,'商店')
+
 await click('#homeLayer')
 check.equal(await page.locator('[data-edit]').count(),1)
 await click('dialog.fiLayers [data-close]')
@@ -64,8 +151,11 @@ await click('#homeLayer')
 await click('dialog.fiLayers [data-add]')
 await page.fill('dialog.fiLayers input[name=name]','载具')
 await click('dialog.fiLayers [type=submit]')
+check.deepEqual((await state())[2],[])
+await page.fill('.actionManager [name=action]','新行为 1')
+await click('.actionManager [type=submit]')
 check.deepEqual(await state(),['载具','新行为 1',['新行为 1']])
-check.equal(await page.locator('#scopeChoice .scopeLabel b').textContent(),'载具')
+check.equal(await page.locator('#scopeChoice .scopeLabel b').textContent(),'本配置')
 const firstID=await page.evaluate(()=>db.actionIds[current])
 await step(1)
 await step(-1)
@@ -74,7 +164,7 @@ await click('#actions [aria-pressed=true]')
 await page.fill('.inlineName [aria-label=名称]','刹车')
 await click('.inlineName [data-save]')
 check.equal(await page.evaluate(()=>db.actionIds[current]),firstID)
-await page.evaluate(()=>{bind('in','A',true,true);bind('out','键盘 / Q',true,true);actionsView.scope('layer')})
+await page.evaluate(()=>{bind('in','A',true,true);bind('out','键盘 / Q',true,true);actionsView.scope('profile')})
 check.deepEqual(await state(),['载具','刹车',['刹车']])
 await step(1)
 check.equal((await state())[0],'商店')
@@ -142,10 +232,10 @@ await click('#actions [aria-pressed=true]')
 await click('.inlineName [data-del]')
 await click('.inlineName [data-del]')
 check.equal((await state())[0],'载具')
-check.equal(await page.locator('#scopeChoice .scopeLabel b').textContent(),'全部')
-await click('#add')
-await page.fill('#newName','油门')
-await page.press('#newName','Enter')
+check.deepEqual((await state())[2],[])
+await click('.layerBlank button')
+await page.fill('.actionManager [name=action]','油门')
+await page.press('.actionManager [name=action]','Enter')
 check.deepEqual(await state(),['载具','油门',['油门']])
 await step(-1)
 for(const name of ['载具','商店']){
@@ -154,7 +244,6 @@ for(const name of ['载具','商店']){
   await click('dialog.fiLayers [data-remove]')
   await click('dialog.fiLayers [data-confirm]')
 }
-check.equal(await page.locator('#scopeChoice .scopeLabel b').textContent(),'本配置')
 await range(1,'全部')
 await range(1,'本配置')
 check.deepEqual(errors,[])

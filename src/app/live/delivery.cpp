@@ -17,10 +17,6 @@ void Delivery::authorize(Authorization a)const{
     }
     if(a.feedback&&devices_.size()!=1)throw std::invalid_argument("select one virtual feedback source");
 }
-bool Delivery::ordered()const{
-    for(auto p:targets_.ports)if(p.kind==Kind::Imu)return true;
-    return false;
-}
 void Delivery::open(bool maintenance){
     for(int i=0;i<int(devices_.size());++i){
         auto& d=devices_[i];

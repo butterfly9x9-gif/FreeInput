@@ -62,13 +62,13 @@ const behaviorLink=window.freeInputMapping&&(()=>{
   // Autosave may advance the revision without changing those choices.
   function selection(read){
     const target=profile(),action=db.actionIds[current],offered=structuredClone(read())
-    return operation=>submit(()=>{
+    return (operation,preview=false)=>submit(()=>{
       if(target!==profile()||action!==db.actionIds[current]||!workspace.equal(offered,read())){
         mappingChip.notice('候选已变化，请重新选择')
         return null
       }
       return {...operation,action,revision,...(layers.id()?{layer:layers.id()}:{})}
-    })
+    },preview)
   }
   function settle(report){
     finish=false
@@ -129,10 +129,6 @@ const behaviorLink=window.freeInputMapping&&(()=>{
     error=''
     owner=sent.profile
     pending=data.pending
-    if(updated&&owner===profile())for(const row of Object.values(owner.bindings)){
-      const id=row.auto?.in
-      if(id&&axisSource(id))ensureGroup(id)
-    }
     data.submitted=sent.submitted
     settle(data)
     if(changed&&owner===layers.base()){
@@ -242,7 +238,21 @@ const behaviorLink=window.freeInputMapping&&(()=>{
   }
   function preset(side,port){
     const select=selection(()=>bindingHistory.records(current,side,port))
-    return variant=>select({op:'bind',side,port,variant})
+    return async variant=>{
+      const operation={op:'bind',side,port,variant}
+      if(side!=='in'||!touchModel.isPad(port))return select(operation)
+      const action=db.actionIds[current],layer=layers.id()
+      const plan=await select(operation,true)
+      if(!plan)return
+      const conflict=plan.pending?.find(item=>item.action===action&&item.side===side&&
+        (item.layer||'')===(layer||'')&&item.options?.some(o=>o.port===port&&o.keepCommon))
+      if(!conflict)return select(operation)
+      const dlg=panel(db.names[current]+' · 选择输入','这个区域已有其他行为在使用。继续会保留它们的共用设置。')
+      const button=document.createElement('button')
+      button.textContent='沿用当前共用设置'
+      button.onclick=()=>{dlg.close();select({...operation,keepCommon:true})}
+      dlg.querySelector('section').append(button)
+    }
   }
   return {open:workspace.open,startingOutput,execute,preset,undo:id=>execute(null,false,id),rebase,save,prepare,flush,drain,hint,choose,details,blocked}
 })()

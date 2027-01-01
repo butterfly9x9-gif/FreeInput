@@ -16,13 +16,21 @@ Entry select_source(std::vector<Entry>,std::string_view key);
 std::vector<Entry> enumerate(fi_stream::Discovery&);
 std::string describe_sources(const std::vector<Entry>&);
 std::vector<app::InputEndpoint> selected_endpoints(fi_stream::Discovery&,fi_stream::Choice);
+// Maps a logical report stream to the execution clock. The reader owns the
+// spans it produces until the next read and has no device discovery policy.
+class ReportReader {
+    session::Time measurement_{},segment_{};
+    std::vector<core::behavior::Finger> fingers_;
+public:
+    void arm(fi_stream::Stream&,bool ordered);
+    session::Read read(fi_stream::Stream&,unsigned wait,session::Frame&);
+};
 class Input final : public session::Source,public session::Clock {
     std::unique_ptr<fi_stream::Stream> stream_;
     std::mutex lifetime_;
     bool monitor_{};
     fi_stream::Choice choice_{};
-    session::Time measurement_{},segment_{};
-    std::vector<core::behavior::Finger> fingers_;
+    ReportReader reader_;
 public:
     session::Time now()const noexcept override{return fi_stream::Stream::now();}
     session::Attach connect(const session::Device&,bool feedback)override;

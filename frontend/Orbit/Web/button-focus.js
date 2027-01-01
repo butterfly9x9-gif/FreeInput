@@ -132,7 +132,7 @@ function connectButtonFocus(button,press,exit,fitKey){
   const link=$('#bind'),id=button.dataset.id
   const panel=detail.querySelector('.buttonRig'),get=q=>panel.querySelector(q)
   const lanes=rowNames.map((_,i)=>get('[data-row="'+i+'"]')),play=get('.keyPlay')
-  const candidates=inputSources(button.dataset.id)
+  const candidates=conditionSources(button.dataset.id)
   const paintMembers=chordMemberEditor(get('.chordLine'),candidates,editMembers)
   const faders=keyTiming.map(([field])=>get('[data-field="'+field+'"]'))
   const put=(el,text)=>{if(el.textContent!==text)el.textContent=text}
@@ -159,7 +159,7 @@ function connectButtonFocus(button,press,exit,fitKey){
   }
   let params,row,owners,rules,lastAction,edges=[],members=new Map(),started,source,frame,down=false
   let simulation,now=0,memberDown=new Map(),stopAt=0
-  const candidatesById=new Map(candidates.map(b=>[b.id,b.el]))
+  const candidatesById=new Map(candidates.map(b=>[b.id,b]))
   const eligible=()=>params.members.length>0&&params.members.every(k=>candidatesById.has(k))
   const assigned=()=>active().in.includes(id)
   const index=p=>Math.max(0,buttonRows.indexOf(p.trigger))
@@ -464,6 +464,7 @@ function connectButtonFocus(button,press,exit,fitKey){
     if(row===4&&!eligible())return
     const p=settingsFor('in',id)
     delete p.axisBand
+    delete p.holdBand
     Object.assign(p,{trigger:buttonRows[row],exclusive:params.exclusive,hold:params.hold,doubleMs:params.doubleMs,releaseMs:params.releaseMs})
     if(row===4)Object.assign(p,{members:params.members,order:params.order,chordMs:params.chordMs,any:params.any})
     rememberSettings('in',id,p)

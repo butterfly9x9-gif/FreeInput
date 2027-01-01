@@ -21,9 +21,9 @@ Time Session::deadline()const{
     const Time rule=next_rule();
     // A hint for the host, not another clock. Integrate once at the actual
     // wake-up time even if several suggested pointer ticks were missed.
-    constexpr Time cadence=4*behavior::ms;
-    if(!outputs_.moving()||clock_>UINT64_MAX-cadence)return rule;
-    return rule?std::min(rule,clock_+cadence):clock_+cadence;
+    const auto delay=outputs_.pointer_delay(clock_);
+    if(!delay||clock_>UINT64_MAX-delay)return rule;
+    return rule?std::min(rule,clock_+delay):clock_+delay;
 }
 namespace {
 double interval(std::optional<Time>& previous,Time current){
@@ -32,12 +32,12 @@ double interval(std::optional<Time>& previous,Time current){
     return dt;
 }
 }
-void Session::tick(Time t,const behavior::Observation* f){
+void Session::tick(Time t,const behavior::Observation* f,std::optional<behavior::Cursor> cursor){
     outputs_.begin((t-clock_)/1e9);
     clock_=t;
     if(f&&!f->controls_only)report_=f->report();
     const double imu=f&&f->motion?interval(imu_,f->measurement):0;
-    inputs_.update(program_,t,f,imu,timeline_,outputs_,gravity_available_);
+    inputs_.update(program_,t,f,imu,timeline_,outputs_,gravity_available_,cursor);
     outputs_.compose(program_,inputs_,t,f,changes_);
 }
 
@@ -54,7 +54,8 @@ std::span<const behavior::Change> Session::stop(Time now){
     reset(now);
     return changes_;
 }
-std::span<const behavior::Change> Session::step(Time now,const behavior::Observation* f){
+std::span<const behavior::Change> Session::step(Time now,const behavior::Observation* f,
+                                               std::optional<behavior::Cursor> cursor){
     if(now<clock_)throw std::invalid_argument("time regression");
     changes_.clear();
     behavior::Observation current;
@@ -81,7 +82,7 @@ std::span<const behavior::Change> Session::step(Time now,const behavior::Observa
         }
         sensor_segment_=f->sensor_segment();
     }
-    tick(now,f);
+    tick(now,f,cursor);
     return changes_;
 }
 }

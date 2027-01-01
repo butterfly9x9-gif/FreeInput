@@ -179,7 +179,16 @@ void analog(Target& target,Value& copy,std::vector<Issue>& notes,const string& b
     bool mouse=target.kind==K::Mouse;
     auto mode=path["mode"].str(mouse?"speed":"continuous");
     if(mode=="fixed")target.mode=T::Fixed;
-    else if(mouse&&mode=="angle")target.mode=T::Angle;
+    else if(mouse&&mode=="angle"){
+        auto flags=path["angleFlags"];
+        if(flags.p)require(flags.get<Object>(),"invalid-settings","angleFlags");
+        bounded(flags,"turnMs",100,0,runtime::TurnTiming::max_ms);
+        const auto exponent=flags["timeExponent"];
+        require(!exponent.p||exponent.get<json::Number>(),"invalid-number","timeExponent");
+        const auto n=exponent.num();
+        require(n>=0&&n<=runtime::TurnTiming::max_exponent,"out-of-range","timeExponent");
+        target.mode=T::Angle;
+    }
     else require(mode==(mouse?"speed":"continuous"),"invalid-transfer","analogOutput.mode",mode);
 }
 }

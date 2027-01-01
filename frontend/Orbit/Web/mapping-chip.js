@@ -65,12 +65,12 @@ function installMappingChip(board,result,link){
     // A previous plan can expire while its replacement is still in flight.
     if(state==='preparing'&&data.state==='idle')return
     if(data.version&&data.version<version)return
-    if(data.review){
+    if(data.review||data.gravityReview){
       if(state!=='starting'||version!==data.version||closeReview)return
       const reply=accepted=>bridge.postMessage({type:'freeinput-live',cmd:'answer',
         version:data.version,requestId:data.requestId,accepted})
       dismiss()
-      try{closeReview=mappingStartReview(data.review,reply)}
+      try{closeReview=data.gravityReview?quaternionReview(data.gravityReview,true,reply):mappingStartReview(data.review,reply)}
       catch(error){reply(false);throw error}
       return
     }

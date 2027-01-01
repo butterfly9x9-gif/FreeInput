@@ -13,11 +13,13 @@ internal sealed class DriverTools(string folder,LiveOutput? live,SessionDiagnost
     readonly string settings=Path.Combine(folder,"driver-tools.json");
     readonly EnvironmentSetup setup=new(Path.Combine(folder,"driver-tools.json"));
     readonly string? inherited=Environment.GetEnvironmentVariable(Variable);
+    internal EnvironmentRequirements Requirements {get;set;}=new(true,false,false);
+    bool inspecting;
     public bool Busy {get;private set;}
 
     public async Task Attach(CoreWebView2 web){
         if(live!=null){
-            live.Maintaining=()=>Busy;
+            live.Maintaining=()=>Busy||inspecting;
             if(File.Exists(settings)){
                 try{
                     var path=setup.SelectedCli()??throw new FileNotFoundException();
@@ -39,17 +41,21 @@ internal sealed class DriverTools(string folder,LiveOutput? live,SessionDiagnost
                 if(r.ValueKind!=JsonValueKind.Object||!r.TryGetProperty("type",out var t)||t.GetString()!=Topic)return;
                 id=r.GetProperty("id").GetInt32();
                 string action=r.GetProperty("action").GetString()??"";
-                if(Busy)throw new InvalidOperationException("请等待当前操作完成。");
+                if(Busy||inspecting)throw new InvalidOperationException("请等待当前操作完成。");
                 if(action!="inspect"&&(live==null||live.InUse))throw new InvalidOperationException("请先停止映射并完成释放。");
-                Busy=true;
+                // Closing is safe during a read-only scan. Writes still own
+                // the close barrier until the installer or recovery completes.
+                inspecting=action=="inspect";
+                Busy=!inspecting;
                 try{
                     await Task.Yield();
                     string message=action=="inspect"?"":await Execute(action);
                     var report=await setup.Check(default);
-                    var status=new{report.administrator,report.hidHide,report.virtualOutput,report.recovery,
+                    var status=new{attention=Requirements.Attention(report),report.administrator,report.hidHide,report.virtualOutput,report.recovery,
                         report.restartPending,custom=File.Exists(settings),running=live?.InUse==true};
-                    web.PostWebMessageAsJson(JsonSerializer.Serialize(new{type=Topic,id,status,message}));
-                }finally{Busy=false;}
+                    if(!window.Dispatcher.HasShutdownStarted)
+                        web.PostWebMessageAsJson(JsonSerializer.Serialize(new{type=Topic,id,status,message}));
+                }finally{Busy=inspecting=false;}
             }catch(Exception ex){
                 var message=ex is System.ComponentModel.Win32Exception{NativeErrorCode:1223}?"已取消操作":ex.Message;
                 diagnostics.Log("驱动管理 · "+message,true);

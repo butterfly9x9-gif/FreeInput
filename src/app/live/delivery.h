@@ -23,6 +23,5 @@ public:
     void open(bool maintenance);
     void send(std::span<const core::behavior::Change>,out::Stamp);
     bool release(bool closing)noexcept;
-    bool ordered()const;
 };
 }

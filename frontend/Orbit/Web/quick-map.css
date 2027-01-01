@@ -1,7 +1,7 @@
 /* Same paper, hard shadows and status inks as the configuration library. */
 #scopeChoice{position:absolute;z-index:3;left:1225px;top:calc(96px + var(--spread)*.04);translate:-50%}
 [data-mode=out] #scopeChoice{left:175px}
-[data-mode=both] #scopeChoice{left:550px;top:auto;bottom:calc(43px - var(--spread)*.55)}
+[data-mode=both] #scopeChoice{left:700px;top:calc(425px - 96px * var(--dialZoom) - 18px)}
 .focusing #studio #scopeChoice{visibility:hidden}
 #scene #actions button small{font:inherit;font-size:.65em}
 #studio #mappingTools{

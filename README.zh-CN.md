@@ -6,9 +6,11 @@
 
 FreeInput 是一款免费开源的 Windows 手柄映射工具。你可以用摇杆走位、转动手柄微调准星、在触摸板上划一下换武器。游戏收到的可以是键盘、鼠标或虚拟手柄输入。
 
-**[下载安装版](https://github.com/SHUxBUTTERFLY/FreeInput/releases/download/v0.2.1/FreeInput-0.2.1-Setup-x64.exe) · [下载便携版](https://github.com/SHUxBUTTERFLY/FreeInput/releases/download/v0.2.1/FreeInput-0.2.1-Portable-x64.zip)**　Windows x64 · [0.2.1 公开预览与校验值](https://github.com/SHUxBUTTERFLY/FreeInput/releases/tag/v0.2.1)
+**[下载安装版](https://github.com/SHUxBUTTERFLY/FreeInput/releases/download/v0.2.2/FreeInput-0.2.2-Setup-x64.exe) · [下载便携版](https://github.com/SHUxBUTTERFLY/FreeInput/releases/download/v0.2.2/FreeInput-v0.2.2-win-x64.zip)**　Windows x64 · [0.2.2 正式版与校验值](https://github.com/SHUxBUTTERFLY/FreeInput/releases/tag/v0.2.2)
 
-**0.2.1 新增操作层。** 平时按 A 跳跃，按住左扳机后，A 可以在商店里购买物品。松开扳机，下次按 A 又能跳跃。也可以让开镜和腰射都用陀螺仪瞄准，分别调好手感。[试试操作层](docs/START-HERE.zh-CN.md#让-a-在商店里购买物品)
+**0.2.2 正式版。** 让光标出现时切到菜单层，回到游戏后继续瞄准。行为可以跨层移动或共用，各层分别记住手感。新版还支持摇杆动态范围、拨动转向时间和自定义整形。旧版请先手动升级一次，之后可在「设置 → 软件更新」获取新版本。
+
+**试试操作层。** 平时按 A 跳跃，按住左扳机后，A 可以在商店里购买物品。松开扳机，下次按 A 又能跳跃。也可以让开镜和腰射都用陀螺仪瞄准，分别调好手感。[试试操作层](docs/START-HERE.zh-CN.md#让-a-在商店里购买物品)
 
 [第一次使用](docs/START-HERE.zh-CN.md) · [四周里的四种界面](#四周里的四种瞄准界面) · [安装与升级](docs/INSTALLATION.md) · [版本说明](docs/RELEASE_02.md) · [反馈问题](https://github.com/SHUxBUTTERFLY/FreeInput/issues)
 
@@ -94,12 +96,12 @@ FreeInput 是一款免费开源的 Windows 手柄映射工具。你可以用摇�
 
 手抖和有意微调，有时幅度一样小。早期滤波器看固定数量的样本。采样率翻倍，同样 10 份样本覆盖的时间就少了一半。后来，我们改用固定时长来观察。沿一个方向缓慢推准星和在原地来回晃，即使走过的总路程相同，最后离起点的距离也会很不一样。**WDP** 会参考这个差别，**PEAKSTOP** 则专门观察快速转向后的减速和停枪。[两版滤波的设计与回放对照](docs/FILTER_DESIGN_HISTORY.zh-CN.md)记录了做过的尝试和取舍。
 
-还想试自己的算法？在三维或二维的「滤波」里点「＋ 添加滤波」，先拿[低速防抖](sdk/mapping/examples/low-speed.fifilter)或[垂直微调](sdk/mapping/examples/steady-y.fifilter)回放试试。也可以用 Lua 写[自定义滤波器](docs/CUSTOM_FILTERS.zh-CN.md)，按 Filter API 1 声明参数，FreeInput 会生成对应的调节控件。
+想在向左走、向右瞄时提高转向速度？在陀螺仪的「二维处理」窗口下方点「自定义二维整形？」，试试[反向增敏](sdk/mapping/examples/opposite-aim.fifilter)。摇杆和双轴组合在「二维整形」里也有同样的入口，可以用[扳机精调](sdk/mapping/examples/stick-precision.fifilter)试试按扳机减小位移。你也可以自己[写 Lua 整形脚本](docs/CUSTOM_FILTERS.zh-CN.md)，FreeInput 会按脚本声明生成调节控件。
 
 ## 安装、升级与开发
 
 - Windows x64 需要 WebView2 Evergreen。便携版请完整解压后运行 `FreeInput.exe`。安装包未签名，请从上方发布页下载并核对校验值。默认入口会请求管理员权限，只编辑时可运行 `FreeInput.exe --standard`。
-- 安装器不会自动安装驱动。需要虚拟设备或隐藏实体手柄时，去「设置 → 诊断 → 驱动管理」检查。升级前停止映射、退出程序并备份配置，0.1 配置请单独保留。详见[安装与恢复](docs/INSTALLATION.md)。
+- 启动时会自动检查当前配置所需的驱动，发现异常时打开「驱动管理」。也可在「设置 → 诊断 → 驱动管理」重新检测。启动检查不会安装驱动。升级前停止映射、退出程序并备份配置，0.1 配置请单独保留。详见[安装与恢复](docs/INSTALLATION.md)。
 - **想写自己的前端？** C++ 后端可独立使用。FreeHid 翻译设备协议，FreeInput 读取标准 HID 描述符和报告。实体摇杆和触摸板分别处理自己的数据，方向和区域判定则复用同一套规则。可以从[映射与回放 SDK](sdk/mapping/README.md)开始，再接入 [Windows 运行库](sdk/runtime/README.md)。
 
 [构建说明](docs/BUILDING.md) · [打包流程](docs/ORBIT-RELEASE.zh-CN.md) · [MIT 许可](LICENSE) · [第三方声明](docs/THIRD_PARTY.md)

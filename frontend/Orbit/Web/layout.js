@@ -67,14 +67,14 @@ function digitalTrigger(id,kind=inputKind()){
   const s=board(kind)
   return triggerIds.includes(id)&&!s.raw?.includes(id)&&s.digital?.includes(id)
 }
-function inputBoard(key,kind=inputKind(),preview=''){
+function inputBoard(key,kind=inputKind(),preview='',settings=board(kind)){
   const source=deviceLibrary.source()
   const physical=source?.kind===kind?source:null
   const sony=sonyBoards.includes(kind)
-  const settings=board(kind), generic=kind==='通用 HID',extra=sony||kind==='DSE 示例'||kind==='扩展 9 键'
+  const generic=kind==='通用 HID',extra=sony||kind==='DSE 示例'||kind==='扩展 9 键'
   const bundles=settings.bundles||[]
   const owner=id=>bundles.find(g=>g.members.includes(id))
-  const open=id=>id!==preview&&(settings.open.includes(id)||clusters[id]?.some(owner))
+  const open=id=>settings.open.includes(id)||id!==preview&&clusters[id]?.some(owner)
   const pending=bundles.filter(g=>!g.position)
   const shelf=pending.length>0
 
@@ -84,7 +84,7 @@ function inputBoard(key,kind=inputKind(),preview=''){
   }
   function item(id,role,x,y,group=id){
     if(physical&&!physical.ports.includes(parentAxis(id))&&!id.startsWith('group-'))return ''
-    if(role==='rail'&&settings.halves?.includes(id)&&preview!==id&&!owner(id)){
+    if(role==='rail'&&settings.halves?.includes(id)&&!owner(id)){
       return axisChildren(id).map((child,i)=>{
         // Older profiles and inherited halves may not have individual offsets yet.
         const fallback=(settings.offsets[child]?0:i?34:-34)
@@ -177,7 +177,8 @@ function inputBoard(key,kind=inputKind(),preview=''){
     const keys=physical?physical.ports.filter(k=>k.startsWith('HidButton')||arrows.includes(k)||k.startsWith('帽')):hidKeys
     const channels=physical?physical.ports.filter(k=>k.startsWith('HidAxis')):hidAxes
     const pages=Math.max(Math.ceil(keys.length/12),Math.ceil(channels.length/4))
-    const page=pages>1?Math.min(deviceLibrary.page,pages-1):0
+    const index=preview?channels.indexOf(parentAxis(preview)):-1
+    const page=index>=0?Math.floor(index/4):pages>1?Math.min(deviceLibrary.page,pages-1):0
     keys.slice(page*12,page*12+12).forEach((id,i)=>{
       const col=i%6,x=sensors.length?[126,171,216,384,429,474][col]:142+col*63
       html+=item(id,'face',x,116+Math.floor(i/6)*48)
@@ -243,8 +244,18 @@ function inputBoard(key,kind=inputKind(),preview=''){
 // A moved stick can fit even when its wider split footprint cannot. Resolve
 // collisions in pad coordinates, before the cut animation reads its targets.
 function placeStickParts(pad){
-  if(!pad||!sticks.some(id=>board().open.includes(id)))return false
+  if(!pad)return false
   const state=board()
+  let changed=false
+  // Revealing a remembered half for the first time must use the same
+  // collision-free pair placement as splitting a visible rail by hand.
+  for(const root of state.halves||[]){
+    const ids=axisChildren(root)
+    if(ids.some(id=>state.offsets[id]))continue
+    const pair=ids.map(id=>pad.querySelector('.rail[data-id="'+id+'"]'))
+    if(pair.every(Boolean)&&arrangeHalves(root,...pair))changed=true
+  }
+  if(!sticks.some(id=>state.open.includes(id)))return changed
   const boxes=[...pad.querySelectorAll('.control,.vacant')].filter(k=>k.offsetWidth).map(k=>{
     const id=k.dataset.id
     const rail=k.matches('.rail')&&axes.slice(2).includes(id)&&!isSingleSource(id)
@@ -253,7 +264,6 @@ function placeStickParts(pad){
       child:!k.dataset.pack&&k.dataset.unit===id&&sticks.includes(group)&&id!==group&&!axisSign(id)}
   })
   const taken=boxes.filter(b=>!b.child)
-  let changed=false
   for(const part of boxes.filter(b=>b.child)){
     const {id,x,y,w,h}=part
     const free=(cx,cy,gap=0)=>cx>=w&&cx<=600-w&&cy>=h&&cy<=360-h&&

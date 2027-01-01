@@ -5,6 +5,8 @@
 #include "core/touch/types.h"
 #include "core/geometry/regions.h"
 #include "core/mapping/stick_transform.h"
+#include "core/behavior/control_context.h"
+#include "core/behavior/condition_source.h"
 #include <memory>
 
 namespace mapper::core::behavior {
@@ -18,6 +20,8 @@ struct Channel {
     std::optional<Stick> stick;
     std::optional<TouchInput> touch;
     std::shared_ptr<const Motion> motion;
+    filters::Requests stick_scripts;
+    std::shared_ptr<const ControlContext> controls;
 };
 struct ExecutionPlan {
     Plan digital;

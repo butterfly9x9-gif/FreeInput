@@ -16,13 +16,18 @@ internal static class FilterHost
     internal static void Bundle(JsonObject file)
     {
         var wanted=new HashSet<string>();
-        foreach(var p in file["document"]!["profiles"]!.AsArray())
-            if(p?["params"] is JsonObject values)
-                foreach(var pair in values)
-                    if(pair.Value?["motion"]?["stages"] is JsonObject stages)
-                        foreach(var stage in stages)
-                            if(stage.Value?["customFilters"] is JsonArray chain)
-                                foreach(var entry in chain)wanted.Add(entry!["key"]!.GetValue<string>());
+        void Collect(JsonNode? node)
+        {
+            if (node is JsonArray list) {
+                foreach (var item in list) Collect(item);
+            } else if (node is JsonObject obj) {
+                if (obj["customFilters"] is JsonArray chain)
+                    foreach (var entry in chain)
+                        if (entry?["key"] is JsonValue key && key.TryGetValue<string>(out var id)) wanted.Add(id);
+                foreach (var pair in obj) Collect(pair.Value);
+            }
+        }
+        Collect(file["document"]!["profiles"]);
         var packages=new JsonArray();
         foreach(var key in wanted)packages.Add(Call("export",key)["file"]!.GetValue<string>());
         if(packages.Count>0)file["filterPackages"]=packages;
@@ -44,14 +49,14 @@ internal static class FilterHost
             return data;
         }
         try{await Run("load");}
-        catch(Exception ex){diagnostics.Log("自定义滤波库加载失败 · "+ex.Message,true);}
+        catch(Exception ex){diagnostics.Log("整形脚本库加载失败 · "+ex.Message,true);}
         var poll=new DispatcherTimer{Interval=TimeSpan.FromSeconds(1)};
         poll.Tick+=(_,_)=>{
             if(busy)return;
             try{
                 foreach(var issues in new[]{Call("issues"),RuntimeClient.Filters(null,true)}){
                     foreach(var note in issues["issues"]!.AsArray()){
-                        var text="已跳过滤波 · "+note;
+                        var text="已跳过整形脚本 · "+note;
                         diagnostics.Log(text,true);
                         web.PostWebMessageAsJson(new JsonObject{["type"]=Topic,["warning"]=text}.ToJsonString());
                     }
@@ -79,7 +84,7 @@ internal static class FilterHost
                         var data=await Run("export",key);
                         string path=Path.Combine(root,"export.fifilter");
                         if(!test){
-                            var picker=new SaveFileDialog{Title="导出滤波器",Filter="FreeInput 滤波器|*.fifilter",
+                            var picker=new SaveFileDialog{Title="导出整形脚本",Filter="FreeInput 整形脚本|*.fifilter",
                                 FileName=key+".fifilter",OverwritePrompt=true};
                             if(picker.ShowDialog(window)!=true)return;
                             path=picker.FileName;

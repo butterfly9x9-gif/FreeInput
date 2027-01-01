@@ -49,11 +49,14 @@ struct Action {
 };
 // Index zero always denotes the base. Rules are ordered highest priority first.
 struct Layer {
-    string id,label,endpoint;
-    behavior::Source trigger;
-    double enter{},leave{};
-    bool toggle{};
-    std::vector<string> overrides;
+    string id,label;
+    struct Trigger {
+        string endpoint,motion_owner;
+        behavior::ConditionSource condition;
+    };
+    std::vector<Trigger> triggers;
+    // Only admitted actions may override. A deliberate mute has no action.
+    std::vector<string> overrides,disabled;
     // Recompiled neighbours of a shared operation keep base priority.
     std::vector<string> peers;
 };

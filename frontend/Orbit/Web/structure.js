@@ -553,19 +553,9 @@ function savedGroup(id){
   }
   return db.savedGroups?.[id]
 }
+// Only a user-created group needs its definition restored. Physical ports
+// remain addressable regardless of how the board is currently drawn.
 function ensureGroup(id){
-  if(axisSource(id)&&!axisSign(id)&&groupFor(id)){
-    const state=board(kindForPort(id)),group=groupFor(id)
-    if(!state.open.includes(group))state.open.push(group)
-  }
-  if(axisSign(id)){
-    const s=board(kindForPort(id)),root=parentAxis(id)
-    if(!s.bundles?.some(g=>g.members.includes(root))){
-      const anchor=equipment.querySelector('[data-id="'+root+'"]')
-      if(s===board()&&anchor&&!s.halves?.includes(root))arrangeHalves(root,anchor)
-      enableHalves(root,s)
-    }
-  }
   if(!id.startsWith('group-'))return true
   const source=savedGroup(id)
   if(!source)return false

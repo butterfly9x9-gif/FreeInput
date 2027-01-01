@@ -1,25 +1,4 @@
-body.standard.flow.paired[data-design=refined][data-module=filter] main.nativeTuning #gyro-page .instrument #rig-inspector[id] .controlbody9:has(.customRack){
-  justify-content:flex-start;overflow-y:auto!important;padding-bottom:14px!important;
-  & .filterdeck9 .filter-block{padding-block:22px 16px!important}
-  & .filterdeck9:not(:has(.advanced-fields25)) .filter-block .knob-unit{padding-block:24px!important}
-  & .customRack{flex:none;display:grid;gap:12px;margin:0 -5px;color:var(--ink);font:var(--fi-text)}
-  & .customHeading,& .customLine,& .customChoices,& .customSlider{display:flex;align-items:center;gap:10px}
-  & .customHeading{justify-content:space-between;border-top:var(--fi-stroke);padding-top:14px;font:var(--fi-heading)}
-  & .customRack fieldset{display:block;min-width:0;padding:0 0 10px;margin:0;border:none;border-bottom:1px solid var(--fi-rule)}
-  & .customRack button:not(.knob){color:var(--ink);padding:6px 10px;background:var(--face);border:var(--fi-stroke);font:var(--fi-key);box-shadow:var(--fi-lift);height:auto}
-  & .customRack button:not(.knob):enabled:active{translate:var(--fi-press);box-shadow:none}
-  & .customRack button:disabled{opacity:.45;cursor:default}
-  & .customRack .customPower{flex:1;min-width:0}
-  & .customRack .hardware-toggle{display:flex;align-items:center;gap:10px;height:36px}
-  & .customRack .hardware-toggle span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;order:2}
-  & .customRack .hardware-toggle small{display:none}
-  & .customRack .hardware-toggle i{flex:none}
-  & .customParams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:14px 0}
-  & .customParams .knob-unit{gap:10px}
-  & .customParams .knob{width:72px;height:72px}
-  & .customParams .knob-unit:only-child{grid-column:1/-1}
-  & :is(.customSlider,.customChoices){grid-column:1/-1;flex-wrap:wrap}
-  & .customChoices button[aria-pressed=true]::before{content:'▪ ';color:var(--signal)}
-  & .customSlider input{flex:1;min-width:80px}
-  & .customSlider output{background:var(--fi-lcd);color:var(--fi-digit);font:var(--fi-key);padding:6px 12px;border-bottom:var(--fi-lcd-bottom)}
+body.standard.flow.paired[data-design=refined][data-module=custom] main.nativeTuning #gyro-page .instrument #rig-inspector[id] .controlbody9{
+  display:block!important;overflow-y:auto!important;padding:24px 24px 16px!important;
 }
+

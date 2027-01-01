@@ -42,7 +42,7 @@ int main(){
         processor.update(config,frame,0,ms);
         ActionSignal action;
         action.include(processor.update(config,frame,.01,11*ms).value());
-        return target.mouse(graph.actions.at(index).outputs.at(0).route,action,11*ms,.01,true).y;
+        return target.mouse(graph.actions.at(index).outputs.at(0).route,action,11*ms,{true,.01}).y;
     };
     if(std::abs(distance(0)-90)>1e-9||std::abs(distance(3)-180)>1e-9)return 6;
     return 0;

@@ -25,7 +25,7 @@ Value number(auto n){return Value{json::Number{std::to_string(n)}};}
 Value string(const char* s){return Value{std::string(s)};}
 const char* publish(Value v){result=json::write(v);return result.c_str();}
 Object diagnostics(const live::Status& s){
-    constexpr const char* states[]{"prepared","active","paused","waiting","failed","cleanup","stopped"};
+    constexpr const char* states[]{"prepared","active","paused","waiting","failed","cleanup","stopped","review"};
     constexpr const char* reasons[]{"none","permission","lease","missing","layout","temporary","overflow",
                                     "lost","output","input","environment","release"};
     constexpr const char* gravity[]{"unused","checking","verified","rejected","unconfirmed"};
@@ -33,7 +33,7 @@ Object diagnostics(const live::Status& s){
     const auto& m=s.stats;
     return {{"state",string(states[int(s.state)])},{"reason",string(reasons[int(s.reason)])},
         {"gravity",string(gravity[int(s.sensors.gravity)])},{"calibration",string(calibration[int(s.sensors.calibration)])},
-        {"calibrationSamples",number(s.sensors.samples)},{"sessionBias",Value{s.sensors.has_bias}},
+        {"gravityBlocked",Value{s.sensors.gravity_blocked()}},{"calibrationSamples",number(s.sensors.samples)},{"sessionBias",Value{s.sensors.has_bias}},
         {"visibilityHeld",Value{s.visibilityHeld}},{"detail",string(m.detail.data())},{"locked",Value{s.locked}},{"generation",number(m.generation)},{"frames",number(m.frames)},
         {"desktopEvents",number(m.desktop_events)},{"reports",number(m.reports)},{"samples",number(m.samples)},
         {"discardedMoves",number(m.discarded_moves)},{"disconnects",number(m.disconnects)},
@@ -137,10 +137,10 @@ const char* fi_runtime_preview_v1(fi_runtime* r){
 }
 int fi_runtime_start_v1(fi_runtime* r,uint32_t flags){
     return guard(0,[&]{
-        if(!r||(flags&~127u)||r->worker.status().state!=live::State::Prepared)return false;
+        if(!r||(flags&~255u)||r->worker.status().state!=live::State::Prepared)return false;
         r->input.monitor(bool(flags&FI_MONITOR));
         return r->worker.start({bool(flags&FI_ALLOW_DESKTOP),bool(flags&FI_ALLOW_VIRTUAL),
-            bool(flags&FI_ALLOW_MAINTENANCE),bool(flags&FI_ALLOW_FEEDBACK),bool(flags&FI_ALLOW_HIDHIDE)},bool(flags&FI_START_PAUSED));
+            bool(flags&FI_ALLOW_MAINTENANCE),bool(flags&FI_ALLOW_FEEDBACK),bool(flags&FI_ALLOW_HIDHIDE),bool(flags&FI_REVIEW_GRAVITY)},bool(flags&FI_START_PAUSED));
     });
 }
 int fi_runtime_pause_v1(fi_runtime* r,int pause){
@@ -157,6 +157,9 @@ int fi_runtime_retune_v1(fi_runtime* r,const char* document){
         r->plan=std::move(plan);
         return true;
     });
+}
+int fi_runtime_resolve_gravity_v1(fi_runtime* r,int allow){
+    return guard(0,[&]{return r&&(allow==0||allow==1)&&r->worker.resolve_gravity(allow!=0);});
 }
 int fi_runtime_recalibrate_v1(fi_runtime* r){
     return guard(0,[&]{return r&&r->worker.recalibrate();});

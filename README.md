@@ -6,9 +6,11 @@ English · [简体中文](README.zh-CN.md)
 
 FreeInput is a free, open-source controller mapper for Windows. Move with a stick, turn the controller to fine-tune your aim, or swipe the touchpad to switch weapons. Your game can receive keyboard, mouse or virtual controller input.
 
-**[Download installer](https://github.com/SHUxBUTTERFLY/FreeInput/releases/download/v0.2.1/FreeInput-0.2.1-Setup-x64.exe) · [Portable ZIP](https://github.com/SHUxBUTTERFLY/FreeInput/releases/download/v0.2.1/FreeInput-0.2.1-Portable-x64.zip)** Windows x64 · [0.2.1 preview and checksums](https://github.com/SHUxBUTTERFLY/FreeInput/releases/tag/v0.2.1)
+**[Download installer](https://github.com/SHUxBUTTERFLY/FreeInput/releases/download/v0.2.2/FreeInput-0.2.2-Setup-x64.exe) · [Portable ZIP](https://github.com/SHUxBUTTERFLY/FreeInput/releases/download/v0.2.2/FreeInput-v0.2.2-win-x64.zip)** Windows x64 · [0.2.2 release and checksums](https://github.com/SHUxBUTTERFLY/FreeInput/releases/tag/v0.2.2)
 
-**New in 0.2.1 · Action layers.** Press A to jump. Hold the left trigger in a shop and A buys an item. Release the trigger and the next press jumps again. You can also give gyro aiming different settings for hip fire and aiming down sights. [Try a layer](docs/START-HERE.md#use-a-to-buy-items-in-a-shop)
+**FreeInput 0.2.2 is here.** Switch to a menu layer when the cursor appears. Move or share actions across layers and tune each one independently. Try dynamic stick ranges, adjustable Flick Stick timing and custom shaping scripts. Upgrade manually once, then get future releases in Settings → Software updates.
+
+**Try action layers.** Press A to jump. Hold the left trigger in a shop and A buys an item. Release the trigger and the next press jumps again. You can also give gyro aiming different settings for hip fire and aiming down sights. [Try a layer](docs/START-HERE.md#use-a-to-buy-items-in-a-shop)
 
 [Quick start](docs/START-HERE.md) · [Four weeks of design](#four-weeks-four-takes-on-gyro-aiming) · [Install and upgrade](docs/INSTALLATION.md) · [Release notes](docs/RELEASE_02.md) · [Report an issue](https://github.com/SHUxBUTTERFLY/FreeInput/issues)
 
@@ -96,12 +98,12 @@ You can bind aiming down sights and moving the camera separately. Give the gyro 
 
 Hand tremor and a deliberate correction can be equally small. Our early filter looked at a fixed number of samples. At twice the sampling rate, ten samples cover half as much time. We switched to a time window. Move slowly in one direction, then wobble back and forth over the same total distance. Where did you end up relative to where you started? **WDP** uses that difference as one clue. **PEAKSTOP** looks at the slowdown as you stop a fast turn. The [filter design history](docs/FILTER_DESIGN_HISTORY.md) walks through both designs and the replay tests.
 
-To experiment, open Filters (滤波) in either the 3D or 2D stage and select ＋ 添加滤波. Replay a sample with [low-speed smoothing](sdk/mapping/examples/low-speed.fifilter) or [vertical smoothing](sdk/mapping/examples/steady-y.fifilter). You can also write a [custom Lua filter](docs/CUSTOM_FILTERS.zh-CN.md). Declare its parameters with Filter API 1 and FreeInput builds the controls for you.
+Click the custom shaping link below a gyro processing stage or below 二维整形 for a stick or paired axes. The 自定义 tab appears when you add your first script. Try [opposite-direction gain](sdk/mapping/examples/opposite-aim.fifilter) to turn faster when strafing against your aim, or [trigger precision](sdk/mapping/examples/stick-precision.fifilter) to reduce stick travel as you squeeze the left trigger. The [Lua guide](docs/CUSTOM_FILTERS.zh-CN.md) covers the read-only controller snapshot and generated parameter controls.
 
 ## Installation and development
 
 - Windows x64 requires WebView2 Evergreen. Extract the entire portable ZIP before running `FreeInput.exe`. The installer is unsigned. Download it from the release linked above and check the SHA-256 hashes. The default launcher requests administrator access. For editing, use `FreeInput.exe --standard`.
-- Drivers require separate setup. For virtual devices or physical controller hiding, check 设置 → 诊断 → 驱动管理. Before upgrading, stop mapping, exit the app and back up your profiles. Keep 0.1 profiles separately. See [installation and recovery](docs/INSTALLATION.md).
+- FreeInput checks the drivers required by your profile at launch and opens Driver Management if needed. To check again, go to 设置 → 诊断 → 驱动管理. The startup check never installs drivers. Before upgrading, stop mapping, exit the app and back up your profiles. Keep 0.1 profiles separately. See [installation and recovery](docs/INSTALLATION.md).
 - **Building your own client?** The C++ backend runs independently of the desktop UI. FreeHid translates device protocols. FreeInput reads standard HID descriptors and reports. Sticks and touchpads have separate processors and share direction and region rules. Start with the [mapping and replay SDK](sdk/mapping/README.md) and the [Windows runtime](sdk/runtime/README.md).
 
 [Build instructions](docs/BUILDING.md) · [Packaging](docs/ORBIT-RELEASE.zh-CN.md) · [MIT license](LICENSE) · [Third-party notices](docs/THIRD_PARTY.md)

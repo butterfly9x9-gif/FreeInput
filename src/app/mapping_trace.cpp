@@ -116,7 +116,8 @@ struct FrameFeed {
             add(input.processor->endpoint,input.processor->channel.source);
             for(size_t i=0;i<input.members.size();++i)add(input.members[i],input.member_sources.at(i));
         }
-        for(const auto& layer:review.compilation.graph.layers)add(layer.endpoint,layer.trigger);
+        for(const auto& layer:review.compilation.graph.layers)
+            for(const auto& t:layer.triggers)if(!t.condition.cursor())add(t.endpoint,t.condition.source);
         return channels;
     }
     void mix(Packet& p)const{
@@ -144,6 +145,15 @@ struct FrameFeed {
     }
     std::span<const behavior::Change> apply(run::Session& session,View v,Time now){
         const bool timer=v["timer"].flag(),stop=v["stop"].flag(),manual=v["manual"].p!=nullptr;
+        std::optional<behavior::Cursor> cursor;
+        if(v["cursor"].p){
+            const auto value=v["cursor"].str();
+            if(stop)throw std::invalid_argument("cursor on stop");
+            if(value=="visible")cursor=behavior::Cursor::Visible;
+            else if(value=="hidden")cursor=behavior::Cursor::Hidden;
+            else if(value=="unavailable")cursor=behavior::Cursor::Unavailable;
+            else throw std::invalid_argument("invalid cursor state");
+        }
         if(v["holdManual"].p&&(!manual||!v["holdManual"].get<bool>()))throw std::invalid_argument("invalid manual mode");
         if(int(timer)+int(stop)+int(manual)>1)throw std::invalid_argument("ambiguous frame");
         if(timer||stop||manual)for(auto k:{"keys","axes","hats","gyroDps","gyroRadS","touch","accel","reportNs","measurementNs","segment","imuSegment"})
@@ -153,7 +163,7 @@ struct FrameFeed {
             physical.reset();overlay.clear();segment=0;imu_segment.reset();
             return result;
         }
-        if(timer)return session.step(now);
+        if(timer)return session.step(now,nullptr,cursor);
         if(manual){
             auto values=fields(v["manual"],-10000,10000);
             if(values.size()!=controls.size())throw std::invalid_argument("channel count");
@@ -163,18 +173,18 @@ struct FrameFeed {
             p.f.motion=false;p.f.controls_only=true;
             mix(p);
             if(!v["holdManual"].flag())overlay.clear();
-            return session.step(now,&p.f);
+            return session.step(now,&p.f,cursor);
         }
         Packet raw(v,now,segment);
         if(physical&&raw.f.segment!=segment)overlay.clear();
         if(raw.f.segment==segment&&!raw.f.imu_segment)raw.f.imu_segment=imu_segment;
         if(raw.f.imu_segment&&!raw.f.report_time)raw.f.report_time=now;
         std::span<const behavior::Change> result;
-        if(overlay.empty())result=session.step(now,&raw.f);
+        if(overlay.empty())result=session.step(now,&raw.f,cursor);
         else{
             auto merged=raw;
             mix(merged);
-            result=session.step(now,&merged.f);
+            result=session.step(now,&merged.f,cursor);
         }
         segment=raw.f.segment;
         imu_segment=raw.f.imu_segment;
@@ -220,6 +230,16 @@ void preview(Object& frame,const run::Session& session){
         }else if(p.processors[i].stick){
             o["position"]=pair(s.travel.position);o["level"]=pair(s.travel.output);
         }else o["scalar"]=real(s.scalar);
+        Object readings;
+        session.inputs().readings(i,[&](int dimension,const core::filters::Chain& chain){
+            Object signals;
+            chain.readings([&](const std::string& key,const core::filters::Reading& r){
+                signals[key]=Value{Object{{"x",real(r.value[0])},{"y",real(r.value[1])},
+                    {"z",real(r.value[2])},{"active",Value{r.active}}}};
+            });
+            if(!signals.empty())readings[std::to_string(dimension)]=Value{std::move(signals)};
+        });
+        if(!readings.empty())o["monitors"]=Value{std::move(readings)};
         nodes[n.owners[i]]=Value{std::move(o)};
     }
     for(size_t i=0;i<n.bindings.size();++i){

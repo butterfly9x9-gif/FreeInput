@@ -207,6 +207,49 @@ core::execution::Program mixed_gravity(){
     VERIFY(compiled.rejected.empty());
     return execution::lower(compiled.graph);
 }
+void review_gravity(){
+    auto auth=allowed;
+    auth.review_gravity=true;auth.hide=true;
+    for(bool accept:{true,false})for(bool timeout:{false,true}){
+        Host h;
+        if(timeout)h.read_state=Read::Idle;
+        else h.measurement=[&](Frame& f){h.t+=10*ms;f.data.motion=true;};
+        Pump p(mixed_gravity(),h.device,h,h,h,h);
+        p.start(auth);
+        VERIFY(p.status().state==State::Review&&!h.armed&&!h.hidden&&h.slots.empty());
+        VERIFY(p.status().sensors.gravity_blocked());
+        VERIFY(p.resolve_gravity(accept,false)&&!p.resolve_gravity(!accept,false));
+        VERIFY(p.status().state==State::Active&&h.hidden);
+        VERIFY(p.status().sensors.gravity==(timeout?Gravity::Unconfirmed:Gravity::Rejected));
+        VERIFY(p.status().sensors.gravity_blocked()==!accept);
+        p.pause(true);
+        VERIFY(p.retune(mixed_gravity())&&p.status().sensors.gravity_blocked()==!accept);
+        p.pause(false);
+        h.read_state=Read::Sample;
+        h.measurement=[](Frame& f){f.data.motion=true;f.data.gyro={0,2,0};f.data.accel[0]=NAN;};
+        auto neutral=h.reports.size();
+        h.tick(p,1);h.tick(p,1);h.tick(p,0);
+        VERIFY((h.reports.size()>neutral)==accept);
+        VERIFY(h.desktop_log.size()==2&&!h.desktop_log.back().down);
+        h.read_state=Read::Lost;h.tick(p,0);h.clean();
+        h.read_state=Read::Sample;h.tick(p,0,1000);
+        VERIFY(p.status().state==State::Active&&p.status().sensors.gravity_blocked());
+        VERIFY(p.stop());h.clean();
+    }
+    for(bool cancel:{false,true}){
+        Host h;
+        h.measurement=[&](Frame& f){h.t+=10*ms;f.data.motion=true;};
+        Pump p(mixed_gravity(),h.device,h,h,h,h);
+        Worker worker(p);
+        VERIFY(worker.start(auth,true)&&worker.status().state==State::Review);
+        VERIFY(!worker.pause(false));
+        if(!cancel){
+            VERIFY(worker.resolve_gravity(true)&&worker.status().state==State::Paused);
+            VERIFY(!worker.status().sensors.gravity_blocked()&&!worker.resolve_gravity(false));
+        }
+        VERIFY(worker.stop());h.clean();
+    }
+}
 void partial_gravity(){
     // Independent button -> keyboard and quaternion -> virtual right stick.
     for(bool timeout:{false,true}){
@@ -284,6 +327,15 @@ void sensor_protection(){
         VERIFY(p.status().state==State::Failed&&p.status().sensors.gravity==Gravity::Rejected);
         VERIFY(h.desktop_log.empty()&&std::count(h.log.begin(),h.log.end(),"hide")==0);
         h.clean();
+        for(bool accept:{false,true}){
+            Pump pending(with_gyro(mode),h.device,h,h,h,h);
+            pending.start({true,false,false,false,true,true});
+            VERIFY(pending.status().state==State::Review&&!h.hidden);
+            VERIFY(pending.resolve_gravity(accept,true)==accept);
+            VERIFY(pending.status().state==(accept?State::Paused:State::Failed));
+            VERIFY(h.hidden==accept);
+            VERIFY(pending.stop());h.clean();
+        }
     }
     Host h;
     h.measurement=[&](Frame& f){
@@ -292,7 +344,8 @@ void sensor_protection(){
         f.data.accel={jitter,9.8+jitter,jitter};
     };
     Pump p(with_gyro(Motion::Mode::Space),h.device,h,h,h,h);
-    p.start(allowed);
+    auto review=allowed;review.review_gravity=true;
+    p.start(review);
     VERIFY(p.status().sensors.gravity==Gravity::Verified&&p.status().state==State::Active);
     VERIFY(p.status().stats.frames==0);
     p.pause(true);p.pause(false);
@@ -327,6 +380,6 @@ void sensor_protection(){
     }
 }
 int main(){
-    sensor_protection();partial_gravity();
+    sensor_protection();partial_gravity();review_gravity();
     selected_visibility();reconnect();paused_disconnect();recovery_limit();partial();environments();visibility();worker();start_paused();retune();
 }

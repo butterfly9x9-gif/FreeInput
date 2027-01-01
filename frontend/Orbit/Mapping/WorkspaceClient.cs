@@ -3,7 +3,7 @@ using System.IO;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-internal sealed record Snapshot(long Revision,JsonObject? Document,bool Recovered=false);
+internal sealed record Snapshot(long Revision,JsonObject? Document,bool Recovered=false,string[]? MotionView=null);
 
 internal sealed class WorkspaceClient(string folder)
 {
@@ -14,8 +14,9 @@ internal sealed class WorkspaceClient(string folder)
     {
         Migration=null;
         var saved=MappingClient.Edit(new(){["inspect"]=false,["view"]="editor",["load"]=true,["optional"]=true},directory);
+        var motionView=saved["motionView"]?.Deserialize<string[]>();
         if(saved["editor"] is JsonObject doc)
-            return new(saved["revision"]!.GetValue<long>(),doc,saved["recovered"]!.GetValue<bool>());
+            return new(saved["revision"]!.GetValue<long>(),doc,saved["recovered"]!.GetValue<bool>(),motionView);
         // Import is memory-only. Never write through to a previous client.
         var errors=new List<Exception>();
         foreach(var suffix in new[]{"",".bak"}){
@@ -26,7 +27,7 @@ internal sealed class WorkspaceClient(string folder)
                     throw new NotSupportedException("旧配置版本不受支持，文件已保留");
                 var result=MappingClient.Edit(new(){["import"]=legacy});
                 Migration=result["migration"]!.AsObject();
-                return new(0,result["editor"]!.AsObject(),suffix.Length>0);
+                return new(0,result["editor"]!.AsObject(),suffix.Length>0,motionView);
             }
             catch(Exception ex)when(ex is FileNotFoundException or DirectoryNotFoundException){}
             catch(Exception ex)when(ex is InvalidDataException or JsonException or InvalidOperationException){
@@ -34,7 +35,7 @@ internal sealed class WorkspaceClient(string folder)
             }
         }
         if(errors.Count!=0)throw new InvalidDataException("配置与备份无法恢复，原文件已保留",new AggregateException(errors));
-        return new(0,null);
+        return new(0,null,MotionView:motionView);
     }
     public JsonObject ExportProfile(string profileId,long revision) =>
         MappingClient.Edit(new(){["exportProfile"]=profileId,["expected"]=revision},directory);

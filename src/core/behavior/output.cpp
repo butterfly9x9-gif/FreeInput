@@ -32,26 +32,23 @@ Vec Route::project(const ActionSignal& action)const{
     Vec rate=project(action.rate);
     return stronger(rate,travel)?rate:travel;
 }
-double RouteState::flick(Vec v,Time now,bool follow){
-    if(v.length()<.3){turn.reset();return 0;}
-    flick_stick::Config config;
-    config.engage=.3;config.release=.299999;config.max_gap_ns=UINT64_MAX;
-    const bool initial=!turn;
-    if(initial)turn.emplace().update(config,{0,0},now);
-    double dx=turn->update(config,{v.x,v.y},now)/rad;
-    if(!initial&&!follow)return 0;
-    if(!initial&&dx>=180)dx=-180;
-    if(initial&&dx<=-180)dx=180;
-    return dx;
+double RouteState::release_direction(Time now){
+    if(!turn)return 0;
+    return turn->release(now);
 }
-Vec RouteState::mouse(const Route& r,const ActionSignal& a,Time now,double dt,bool fresh){
+Vec RouteState::mouse(const Route& r,const ActionSignal& a,Time now,MouseTick tick){
     if(auto view=std::get_if<MouseView>(&r.transfer)){
-        if(!fresh)return {};
+        const auto v=a.control.v;
+        if(!turn&&tick.fresh&&(v.x||v.y))turn=std::make_unique<DirectionTurn>(view->counts_per_degree.x);
+        double sweep=0;
+        if(turn)sweep=tick.fresh?turn->sample(v,now,tick.direction_seconds,view->timing,view->follow)
+                                :turn->advance(now);
+        if(!tick.fresh)return {sweep,0};
         // Only the rate needs integration. Direction and distance produce
         // angular increments, all sharing one counts-per-degree calibration.
-        const double dx=a.degrees.x+a.rate.v.x*dt+flick(a.control.v,now,view->follow);
-        const double dy=a.degrees.y+a.rate.v.y*dt;
-        return {dx*view->counts_per_degree.x,dy*view->counts_per_degree.y};
+        const double dx=a.degrees.x+a.rate.v.x*tick.rate_seconds;
+        const double dy=a.degrees.y+a.rate.v.y*tick.rate_seconds;
+        return {sweep+dx*view->counts_per_degree.x,dy*view->counts_per_degree.y};
     }
     if(r.is<FixedTravel>()&&!edge)return {};
     return r.project(a);

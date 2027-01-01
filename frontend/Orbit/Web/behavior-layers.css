@@ -14,43 +14,42 @@
 #scene #profiles .fiLayerNav[data-custom=true],#detail .gyroDesk .fiLayerNav[data-custom=true]{
   background:var(--ink);color:var(--face)
 }
-.fiLayerNav[data-custom=true] svg{color:var(--marker)}
+.fiLayerNav[data-custom=true] button:not(:hover) svg{color:var(--marker)}
 #scene #profiles .fiLayerNav button,#detail .gyroDesk .fiLayerNav button{
-  display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;
-  border:0;padding:0;margin:0;cursor:pointer;font:var(--fi-key);font-size:14px;
-  box-shadow:none;background:transparent;color:inherit;translate:none;transform:none
+  position:relative;min-width:0;border:0;padding:0;margin:0;cursor:pointer;
+  box-shadow:none;background:transparent;color:inherit;translate:none;transform:none;transition:none
 }
 .fiLayerNav .fiLayerKey{flex:1}
 .fiLayerNav .fiLayerKey svg{flex:none;width:17px}
 .fiLayerKey b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fiLayerNav [data-step]{flex:0 0 25px}
-.fiLayerNav [data-step]::before,.fiScopeNav [data-scope-step]::before{
-  content:"";width:8px;height:12px;background:currentColor;
-  clip-path:polygon(0 0,50% 0,50% 16.67%,75% 16.67%,75% 33.33%,100% 33.33%,100% 66.67%,75% 66.67%,75% 83.33%,50% 83.33%,50% 100%,0 100%,0 66.67%,34% 66.67%,34% 33.33%,0 33.33%)
-}
-.fiLayerNav [data-step="-1"]::before{scale:-1 1}
+.fiLayerNav [data-step] .fiLayerCap{font:700 22px/1 Arial,sans-serif}
 #scene #profiles .fiLayerNav button:disabled,#detail .gyroDesk .fiLayerNav button:disabled{opacity:.2;cursor:default}
-#scene #profiles .fiLayerNav button:enabled:hover,#detail .gyroDesk .fiLayerNav button:enabled:hover{
-  background:var(--marker);color:var(--ink)
+/* Keep hit areas fixed. The faces share the profile buttons' motion in ui-system.css. */
+.fiLayerNav .fiLayerCap{
+  display:flex;align-items:center;justify-content:center;gap:6px;pointer-events:none;
+  position:absolute;inset:-2px 0;
+  border-color:transparent;box-shadow:none
 }
-.fiLayerNav .fiLayerKey:hover svg{color:inherit}
-#scene #profiles .fiLayerNav button:enabled:active,#detail .gyroDesk .fiLayerNav button:enabled:active{
-  box-shadow:inset 0 3px #19182044;padding-top:3px
-}
+.fiLayerNav button:first-child .fiLayerCap{left:-2px}
+.fiLayerNav button:last-child .fiLayerCap{right:-2px}
+.fiLayerNav button:enabled:hover .fiLayerCap{z-index:1;color:var(--ink);border-color:var(--ink)}
 #mappingTools button:disabled{opacity:.46;pointer-events:none}
-#strip .stripTools,.fiScopeNav:not([hidden]){display:flex;align-items:center}
-#strip .stripTools{gap:14px}
+/* Anchor the scope above the wheel without shifting the current action when it hides. */
+#strip .fiScopeNav{position:absolute;bottom:100%;align-self:center}
+.fiScopeNav:not([hidden]){display:flex;align-items:center}
 .fiScopeNav{color:var(--ink);white-space:nowrap}
 :is(#studio,#strip) .fiScopeNav button{
   display:flex;align-items:center;justify-content:center;gap:6px;box-sizing:border-box;
-  height:32px;min-width:26px;padding:0 4px;border:0;background:none;color:inherit;
+  height:36px;padding:8px 12px;border:0;background:none;color:inherit;white-space:nowrap;
   box-shadow:none;font:var(--fi-label);font-weight:700;cursor:pointer
 }
-:is(#studio,#strip) .fiScopeNav .scopeLabel{width:96px}
-.fiScopeNav b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fiScopeNav [data-scope-step]::before{display:block;scale:.85}
-.fiScopeNav [data-scope-step="-1"]::before{scale:-.85 .85}
-:is(#studio,#strip) .fiScopeNav button:hover{background:var(--marker)}
+.fiScopeNav b{max-width:134px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#studio #scopeChoice .scopeLabel{font-size:16px}
+:is(#studio,#strip) .fiScopeNav button:hover,
+.fiLayers .gateTitle button:enabled:hover,.fiLayers button[data-drop]:enabled:hover{
+  text-decoration:underline;text-underline-offset:4px
+}
 :is(#studio,#strip) .fiScopeNav button:active{translate:0 2px}
 dialog.fiLayers{
   position:fixed;inset:0;margin:auto;width:min(412px,94vw);max-width:none;max-height:calc(100dvh - 42px);
@@ -72,20 +71,6 @@ dialog.fiLayers::backdrop{background:rgba(25,24,32,.09)}
 .fiLayers button:is([data-add],[data-confirm],[type=submit]){background:var(--marker)}
 .fiLayers small,.fiLayers p{font:var(--fi-text);color:var(--fi-secondary);font-size:13px}
 .fiLayers p{margin:12px 20px 18px;line-height:1.65}
-.fiLayers label{margin:19px 20px}
-.fiLayers label :is(input:not([type=range]),select){margin-left:auto;width:68%;height:38px;box-sizing:border-box}
-.fiLayers fieldset{border:0;min-width:0;margin:0 20px;padding:0;gap:0}
-.fiLayers legend{float:left;margin-right:auto;padding:0}
-.fiLayers fieldset button{width:34%;box-shadow:none}
-.fiLayers fieldset button+button{border-left:none}
-.fiLayers fieldset button[aria-pressed=true]{background:var(--marker);box-shadow:inset 0 3px #19182040}
-.fiLayers .layerRange[hidden]{display:none}
-.fiLayers .layerRange input{appearance:none;height:12px;flex:1;padding:0;background:linear-gradient(to right,var(--signal) var(--depth,20%),var(--paper) 0);cursor:pointer}
-.fiLayers .layerRange input::-webkit-slider-thumb{
-  appearance:none;width:18px;height:26px;border:var(--fi-stroke);box-shadow:var(--fi-lift);
-  background:linear-gradient(90deg,var(--face) 38%,var(--ink) 38% 62%,var(--face) 62%)
-}
-.fiLayers output{font:700 16px var(--fi-font);min-width:48px;text-align:right}
 .fiLayers .layerList{padding:9px 12px;max-height:43vh;overflow:auto}
 .fiLayers .layerList p{margin:5px 8px 10px}
 .fiLayers .layerList>div{gap:0}
@@ -100,3 +85,48 @@ dialog.fiLayers::backdrop{background:rgba(25,24,32,.09)}
 .fiLayers aside small{margin-right:auto;white-space:nowrap}
 .fiLayers .layerList button:hover,.fiLayers aside button:hover{background:var(--paper);text-decoration:underline;text-underline-offset:4px}
 .fiLayers button:not(:disabled):active{transform:translate(2px,3px);box-shadow:none}
+dialog.fiLayers.editing{width:min(586px,94vw);overflow:hidden}
+.fiLayers.editing[open]{display:flex;flex-direction:column}
+.fiLayers.editing form{min-height:0;display:flex;flex-direction:column;margin:0}
+.fiLayers .gateMeta{display:flex;gap:18px;padding:19px 22px;border-bottom:1px solid var(--fi-rule)}
+.fiLayers .gateMeta label:first-child{flex:1}
+.fiLayers .gateMeta input{flex:1;width:0}
+.fiLayers .gateEditor{overflow-y:auto;overscroll-behavior:contain;min-height:0;scrollbar-width:thin}
+.fiLayers .gateGroup{padding:15px 22px 19px}
+.fiLayers .gateGroup+.gateGroup{border-top:1px solid var(--fi-rule)}
+.fiLayers .gateTitle{display:flex;align-items:center;gap:14px;min-height:34px}
+.fiLayers .gateTitle strong{font:var(--fi-subhead)}
+.fiLayers .gateTitle button{margin-left:auto}
+.fiLayers .gateTitle button,.fiLayers button[data-drop]{box-shadow:none;border:0;background:none;padding:5px 6px}
+.fiLayers button:disabled{opacity:.38;cursor:default}
+.fiLayers .gateRow{
+  margin-top:12px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 28px;
+  gap:13px 14px;align-items:center
+}
+.fiLayers .gateRow+.gateRow{border-top:1px solid var(--fi-rule);padding-top:15px;margin-top:16px}
+.fiLayers .gateRow select{width:100%;padding:7px 8px}
+.fiLayers button[data-drop]{font-size:20px}
+.fiLayers button[data-drop]:disabled{visibility:hidden}
+.fiLayers .gateDetails{
+  grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:9px;
+  padding-top:2px;font:var(--fi-label);color:var(--fi-secondary)
+}
+.fiLayers .gateDetails select{width:auto;max-width:100%;padding:4px 7px;font:var(--fi-label);color:var(--ink)}
+.fiLayers .conditionNumber{display:inline-flex;align-items:center;padding:3px 7px;background:var(--paper);border-bottom:2px solid var(--ink);gap:4px}
+.fiLayers .conditionNumber input{background:none;color:var(--ink);text-align:right;border:0;width:56px;padding:1px 0;font:var(--fi-key)}
+.fiLayers .conditionNumber input::-webkit-inner-spin-button{appearance:none}
+.fiLayers .gateTravel{display:flex;flex:1;align-items:center;gap:24px;min-width:255px}
+.fiLayers .gateTravel input[type=number]{width:36px}
+.fiLayers .gateRail{
+  position:relative;flex:1;min-width:80px;height:6px;box-shadow:0 0 0 1px var(--fi-rule);
+  background:linear-gradient(90deg,var(--ink) var(--threshold),var(--signal) var(--threshold) var(--max),var(--ink) var(--max))
+}
+.fiLayers .gateGrip{position:absolute;top:50%;left:var(--threshold);translate:-81% -50%;width:22px;height:27px}
+.fiLayers .gateGrip+.gateGrip{left:var(--max);translate:-19% -50%;scale:-1 1}
+.fiLayers .gateGrip input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;touch-action:none}
+.fiLayers .gateGrip:has(:focus-visible){outline:2px solid var(--marker);outline-offset:2px}
+.fiLayers .gateNote{margin:0 22px 16px}
+.fiLayers .gateNote:empty{display:none}
+.fiLayers .layerList small{overflow:hidden;text-overflow:ellipsis;max-width:55%}
+.fiLayers .layerList button{min-width:0}
+.fiLayers .layerList button b{min-width:0}

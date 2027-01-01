@@ -134,6 +134,7 @@ body{--memory:color-mix(in srgb,var(--signal) 29%,var(--face))}
 }
 #scene .side .ports .chip button{padding:8px 10px;font-size:15px;background:transparent}
 #scene .side .ports{gap:12px;padding:6px}
+#scene .recall .chip button[data-axis-view]{border-left:1px solid var(--ink);flex:none}
 #scene :is(.ports,.recall) .chip button.remove{border-left:1px solid var(--ink);font-size:18px;flex:0 0 28px;padding:0}
 #scene .chip:has(button:active){translate:1px 2px;box-shadow:1px 1px var(--ink)}
 #scene .chip button:active{translate:none}

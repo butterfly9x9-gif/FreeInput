@@ -85,3 +85,25 @@ assert.equal(saves,7)
   assert.equal(layers.effective(),db.profiles[1])
   assert.equal(layers.current(),null)
 }
+
+// A recorded action from a previous shop is not already bound in this shop.
+// Merely looking does not persist a row. Editing cannot import the base output.
+{
+  const model=editor('layer-model.js','layerModel')
+  const shop={id:'shop',name:'商店',rows:{}}
+  const base={bindings:{0:{in:['A'],out:['Q']}},params:{'0|in|A':{hold:540},'0|out|Q':{hz:12}},behaviorLayers:[shop]}
+  const db={profile:0,profiles:[base],actionIds:['use'],history:{0:{in:['A'],out:[],layerSources:{'in|A':[['商店']]}}}}
+  const layers=model(db)
+  layers.select('shop')
+  assert.deepEqual(layers.effective().params,{})
+  assert.equal(layers.effective().bindings[0],undefined)
+  layers.collect()
+  assert.deepEqual(shop.rows,{})
+  layers.effective().bindings[0]={in:['A'],out:[]}
+  layers.effective().params['0|in|A']={hold:220}
+  layers.collect()
+  layers.refresh()
+  assert.deepEqual(shop.rows.use,{member:true,in:['A'],out:[],params:{'in|A':{hold:220}}})
+  assert.equal(layers.effective().params['0|out|Q'],undefined)
+  assert.equal(base.params['0|in|A'].hold,540)
+}

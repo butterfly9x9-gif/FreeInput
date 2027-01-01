@@ -35,6 +35,11 @@
  & .aoPlot .scopePixels.edge {fill:#c5c2d490}
  & .aoPlot .scopePixels.brightTick {fill:var(--face)}
  & .aoPlot .scopePixels.tested {fill:var(--marker)}
+ & .aoPlot .turnArrow {fill:var(--signal);stroke:var(--ink);stroke-width:2;paint-order:stroke}
+ & .aoPlot .turnStick {fill:var(--face);stroke:var(--ink);stroke-width:3;shape-rendering:crispEdges}
+ & .aoPlot .turnInput {fill:var(--face);font:var(--fi-subhead)}
+ & .aoPlot .turnOutput {fill:var(--signal);font:var(--fi-subhead)}
+ & .aoPlot .viewCounts {fill:var(--signal);font:700 24px var(--fi-font)}
  & .analogRig .keyFoot {border-top:1px solid #ffffff29;color:var(--fi-dark-copy);font:var(--fi-key);gap:12px}
  & .keyFoot label {display:flex;align-items:center;gap:6px;white-space:nowrap}
  & .keyFoot label input {width:54px;text-align:center;background:none;border:none;border-bottom:2px solid #83818f;color:var(--face);font:700 17px var(--fi-font);padding:5px 0;cursor:text}
@@ -183,14 +188,26 @@
   &[data-output=mouse]{
     gap:0;padding-bottom:0;
     & .aoRoutes{margin-top:22px}
+    & .aoViewPages{display:flex;border-bottom:1px solid var(--fi-rule);margin-top:9px}
+    & .aoViewPages button{
+      flex:1;display:flex;align-items:center;justify-content:center;gap:9px;height:45px;
+      font:var(--fi-key);color:var(--fi-secondary);border-bottom:4px solid transparent
+    }
+    & .aoViewPages button:hover{color:var(--ink)}
+    & .aoViewPages button[aria-pressed=true]{color:var(--ink);border-color:var(--signal)}
+    & .aoViewPages svg{width:16px;height:16px;fill:currentColor;shape-rendering:crispEdges}
+    & .aoViewPages+.aoRoutes{margin-top:16px}
     & .aoAdjust{flex:1;gap:24px;justify-content:center;margin:0}
     & .motionField:not([hidden]){row-gap:4px}
     & .motionRail{grid-column:1/-1;grid-row:2}
     & .aoScale{margin-inline:-8px;padding-inline:23px}
     &[data-mode=speed]{
-      & .aoAdjust{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;align-items:center;gap:12px}
-      & .motionField:not([hidden]){display:flex;flex-direction:column;align-items:center;gap:10px}
-      & .motionField label{width:166px}
+      /* Keep the labels and readouts at full size. Only the vertical
+         track consumes the space left between the route keys and flags. */
+      & .aoAdjust{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;grid-template-rows:minmax(0,1fr);min-height:0;gap:12px;padding-block:12px}
+      & .motionField:not([hidden]){display:flex;flex-direction:column;align-items:center;gap:8px}
+      & .speedTravel{flex:1;min-height:0;height:auto}
+      & .motionField label{width:166px;flex:none}
     }
     &[data-mode=fixed]{
       & .aoAdjust{gap:0}
@@ -209,20 +226,23 @@
       display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto 1fr;gap:0 16px
     }
     &[data-mode=angle] .poseParam[data-field=counts]{
-      grid-column:1/-1;padding-block:18px;border-bottom:1px solid var(--fi-rule)
+      grid-column:1/-1;padding-block:15px;border-bottom:1px solid var(--fi-rule)
     }
     & .aoRotary:not([hidden]){
       display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0
     }
     & .aoRotary[data-field=scale]{grid-column:1/-1}
+    &[data-mode=angle] .aoAdjust:has([data-field=turnMs]){grid-template-rows:1fr}
     & .aoRotary .focusDial{width:108px;height:108px;margin:28px 0 14px}
     & .aoRotary label{width:138px;font-size:18px;padding-inline:14px}
     & .aoRotary label input[type=number]{font-size:25px}
     &>p{margin:0;display:flex;align-items:center;height:68px;flex:none;padding:0;border-top:1px solid var(--fi-rule)}
+    &>p.exponentHelp{height:auto;border:0;margin:0 0 16px;font:var(--fi-text);color:var(--fi-secondary)}
     &[data-mode=angle] .aoFlags button{justify-content:space-between;flex-direction:row-reverse;padding:0;font:var(--fi-subhead)}
     & .turnHelp{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0 0 14px;font:var(--fi-text);color:var(--fi-secondary)}
     & .turnHelp dt{font:var(--fi-label);color:var(--ink)}
     & .turnHelp dd{margin:0}
+    & #turnHelp{gap:6px 12px;margin-bottom:20px}
   }
 }
 @media(prefers-reduced-motion:no-preference){

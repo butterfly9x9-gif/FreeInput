@@ -11,6 +11,7 @@ using json::View;
 using json::Value;
 using Object=Value::Object;
 using Array=Value::Array;
+Value port_settings(View params,View instance);
 void resolve_surface_references(View board,Value& params,const string& key);
 using plan::Issue;
 
@@ -77,9 +78,9 @@ struct Inputs {
     std::map<string,string> member_labels;
     SensorCheck sensors{SensorCheck::Required};
     void subscribe(plan::Input&,const string&,View);
-    void surface(plan::Action&,const string&,View,const string&);
+    void surface(plan::Action&,const string&,View,const string&,Value*);
     void read(plan::Action&,const string& port,View settings,const string& key,
-              std::vector<Issue>& warnings);
+              std::vector<Issue>& warnings,Value* effective=nullptr);
 };
 Review observe(View request);
 Review inspect_base(View,const SourceLayout*);

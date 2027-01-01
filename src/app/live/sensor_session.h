@@ -1,19 +1,20 @@
 #pragma once
 #include "app/live/ports.h"
 #include "core/gyro/calibration.h"
-#include "core/gyro/quaternion_motion/gravity_evidence.h"
+#include "app/live/gravity_probe.h"
 #include "core/geometry/vector.h"
 #include <stdexcept>
 
 namespace mapper::app::live {
-enum class Gravity { Unused,Checking,Verified,Rejected,Unconfirmed };
 enum class Calibration { Unavailable,Idle,Collecting,Ready,Failed };
 struct SensorStatus {
     Gravity gravity{};
     Calibration calibration{};
     size_t samples{};
     bool has_bias{};
-    bool gravity_blocked()const{
+    bool allow_unverified{};
+    bool gravity_blocked()const{return gravity_warning()&&!allow_unverified;}
+    bool gravity_warning()const{
         return gravity==Gravity::Rejected||gravity==Gravity::Unconfirmed;
     }
 };
@@ -22,7 +23,7 @@ struct SensorStatus {
 // separate baseline, including reconnects to a device with the same key.
 class SensorSession {
     using Observation=core::behavior::Observation;
-    core::quaternion_motion::GravityEvidence evidence_;
+    GravityProbe evidence_;
     core::gyro_calibration::ZeroRateBias zero_;
     std::optional<core::behavior::Triple> bias_;
     Time last_sample_{},started_{};
@@ -33,16 +34,12 @@ public:
         status={gravity?Gravity::Checking:Gravity::Unused,processed?Calibration::Idle:Calibration::Unavailable};
     }
     void observe(SensorStatus& status,const Observation& f,Time now){
-        if(!f.motion||status.gravity==Gravity::Unused||status.gravity_blocked())return;
+        if(!f.motion||status.gravity==Gravity::Unused||status.gravity_warning())return;
         using namespace core::quaternion_motion;
         Vec3 g{f.gyro[0],f.gyro[1],f.gyro[2]},a{f.accel[0],f.accel[1],f.accel[2]};
-        if(!finite(g))throw std::invalid_argument("GYRO_UNUSABLE: nonfinite sample");
-        if(!finite(a)){status.gravity=Gravity::Rejected;return;}
-        try{
-            evidence_.observe(g,a,f.measurement,f.sensor_segment(),250*ms);
-        }catch(const std::invalid_argument&){status.gravity=Gravity::Rejected;return;}
+        auto result=evidence_.observe(g,a,f.measurement,f.sensor_segment());
         last_sample_=now;
-        if(evidence_.verified)status.gravity=Gravity::Verified;
+        if(result!=Gravity::Checking)status.gravity=result;
     }
     // Finish the gravity check before acquiring visibility or creating devices.
     // Only a lost connection interrupts verification. No probe frame reaches a binding.
@@ -67,6 +64,13 @@ public:
     void feed(SensorStatus& status,Observation* f,Time now){
         if(f){
             observe(status,*f,now);
+            if(status.allow_unverified&&f->motion){
+                using namespace core::quaternion_motion;
+                if(!finite(Vec3{f->gyro[0],f->gyro[1],f->gyro[2]}))
+                    throw std::invalid_argument("GYRO_UNUSABLE: nonfinite sample");
+                // An invalid vector cannot enter the estimator or user filters.
+                if(!finite(Vec3{f->accel[0],f->accel[1],f->accel[2]}))f->accel={};
+            }
             f->gyro_bias=bias_;
         }
         if(status.gravity==Gravity::Verified&&now-last_sample_>=verification_limit){

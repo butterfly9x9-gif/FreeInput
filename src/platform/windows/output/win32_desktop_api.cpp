@@ -3,6 +3,38 @@
 
 namespace mapper::platform::windows::output {
 namespace {
+// MapVirtualKey can return the unprefixed keypad scan for a navigation VK.
+// Preserve the physical cluster on both edges, also for virtual-key delivery.
+constexpr bool extended_key(WORD vk) {
+    switch(vk) {
+    case VK_RCONTROL:case VK_RMENU:case VK_INSERT:case VK_DELETE:
+    case VK_HOME:case VK_END:case VK_PRIOR:case VK_NEXT:
+    case VK_LEFT:case VK_RIGHT:case VK_UP:case VK_DOWN:
+    case VK_LWIN:case VK_RWIN:case VK_APPS:
+    case VK_NUMLOCK:case VK_DIVIDE:case VK_SNAPSHOT:return true;
+    default:return false;
+    }
+}
+
+KEYBDINPUT keyboard_input(WORD vk,bool down,bool use_scan) {
+    KEYBDINPUT key{};
+    key.wVk=vk;
+    if(!down)key.dwFlags|=KEYEVENTF_KEYUP;
+    if(extended_key(vk))key.dwFlags|=KEYEVENTF_EXTENDEDKEY;
+    // Pause has an E1 sequence. Print Screen may translate to SysRq (54)
+    // instead of its dedicated E0 37 sequence.
+    if(use_scan&&vk!=VK_PAUSE){
+        const auto scan=vk==VK_SNAPSHOT?0xe037u:MapVirtualKeyW(vk,MAPVK_VK_TO_VSC_EX);
+        if(scan){
+            key.wVk=0;
+            key.wScan=WORD(scan&255);
+            key.dwFlags|=KEYEVENTF_SCANCODE;
+            if((scan>>8)==0xe0)key.dwFlags|=KEYEVENTF_EXTENDEDKEY;
+        }
+    }
+    return key;
+}
+
 class Win32DesktopApi final : public DesktopApi {
     NativeSendInput send_;
     std::uint32_t error_{};
@@ -12,22 +44,8 @@ public:
         INPUT i{};
         if(o.kind==core::EventKind::Keyboard) {
             if(!o.code || o.code>254) return Status::Invalid;
-            i.type=INPUT_KEYBOARD; i.ki.wVk=o.code;
-            i.ki.dwFlags=o.pressed?0:KEYEVENTF_KEYUP;
-            if(o.scan_code){
-                const auto scan=MapVirtualKeyW(o.code,MAPVK_VK_TO_VSC_EX);
-                if(scan&&o.code!=VK_PAUSE){
-                    i.ki.wVk=0;i.ki.wScan=WORD(scan&255);
-                    i.ki.dwFlags|=KEYEVENTF_SCANCODE;
-                    if((scan>>8)==0xe0)i.ki.dwFlags|=KEYEVENTF_EXTENDEDKEY;
-                }
-            }else switch(o.code) {
-            case VK_RCONTROL:case VK_RMENU:case VK_INSERT:case VK_DELETE:
-            case VK_HOME:case VK_END:case VK_PRIOR:case VK_NEXT:
-            case VK_LEFT:case VK_RIGHT:case VK_UP:case VK_DOWN:
-            case VK_NUMLOCK:case VK_DIVIDE:case VK_SNAPSHOT:
-                i.ki.dwFlags|=KEYEVENTF_EXTENDEDKEY; break;
-            }
+            i.type=INPUT_KEYBOARD;
+            i.ki=keyboard_input(o.code,o.pressed,o.scan_code);
         } else if(o.kind==core::EventKind::MouseWheel) {
             if(o.y||o.x < -100||o.x>100)return Status::Invalid;
             if(!o.x)return Status::Ok;

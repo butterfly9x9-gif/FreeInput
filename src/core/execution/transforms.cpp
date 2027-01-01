@@ -35,17 +35,24 @@ void Outputs::transform(State& state,const Destination& dest,const Inputs& input
         [&](auto link){return inputs.values()[link.input].level.touching;});
     out.active=s.active||retained||contactHeld;
     out.rising=s.edge;
+    // A layer can take just the direction away while another lane (such
+    // as angular rate) keeps the same destination active.
+    if(state.direction_source&&!inputs.accepted(*state.direction_source)){
+        s.turn.reset();
+        state.direction_source.reset();
+    }
     if(!out.active){
         if(s.was_active&&(r.kind==Route::Kind::Analog||r.kind==Route::Kind::Motion))
             out.pad=behavior::Change{now,r.port,false};
         // Centering a stick stops velocity without recentering virtual gravity.
         if(f&&r.kind==Route::Kind::Motion&&!r.raw)state.clock.sample(*f,now,{});
         s.edge=s.was_active=false;
-        s.turn.reset();
+        out.counts.x+=s.release_direction(now);
         s.previous.reset();
         return;
     }
     s.was_active=true;
+    const auto previous_source=state.direction_source;
     ActionSignal turn,match,contact;
     double interval=0;
     for(auto link:dest.links){
@@ -74,7 +81,10 @@ void Outputs::transform(State& state,const Destination& dest,const Inputs& input
             break;
         }
         case C::DisplacementToTurn:turn.include_turns(level.displacement);break;
-        case C::DirectionToTurn:turn.include(level);break;
+        case C::DirectionToTurn:
+            if(behavior::stronger(level.v,turn.control.v))state.direction_source=link.input;
+            turn.include(level);
+            break;
         case C::Integrate:
             if(sample.motion.fresh){
                 turn.include(level);
@@ -110,7 +120,13 @@ void Outputs::transform(State& state,const Destination& dest,const Inputs& input
     if(r.kind==Route::Kind::Touch){
         s.touch(Slot(&state-states_.data()),r,surfaces_.at(r.port),contact.control,fingers_,f!=nullptr);
     }else if(r.kind==Route::Kind::Mouse&&!r.is<behavior::MouseSpeed>()){
-        const auto delta=s.mouse(r,turn,now,interval,f!=nullptr);
+        behavior::MouseTick tick{f!=nullptr,interval};
+        if(f&&state.direction_source){
+            const auto dt=state.clock.sample(*f,now,turn.control.v);
+            // A different winning direction is not a radial movement.
+            if(previous_source==state.direction_source)tick.direction_seconds=dt.value_or(0.);
+        }
+        const auto delta=s.mouse(r,turn,now,tick);
         out.counts.x+=delta.x;
         out.counts.y+=delta.y;
     }else if(r.kind==Route::Kind::Analog&&r.is<behavior::FixedTravel>()){

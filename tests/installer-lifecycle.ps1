@@ -12,6 +12,10 @@ New-Item -ItemType Directory -Path (Split-Path $sentinel)|Out-Null
 Set-Content -LiteralPath $sentinel 'synthetic user configuration'
 $sentinelHash=(Get-FileHash -LiteralPath $sentinel).Hash
 . "$repo/frontend/installer/InstallerFiles.ps1"
+$sample=[pscustomobject]@{product='FreeInput.Orbit';version='1.2.3';preview=0}
+if((Get-FreeInputInstallerBuildId $sample ('AB'*32)) -cne '1.2.3-abababababab'){throw 'Stable build ID mismatch'}
+$sample.preview=1
+if((Get-FreeInputInstallerBuildId $sample ('AB'*32)) -cne '1.2.3-preview-abababababab'){throw 'Preview build ID mismatch'}
 function Check([bool]$ok,[string]$message){if(!$ok){throw $message};Write-Output "PASS $message"}
 function FixtureEntry([string]$version){
  if($version -eq 'fixture-v1'){return 'Mapper.Frontend.exe'}
@@ -30,8 +34,8 @@ function BuildFixture([string]$version,[switch]$Fail){
  if($LASTEXITCODE){throw "Fixture compile failed; see compile-$version.log"}
  return "$workRoot/setups/FreeInput-$version-Setup-x64.exe"
 }
-function Install([string]$exe,[string]$label){
- $p=Start-Process -FilePath $exe -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',('/DIR="'+$install+'"'),('/GROUP="FreeInput Installer Fixture"'),('/LOG="'+$workRoot+'/install-'+$label+'.log"')) -PassThru -Wait -WindowStyle Hidden
+function Install([string]$exe,[string]$label,[int]$Update=0){
+ $p=Start-Process -FilePath $exe -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/FIUPDATE=$Update",('/DIR="'+$install+'"'),('/GROUP="FreeInput Installer Fixture"'),('/LOG="'+$workRoot+'/install-'+$label+'.log"')) -PassThru -Wait -WindowStyle Hidden
  return $p.ExitCode
 }
 function Pointer([string]$key){$line=Get-Content -LiteralPath "$install/versions.ini"|Where-Object {$_ -like "$key=*"};if($line){return $line.Substring($key.Length+1)};return ''}
@@ -63,7 +67,14 @@ Launch '--standard' 'fixture-v2'
 Launch '--previous-standard' 'fixture-v1'
 Check ((Install $two 'repair') -eq 0) 'same-version repair'
 Check ((Pointer 'Previous') -eq 'fixture-v1') 'repair retains previous pointer'
-Check ((Install $three 'v3') -eq 0) 'Orbit to Orbit upgrade'
+# The fixture host returns nonzero without its output path. Simulate a broken
+# new runtime after file verification, before the installer activates it.
+Check ((Install $three 'probe-failed' 1) -ne 0) 'failed runtime probe blocks update'
+Check ((Pointer 'Current') -eq 'fixture-v2' -and (Pointer 'Previous') -eq 'fixture-v1') 'probe failure preserves both pointers'
+$env:FREEINPUT_FIXTURE_RESULT="$workRoot/probe-result.txt"
+try { Check ((Install $three 'v3' 1) -eq 0) 'Orbit to Orbit update with runtime probe' }
+finally { Remove-Item Env:FREEINPUT_FIXTURE_RESULT }
+Check (Test-Path "$workRoot/probe-result.txt") 'installer probed the new runtime'
 Check ((Pointer 'Current') -eq 'fixture-v3' -and (Pointer 'Previous') -eq 'fixture-v2') 'Orbit upgrade retains Orbit pointer'
 # An old shortcut may survive upgrades. Check that this installer actually wrote it.
 Check (Select-String -LiteralPath "$workRoot/install-v3.log" -SimpleMatch 'FreeInput（启动上一版本）.lnk' -Quiet) 'Orbit upgrade creates previous version shortcut'

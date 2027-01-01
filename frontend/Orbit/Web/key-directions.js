@@ -78,13 +78,14 @@ const keyDirections=(()=>{
     if(!input)return
     const {specs,domain,read}=input
     const channels=specs.filter(s=>s.direction!=null)
-    const regions=channels.length?channels:specs
+    const regions=channels.length?channels:specs,active=new Set()
     function project(x,y){
       const {r,a}=input.point(x,y)
       let mask=0
       for(const spec of regions){
-        const hit=stickSample(spec,r,a,domain)
-        if(!hit)continue
+        const hit=stickSample(spec,r,a,domain,active.has(spec))
+        if(!hit){active.delete(spec);continue}
+        active.add(spec)
         const dir=hit.direction??Math.floor(stickTurn(a+22.5)/45)%8
         mask|=directionMask(dir)
       }

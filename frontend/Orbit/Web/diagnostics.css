@@ -51,3 +51,4 @@
 .driverItem h4{font:var(--fi-key);margin:0}
 .driverItem>div{margin-top:14px}
 #overlay .driverReport [role=status]{white-space:pre-line;max-height:120px;overflow:auto}
+.driverFlag{display:inline-block;width:17px;line-height:17px;text-align:center;background:var(--marker);color:var(--ink);margin-right:8px}

@@ -15,8 +15,15 @@ using core::behavior::Motion;
 using core::behavior::Stick;
 using core::behavior::TouchInput;
 using core::behavior::Channel;
+inline std::optional<core::geometry::Band<double>> hold_band(View v){
+    if(!v.p)return {};
+    if(v.list().size()!=2||!v.at(0).get<json::Number>()||!v.at(1).get<json::Number>())
+        throw std::invalid_argument("invalid holdBand");
+    return core::geometry::Band<double>{v.at(0).num(),v.at(1).num()};
+}
 struct Layout {
     std::map<string,int> buttons;
+    std::shared_ptr<const core::behavior::ControlContext> controls;
     std::map<string,View> groups,calibration;
     std::set<string> single;
     bool generic;
@@ -32,6 +39,7 @@ struct Layout {
     TouchInput touch_region(View area,View op)const;
     Channel channel(View item)const;
 };
+core::filters::Requests scripts(View,core::filters::Target);
 core::behavior::Stage stage(View);
 core::behavior::Motion::GestureRule posture(unsigned direction,View settings);
 bool upgrade_mouse_path(json::Value::Object& path);

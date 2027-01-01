@@ -41,17 +41,21 @@ function connectGyro(button,press,exit){
       send('flush',{token})
     })
   }
-  const gateKeys=inputSources()
-  const keys=gateKeys.map(({id,name,type,subtype})=>({id,name,type,subtype}))
+  const gateKeys=conditionSources()
+  const keys=gateKeys.map(({id,name,type,subtype,hidden})=>({id,name,type,subtype,hidden}))
   let lastKeys=''
   detail.sampleGate=()=>{
     if(!ready)return
-    const held=gateKeys.filter(k=>sourceActive(k.el)).map(k=>k.id)
+    const held=gateKeys.filter(sourceActive).map(k=>k.id)
     const fingerprint=held.join('|')
     if(fingerprint!==lastKeys){lastKeys=fingerprint;send('gateKeys',{held})}
   }
   const gestures=gestureSession(send,link)
-  let ready=false,session=-1
+  let ready=false,session=-1,closeWarning=null
+  function sensorChanged(){
+    if(ready)send('gravity',{action:session,warning:gyroSafety.warning})
+  }
+  window.addEventListener('gyro-safety',sensorChanged)
   detail.refreshAction=()=>{
     drawStrip()
     const bound=active().in.includes(id)
@@ -65,7 +69,9 @@ function connectGyro(button,press,exit){
     const target=sessions[session]
     if(target?.action===db.actionIds[current]&&target.profile===profile()){gestures.refresh();return}
     session=sessions.push({action:db.actionIds[current],profile:profile()})-1
-    send('load',{native:!!bridge,action:session,keys,params:gestures.editingParams()})
+    closeWarning?.()
+    closeWarning=null
+    send('load',{native:!!bridge,action:session,warning:gyroSafety.warning,keys,params:gestures.editingParams()})
   }
   function commit(token,motion){
     if(!Number.isInteger(token)||!sessions[token])return
@@ -74,7 +80,7 @@ function connectGyro(button,press,exit){
     if(index<0||target.profile!==profile())return
     // Browsing another mode is a preview. Only explicit binding replaces it.
     const prior=gyroParams(index)
-    if((usesGyro(index)||db.history[index]?.in.includes(id))&&gyroMode(index)!==motion.mode)return
+    if((usesGyro(index)||memory(index).in.includes(id))&&gyroMode(index)!==motion.mode)return
     if(motion.mode==='姿态'){
       // An unassigned direction must never turn into a blank quick binding.
       if(!Object.keys(prior?.gestures||{}).length)return
@@ -93,6 +99,14 @@ function connectGyro(button,press,exit){
     if(m.task==='save'&&m.motion)commit(m.action,m.motion)
     if(m.task==='flushed')drains.get(m.token)?.()
     if(m.action===session){
+      if(m.task==='confirmQuaternion'&&!closeWarning){
+        const reply=accepted=>{
+          closeWarning=null
+          if(session===m.action)send('quaternionDecision',{action:session,accepted})
+        }
+        if(!gyroSafety.warning||gyroSafety.warning==='missing')reply(!gyroSafety.warning)
+        else closeWarning=quaternionReview(gyroSafety.warning,false,reply)
+      }
       if(m.task==='observe'&&bridge)bridge.postMessage({type,session:probe,seq:m.seq,observe:m.observe,frame:m.frame})
       if(m.task==='state')gestures.sync(m.motion)
       if(m.task==='plotAdjust')gestures.plotEdit(m.k,m.key,m.value)
@@ -148,7 +162,9 @@ function connectGyro(button,press,exit){
   press.onwheel=link.onwheel=switchAction
   detail.refreshAction()
   window.addEventListener('message',receive)
-  detail.sampleMotion=data=>{if(ready)send('sample',{data})}
+  detail.sampleMotion=(motion,sample,device)=>{
+    if(ready)send('sample',{data:{...motion,controls:scriptControls(sample,device)}})
+  }
   detail.flushGyro=flushGyro
   const {detachFocus,fit}=positionFocus(button,press,172,camera=>{if(ready)send('scale',{camera})})
   detail.onclose=()=>{
@@ -156,6 +172,8 @@ function connectGyro(button,press,exit){
       bridge.removeEventListener('message',observed)
       bridge.postMessage({type,session:probe,close:true})
     }
+    closeWarning?.()
+    window.removeEventListener('gyro-safety',sensorChanged)
     window.removeEventListener('keydown',artKey)
     detachDismiss()
     detachFocus()

@@ -31,6 +31,7 @@ class Services final : public session::Environment {
     bool registered_{};
 public:
     Services(Input& in,Output& out);
+    std::unique_ptr<session::CursorFeed> watch_cursor()override;
     void lock()override{lease_.acquire(local_data());}
     void unlock()override{lease_.release();}
     void hide()override;

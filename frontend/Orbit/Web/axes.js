@@ -24,6 +24,40 @@ function axisSign(id){
 }
 const parentAxis=id=>axisSign(id)?id.slice(0,-1):id
 const axisChildren=id=>[id+'−',id+'+']
+// The board has one persistent presentation per device. A behavior close-up
+// may need a different projection, but must never write to the board.
+function axisPresentation(state,ports){
+  const open=new Set(state.open),halves=new Set(state.halves)
+  // The focused binding wins if several forms of the same control coexist.
+  for(const id of [...ports].reverse()){
+    if(sticks.includes(id)){open.delete(id);continue}
+    const root=parentAxis(id)
+    if(axes.slice(2).includes(root))open.add(groupFor(root))
+    else if(!hidAxes.includes(root))continue
+    if(axisSign(id))halves.add(root)
+    else halves.delete(root)
+  }
+  return {...state,open:[...open],halves:[...halves]}
+}
+function axisViewLabel(id){
+  const state=board(),device=deviceLibrary.source(),root=parentAxis(id)
+  if(device&&!device.ports.includes(root))return ''
+  const stick=groupFor(root)
+  if(sticks.includes(id))return state.open.includes(id)&&!partialCluster(id)?'显示摇杆':''
+  if(!axisSource(id)||triggerIds.includes(root)||hidAxes.includes(root)!==(inputKind()==='通用 HID'))return ''
+  if(packs().some(g=>g.members.some(k=>parentAxis(k)===root)))return ''
+  if(!!state.halves?.includes(root)!==!!axisSign(id))return axisSign(id)?'显示单向轴':'显示双向轴'
+  return stick&&!state.open.includes(stick)?'显示分轴':''
+}
+function showAxisPort(id){
+  if(!axisViewLabel(id))return
+  clearBuild()
+  deviceLibrary.showAxis(id)
+  const state=board(),view=axisPresentation(state,[id])
+  state.open=view.open
+  state.halves=view.halves
+  rebuildBoard()
+}
 function enableHalves(id,state){
   if(!state.halves?.includes(id))(state.halves??=[]).push(id)
   state.single=state.single?.filter(k=>k!==id)
@@ -32,13 +66,16 @@ function enableHalves(id,state){
 }
 // The two 62px rails normally flank the former centre. Find a nearby free
 // pair, including stacked positions on a densely populated stick.
-function arrangeHalves(id,anchor){
+function arrangeHalves(id,anchor,other=null){
   const pad=anchor.closest('.pad'),rect=pad.getBoundingClientRect(),scale=rect.width/600
-  const taken=[...pad.querySelectorAll('.control,.vacant')].filter(b=>b!==anchor&&b.offsetWidth).map(b=>{
+  const s=board(),group=groupFor(id),cap=stickSwitch[group]
+  // The stick switch can be placed after its rails, unless manually moved.
+  const movable=b=>cap&&b.dataset.id===cap&&!b.dataset.pack&&!s.offsets[cap]
+  const taken=[...pad.querySelectorAll('.control,.vacant')].filter(b=>b!==anchor&&b!==other&&b.offsetWidth&&!movable(b)).map(b=>{
     const box=b.getBoundingClientRect()
     return [b.offsetLeft,b.offsetTop,box.width/scale/2+33,box.height/scale/2+(b.matches('.direction')?20:16)]
   })
-  const x=anchor.offsetLeft,y=anchor.offsetTop
+  const x=other?(anchor.offsetLeft+other.offsetLeft)/2:anchor.offsetLeft,y=anchor.offsetTop
   const free=([a,b])=>a>=32&&a<=568&&b>=16&&b<=340&&
     taken.every(([cx,cy,w,h])=>Math.abs(cx-a)>=w||Math.abs(cy-b)>=h)
   let best=Infinity,pair
@@ -54,9 +91,14 @@ function arrangeHalves(id,anchor){
     }
   }
   if(!pair)return false
-  const s=board(),origin=s.offsets[id]||s.offsets[groupFor(id)]||[0,0]
+  const origin=(!other&&s.offsets[id])||s.offsets[group]||[0,0]
   axisChildren(id).forEach((k,i)=>{
     s.offsets[k]=[pair[i][0]-x+origin[0],pair[i][1]-y+origin[1]]
+    if(other){
+      const el=i?other:anchor
+      el.style.left=pair[i][0]+'px'
+      el.style.top=pair[i][1]+'px'
+    }
   })
   return true
 }

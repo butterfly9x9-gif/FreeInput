@@ -59,6 +59,22 @@ Value operation(View board,View zone,View op,const string& key){
     require(matches==1&&!slot.empty(),"unresolved-slot",key,slot);
     return Value{std::move(fields)};
 }
+
+void resolved_row(Value& row,View zone,const Value& op){
+    auto& binding=std::get<Object>(row.data);
+    binding["op"]=op;
+    auto& area=std::get<Object>(binding.at("area").data);
+    for(auto field:{"x","y","w","h","name"}){
+        if(auto v=zone[field];v.p)area[field]=*v.p;
+        else area.erase(field);
+    }
+}
+void orientation(View board,Value& data){
+    if(!View(data)["orientation"].p&&!board["angle"].num()&&!board["flipX"].flag()&&!board["flipY"].flag())return;
+    Object values;
+    for(auto key:{"angle","flipX","flipY"})if(board[key].p)values[key]=*board[key].p;
+    std::get<Object>(data.data)["orientation"]=Value{std::move(values)};
+}
 }
 
 void resolve_surface_references(View board,Value& params,const string& key){
@@ -67,14 +83,14 @@ void resolve_surface_references(View board,Value& params,const string& key){
     for(auto& item:std::get<Array>(std::get<Object>(params.data).at("touchInput").data)){
         View row(item);
         auto zone=resolve_zone(board,row,key);
-        auto& binding=std::get<Object>(item.data);
-        binding["op"]=operation(board,zone,row["op"],key);
-        auto& area=std::get<Object>(binding.at("area").data);
-        for(auto field:{"x","y","w","h","name"})if(auto v=zone[field];v.p)area[field]=*v.p;
+        auto op=operation(board,zone,row["op"],key);
+        resolved_row(item,zone,op);
     }
+    orientation(board,params);
 }
 
-void Inputs::surface(plan::Action& action,const string& port,View p,const string& key){
+void Inputs::surface(plan::Action& action,const string& port,View p,const string& key,Value* effective){
+    if(effective)*effective=port_settings(p,{});
     auto board=catalog.layout.surface;
     const auto rows=p["touchInput"].list();
     const bool raw=p["passTouch"].flag()&&(rows.empty()||board["raw"].flag(p["touchMode"].str()=="raw"));
@@ -95,10 +111,16 @@ void Inputs::surface(plan::Action& action,const string& port,View p,const string
     }
     require(!board["raw"].flag(),"inactive-surface",key);
     require(!rows.empty()&&rows.size()<=256,"missing-region",key);
+    if(effective)orientation(board,*effective);
+    size_t ordinal=0;
     for(View row:rows){
         const auto z=resolve_zone(board,row,key);
         const auto zone=z["id"].str();
         auto data=operation(board,z,row["op"],key);
+        if(effective){
+            auto& items=std::get<Object>(effective->data).at("touchInput");
+            resolved_row(std::get<Array>(items.data)[ordinal++],z,data);
+        }
         View op(data);
         const auto type=op["type"].str();
         const bool button=type=="contact"||type=="click";

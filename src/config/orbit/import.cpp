@@ -90,10 +90,12 @@ Review inspect_base(View doc,const SourceLayout* source){
                     require(!p.p||p.get<Object>(),"invalid-parameters",path);
                     if(side=="in"){
                         const auto before=action.inputs.size();
-                        reader.read(action,port,p,path,review.notes[key]);
+                        Value effective;
+                        reader.read(action,port,p,path,review.notes[key],&effective);
                         if(action.inputs.size()!=before){
-                            const auto& motion=action.inputs.back().processor->channel.motion;
-                            review.input_ports[key].push_back({port,motion&&motion->needs_gravity()});
+                            const auto& processor=*action.inputs.back().processor;
+                            const auto& motion=processor.channel.motion;
+                            review.admitted[key].inputs.push_back({port,motion&&motion->needs_gravity(),std::move(effective),processor.owner});
                             review.labels.emplace(action.inputs.back().processor->endpoint,port);
                         }
                     }else{
@@ -102,6 +104,7 @@ Review inspect_base(View doc,const SourceLayout* source){
                         auto target=output(port,p,binding,review.notes[key]);
                         if(binding.empty())target.binding=identity({key,"out",target.endpoint});
                         review.labels.emplace(target.endpoint,port);
+                        review.admitted[key].outputs.push_back({port,false,port_settings(p,{}),{}});
                         action.outputs.push_back(std::move(target));
                     }
                 }

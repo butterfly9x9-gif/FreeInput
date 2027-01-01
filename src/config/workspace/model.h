@@ -72,6 +72,15 @@ const Preset& recall(const Options&,const string& layer_name,int variant=-1);
 struct Memory {
     Strings ports;
     std::map<string, Options> options;
+    bool offers(const string& port,const string& key) const {
+        auto it=options.find(port);
+        return it!=options.end()&&it->second.available(key);
+    }
+    Strings local_ports(const string& key) const {
+        Strings result;
+        for(auto& port:ports)if(offers(port,key))result.push_back(port);
+        return result;
+    }
 };
 struct Action {
     string id, title;
@@ -80,7 +89,7 @@ struct Action {
     Object extra;
     bool recorded{};
     // Explicit OCR library entries are suggestions, not successful runs.
-    Resources library_outputs;
+    std::map<string,Resources> suggestions;
 };
 struct Binding {
     Strings ports;
@@ -132,12 +141,14 @@ enum class Restore { Automatic, Selected };
 Value restore(Profile&, const Preset&, Restore mode=Restore::Automatic);
 struct Result {
     Array pending, notices, affected;
+    // Only an explicit request to add an existing action may seed an empty row.
+    std::map<string,Resources> seeds;
 };
 void complete(Workspace&, Result&);
 void complete_all(Workspace&, Result&, View previous={});
 void command(Workspace&, View, Result&);
 void device(Workspace&, View, Result&);
-void quick(Workspace&, View, Result&,const string& hold_gate={});
+void quick(Workspace&, View, Result&,const Resources& hold_gates={});
 void table(Workspace&, View, Result&);
 void rename_action(Workspace&, View);
 void catalog_command(Workspace&, View);

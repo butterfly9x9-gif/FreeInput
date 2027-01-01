@@ -53,16 +53,7 @@ const escapeText=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').rep
 
 let mode='intro',current=0,family='鼠标'
 const sides=['in','out']
-// Reading an empty action must not create a persistent suggestion. The
-// transient object also gives focus sessions a stable per-action identity.
-const emptyMemories=new Map()
-function memory(i=current){
-  const id=db.actionIds[i]
-  if(!emptyMemories.has(id))emptyMemories.set(id,{in:[],out:[]})
-  const saved=db.history[i]||emptyMemories.get(id)
-  const manual=db.libraryOutputs?.[id]
-  return manual?.length?{...saved,out:[...new Set([...saved.out,...manual])]}:saved
-}
+function memory(i=current){return bindingHistory.ports(i)}
 const active=()=>profile().bindings[current]??={in:[],out:[]}
 const other=side=>side==='in'?'out':'in'
 function paramKey(side,id,index=current){return index+'|'+side+'|'+id}
@@ -103,7 +94,9 @@ function bindingChip(side,id,overview=false){
   const attrs=overview?(bound?'data-end':'data-memory')+'="'+side+'" data-port="'+id+'"':'data-recall="'+id+'"'
   const name=escapeText(portText(side,id))
   const hint=bound?(overview?'查看控件':'解除当前绑定'):'绑定'
-  return '<span class="chip '+(bound?'mapped':'candidate')+'"><button '+attrs+' title="'+hint+'">'+name+'</button>'+
+  const label=bound&&!overview&&side==='in'?axisViewLabel(id):''
+  const reveal=label?'<button data-axis-view="'+id+'" title="切换布局显示，保留所有行为的绑定和参数">'+label+'</button>':''
+  return '<span class="chip '+(bound?'mapped':'candidate')+'"><button '+attrs+' title="'+hint+'">'+name+'</button>'+reveal+
     '<button class="remove" data-remove="'+side+'" data-key="'+id+'" aria-label="管理 '+name+'" title="解除绑定或移除常用">×</button></span>'
 }
 function manageBinding(side,id){
@@ -120,19 +113,25 @@ function manageBinding(side,id){
     const choice=dialog.returnValue
     dialog.remove()
     if(choice==='forget'){
-      if(behaviorLink&&memory()[side].includes(id)){
+      if(behaviorLink){
+        if(!memory()[side].includes(id)){
+          if(bound)bind(side,id)
+          return
+        }
         const action=db.actionIds[current]
-        if(!await behaviorLink.execute({op:'forget',action,side,port:id}))return
+        if(!await behaviorLink.execute({op:'forget',action,side,port:id,layer:layers.id()}))return
         if(db.actionIds[current]!==action)return
+        if(bound)bind(side,id)
+        return
       }
       if(side==='out'&&db.libraryOutputs?.[db.actionIds[current]])
         db.libraryOutputs[db.actionIds[current]]=db.libraryOutputs[db.actionIds[current]].filter(k=>k!==id)
       const key=paramKey(side,id)
       if(db.history[current])db.history[current][side]=db.history[current][side].filter(k=>k!==id)
-      delete memory().settings?.[key]
-      delete memory().variants?.[side+'|'+id]
-      delete memory().layerSources?.[side+'|'+id]
-      if(id===gyroId)delete memory().poses
+      delete db.history[current]?.settings?.[key]
+      delete db.history[current]?.variants?.[side+'|'+id]
+      delete db.history[current]?.layerSources?.[side+'|'+id]
+      if(id===gyroId&&db.history[current])delete db.history[current].poses
       delete profile().params[key]
     }else if(choice!=='unbind')return
     if(bound)bind(side,id)
@@ -156,7 +155,7 @@ function bind(side,id,confirmed=false,chosen=false){
   else{
     if(side==='in'&&!ensureGroup(id))return
     if(side==='out'&&!keyDirections.prepare(id,confirmed))return
-    if(touchModel.isPad(id)&&!touchModel.prepare(side,id)){
+    if(touchModel.isPad(id)&&!touchModel.prepare(side,id,chosen)){
       const control=$('#equipment .control.touch')
       if(control&&!detail.open)inspect(control)
       return
@@ -165,7 +164,7 @@ function bind(side,id,confirmed=false,chosen=false){
     rememberSettings(side,id,settingsFor(side,id))
     if(!behaviorLink&&!set[opposite].length&&history[opposite].length===1&&!set['cleared'+opposite]){
       const paired=history[opposite][0]
-      if((opposite!=='in'||ensureGroup(paired))&&(!touchModel.isPad(paired)||touchModel.prepare(opposite,paired))){
+      if((opposite!=='in'||ensureGroup(paired))&&(!touchModel.isPad(paired)||touchModel.prepare(opposite,paired,true))){
         set[opposite]=[paired]
         rememberSettings(opposite,paired,settingsFor(opposite,paired))
       }
@@ -235,6 +234,12 @@ function render(){
   quickPair.paint()
   tableImport.paintEntry()
   layerUI.paint()
+  const empty=!actionsView.list().length
+  scene.classList.toggle('emptyLayer',empty)
+  if(empty){
+    if(detail.open){drawStrip();actionManager.add(true)}
+    return
+  }
   if(detail.open){detail.refreshAction();return}
   deviceBar.paintProfile()
   drawGhost()
@@ -312,18 +317,18 @@ scene.onclick=e=>{
   if(d.end&&d.port&&b.closest('.ports')&&active()[d.end].length>1){
     if(previewPort[d.end]?.id===d.port)delete previewPort[d.end]
     else previewPort[d.end]={action:current,id:d.port,profile:db.profile}
-    focusSide(d.end);return
+    focusSide(d.end)
+    if(d.end==='in')prepareControls()
+    return
   }
   if(d.end){
     if(d.end==='in'&&d.port){
       if(!activeInput&&!deviceLibrary.offline())layout().device=kindForPort(d.port)
       const packIndex=pendingPacks().findIndex(g=>g.id===d.port||g.members.includes(d.port))
       if(packIndex>=0)board().page=Math.floor(packIndex/5)
-      if(axes.slice(2).includes(parentAxis(d.port))&&!board().open.includes(groupFor(d.port)))toggleGroup(groupFor(d.port))
-      if(sticks.includes(d.port))board().open=board().open.filter(id=>id!==d.port)
-
     }
     if(d.end==='out'&&d.port)family=d.port.split(' / ')[0];changeMode(d.end)}
+  if(d.axisView){showAxisPort(d.axisView);return}
   if(d.remove){manageBinding(d.remove,d.key);return}
   if(d.id&&e.detail===0&&!keyDirections.shortcut(d.id))bind(mode,d.id)
   if(d.memory||d.recall){
@@ -331,33 +336,31 @@ scene.onclick=e=>{
     if(d.recall&&side==='out')family=id.split(' / ')[0]
     if(active()[side].includes(id)||!bindingHistory.choose(side,id,true))bind(side,id,false,true)
   }
-  if(b.id==='add')nameEntry(true)
+  if(b.id==='add'||b.closest('.layerBlank'))nameEntry(true)
   if(b.id==='library'||b.id==='settings')showOverlay(b.id)
 
 }
 function nameEntry(action,target=null){
+  if(action)return actionManager.add()
   const dialog=$('#nameDialog'),input=$('#newName'),extra=dialog.querySelector('.aliasFields')
-  extra.hidden=!action
-  const aliases=action?actionsView.aliasInput(extra):null
+  extra.hidden=true
   const group=target?deviceLibrary.variants(target):[]
-  dialog.querySelector('label').textContent=target?(group.length>1?'配置改名 · 全部手柄版本':'配置改名'):action?'新建行为':'新建配置'
+  dialog.querySelector('label').textContent=target?(group.length>1?'配置改名 · 全部手柄版本':'配置改名'):'新建配置'
   dialog.querySelector('form button').textContent=target?'保存':'创建'
   input.maxLength=target?Math.max(16,target.name.length):16
-  input.placeholder=action?'行为名称':'配置名称'
+  input.placeholder='配置名称'
   input.setCustomValidity('')
   input.value=target?.name||''
   input.oninput=()=>input.setCustomValidity('')
   $('form').onsubmit=e=>{
     e.preventDefault()
     const name=input.value.trim()
-    const index=action&&actionsView.rename(null,name,aliases.value)
-    if(!name||(action?index===false:db.profiles.some(p=>!group.includes(p)&&p.name.toLowerCase()===name.toLowerCase()))){
+    if(!name||db.profiles.some(p=>!group.includes(p)&&p.name.toLowerCase()===name.toLowerCase())){
       input.setCustomValidity('请填写不重复的名称');input.reportValidity();return
     }
     dialog.close()
     if(target){if(target.name!==name)return profileLibrary.rename(target,name);return}
-    if(action)actionsView.selectNew(index)
-    else deviceLibrary.select(db.profiles.push(deviceLibrary.create(blank(name)))-1)
+    deviceLibrary.select(db.profiles.push(deviceLibrary.create(blank(name)))-1)
     if(overlay.open)paintLibrary()
   }
   $('form button[type=button]').onclick=()=>dialog.close()
@@ -400,7 +403,7 @@ function inspect(b,cluster=null){
   else if(channel)analogOutput.setup(b,channel)
   else if(port) setupPortFocus(b)
   else detail.innerHTML='<article><small>'+escapeText(db.names[current])+' / '+(mode==='in'?'输入':'输出')+'</small><h2>'+name+'</h2><label>触发阈值 <output></output><input type="range" min="0" max="99"></label><label>响应倍率 <output></output><input type="range" min="10" max="200"></label><button id="bind">'+(active()[mode].includes(id)?'解除绑定':'绑定到「'+escapeText(db.names[current])+'」')+'</button></article><div class="magnify"><button id="press" aria-label="按住试压"></button><span>按住试压</span><button id="back">返回　Esc</button></div><article class="glass">响应预览<canvas width="300" height="200"></canvas><small>模拟输入 → 输出</small></article>'
-  detail.insertAdjacentHTML('beforeend','<div id="strip"><div></div><span class="stripTools"><span class="fiScopeNav"></span><button id="newAction">＋ 新建行为</button></span></div>')
+  detail.insertAdjacentHTML('beforeend','<div id="strip"><span class="fiScopeNav" hidden></span><div></div><button id="newAction">＋ 添加行为</button></div>')
   const binary=!focusedKey&&b.matches('.binary,.shoulder.digital')
   if(binary&&!digital){
     detail.querySelectorAll('article > label').forEach(el=>el.remove())

@@ -4,13 +4,15 @@
 namespace mapper::core::behavior {
 using std::clamp;
 namespace {
-Signal project(const geometry::Regions& regions,Vec position,Vec output,std::optional<double> end_stop={}){
-    const auto hit=regions.evaluate(position,end_stop);
+Signal project(const geometry::Regions& regions,geometry::Regions::State& state,Vec position,Vec output,std::optional<double> end_stop={}){
+    const auto hit=regions.evaluate(position,end_stop,&state);
     return {{output.x*hit.gain,output.y*hit.gain},hit.directions};
 }
 }
 
-Signals::Signals(const ExecutionPlan& p):channels_(p.channels.size()),actions_(p.digital.actions),samples_(p.channels.size()){}
+Signals::Signals(const ExecutionPlan& p):channels_(p.channels.size()),actions_(p.digital.actions),samples_(p.channels.size()){
+    for(auto& c:p.channels)ranges_.push_back(c.regions.make_state());
+}
 void Signals::set(Slot i,const Channel& c,Signal v){
     channels_[i]=v;
     using Type=Channel::Type;
@@ -43,20 +45,22 @@ std::span<const int> Signals::observe(const ExecutionPlan& p,Time now,const Obse
                 due_=earlier(due_,state.deadline);
             }else if(c.stick){
                 auto travel=c.stick->evaluate(c.source.pair(*f));
-                set(i,c,project(c.regions,travel.position,travel.output,c.stick->end_stop));
+                set(i,c,project(c.regions,ranges_[i],travel.position,travel.output,c.stick->end_stop));
             }else if(c.touch){
                 auto t=*c.touch;
                 using A=TouchInput::Action;
                 const auto direction=1u<<(unsigned(t.direction)%8);
                 t.active_directions|=direction;
+                const auto owner=touch_[i].owner;
                 auto signal=touch_[i].read(t,{f->fingers,f->report(),c.source.scalar(*f)>0});
+                if(owner!=touch_[i].owner)ranges_[i].reset();
                 if(t.action==A::Swipe){
                     signal.pressed=t.free?signal.directions!=0:(signal.directions&direction)!=0;
                     signal.directions=0;
                 }else if(t.action==A::Stick||t.action==A::Delta||t.action==A::Position){
                     const bool delta=t.action==A::Delta;
                     auto point=geometry::unit_disk(delta?signal.displacement:signal.v);
-                    auto hit=project(c.regions,point,point);
+                    auto hit=project(c.regions,ranges_[i],point,point);
                     signal.v=delta&&hit.active()?signal.displacement:hit.v;
                     signal.directions=hit.directions;
                     if(!c.regions.empty()&&!hit.active())signal.touching=false;

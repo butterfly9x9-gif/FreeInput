@@ -17,12 +17,20 @@ bool Worker::start(Authorization auth,bool paused){
     paused_=paused;
     thread_=std::thread([this,auth]{run(auth);});
     request(lock);
-    return published_.state==(paused?State::Paused:State::Active)||published_.state==State::Waiting;
+    return published_.state==(paused?State::Paused:State::Active)||published_.state==State::Waiting||published_.state==State::Review;
+}
+bool Worker::resolve_gravity(bool allow){
+    std::lock_guard serialize(commands_);
+    std::unique_lock lock(mutex_);
+    if(!thread_.joinable()||stopping_||published_.state!=State::Review)return false;
+    gravity_decision_=allow;
+    request(lock);
+    return accepted_;
 }
 bool Worker::pause(bool value){
     std::lock_guard serialize(commands_);
     std::unique_lock lock(mutex_);
-    if(!thread_.joinable()||stopping_)return false;
+    if(!thread_.joinable()||stopping_||published_.state==State::Review)return false;
     paused_=value;
     request(lock);
     auto state=published_.state;
@@ -75,6 +83,10 @@ void Worker::run(Authorization auth){
         if(pending_){
             lock.unlock();
             if(stopping_)pump_.stop();
+            else if(gravity_decision_){
+                accepted_=pump_.resolve_gravity(*gravity_decision_,paused_);
+                gravity_decision_.reset();
+            }
             else if(replacement_){
                 accepted_=pump_.retune(std::move(*replacement_));
                 replacement_.reset();

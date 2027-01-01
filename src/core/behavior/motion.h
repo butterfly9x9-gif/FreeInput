@@ -24,9 +24,14 @@ class MotionPipeline {
     bool enabled{};
     filters::Chain spatial,planar,banking;
 public:
+    void readings(auto emit)const{
+        emit(3,spatial);emit(2,planar);emit(1,banking);
+    }
     void prepare(const Motion&,const filters::Factory*);
     void reset_measurement();
     void disconnect(){gate={};reset_measurement();}
-    MotionSample process(const Motion&,const Observation&,double);
+    bool activation(const Motion& c,const Observation& f){return gate.open(c,f);}
+    MotionSample process_enabled(const Motion&,const Observation&,double,const filters::Controls&,bool active);
+    MotionSample process(const Motion&,const Observation&,double,const filters::Controls& controls={});
 };
 }

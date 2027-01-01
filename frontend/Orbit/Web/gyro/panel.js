@@ -5,6 +5,7 @@ let partName='陀螺仪'
 const useRack = true
 let depthView = true
 function compareFocus(){
+  if(depthView&&rigState().focus==='custom')rigState().focus='filter'
   depthView=!depthView
   send('compare',{depth:depthView})
   rack.compare()
@@ -33,6 +34,29 @@ function setupMonitor(scope){
 const defaults=structuredClone(rigState())
 const send=(task,data={})=>{if(parent!==window)parent.postMessage({task,...data},'*')}
 let action=null,historyBack=[],historyForward=[],saveTimer,lastSaved=''
+let gravityWarning='',pendingQuaternion=null
+function requestQuaternion(apply){
+  if(!gravityWarning)return apply()
+  if(gravityWarning==='missing'||pendingQuaternion)return
+  pendingQuaternion=apply
+  send('confirmQuaternion',{action})
+}
+function gravityHint(){
+  if(rigState().selected!=='project')return ''
+  if(gravityWarning==='missing')return '缺少加速度计，四元数不可用。推荐使用简单模式。'
+  if(!gravityWarning)return ''
+  const reason=gravityWarning==='unconfirmed'?'加速度计未通过验证':'加速度计异常'
+  return reason+'，推荐使用简单模式。四元数结果可能有误。'
+}
+function paintGravity(){
+  const hint=gravityHint()
+  for(const b of document.querySelectorAll('.mode-card49 .mode-stop52,.mode-card49 .mode-choices51 button')){
+    if(b.textContent!=='四元数')continue
+    b.classList.toggle('gravityWarning',!!hint)
+    b.title=hint
+  }
+  rack.gravity(hint)
+}
 let packet=null,sampling=null,prevSource='',tilt=null,showingPose=false
 const live=()=>packet&&performance.now()-packet.at<300
 const userFields=['activation','stages','plane','algorithm','mode','gameSpace','selected','focus','camera',
@@ -163,9 +187,12 @@ renderGyro=function(){
   rack.release()
   const previous=$('.controlbody9'),y=previous?.scrollTop||0
   const previousNode=previous?.querySelector('.node-tabs49 [aria-pressed=true]')?.textContent
-  const r=rigState(),key=r.selected+'/'+r.focus
+  const r=rigState()
+  if(r.focus==='custom'&&!r.stages[r.selected]?.customFilters?.length)r.focus='dead'
+  const key=r.selected+'/'+r.focus
   const same=previous?.dataset.panel===key
   renderInstrument()
+  paintGravity()
   const icon=d=>'<svg aria-hidden="true" viewBox="0 0 16 16"><path d="'+d+'"/></svg>'
   const scope=$('.scope-title span')
   scope.textContent='信号监看'
@@ -224,7 +251,7 @@ renderGyro=function(){
   $('.trace-header').lastElementChild.replaceWith(details)
   updateDetails()
   setupMonitor(scopeBox)
-  if(r.focus==='filter'&&r.stages[r.selected]&&depthView)customFilters.mount(body,r)
+  mountMotionScripts(body,r)
   drawParts()
   mountHardware(body)
   if(same)body.scrollTop=y
@@ -256,11 +283,22 @@ window.addEventListener('message',event=>{
   const m=event.data
   switch(m?.task){
     case 'filterWarning':toast(m.text);break
+    case 'gravity':
+      if(m.action===action){gravityWarning=m.warning;paintGravity()}
+      break
+    case 'quaternionDecision':
+      if(m.action===action){
+        const apply=pendingQuaternion
+        pendingQuaternion=null
+        if(m.accepted&&gravityWarning!=='missing')apply?.()
+      }
+      break
     case 'gateKeys':motionGate.sample(m.held);instrumentPreview.keys(m.held);break
     case 'observed':instrumentPreview.receive(m);break
     case 'load':
       motionGate.configure(m.keys||[])
       flush()
+      gravityWarning=m.warning||'';pendingQuaternion=null
       action=m.action;instrumentPreview.load(m.native);historyBack=[];historyForward=[]
       currentPage='gyro';zooms41.clear()
       loadParams(m.params)

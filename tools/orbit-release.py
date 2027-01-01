@@ -29,6 +29,10 @@ PUBLICATION = {
     'licenses/lua/LICENSE.txt', 'docs/CUSTOM_FILTERS.zh-CN.md',
     'Web/filters/low-speed.fifilter', 'Web/filters/steady-y.fifilter',
     'Web/filters/library.js', 'Web/filters/library.css',
+    'Web/filters/rack.js', 'Web/filters/rack.css', 'Web/filters/preview.js',
+    'Web/filters/visual.js', 'Web/filters/visual.css',
+    'Web/filters/opposite-aim.fifilter', 'Web/filters/stick-precision.fifilter',
+    'Web/updates.js', 'Web/updates.css',
     'Web/gyro/custom-filters.js', 'Web/gyro/custom-filters.css',
 }
 
@@ -82,13 +86,14 @@ def package_files(root):
     require(any(k.startswith('profiles/') for k in files),'Missing virtual profiles')
     return files
 
-def seal(root, version, source):
+def seal(root, version, source, preview='0'):
+    require(re.fullmatch(r'0|[1-9][0-9]{0,8}',preview),'Invalid preview number')
     require(re.fullmatch(r'\d+\.\d+(?:\.\d+)?',version),'Invalid release version')
     require(re.fullmatch('[0-9a-f]{64}',source),'Missing source identity')
     files = package_files(root)
     missing = PUBLICATION-files.keys()
     require(not missing, f'Missing publication files: {sorted(missing)}')
-    manifest = dict(product='FreeInput.Orbit',schema=1,version=version,
+    manifest = dict(product='FreeInput.Orbit',schema=1,version=version,preview=int(preview),
                     source_manifest_sha256=source,entry='FreeInput.Orbit.exe',
                     files=[dict(path=k,sha256=v) for k,v in sorted(files.items())])
     with (root/'RELEASE.json').open('x',encoding='utf8',newline='\n') as f:
@@ -100,6 +105,7 @@ def verify(root):
     require(data['product']=='FreeInput.Orbit' and data['schema']==1 and
             data['entry']=='FreeInput.Orbit.exe' and re.fullmatch(r'\d+\.\d+(?:\.\d+)?',data['version']) and
             re.fullmatch('[0-9a-f]{64}',data['source_manifest_sha256']), 'Invalid Orbit manifest')
+    require(type(data.get('preview',0)) is int and 0 <= data.get('preview',0) < 10**9,'Invalid preview number')
     compare(files,data['files'])
     print('ORBIT_RELEASE_PASS',data['version'],len(files),data['source_manifest_sha256'])
 

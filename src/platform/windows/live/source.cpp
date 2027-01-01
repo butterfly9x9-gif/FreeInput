@@ -100,16 +100,19 @@ std::uint64_t Input::instance(){return stream_->scan->endpoint(choice_.first).in
 bool Input::rumble(std::uint64_t id,const std::array<std::uint8_t,2>& value){
     return stream_&&stream_->feedback&&id==instance()&&stream_->sessions.front()->control(2,value);
 }
-void Input::arm(bool ordered){
+void Input::arm(bool ordered){reader_.arm(*stream_,ordered);}
+void ReportReader::arm(fi_stream::Stream& s,bool ordered){
     measurement_=segment_=0;
-    fi_stream::arm(stream_.get(),ordered?2:1);
-    std::lock_guard guard(stream_->lock);
-    if(!stream_->armed)throw std::runtime_error("cannot arm input");
+    fi_stream::arm(&s,ordered?2:1);
+    std::lock_guard guard(s.lock);
+    if(!s.armed)throw std::runtime_error("cannot arm input");
 }
 void Input::disarm()noexcept{if(stream_)fi_stream::arm(stream_.get(),0);}
 session::Read Input::read(unsigned wait,session::Frame& result){
+    return reader_.read(*stream_,wait,result);
+}
+session::Read ReportReader::read(fi_stream::Stream& s,unsigned wait,session::Frame& result){
     using session::Read;
-    auto& s=*stream_;
     fi_stream::Frame f;app::BehaviorDelivery::Step step;bool ordered=false;
     auto status=fi_stream::read_frame(&s,int(wait),f,step,ordered);
     if(status<0){
@@ -125,7 +128,7 @@ session::Read Input::read(unsigned wait,session::Frame& result){
     auto& o=result.data;
     o.keys=s.buttons;o.axes=s.axes;o.hats=s.hats;o.fingers=fingers_;
     for(int i=0;i<3;++i){o.gyro[i]=f.gyro[i];o.accel[i]=f.accel[i];}
-    result.arrival=f.timestamp_ns?f.timestamp_ns:now();
+    result.arrival=f.timestamp_ns?f.timestamp_ns:fi_stream::Stream::now();
     result.sequence=f.sequence;result.basis=std::uint8_t(step.basis);
     o.motion=step.fresh;
     if(step.fresh){

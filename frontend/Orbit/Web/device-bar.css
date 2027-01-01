@@ -18,15 +18,13 @@
   transform:translateY(5px);background:var(--marker);box-shadow:0 -3px #49474b,inset 0 2px #e9ad1c,inset 0 -2px #f4ba23
 }
 #scene #profiles{gap:12px;height:41px;align-items:stretch;max-width:389px}
-#scene #profiles button{
+#scene #profiles>button{
   display:flex;align-items:center;justify-content:center;gap:9px;padding:0 14px;border:2px solid var(--ink);
   font-size:14px;letter-spacing:.25px;white-space:nowrap;background:var(--cap);box-shadow:2px 3px var(--ink);
   transform:none;translate:none;transition:translate .08s,box-shadow .08s
 }
 #scene #profiles #library{max-width:274px;min-width:0}
 #scene #profiles #library .profileName{overflow:hidden;text-overflow:ellipsis}
-#scene #profiles button:hover{background:#fff;translate:0 -1px;box-shadow:2px 4px var(--ink)}
-#scene #profiles button:active{translate:2px 3px;box-shadow:none}
 #scene #profiles .pixel{width:20px;height:20px}
 #scene #profiles #library{padding-left:11px;gap:10px}
 #profiles .notch{margin-left:4px;width:9px}

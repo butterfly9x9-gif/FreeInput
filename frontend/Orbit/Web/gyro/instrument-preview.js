@@ -29,9 +29,11 @@ const instrumentPreview=(()=>{
     if(kind!=='hardware')delete motion.bias
     const activation=motion.activation||{}
     const members=activation.members??(activation.key?[activation.key]:[])
-    const buttons=members.map((_,i)=>'HidButton'+(i+1))
+    const controls=report?.controls??(live()?packet.controls:null)
+    const names=controls?.names||[]
+    const buttons=members.map((_,i)=>'HidButton'+(names.length+i+1))
     if(members.length)motion.activation={mode:activation.mode,any:activation.any,members:buttons}
-    const key=JSON.stringify([motion,members])
+    const key=JSON.stringify([motion,members,controls?.kind,names])
     const rebuild=source!==kind||signature!==key
     if(!rebuild&&(failed||report&&report===last))return
     let observe
@@ -41,11 +43,12 @@ const instrumentPreview=(()=>{
       first=seq+1
       processed=null
       failed=false
-      observe={port:'陀螺仪',settings:{motion},profile:{controller:{kind:'DSE',ports:['陀螺仪',...buttons]}}}
+      observe={port:'陀螺仪',settings:{motion},profile:{controller:{kind:controls?.kind||'DSE',ports:['陀螺仪',...names,...buttons]}}}
     }
     last=report
     const frame={atNs:Math.round(performance.now()*1e6),preview:true,gyroDps:angular,
-      accel:acceleration?.map(v=>v*9.80665)??[0,0,0],keys:members.map(k=>Number(held.has(k))),
+      accel:acceleration?.map(v=>v*9.80665)??[0,0,0],keys:[...(controls?.keys||[]),...members.map(k=>Number(held.has(k)))],
+      axes:controls?.axes,hats:controls?.hats,touch:controls?.touch,
       measurementNs:report?.measurementNs,imuSegment:report?.segment}
     send('observe',{action,seq:++seq,observe,frame})
   }
@@ -62,7 +65,7 @@ const instrumentPreview=(()=>{
     const raw=unit(sample.bodyDps),space=unit(sample.spaceDps),projected=unit(sample.projectedDps)
     const flat=unit(sample.planeDps),posture=unit(sample.postureDps)
     const output=stageDisabled('flat')?space:flat
-    processed={raw,space,projected,flat,output,gate:sample.enabled,posture}
+    processed={raw,space,projected,flat,output,gate:sample.enabled,posture,monitors:sample.monitors}
     if(rigState().mode==='姿态'){
       const slots=Object.fromEntries(Object.values(result.inputs).map(v=>[v.slot,v]))
       gesturePanel.advance(processed,sample.dt,slots)
@@ -75,5 +78,5 @@ const instrumentPreview=(()=>{
     const zero=[0,0,0]
     return publishRig(r,processed||{raw:r.raw,space:zero,projected:zero,flat:zero,output:zero,gate:false})
   }
-  return {enabled:()=>native,load,observe,tick,receive,keys:ids=>{held=new Set(ids)}}
+  return {enabled:()=>native,load,observe,tick,receive,get monitors(){return processed?.monitors},keys:ids=>{held=new Set(ids)}}
 })()

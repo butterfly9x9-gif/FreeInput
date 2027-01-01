@@ -316,7 +316,7 @@ const touchModel=(()=>{
     const text=grouped?names[op.type]+' · 八向':title(op)+(items.length>1?' 等 '+items.length+' 项':'')
     return area.name+' · '+text+(raw?' · 已暂停':'')
   }
-  function prepare(side,id){
+  function prepare(side,id,recall=false){
     const p=settingsFor(side,id)
     if(side==='out')p.touchOutput??=output()
     else {
@@ -353,9 +353,22 @@ const touchModel=(()=>{
             z=zones[index]=structuredClone(z)
             z.input.slots.push({id:op.id,range:structuredClone(op.range)})
           }
+          // Browser-only preview. Desktop restoration is planned by the SDK.
+          if(recall&&z.input.slots&&op.type===z.input.type){
+            const owned=z.input.slots.some(s=>occupied(profile(),s.id,current))
+            const {id:slot,direction,range,...common}=structuredClone(op)
+            const {slots,...before}=z.input
+            if(owned&&bindingHistory.stable(before)!==bindingHistory.stable(common))return false
+            const index=zones.indexOf(z)
+            z=zones[index]={...z,input:{...common,slots:structuredClone(slots)}}
+            if(range){
+              const target=z.input.slots.find(s=>s.id===slot)
+              if(target)target.range=range
+            }
+          }
           const port=endpoint(z,op)
           if(!port||occupied(profile(),port.id,current)||rows.some(r=>r.port.id===port.id))return false
-          if(!z.input.slots&&port.id!==op.id)restores.push({z,port,op})
+          if(!z.input.slots&&(recall||port.id!==op.id))restores.push({z,port,op})
           rows.push({z,port})
         }
         board.zones=zones

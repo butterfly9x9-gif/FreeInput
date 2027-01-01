@@ -1,8 +1,16 @@
-# FreeInput Orbit 0.2.1
+# FreeInput Orbit 0.2.2
 
 Windows x64 · [上手指南](START-HERE.zh-CN.md) · [Getting started](START-HERE.md) · [数据与权限](DATA-AND-PRIVACY.md) · [第三方声明](THIRD_PARTY.md)
 
-提供 Windows x64 安装版和便携版。安装包未签名，请从 [GitHub Releases](https://github.com/SHUxBUTTERFLY/FreeInput/releases/tag/v0.2.1) 下载，并与随附的 SHA256SUMS.txt 核对。
+提供 Windows x64 安装版和便携版。安装包未签名，请从 [GitHub Releases](https://github.com/SHUxBUTTERFLY/FreeInput/releases/tag/v0.2.2) 下载，并与随附的 SHA256SUMS.txt 核对。
+
+## 0.2.2 正式版
+
+- **操作层。** 为同一层设置多种进入和退出条件，包括双击、长按、摇杆范围与系统光标显隐。行为可以移到其他层，也可以在多个层中共用，各层分别记住实际使用的参数。
+- **摇杆与转向。** 同一配置可以同时使用整根摇杆和拆分后的轴。动态范围可分别设置启动和维持的阈值，鼠标视角移动可调拨动转向时间和时间指数。
+- **自定义整形。** 陀螺仪支持二维与三维脚本，摇杆和双轴组合支持二维脚本。脚本可读取摇杆输入、定义参数和曲线。
+- **设备和映射。** 恢复启动时的驱动检查与修复入口，修正方向键输出、组合成员编辑及连续截图选区。
+- **软件更新。** 旧版请手动升级一次。此后可在「设置 → 软件更新」切换正式或测试通道，查看说明并下载安装。安装前会备份工作区。程序会验证更新清单签名和文件摘要。
 
 ## 0.2.1 的变化
 
@@ -30,9 +38,11 @@ Windows x64 · [上手指南](START-HERE.zh-CN.md) · [Getting started](START-HE
 
 ## English
 
+**New in 0.2.2.** Move or share actions across layers and keep separate settings. Use multiple entry and exit conditions, including cursor visibility. Combine whole-stick and split-axis bindings, tune dynamic ranges and Flick Stick timing, and import custom shaping scripts. This release restores startup driver checks and fixes arrow keys, chord editing and repeated OCR captures. Upgrade manually once, then use Settings → Software updates to choose the stable or beta channel. The updater verifies signed metadata and backs up your workspace before installation.
+
 **New in 0.2.1.** Use hold or toggle conditions to change what a button does or tune the same action differently, for example when aiming down sights. Unchanged bindings stay active. Creating a layer selects a new action you can rename. Use arrows to filter the wheel. Quick Mapping follows the selected layer and captured key tables support per-row layers. Successful runs keep separate input and output settings and prefer eligible choices from matching layer names. [Try the shop example](START-HERE.md#use-a-to-buy-items-in-a-shop)
 
-Download the Windows x64 installer or portable ZIP from [GitHub Releases](https://github.com/SHUxBUTTERFLY/FreeInput/releases/tag/v0.2.1). The installer is unsigned. Check the file against SHA256SUMS.txt.
+Download the Windows x64 installer or portable ZIP from [GitHub Releases](https://github.com/SHUxBUTTERFLY/FreeInput/releases/tag/v0.2.2). The installer is unsigned. Check the file against SHA256SUMS.txt.
 
 - Start with the game action, its input or its output. The three views edit one profile. The actual bindings determine which outputs are needed.
 - Edits save automatically. The chip starts and stops live output. Successful sessions teach the action library which settings you used.

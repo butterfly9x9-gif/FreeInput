@@ -135,6 +135,23 @@ class ReleaseScenarios(unittest.TestCase):
 
 
 class LayerWorkspace(unittest.TestCase):
+    def test_profile_import_translates_motion_condition_and_keeps_time(self):
+        d=document()
+        p=d["profiles"][0]
+        p.update(name="aim",behaviorLayers=[dict(id="scope",name="开镜",conditions=[
+            dict(port=GYRO,event="hold",action="aim"),dict(port="B",event="double",exit=True,ms=220),
+            dict(system="cursor",event="hold",state="hidden")],
+            rows={"drink":{"member":True}})])
+        src=start(d)
+        bundle=call(dict(state=src["state"],exportProfile="main"))
+        other=document()
+        other["actionIds"][0]="same-name-new-id"
+        result=edit(start(other),dict(op="importProfile",file=bundle))
+        tests=active(result)["behaviorLayers"][0]["conditions"]
+        self.assertEqual(tests[0]["action"],"same-name-new-id")
+        self.assertEqual(tests[1],dict(port="B",event="double",exit=True,ms=220))
+        self.assertEqual(tests[2],dict(system="cursor",event="hold",state="hidden"))
+
     def test_unfinished_member_keeps_identity_without_base_or_history(self):
         d=document()
         p=d["profiles"][0]
@@ -165,6 +182,8 @@ class LayerWorkspace(unittest.TestCase):
                 d=document()
                 d["history"]={"0":row(["A"],[Q]),"1":row(["A"],[Q]),
                               "2":row(["A","B"],[K]) if side=="in" else row(["B"],[Q,K])}
+                for item in d["history"].values():
+                    item["layerSources"]={end+"|"+port:[["","商店"]] for end in ("in","out") for port in item[end]}
                 if side=="in":
                     commands=[dict(op="table",layers=[self.shop()],rows=[
                         self.line("瞄准",Q),self.line("喝药",K,"shop"),self.line("交互",Q,"shop")])]
@@ -182,10 +201,10 @@ class LayerWorkspace(unittest.TestCase):
 
     def test_forget_does_not_revoke_existing_layer_or_base_binding(self):
         d=document()
-        d["history"]["1"]=row(["A"],[E])
+        d["history"]["1"]=row(["A"],[E],layerSources={"in|A":[["商店"]]})
         r=start(d,dict(op="table",layers=[self.shop()],rows=[self.line("交互",E,"shop")]))
         self.assertEqual(active(r)["behaviorLayers"][0]["rows"]["use"]["auto"]["in"],"A")
-        result=edit(r,dict(op="forget",action="use",side="in",port="A"))
+        result=edit(r,dict(op="forget",action="use",side="in",port="A",layer="shop"))
         saved=active(result)["behaviorLayers"][0]["rows"]["use"]
         self.assertEqual(saved["in"],["A"])
         self.assertNotIn("auto",saved)
@@ -211,7 +230,7 @@ class LayerWorkspace(unittest.TestCase):
 
     def test_simultaneous_choices_require_correct_layer(self):
         d=document()
-        d["history"]["1"]=row(["A","B"],[E])
+        d["history"]["1"]=row(["A","B"],[E],layerSources={"in|A":[["商店"]],"in|B":[["商店"]]})
         r=start(d,dict(op="table",layers=[self.shop()],rows=[self.line("交互",E,"shop")]))
         self.assertEqual([p["layer"] for p in r["pending"]],["shop"])
         choice=dict(op="choose",revision=r["revision"],action="use",side="in",choice=0,port="A")
@@ -245,7 +264,7 @@ class LayerWorkspace(unittest.TestCase):
         d["profiles"][0]["behaviorLayers"]=[self.shop(use={"in":["A"]})]
         r=start(d,dict(op="table",libraryOnly=True,layers=[self.shop()],
                        rows=[self.line("交互",E,"shop")]))
-        self.assertEqual(r["document"]["libraryOutputs"]["use"],[E])
+        self.assertEqual(r["document"]["layerSuggestions"]["use"]["商店"],[E])
         self.assertTrue(active(r)["behaviorLayers"][0]["rows"]["use"]["deferOut"])
         self.assertFalse(r["inspection"]["actions"])
 
@@ -376,16 +395,18 @@ class LayerMemory(unittest.TestCase):
                     self.assertEqual(self.pair(r,True),(12,50))
                     self.assertEqual(edit(r)["document"],r["document"])
 
-    def test_recall_can_override_preference_without_changing_original(self):
+    def test_cross_layer_variant_requires_explicit_transfer(self):
         r=self.gyro_history()
-        r=edit(r,dict(op="bind",action="view",side="out",port=MOVE,layer="new-ads",variant=0))
-        self.assertEqual(self.pair(r,True),(12,100))
-        manual=edit(r,dict(op="bind",action="view",side="in",port=GYRO,layer="new-ads",variant=0))
-        self.assertEqual(self.pair(manual,True),(5,100))
-        self.assertEqual(self.pair(edit(manual),True),(5,100))
+        for side,port in (("in",GYRO),("out",MOVE)):
+            with self.assertRaisesRegex(ValueError,"another layer"):
+                edit(r,dict(op="bind",action="view",side=side,port=port,layer="new-ads",variant=0))
+        # Editing a parameter by hand is still allowed.
+        manual=edit(r,dict(op="bind",action="view",side="out",port=MOVE,layer="new-ads",
+                           settings=r["document"]["history"]["0"]["settings"]["0|out|"+MOVE]))
+        self.assertEqual(self.pair(edit(manual),True),(12,100))
         self.assertEqual(self.pair(edit(manual,dict(op="select",profile="p1")),True),(12,50))
 
-    def test_no_matching_layer_and_no_legacy_origins_keep_all_choices(self):
+    def test_no_matching_layer_and_no_legacy_origins_do_not_cross_fill(self):
         r=self.gyro_history()
         for legacy in (False,True):
             d=deepcopy(r["document"])
@@ -394,12 +415,11 @@ class LayerMemory(unittest.TestCase):
             else:
                 d["profiles"][1]["behaviorLayers"][0]["name"]="载具"
             for side,port in (("in",GYRO),("out",MOVE)):
-                pending,=start(d,dict(op="bind",action="view",layer="new-ads",side=side,
-                                      port=port,variant=0))["pending"]
-                self.assertEqual(pending["kind"],"choice")
-                self.assertEqual(len(pending["options"]),2)
-                if not legacy:
-                    self.assertEqual([o["layerSources"] for o in pending["options"]],[[""],["开镜"]])
+                result=start(d,dict(op="bind",action="view",layer="new-ads",side=side,port=port,settings={}))
+                self.assertFalse(result["pending"])
+                patch=active(result)["behaviorLayers"][0]["rows"]["view"]
+                self.assertEqual(patch[side],[port])
+                self.assertFalse(patch.get("in" if side=="out" else "out"))
 
     def button_history(self):
         d=document()
@@ -444,7 +464,9 @@ class LayerMemory(unittest.TestCase):
         self.assertEqual(h["layerSources"]["in|A"],[[""],["商店"],["商店"]])
         forgotten=edit(later,dict(op="forget",action="aim",side="in",port="A"))
         h=forgotten["document"]["history"]["0"]
-        self.assertNotIn("in|A",h["layerSources"])
+        self.assertEqual(h["layerSources"]["in|A"],[["商店"],["商店"]])
+        forgotten=edit(forgotten,dict(op="forget",action="aim",side="in",port="A",layer="shop"))
+        self.assertNotIn("in|A",forgotten["document"]["history"]["0"]["layerSources"])
         self.assertEqual(h["layerSources"]["out|"+Q],[[""],["商店"]])
 
     def test_quick_and_mixed_table_keep_each_sides_settings(self):
@@ -464,19 +486,185 @@ class LayerMemory(unittest.TestCase):
         self.assertEqual(active(mixed)["params"]["0|in|A"]["hold"],500)
         self.assertEqual(edit(mixed,undo=str(r["revision"]+1))["document"],r["document"])
 
-    def test_preference_cannot_displace_only_physical_choice(self):
+    def test_only_same_layer_choices_can_compete(self):
         d=document()
         d["profiles"][0]["behaviorLayers"]=[LayerWorkspace.shop()]
         d["history"]["0"]=row(["A","B"],[Q],layerSources={"in|A":[["商店"]],"in|B":[[""]]})
-        d["history"]["1"]=row(["A"],[E])
+        d["history"]["1"]=row(["A"],[E],layerSources={"in|A":[["商店"]]})
         first=LayerWorkspace.line("瞄准",Q,"shop")
         second=LayerWorkspace.line("交互",E,"shop")
         r=start(d,dict(op="table",rows=[first]))
         self.assertEqual(active(r)["behaviorLayers"][0]["rows"]["aim"]["in"],["A"])
         r=edit(r,dict(op="table",rows=[second]))
         rows=active(r)["behaviorLayers"][0]["rows"]
-        self.assertEqual((rows["aim"]["in"],rows["use"]["in"]),(["B"],["A"]))
-        self.assertFalse(r["pending"])
+        self.assertFalse(rows["aim"].get("in"))
+        self.assertFalse(rows["use"].get("in"))
+        self.assertEqual({p["action"] for p in r["pending"]},{"aim","use"})
+        self.assertTrue(all(p["layer"]=="shop" for p in r["pending"]))
+
+
+class LayerAssignments(unittest.TestCase):
+    @staticmethod
+    def assign(mode, source, targets=(), actions=("aim",), **opts):
+        return {"op":"assign", "mode":mode, "from":source, "actions":actions, "targets":targets, **opts}
+
+    def fixture(self):
+        d=document()
+        p=d["profiles"][0]
+        p["behaviorLayers"]=[LayerWorkspace.shop(),dict(LayerWorkspace.shop(),id="menu",name="菜单",port="B")]
+        p["bindings"]["0"]=row(["A"],[Q])
+        p["params"]["0|in|A"]=dict(trigger="长按",hold=540)
+        p["params"]["0|out|"+Q]=dict(repeat=True,hz=12)
+        return d
+
+    def test_batch_share_move_and_atomic_rejection(self):
+        d=self.fixture()
+        r=start(d,bind("use","in","X"),bind("use","out",E))
+        share=self.assign("share","",["shop","menu"],["aim","use"])
+        s=edit(r,share)
+        self.assertFalse(s["document"]["history"])
+        self.assertEqual(s["document"]["actionIds"],d["actionIds"])
+        for layer in active(s)["behaviorLayers"]:
+            self.assertEqual(layer["rows"]["aim"]["params"]["out|"+Q]["hz"],12)
+            self.assertEqual(layer["rows"]["use"]["in"],["X"])
+        with self.assertRaisesRegex(ValueError,"already contains"):
+            edit(s,self.assign("move","shop",["menu"],["use","aim"]))
+        self.assertEqual(edit(s,undo="2")["document"],r["document"])
+        moved=edit(r,self.assign("move","",["shop"],["use","aim"]))
+        self.assertFalse(active(moved)["bindings"])
+        self.assertFalse(active(moved)["params"])
+        self.assertEqual(active(moved)["behaviorLayers"][0]["rows"]["aim"]["params"]["in|A"]["hold"],540)
+        self.assertEqual(moved["document"]["profiles"][1],r["document"]["profiles"][1])
+        self.assertEqual(edit(moved,undo="2")["document"],r["document"])
+
+    def test_partial_override_survives_base_move_and_removal(self):
+        d=self.fixture()
+        p=d["profiles"][0]
+        p["behaviorLayers"][1]["rows"]["aim"]={"params":{"in|A":dict(trigger="长按",hold=180)}}
+        m=edit(start(d),self.assign("move","",["shop"]))
+        other=active(m)["behaviorLayers"][1]["rows"]["aim"]
+        self.assertEqual(other["params"]["in|A"]["hold"],180)
+        self.assertEqual(other["params"]["out|"+Q]["hz"],12)
+        logged=confirm(m)
+        self.assertEqual(logged["document"]["history"]["0"]["layerSources"]["out|"+Q],[["商店","菜单"]])
+        removed=edit(logged,self.assign("remove","shop"))
+        self.assertFalse(active(removed)["behaviorLayers"][0]["rows"])
+        self.assertEqual(removed["document"]["history"],logged["document"]["history"])
+        self.assertEqual(active(removed)["behaviorLayers"][1]["rows"]["aim"],other)
+
+    def test_share_prefers_destination_both_ends_and_retune_is_local(self):
+        d=self.fixture()
+        r=edit(start(d),self.assign("share","",["shop"]))
+        r=edit(r,dict(bind("aim","in","A",trigger="长按",hold=250),layer="shop"),
+              dict(bind("aim","out",Q,repeat=True,hz=7),layer="shop"))
+        r=confirm(r)
+        r=edit(r,self.assign("remove","shop"))
+        s=edit(r,self.assign("share","",["shop"]))
+        self.assertEqual(s["document"]["history"],r["document"]["history"])
+        t=active(s)["behaviorLayers"][0]["rows"]["aim"]["params"]
+        self.assertEqual((t["in|A"]["hold"],t["out|"+Q]["hz"]),(250,7))
+        self.assertEqual(edit(s)["document"],s["document"])
+        changed=edit(s,dict(bind("aim","in","A",trigger="长按",hold=355),layer="shop"))
+        logged=confirm(changed,update=True)
+        h=logged["document"]["history"]["0"]
+        self.assertEqual(h["settings"]["0|in|A"]["hold"],540)
+        self.assertEqual([x["hold"] for x in h["variants"]["in|A"]],[355])
+        forgotten=edit(logged,dict(op="forget",action="aim",side="out",port=Q,layer="shop"))
+        again=confirm(forgotten,update=True)
+        self.assertEqual(again["document"]["history"]["0"]["layerSources"]["out|"+Q],[[""]])
+
+    def test_live_retune_through_peer_value_then_restart(self):
+        r=edit(start(self.fixture()),self.assign("share","",["shop"]))
+        def tune(r,ms):
+            return edit(r,dict(bind("aim","in","A",trigger="长按",hold=ms),layer="shop"))
+        for n,ms in enumerate([280,340,540,340,220]):
+            r=confirm(tune(r,ms),update=n!=0)
+            h=r["document"]["history"]["0"]
+            self.assertEqual(h["settings"]["0|in|A"]["hold"],540)
+            variants=h.get("variants",{}).get("in|A",[])
+            self.assertEqual([x["hold"] for x in variants],[] if ms==540 else [ms])
+            self.assertEqual(h["layerSources"]["in|A"],[["","商店"]] if ms==540 else [[""],["商店"]])
+        stopped=tune(r,320)
+        self.assertEqual(stopped["document"]["history"],r["document"]["history"])
+        learned=confirm(stopped,"two")["document"]["history"]["0"]
+        self.assertEqual(sorted(x["hold"] for x in learned["variants"]["in|A"]),[220,320])
+        self.assertEqual(learned["layerSources"]["in|A"],[[""],["商店"],["商店"]])
+
+    def test_layer_suggestion_only_completes_in_its_library_after_rename(self):
+        d=document()
+        d["profiles"][0]["behaviorLayers"]=[LayerWorkspace.shop()]
+        r=start(d,dict(op="table",libraryOnly=True,rows=[LayerWorkspace.line("瞄准",E,"shop")]))
+        self.assertFalse(r["document"]["history"])
+        saved=deepcopy(r["document"])
+        saved["profiles"][0]["behaviorLayers"][0].update(name="商店菜单",libraryKey="商店")
+        r=start(saved,bind("aim","in","A"),dict(bind("aim","in","A"),layer="shop"))
+        self.assertEqual(active(r)["bindings"]["0"]["out"],[])
+        self.assertEqual(active(r)["behaviorLayers"][0]["rows"]["aim"]["out"],[E])
+        logged=confirm(r)
+        self.assertEqual(logged["document"]["history"]["0"]["layerSources"]["out|"+E],[["商店"]])
+        self.assertFalse(logged["document"].get("layerSuggestions"))
+
+    def test_first_assignment_never_picks_up_an_unrequested_base_endpoint(self):
+        for command in [dict(op="table",rows=[LayerWorkspace.line("瞄准",E,"shop")]),
+                        dict(bind("aim","out",E),layer="shop"),
+                        dict(bind("aim","in","B"),layer="shop")]:
+            r=edit(start(self.fixture()),command)
+            side="out" if command.get("side")=="in" else "in"
+            self.assertEqual(active(r)["behaviorLayers"][0]["rows"]["aim"][side],[])
+            self.assertFalse(any(a.get("layer") for a in r["inspection"]["actions"]))
+            self.assertNotIn("商店",str(confirm(r)["document"]["history"]))
+            self.assertEqual(edit(r)["document"],r["document"])
+
+    def test_learning_preserves_physical_port_order_when_batching_layers(self):
+        d=self.fixture()
+        d["profiles"][0]["bindings"]["0"]["in"]=["X","A"]
+        m=confirm(start(d))
+        self.assertEqual(m["document"]["history"]["0"]["in"],["X","A"])
+        self.assertEqual(confirm(m,update=True)["document"]["history"],m["document"]["history"])
+
+    def test_single_recalled_side_survives_an_unrelated_save(self):
+        for side,port in (("in","B"), ("out",E)):
+            d=self.fixture()
+            d["history"]["0"]=row(layerSources={side+"|"+port:[["商店"]]})
+            d["history"]["0"][side]=[port]
+            s=edit(start(d),self.assign("share","",["shop"],carry=False))
+            self.assertEqual(active(s)["behaviorLayers"][0]["rows"]["aim"][side],[port])
+            self.assertEqual(edit(s)["document"],s["document"])
+
+    def test_no_carry_and_quick_does_not_match_other_layers(self):
+        d=self.fixture()
+        r=confirm(start(d))
+        s=edit(r,self.assign("share","shop",["menu"],carry=False))
+        self.assertEqual(active(s)["behaviorLayers"][1]["rows"]["aim"],row(member=True))
+        self.assertFalse(s["pending"])
+        pair=edit(s,dict(op="quick",input="A",output=Q,layer="shop"))
+        self.assertNotEqual(pair["affected"][0],"aim")
+        self.assertEqual(pair["document"]["history"],r["document"]["history"])
+        self.assertFalse(active(pair)["behaviorLayers"][1]["rows"]["aim"]["in"])
+
+    def test_batch_resolve_only_target_candidates_and_reject_incompatibility(self):
+        d=self.fixture()
+        d["history"]["0"]=row(["A","B","Y"],[Q],layerSources={"in|A":[["商店"]],"in|B":[["商店"]],"in|Y":[["菜单"]]})
+        d["history"]["1"]=row(["A"],[E],layerSources={"in|A":[["商店"]]})
+        r=start(d,bind("use","in","X"),bind("use","out",E))
+        for ids in (["aim","use"],["use","aim"]):
+            s=edit(r,self.assign("share","",["shop"],ids))
+            rows=active(s)["behaviorLayers"][0]["rows"]
+            self.assertEqual([rows[k]["in"] for k in ("aim","use")],[["B"],["A"]])
+            self.assertFalse(s["pending"])
+            self.assertEqual(edit(s)["document"],s["document"])
+
+    def test_created_members_export_without_any_ports(self):
+        r=start(self.fixture(),dict(op="create",id="new",name="拾取",layer="shop"),
+                dict(op="create",id="blank",name="前进"))
+        self.assertTrue(active(r)["bindings"]["4"]["member"])
+        self.assertTrue(active(r)["behaviorLayers"][0]["rows"]["new"]["member"])
+        self.assertNotIn("3",active(r)["bindings"])
+        self.assertFalse(r["document"]["history"])
+        active(r)["name"]="layers"
+        r=start(r["document"])
+        exported=call(dict(state=r["state"],exportProfile="main"))
+        self.assertTrue({"前进","拾取"}.issubset(exported["document"]["names"]))
 
 
 class ExecutionMemory(unittest.TestCase):
@@ -876,6 +1064,16 @@ class Editor(unittest.TestCase):
         r = edit(r, dict(op="bind", action="aim", side="in", port="A", variant=1))
         self.assertEqual(active(r)["params"]["0|in|A"]["hold"], 600)
         self.assertEqual(len(r["document"]["history"]["0"]["variants"]["in|A"]), 2)
+
+    def test_editor_view_contract_is_available_before_and_after_first_save(self):
+        request=dict(load=True,optional=True,view="editor",inspect=False)
+        first=call(request)
+        self.assertIsNone(first["document"])
+        saved=start(document())
+        loaded=call(dict(request,state=saved["state"]))
+        self.assertEqual(first["motionView"],loaded["motionView"])
+        self.assertEqual(set(first["motionView"]),{"camera","expanded","panelOpen","viewport","selected","focus"})
+        self.assertNotIn("motionView",loaded["document"])
 
     def test_gyro_view_is_not_a_binding_variant(self):
         d = document()

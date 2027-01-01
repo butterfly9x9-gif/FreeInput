@@ -4,7 +4,7 @@ param([Parameter(Mandatory)][string]$Destination,
       [Parameter(Mandatory)][ValidatePattern('^\d+\.\d+(?:\.\d+)?$')][string]$Version,
       [string]$CMake='cmake',[string]$Dotnet='dotnet',
       [string]$GameInputDirectory,[string]$OcrRuntime,
-      [string]$Compiler,[string]$ChineseMessages)
+      [string]$Compiler,[string]$ChineseMessages,[ValidateRange(0,999999999)][int]$Preview=0)
 $ErrorActionPreference='Stop'
 if([bool]$Compiler -ne [bool]$ChineseMessages){throw 'Provide both Inno Setup and its Chinese translation'}
 if($env:FREEINPUT_TEST_CONTROLLER -eq '1'){throw 'Hardware test mode must be off for a release build'}
@@ -38,8 +38,9 @@ try{
  $work="$tree/build/rc"
  $package="$work/standalone"
  $launcher="$work/launcher"
- Invoke-ReleaseTool $CMake @('-S','frontend/launcher','-B',$launcher,'-A','x64')
+ Invoke-ReleaseTool $CMake @('-S','frontend/launcher','-B',$launcher,'-A','x64','-DFI_ORBIT_LAUNCHER=ON',"-DFI_PRODUCT_VERSION=$Version")
  Invoke-ReleaseTool $CMake @('--build',$launcher,'--config','Release','--parallel','4')
+ if((Get-Item "$launcher/Release/FreeInput.exe").VersionInfo.ProductVersion -cne $Version){throw 'Launcher version differs from release'}
  Invoke-ReleaseTool $ctest @('--test-dir',$launcher,'-C','Release','--output-on-failure','--no-tests=error')
  Copy-Item -LiteralPath "$launcher/Release/FreeInput.exe" -Destination $package
  Copy-Item -LiteralPath LICENSE -Destination "$package/licenses/FreeInput-MIT.txt"
@@ -51,9 +52,13 @@ try{
  $replay="$work/sdk/mapping/Release/freeinput_replay.exe"
  Invoke-ReleaseTool node @('tests/Orbit/drafts.cjs')
  Invoke-ReleaseTool node @('tests/Orbit/preset-entry.cjs',"$package/Web",$dll)
- foreach($test in 'mapping-chip','touch-focus','operation-layers'){Invoke-ReleaseTool node @("tests/Orbit/$test.cjs","$package/Web")}
+ foreach($test in 'updates','startup-check','mapping-chip','touch-focus','operation-layers','layer-conditions','custom-shaping'){Invoke-ReleaseTool node @("tests/Orbit/$test.cjs","$package/Web")}
  $diagnostics=New-Item -ItemType Directory "$dest/tests"
- $desktop=Start-Process -FilePath "$package/FreeInput.Orbit.exe" -WindowStyle Hidden -ArgumentList "--version mapping --self-test --diagnostics `"$diagnostics/desktop.json`"" -PassThru
+ $startupFixture=$env:FREEINPUT_TEST_STARTUP
+ try{
+  $env:FREEINPUT_TEST_STARTUP='1'
+  $desktop=Start-Process -FilePath "$package/FreeInput.Orbit.exe" -WindowStyle Hidden -ArgumentList "--version mapping --self-test --diagnostics `"$diagnostics/desktop.json`"" -PassThru
+ }finally{$env:FREEINPUT_TEST_STARTUP=$startupFixture}
  if(!$desktop.WaitForExit(180000)){throw 'Desktop self-test timed out'}
  if($desktop.ExitCode -or !(Get-Content -LiteralPath "$diagnostics/desktop.json" -Raw|ConvertFrom-Json).success){throw 'Desktop self-test failed'}
  $mixed=Get-ChildItem -Path "$diagnostics/mapping-run-*/mixed-orbit.json" -File
@@ -63,7 +68,8 @@ try{
  Invoke-ReleaseTool python @('-B','sdk/mapping/tests/orbit_review.py',$dll,$replay)
  Invoke-ReleaseTool python @('-B','sdk/mapping/tests/custom_filters.py',$dll)
  Invoke-ReleaseTool python @('-B','sdk/mapping/tests/execution.py',$dll,$replay)
- Invoke-ReleaseTool python @('-B','tools/orbit-release.py','seal',$package,$Version,$identity)
+ Invoke-ReleaseTool $Dotnet @('run','--project','tests/updates/Updates.Tests.csproj','-c','Release','--',$mixed.FullName)
+ Invoke-ReleaseTool python @('-B','tools/orbit-release.py','seal',$package,$Version,$identity,"$Preview")
  & ./tools/verify-release.ps1 -Package $package
  if($Compiler){
   & ./tests/installer-lifecycle.ps1 -Compiler $Compiler -ChineseMessages $ChineseMessages -Launcher "$package/FreeInput.exe" -FixtureHost "$launcher/Release/launcher_fixture.exe" -Work "$dest/tests/lifecycle"

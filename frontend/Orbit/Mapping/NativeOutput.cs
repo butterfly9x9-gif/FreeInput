@@ -32,7 +32,7 @@ internal sealed class NativeOutput
     static string Problem(JsonObject status){
         string message=status["detail"]?.ToString()??"";
         if(message.Contains("ACCEL_UNVERIFIED"))return "加速度计尚未通过检查，请重新启动映射并缓慢倾斜手柄，或改用简单模式。";
-        if(message.Contains("ACCEL_UNUSABLE"))return "加速度计数据异常，无法使用四元数。请检查手柄后重试，或使用简单模式。";
+        if(message.Contains("ACCEL_UNUSABLE"))return "加速度计异常，四元数已停用。推荐使用简单模式，或重新启动映射并确认风险。";
         if(message.Contains("HidHide",StringComparison.OrdinalIgnoreCase)){
             if(message.Contains("EXISTING_DEVICES"))return "HidHide 隐藏列表已变化，请核查后重试";
             if(message.Contains("journal"))return "HidHide 恢复记录未清理或无法写入，请检查诊断";
@@ -42,7 +42,8 @@ internal sealed class NativeOutput
         return status["reason"]+" · "+message;
     }
     internal void Run(DesktopPlan plan,string key,Access flags,CancellationToken token,
-        Func<bool> editing,Action<string,string,bool,bool> notify,Action<List<string>> frame,Action<SensorReport> sensors)
+        Func<bool> editing,Action<string,string,bool,bool> notify,Action<List<string>> frame,Action<SensorReport> sensors,
+        Func<string,bool> reviewGravity)
     {
         token.ThrowIfCancellationRequested();
         if(Pending)throw new InvalidOperationException("请先重试释放输出");
@@ -57,7 +58,14 @@ internal sealed class NativeOutput
             Interlocked.Exchange(ref calibrationRequest,0);
             if(prepared["gravity"]?.ToString()=="checking")
                 notify("starting","正在检查加速度计，请缓慢倾斜手柄",false,false);
-            if(!session.Start(flags))throw new InvalidOperationException(Problem(session.Status()));
+            if(!session.Start(flags|Access.ReviewGravity))throw new InvalidOperationException(Problem(session.Status()));
+            var initial=session.Status();
+            if(initial["state"]?.ToString()=="review"){
+                token.ThrowIfCancellationRequested();
+                bool allow=reviewGravity(initial["gravity"]!.ToString());
+                token.ThrowIfCancellationRequested();
+                if(!session.ResolveGravity(allow))throw new InvalidOperationException(Problem(session.Status()));
+            }
             bool paused=true;
             SensorReport? previous=null;
             string state="";
@@ -109,7 +117,7 @@ internal sealed class NativeOutput
                             _=>"映射运行中 · "+visibility
                         };
                         if(report.GravityNotice.Length!=0&&state!="waiting")text=report.GravityNotice+" · "+text;
-                        notify(state,text,held,report.GravityNotice.Length!=0);
+                        notify(state,text,held,report.GravityBlocked);
                         lock(gate)ready=state!="waiting";
                     }
                     next=Environment.TickCount64+250;

@@ -17,6 +17,7 @@ function instrumentGlyph(key){
     dead:'M4 0h4v2H4zM2 2h2v2H2zM8 2h2v2H8zM0 4h2v4H0zM10 4h2v4h-2zM2 8h2v2H2zM8 8h2v2H8zM4 10h4v2H4zM5 5h2v2H5z',
     reduction:'M0 0h2v2h2v2h1V1h1v5H1V5h2V4H2V3H0zM12 12h-2v-2H8V8H7v3H6V6h5v1H9v1h1v1h2z',
     accel:'M0 9h3V7h2V5h2V3H5V1h6v6H9V5H8v2H7v2H5v2H0z',
+    custom:'M3 2h2v2H3v2H2v1h1v2h2v2H3V9H1V7H0V5h1V4h2zM9 2H7v2h2v2h1v1H9v2H7v2h2V9h2V7h1V5h-1V4H9z',
     filter:'M0 2h2v8H0zM3 4h2v4H3zM6 1h2v10H6zM9 3h2v6H9z'
   }
   const path=icons[key]

@@ -32,7 +32,7 @@ internal sealed class LiveOutput(CoreWebView2 web,SessionDiagnostics diagnostics
         window.Activated+=(_,_)=>editing=true;
         window.Deactivated+=(_,_)=>editing=false;
         // Release the editor's start barrier before GuardClose drains saves.
-        window.Closing+=(_,_)=>{if(prompting)Invalidate();};
+        window.Closing+=(_,_)=>{if(prompting||decision!=null)Invalidate();};
         web.NavigationStarting+=(_,_)=>Invalidate();
         web.ProcessFailed+=(_,_)=>Invalidate();
         web.WebMessageReceived+=async(_,e)=>{
@@ -76,7 +76,7 @@ internal sealed class LiveOutput(CoreWebView2 web,SessionDiagnostics diagnostics
            next.Document==null||next.Actions==0||s.Plan.HideController!=next.HideController)return null;
         var applied=await output.Retune(next);
         if(applied==null)return null;
-        return (s.Session,applied.GravityNotice.Length!=0);
+        return (s.Session,applied.GravityBlocked);
     }
     void SendSensors(SensorReport? report){
         diagnostics.Sensors=report;
@@ -157,6 +157,19 @@ internal sealed class LiveOutput(CoreWebView2 web,SessionDiagnostics diagnostics
         Status("starting","正在启动");
         worker=Run(stream,s,start,cancel.Token);
     }
+    // The sensor check runs on the runtime owner. Only this launch may
+    // receive its answer, even if a later launch has the same plan revision.
+    async Task<bool> ReviewGravity(Snapshot s,string reason,CancellationToken token){
+        token.ThrowIfCancellationRequested();
+        if(prepared!=s)throw new OperationCanceledException(token);
+        decision=new(s.Version);
+        try{
+            web.PostWebMessageAsJson(JsonSerializer.Serialize(new{
+                type=Message,state="starting",version=s.Version,requestId=decision.Id,gravityReview=reason
+            },Json));
+            return await decision.Answer.WaitAsync(token)&&window.IsActive&&prepared==s;
+        }finally{decision=null;}
+    }
     async Task Run(nint source,Snapshot s,MappingStart start,CancellationToken token){
         string? error=null;
         try{
@@ -193,7 +206,9 @@ internal sealed class LiveOutput(CoreWebView2 web,SessionDiagnostics diagnostics
             stream=0;
             await YieldReader!(source);
             await Task.Factory.StartNew(()=>{
-                output.Run(s.Plan,s.Key,start.Permissions,token,()=>editing,Notify,Preview,Sensors);
+                bool Review(string reason)=>window.Dispatcher.InvokeAsync(()=>ReviewGravity(s,reason,token))
+                    .Task.Unwrap().GetAwaiter().GetResult();
+                output.Run(s.Plan,s.Key,start.Permissions,token,()=>editing,Notify,Preview,Sensors,Review);
             },token,TaskCreationOptions.LongRunning,TaskScheduler.Default);
         }catch(OperationCanceledException)when(token.IsCancellationRequested){}
         catch(Exception e){error=e.Message;}

@@ -66,7 +66,7 @@ internal readonly record struct ScreenRegion(nint Handle, Int32Rect Bounds, Int3
         var selected=await complete.Task;
         // Closing an owned selection mask can activate its toolbar. Never
         // take focus back from a different app that the player switched to.
-        if(selected!=null&&GetForegroundWindow()==new WindowInteropHelper(owner).Handle)
+        if(owner.IsVisible&&GetForegroundWindow()==new WindowInteropHelper(owner).Handle)
             SetForegroundWindow(target.Handle);
         return selected;
     }
@@ -74,9 +74,9 @@ internal readonly record struct ScreenRegion(nint Handle, Int32Rect Bounds, Int3
     public BitmapSource Read()
     {
         var target=Foreground();
-        if(target.Handle!=Handle)throw new InvalidOperationException("请切回原窗口或重选");
+        if(target.Handle!=Handle)throw new InvalidOperationException("请切回原窗口或重新框选");
         if(target.Bounds.Width!=Bounds.Width||target.Bounds.Height!=Bounds.Height)
-            throw new InvalidOperationException("窗口尺寸变化，请重选");
+            throw new InvalidOperationException("窗口尺寸变化，请重新框选");
         var (w,h)=(Area.Width,Area.Height);
         if((long)w*h>16000000)throw new InvalidOperationException("请缩小选区");
         nint dc=GetDC(0),dst=CreateCompatibleDC(dc),bitmap=CreateCompatibleBitmap(dc,w,h),old=SelectObject(dst,bitmap);

@@ -1,0 +1,53 @@
+--[[
+{
+  "apiVersion": 3,
+  "id": "freeinput.opposite-aim",
+  "version": "3.0.0",
+  "name": "反向增敏",
+  "description": "反向时轻推微调，推得越远，水平增益增长越快。",
+  "targets": ["gyro"],
+  "dimensions": [2],
+  "stages": ["acceleration", "output"],
+  "visualization": {
+    "type":"curve", "title":"左摇杆推幅 → 水平增益", "parameter":"response",
+    "scale":100, "xUnit":"%", "yUnit":"×", "base":1,
+    "start":"threshold", "maximum":"max_gain"
+  },
+  "parameters": [
+    {"key":"threshold","label":"起步阈值","min":0,"max":95,"step":1,"default":10,"unit":"%"},
+    {"key":"max_gain","label":"最大倍率","min":1,"max":3,"step":0.05,"default":1.5,"unit":"×"},
+    {"key":"suppress_accel","label":"反向时跳过水平加速","type":"toggle","default":1},
+    {"key":"mode","label":"增益依据","type":"choice","options":["整体推幅","水平分量"],"default":0},
+    {"key":"response","label":"增益曲线","type":"curve","default":{
+      "smooth":true, "nodes":[{"x":0.25,"y":0.0625},{"x":0.5,"y":0.25},{"x":0.75,"y":0.5625}]
+    }}
+  ]
+}
+]]
+function process(input, state, params)
+    local stick = input.controls.sticks.left
+    if input.stage == "acceleration" then
+        state.factor = 1
+        local u = math.abs(stick.x)
+        if params.mode == 0 then
+            -- Ignore the two vertical sectors. A diagonal uses the full radius.
+            if u < math.abs(stick.y) * (math.sqrt(2) - 1) then
+                u = 0
+            else
+                u = math.min(1, math.sqrt(stick.x^2 + stick.y^2))
+            end
+        end
+        state.travel = u * 100
+        local t = params.threshold / 100
+        if stick.x * input.x < 0 and u > t and params.max_gain > 1 then
+            state.factor = 1 + (params.max_gain - 1) * params.response((u - t) / (1 - t))
+            if state.factor > 1 and params.suppress_accel == 1 then input.skip = {x=true} end
+        end
+    elseif input.stage == "output" then
+        local active = stick.x * input.x < 0 and state.factor > 1
+        local gain = active and state.factor or 1
+        input.x = input.x * gain
+        input.monitor = {x=state.travel, y=gain, active=active}
+    end
+    return input
+end

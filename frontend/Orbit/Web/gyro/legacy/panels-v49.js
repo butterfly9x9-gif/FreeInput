@@ -64,10 +64,17 @@ function mountModeSelector(card, select, title='空间瞄准模式', showChoices
   }
   function commit(index,focusDial,choiceSelector='.mode-stop52') {
     if(index===current||options[index].disabled)return;
-    select.value=options[index].value;
-    select.dispatchEvent(new Event('change',{bubbles:true}));
-    const focusTarget = focusDial ? '.mode-handle52' : choiceSelector+'[aria-pressed=true]';
-    document.querySelector(focusTarget)?.focus({preventScroll:true});
+    function apply(){
+      if(!card.isConnected)return;
+      select.value=options[index].value;
+      select.dispatchEvent(new Event('change',{bubbles:true}));
+      const focusTarget = focusDial ? '.mode-handle52' : choiceSelector+'[aria-pressed=true]';
+      document.querySelector(focusTarget)?.focus({preventScroll:true});
+    }
+    if(options[index].text==='四元数'&&typeof requestQuaternion==='function'){
+      preview(current);
+      requestQuaternion(apply);
+    }else apply();
   }
   const clamp = i => {
     const direction = Math.sign(i-current);

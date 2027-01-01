@@ -27,7 +27,7 @@ const actionsView=(()=>{
     current=index
     layers.include(db.actionIds[index])
     save()
-    if(layers.current())scope('layer')
+    if(layers.current())scope('profile')
     else render()
   }
   function rename(i,value,extra){
@@ -74,49 +74,44 @@ const actionsView=(()=>{
     }
   }
   const catalog=()=>layerCatalog(db,layers)
-  const used=i=>catalog().profile.includes(i)
+  const usage=i=>db.profiles.filter(p=>layerMember(p,null,i,db.actionIds[i])||
+    p.behaviorLayers?.some(l=>l.rows[db.actionIds[i]])||
+    Object.keys(p.params).some(k=>k.startsWith(i+'|')))
   function list(){
-    const sets=catalog(),id=layers.current()?.id
+    const sets=catalog(),id=layers.id()
     if(owner!==layers.base()||context!==id){
       const returning=owner===layers.base()&&!id
       if(owner!==layers.base())baseAction=null
       owner=layers.base();context=id;retained=null
-      // The wheel and focused control follow the same editor. An empty
-      // base has no local rows, so restore its last library selection.
-      if(layers.list().length){
-        filter=sets.layer.length?'layer':'all'
-        if(returning&&filter==='all')current=Math.max(0,db.actionIds.indexOf(baseAction))
-      }else if(filter==='layer')filter='profile'
-      if(!sets[filter].length)filter='all'
-      if(!sets[filter].includes(current))current=sets[filter][0]
+      filter=layers.list().length&&sets.profile.length?'profile':'all'
+      if(returning&&baseAction&&sets[filter].includes(db.actionIds.indexOf(baseAction)))
+        current=db.actionIds.indexOf(baseAction)
+      if(sets[filter].length&&!sets[filter].includes(current))current=sets[filter][0]
     }
+    if(!sets[filter].length)filter='all'
+    if(!sets.all.length){retained=null;return []}
+    if(!sets.all.includes(current))current=sets[filter][0]
     if(!id)baseAction=db.actionIds[current]
-    // Removing the last layer from base does not change the editor ID.
-    // Never keep a scope that disappeared, or pin another layer's action
-    // after the last member was deleted.
-    if(filter==='layer'){
-      if(!layers.list().length)filter=sets.profile.length?'profile':'all'
-      else if(id&&!sets.layer.length)filter='all'
-    }
     if(filter==='all'){retained=null;return sets.all}
-    if(retained&&!db.actionIds.includes(retained))retained=null
-    if(!sets[filter].includes(current))retained=db.actionIds[current]
-    else if(retained===db.actionIds[current])retained=null
-    if(!retained)return sets[filter]
-    return sets.all.filter(i=>sets[filter].includes(i)||db.actionIds[i]===retained)
+    if(!sets.profile.includes(current))retained=db.actionIds[current]
+    else if(retained===db.actionIds[current]||!db.actionIds.includes(retained))retained=null
+    return retained?sets.all.filter(i=>sets.profile.includes(i)||db.actionIds[i]===retained):sets.profile
   }
   function scope(value,jump=false){
-    owner=layers.base();context=layers.current()?.id
+    owner=layers.base();context=layers.id()
     retained=null
-    const sets=catalog(),key=typeof value==='string'?value:value?'profile':'all'
-    filter=sets[key].length?key:'all'
+    const sets=catalog()
+    filter=value&&value!=='all'&&sets.profile.length?'profile':'all'
     const items=sets[filter]
-    if(jump)current=items.find(i=>sides.some(s=>!profile().bindings[i]?.[s]?.length))??items[0]
-    else if(!items.includes(current))current=items[0]
+    if(items.length){
+      if(jump)current=items.find(i=>sides.some(s=>!profile().bindings[i]?.[s]?.length))??items[0]
+      else if(!items.includes(current))current=items[0]
+    }
     render()
   }
   function move(n){
     const items=list(),pos=items.indexOf(current)
+    if(!items.length)return
     if(filter!=='all'&&items.length===1&&retained)return scope(false)
     current=items[((pos+n)%items.length+items.length)%items.length]
     render()
@@ -129,13 +124,13 @@ const actionsView=(()=>{
     }
   }
   function go(i){
+    if(!catalog().all.includes(i))return
     const items=list(),delta=items.indexOf(i)-items.indexOf(current)
     if(!items.includes(i)){current=i;scope(false)}
     else move(delta)
   }
   function scopes(sets){
     const entries=[]
-    if(layers.list().length&&(sets.layer.length||filter==='layer'))entries.push(['layer',layers.current()?.name||'基础层'])
     if(sets.profile.length||filter==='profile')entries.push(['profile','本配置'])
     entries.push(['all','全部'])
     return entries
@@ -147,10 +142,15 @@ const actionsView=(()=>{
   function mount(nav){
     nav.setAttribute('role','group')
     nav.ariaLabel='行为显示范围'
-    nav.innerHTML='<button type="button" data-scope-step="-1" aria-label="上一个行为范围"></button>'+
-      '<button type="button" class="scopeLabel"><b></b> <span></span></button>'+
-      '<button type="button" data-scope-step="1" aria-label="下一个行为范围"></button>'
-    for(const button of nav.children)button.onclick=()=>stepScope(Number(button.dataset.scopeStep||1))
+    nav.innerHTML='<button type="button" class="scopeLabel"><b></b> <span></span> ⇄</button>'
+    const button=nav.firstElementChild
+    button.onclick=()=>stepScope(1)
+    button.oncontextmenu=e=>{e.preventDefault();e.stopPropagation();stepScope(-1)}
+    button.onkeydown=e=>{
+      if(!['ArrowLeft','ArrowRight'].includes(e.key))return
+      e.preventDefault();e.stopPropagation()
+      stepScope(e.key==='ArrowLeft'?-1:1)
+    }
   }
   function paint(){
     list()
@@ -163,10 +163,10 @@ const actionsView=(()=>{
       const center=nav.querySelector('.scopeLabel')
       center.firstElementChild.textContent=label
       center.lastElementChild.textContent=sets[filter].length
-      center.title='行为显示范围 · '+label+' · '+sets[filter].length+' 个行为'
+      center.title='行为显示范围 · '+label+' · '+sets[filter].length+' 个行为\n左键下一个，右键上一个'
     }
   }
-  return {parts,primary,alias,aliasInput,add,addNumbered,selectNew,rename,title,lookup,normalize,matched,scope,move,go,list,paint,used,get pinned(){return !!retained}}
+  return {catalog,parts,names,primary,alias,aliasInput,add,addNumbered,selectNew,rename,title,lookup,normalize,matched,scope,move,go,list,paint,usage,get pinned(){return !!retained}}
 })()
 
 // Defaults belong to their editing domain. Returning a preset never
@@ -177,9 +177,18 @@ const bindingHistory=(()=>{
     if(isDigital(id))return {trigger:'按下',hold:400,...p}
     return {threshold:20,gain:100,...p}
   }
-  const viewFields=new Set(['camera','expanded','panelOpen','viewport','selected','focus'])
-  const stable=p=>JSON.stringify(p,(key,v)=>viewFields.has(key)?undefined:v&&typeof v==='object'&&!Array.isArray(v)?
-    Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v)
+  // Native records already carry their backend variant identity. Compare
+  // editor snapshots only at the paths where the gyro UI stores view state.
+  // Standalone browser previews have no SDK. They only write these three UI fields.
+  const motionView=globalThis.freeInputMapping?.motionView??['camera','selected','focus']
+  function stable(p){
+    const motion=p?.motion,common=p?.operationTemplate?.common?.motion
+    return JSON.stringify(p,(_,v)=>{
+      if(!v||typeof v!=='object'||Array.isArray(v))return v
+      const view=v===motion||v===common
+      return Object.fromEntries(Object.keys(v).sort().filter(k=>!view||!motionView.includes(k)).map(k=>[k,v[k]]))
+    })
+  }
   function signature(side,p){
     const q={...p}
     // Operation identity is significant even when two settings look alike.
@@ -198,33 +207,39 @@ const bindingHistory=(()=>{
     }else if(!q.repeat)delete q.hz
     return stable(q)
   }
-  const context=()=>layers.current()?.name||''
-  // Keep the native ordinal stable. Only the display order changes when
-  // switching layers. An untagged preset can still be recalled manually.
+  const context=()=>libraryKey(layers.current())
+  // Keep native ordinals, including gaps left by other layers' presets.
   function records(i,side,id,origin=context()){
-    const h=memory(i),sources=h.layerSources?.[side+'|'+id]||[]
-    const entries=options(i,side,id).map((settings,variant)=>{
-      const layerSources=sources[variant]||[]
-      return {id,settings,variant,layerSources,local:layerSources.includes(origin)}
-    })
-    return entries.sort((a,b)=>Number(b.local)-Number(a.local))
+    const h=db.history[i],key=side+'|'+id
+    const entries=[]
+    if(h?.[side].includes(id)){
+      const options=[h.settings?.[paramKey(side,id,i)]||{},...h.variants?.[key]||[]]
+      for(const [variant,p] of options.entries()){
+        const sources=h.layerSources?.[key]?.[variant]
+        if(sources?.length?!sources.includes(origin):!!origin)continue
+        entries.push({id,settings:defaults(p,side,id),variant,local:true})
+      }
+    }
+    if(!entries.length&&side==='out'&&suggestions(i,origin)?.includes(id))
+      entries.push({id,settings:{},local:true})
+    return entries
   }
-  function preferred(entries){
-    return entries[0]?.local?entries.filter(o=>o.local):entries
+  function suggestions(i,key=context()){
+    const id=db.actionIds[i]
+    return key?db.layerSuggestions?.[id]?.[key]:db.libraryOutputs?.[id]
   }
-  function initial(i,side,id){
-    const h=memory(i),key=side+'|'+id
-    const found=h.layerSources?.[key]?.findIndex(names=>names.includes(context()))
-    return found>0?h.variants?.[key]?.[found-1]:h.settings?.[paramKey(side,id,i)]
+  function ports(i,key=context()){
+    const h=db.history[i],result={in:[],out:[]}
+    for(const side of ['in','out'])for(const port of h?.[side]||[]){
+      const origins=h.layerSources?.[side+'|'+port]
+      if(origins?.length?origins.some(keys=>keys.length?keys.includes(key):!key):!key)result[side].push(port)
+    }
+    for(const port of suggestions(i,key)||[])if(!result.out.includes(port))result.out.push(port)
+    return result
   }
-  function options(i,side,id){
-    const h=memory(i)
-    if(!h?.[side].includes(id))return []
-    const prior=h.variants?.[side+'|'+id]||[]
-    const all=[h.settings?.[paramKey(side,id,i)]||{},...prior]
-    if(typeof behaviorLink!=='undefined'&&behaviorLink)return all.map(p=>defaults(p,side,id))
-    return [...new Map(all.map(p=>[signature(side,p),defaults(p,side,id)])).values()]
-  }
+  const preferred=entries=>entries
+  function initial(i,side,id){return records(i,side,id)[0]?.settings||{}}
+  function options(i,side,id){return records(i,side,id).map(r=>r.settings)}
   function pick(side,id,p){
     profile().params[paramKey(side,id)]=structuredClone(p)
     bind(side,id,false,true)
@@ -251,13 +266,19 @@ const bindingHistory=(()=>{
     // A projected operation omits ownership details. Hand the index to the
     // native workspace even for a single preset, just like the review list.
     const native=typeof behaviorLink!=='undefined'&&behaviorLink&&
-      entries.some(({settings:p})=>p.editOperation||p.instanceId)&&
-      behaviorLink.preset(side,id)
+      entries.some(({settings:p})=>p.editOperation||p.instanceId||side==='in'&&p.touchInput?.length)&&
+      behaviorLink.preset?.(side,id)
     // Device clicks take the unique local preset. The history chip
     // remains the explicit route to every recorded variant.
     const candidates=showAll?entries:preferred(entries)
     if(candidates.length<2){
-      if(native&&candidates.length===1){native(candidates[0].variant);return true}
+      if(candidates.length===1){
+        const {settings,variant}=candidates[0]
+        if(native){native(variant);return true}
+        // An explicit recall wins over an old unbound draft on either end.
+        pick(side,id,settings)
+        return true
+      }
       return false
     }
     const dlg=document.createElement('dialog')
@@ -275,5 +296,5 @@ const bindingHistory=(()=>{
     document.body.append(dlg);dlg.showModal()
     return true
   }
-  return {stable,options,records,preferred,initial,choose,pick,signature,defaults,labels}
+  return {ports,stable,options,records,preferred,initial,choose,pick,signature,defaults,labels}
 })()
