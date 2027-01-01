@@ -137,7 +137,7 @@ function paintSettings(){
         <div><dt>行为</dt><dd>${db.names.length}</dd></div></dl>
     </div>
     <div class="settingLine"><h3>关于 FreeInput</h3>
-      <a target="_blank" rel="noopener" href="https://github.com/butterfly9x9-gif/FreeInput">项目地址 ↗</a>
+      <a target="_blank" rel="noopener" href="https://github.com/SHUxBUTTERFLY/FreeInput">项目地址 ↗</a>
     </div></main>`
   refreshWindowSize()
   overlay.querySelector('[data-inspect]').onclick=diagnosticPanel.open

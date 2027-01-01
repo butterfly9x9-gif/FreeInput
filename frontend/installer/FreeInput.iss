@@ -9,7 +9,7 @@ AppId=FreeInput-Installer-Fixture
 AppName=FreeInput
 AppVersion={#ProductVersion}
 AppPublisher=SHUxBUTTERFLY
-AppPublisherURL=https://github.com/butterfly9x9-gif/FreeInput
+AppPublisherURL=https://github.com/SHUxBUTTERFLY/FreeInput
 DefaultDirName={autopf}\FreeInput
 #ifndef InstallerTest
 DefaultGroupName=FreeInput

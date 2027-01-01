@@ -10,7 +10,7 @@ Paths are relative to the portable root or the installed version directory. Free
 |---|---|
 | FreeInput · SHUxBUTTERFLY & contributors | `licenses/FreeInput-MIT.txt` |
 | [Lua 5.4.8](https://www.lua.org/ftp/) | `licenses/lua/LICENSE.txt` · 仅用于自定义滤波 / Restricted filter runtime, statically linked. |
-| [FreeHid](https://github.com/butterfly9x9-gif/FreeHid) / HID references | `licenses/controller-protocols/README.md` and adjacent SDL, OpenController and ExtendInput texts. Protocol references, including modifications. |
+| [FreeHid](https://github.com/SHUxBUTTERFLY/FreeHid) / HID references | `licenses/controller-protocols/README.md` and adjacent SDL, OpenController and ExtendInput texts. Protocol references, including modifications. |
 | HIDMaestro 2.0.3 | `licenses/LICENSE` and `licenses/THIRD-PARTY-NOTICES.txt` cover the output SDK and its upstream material including usbip-win2 and DsHidMini. |
 | [HidHide](https://github.com/nefarius/HidHide) | `licenses/hidhide/README.md` records the optional external installer. The installer binary is downloaded separately at the user's request. |
 | .NET, Windows Desktop, WebView2 SDK | `licenses/managed/inventory.json` and per-version subfolders. The Evergreen WebView2 Runtime is a system prerequisite. |

@@ -8,7 +8,7 @@ FreeHid 是一个采用 C++20 编写的手柄输入协议翻译库。
 
 它将已支持设备的协议翻译为 **标准 HID Report Descriptor 和对应的二进制 Input Report**，让接收端能够通过统一的数据描述发现和读取控件。
 
-项目源自 [FreeInput](https://github.com/butterfly9x9-gif/FreeInput)，由 **SHUxBUTTERFLY** 与贡献者维护，自有代码采用 **MIT 许可证**。
+项目源自 [FreeInput](https://github.com/SHUxBUTTERFLY/FreeInput)，由 **SHUxBUTTERFLY** 与贡献者维护，自有代码采用 **MIT 许可证**。
 
 ## 为什么需要 FreeHid
 
@@ -235,7 +235,7 @@ FreeHid 参考了 SDL、OpenController、ExtendInput 等公开项目中的协议
 
 ## 参与项目
 
-欢迎[贡献设备资料、协议修复、平台接入、测试和文档](https://github.com/butterfly9x9-gif/FreeHid/issues)。
+欢迎[贡献设备资料、协议修复、平台接入、测试和文档](https://github.com/SHUxBUTTERFLY/FreeHid/issues)。
 
 我们尤其欢迎帮助确认：
 
@@ -254,7 +254,7 @@ FreeHid 自有代码采用 [MIT 许可证](../../LICENSE)。复制或使用代�
 建议在项目致谢或第三方组件列表中注明：
 
 > Uses FreeHid by SHUxBUTTERFLY and FreeInput contributors.  
-> https://github.com/butterfly9x9-gif/FreeHid
+> https://github.com/SHUxBUTTERFLY/FreeHid
 
 这条致谢不替代完整许可证。第三方代码继续保留各自的许可与来源声明。
 

@@ -44,4 +44,4 @@ Right-click for details, middle-click for control settings and press Esc to retu
 - **Double input** · Check whether the physical pad is also visible to the game. Stop before checking HidHide in **设置 → 诊断 → 驱动管理**.
 - **Visibility after a crash** · Reopen FreeInput and look for **上次会话待恢复**. Check the actual devices and application list in the configuration tool before acknowledging recovery. Keep the recovery journal intact.
 - **OCR mistakes** · Try windowed mode or import an image. Correct or deselect rows before confirming.
-- **Report a problem** · Use **设置 → 诊断 → 查看详情 → 导出诊断**. [Redact the report](DATA-AND-PRIVACY.md), then include your build, connection, steps and expected result in an [issue](https://github.com/butterfly9x9-gif/FreeInput/issues).
+- **Report a problem** · Use **设置 → 诊断 → 查看详情 → 导出诊断**. [Redact the report](DATA-AND-PRIVACY.md), then include your build, connection, steps and expected result in an [issue](https://github.com/SHUxBUTTERFLY/FreeInput/issues).

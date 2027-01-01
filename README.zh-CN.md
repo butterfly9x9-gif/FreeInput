@@ -6,11 +6,11 @@
 
 FreeInput 是一款免费开源的 Windows 手柄映射工具。你可以用摇杆走位、转动手柄微调准星、在触摸板上划一下换武器。游戏收到的可以是键盘、鼠标或虚拟手柄输入。
 
-**[下载安装版](https://github.com/butterfly9x9-gif/FreeInput/releases/download/v0.2.1/FreeInput-0.2.1-Setup-x64.exe) · [下载便携版](https://github.com/butterfly9x9-gif/FreeInput/releases/download/v0.2.1/FreeInput-0.2.1-Portable-x64.zip)**　Windows x64 · [0.2.1 公开预览与校验值](https://github.com/butterfly9x9-gif/FreeInput/releases/tag/v0.2.1)
+**[下载安装版](https://github.com/SHUxBUTTERFLY/FreeInput/releases/download/v0.2.1/FreeInput-0.2.1-Setup-x64.exe) · [下载便携版](https://github.com/SHUxBUTTERFLY/FreeInput/releases/download/v0.2.1/FreeInput-0.2.1-Portable-x64.zip)**　Windows x64 · [0.2.1 公开预览与校验值](https://github.com/SHUxBUTTERFLY/FreeInput/releases/tag/v0.2.1)
 
 **0.2.1 新增操作层。** 平时按 A 跳跃，按住左扳机后，A 可以在商店里购买物品。松开扳机，下次按 A 又能跳跃。也可以让开镜和腰射都用陀螺仪瞄准，分别调好手感。[试试操作层](docs/START-HERE.zh-CN.md#让-a-在商店里购买物品)
 
-[第一次使用](docs/START-HERE.zh-CN.md) · [四周里的四种界面](#四周里的四种瞄准界面) · [安装与升级](docs/INSTALLATION.md) · [版本说明](docs/RELEASE_02.md) · [反馈问题](https://github.com/butterfly9x9-gif/FreeInput/issues)
+[第一次使用](docs/START-HERE.zh-CN.md) · [四周里的四种界面](#四周里的四种瞄准界面) · [安装与升级](docs/INSTALLATION.md) · [版本说明](docs/RELEASE_02.md) · [反馈问题](https://github.com/SHUxBUTTERFLY/FreeInput/issues)
 
 **左扳机 → 鼠标右键**。这条映射能用，可过段时间再看，右键是用来开镜、格挡，还是举起望远镜的？
 
@@ -38,7 +38,7 @@ FreeInput 是一款免费开源的 Windows 手柄映射工具。你可以用摇�
 
 ## 四周里的四种瞄准界面
 
-从 [0.1 第一次公开预览](https://github.com/butterfly9x9-gif/FreeInput/releases/tag/v0.1-preview.1) 到 [0.2.0 Orbit](https://github.com/butterfly9x9-gif/FreeInput/releases/tag/v0.2.0)，相隔约四周。我们把调体感瞄准时看到的画面放到了一起。中间两版是探索过程中的原型。点图可以放大。
+从 [0.1 第一次公开预览](https://github.com/SHUxBUTTERFLY/FreeInput/releases/tag/v0.1-preview.1) 到 [0.2.0 Orbit](https://github.com/SHUxBUTTERFLY/FreeInput/releases/tag/v0.2.0)，相隔约四周。我们把调体感瞄准时看到的画面放到了一起。中间两版是探索过程中的原型。点图可以放大。
 
 | ① 0.1 · 空间瞄准 | ② 卡带未来主义 · 仪器原型 |
 |:---:|:---:|
@@ -50,7 +50,7 @@ FreeInput 是一款免费开源的 Windows 手柄映射工具。你可以用摇�
 
 在[最初的工作台](docs/screenshots/dashboard-zh-CN.png)里，选好手柄和输出设备，就能改键、配组合键、调摇杆曲线、把外环单独映射、划分触摸区域。体感瞄准已经可以选空间算法、做滤波，再送到鼠标、虚拟摇杆或虚拟运动传感器。我们当时最想弄明白的一个问题是，**同样向左转手柄，平握和侧握时，准星应该怎么走？** [三种投影的区别](docs/SPATIAL_AIM.md)和[当时的功能清单](docs/V1-README.zh-CN.md)都保留了下来。
 
-第二天的 [0.1 第二次预览](https://github.com/butterfly9x9-gif/FreeInput/releases/tag/v0.1-preview.2) 省掉了选完两端后再建映射的步骤。另一个变化藏在极慢的转身里。有些手柄一次会送来多份运动样本，我们让它们按采样顺序参与计算。鼠标位移小到还凑不够一个计数时，余量留给下一次。连续朝一个方向微调，准星就能一点点挪过去。[这次更新的细节](docs/RELEASE_01_PREVIEW_2.md)
+第二天的 [0.1 第二次预览](https://github.com/SHUxBUTTERFLY/FreeInput/releases/tag/v0.1-preview.2) 省掉了选完两端后再建映射的步骤。另一个变化藏在极慢的转身里。有些手柄一次会送来多份运动样本，我们让它们按采样顺序参与计算。鼠标位移小到还凑不够一个计数时，余量留给下一次。连续朝一个方向微调，准星就能一点点挪过去。[这次更新的细节](docs/RELEASE_01_PREVIEW_2.md)
 
 ### 从拧旋钮的乐趣，到拿起手柄就能试
 

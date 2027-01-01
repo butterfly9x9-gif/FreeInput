@@ -2,7 +2,7 @@
 
 Windows x64 · [上手指南](START-HERE.zh-CN.md) · [Getting started](START-HERE.md) · [数据与权限](DATA-AND-PRIVACY.md) · [第三方声明](THIRD_PARTY.md)
 
-提供 Windows x64 安装版和便携版。安装包未签名，请从 [GitHub Releases](https://github.com/butterfly9x9-gif/FreeInput/releases/tag/v0.2.1) 下载，并与随附的 SHA256SUMS.txt 核对。
+提供 Windows x64 安装版和便携版。安装包未签名，请从 [GitHub Releases](https://github.com/SHUxBUTTERFLY/FreeInput/releases/tag/v0.2.1) 下载，并与随附的 SHA256SUMS.txt 核对。
 
 ## 0.2.1 的变化
 
@@ -32,7 +32,7 @@ Windows x64 · [上手指南](START-HERE.zh-CN.md) · [Getting started](START-HE
 
 **New in 0.2.1.** Use hold or toggle conditions to change what a button does or tune the same action differently, for example when aiming down sights. Unchanged bindings stay active. Creating a layer selects a new action you can rename. Use arrows to filter the wheel. Quick Mapping follows the selected layer and captured key tables support per-row layers. Successful runs keep separate input and output settings and prefer eligible choices from matching layer names. [Try the shop example](START-HERE.md#use-a-to-buy-items-in-a-shop)
 
-Download the Windows x64 installer or portable ZIP from [GitHub Releases](https://github.com/butterfly9x9-gif/FreeInput/releases/tag/v0.2.1). The installer is unsigned. Check the file against SHA256SUMS.txt.
+Download the Windows x64 installer or portable ZIP from [GitHub Releases](https://github.com/SHUxBUTTERFLY/FreeInput/releases/tag/v0.2.1). The installer is unsigned. Check the file against SHA256SUMS.txt.
 
 - Start with the game action, its input or its output. The three views edit one profile. The actual bindings determine which outputs are needed.
 - Edits save automatically. The chip starts and stops live output. Successful sessions teach the action library which settings you used.
@@ -41,4 +41,4 @@ Download the Windows x64 installer or portable ZIP from [GitHub Releases](https:
 - Check captured key tables before applying them. The installer leaves driver installation to you.
 - Import custom motion filters under 3D or 2D processing, replay a sample and adjust the generated controls. Only run scripts from sources you trust.
 
-[报告问题 / Report an issue](https://github.com/butterfly9x9-gif/FreeInput/issues)
+[报告问题 / Report an issue](https://github.com/SHUxBUTTERFLY/FreeInput/issues)

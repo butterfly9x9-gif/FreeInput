@@ -14,7 +14,7 @@ FreeInput 是一款面向 Windows 的免费开源手柄映射软件。它将不�
 
 由 **SHUxBUTTERFLY** 与贡献者开发。
 
-**[下载 0.1 测试版](https://github.com/butterfly9x9-gif/FreeInput/releases/tag/v0.1-preview.2)** · **[报告问题](https://github.com/butterfly9x9-gif/FreeInput/issues)** · **[FreeHid](https://github.com/butterfly9x9-gif/FreeHid)**
+**[下载 0.1 测试版](https://github.com/SHUxBUTTERFLY/FreeInput/releases/tag/v0.1-preview.2)** · **[报告问题](https://github.com/SHUxBUTTERFLY/FreeInput/issues)** · **[FreeHid](https://github.com/SHUxBUTTERFLY/FreeHid)**
 
 ## 当前状态
 
@@ -78,7 +78,7 @@ FreeInput 希望同时推进这两个方向：
 
 FreeInput 的开放不仅体现在免费使用和公开源码，也体现在模块可以被其他项目复用。
 
-输入协议翻译已经独立整理为 [FreeHid](https://github.com/butterfly9x9-gif/FreeHid)。[空间投影算法](SPATIAL_AIM.md)也具有独立的函数入口和数学说明。
+输入协议翻译已经独立整理为 [FreeHid](https://github.com/SHUxBUTTERFLY/FreeHid)。[空间投影算法](SPATIAL_AIM.md)也具有独立的函数入口和数学说明。
 
 我们希望其他项目能够检查、比较、修改和使用这些实现，而不必采用整个 FreeInput。
 
@@ -188,7 +188,7 @@ FreeInput 将几个不同的问题分开处理：
 
 ## 开始使用
 
-1. 从 [Releases](https://github.com/butterfly9x9-gif/FreeInput/releases/tag/v0.1-preview.2) 下载并安装 FreeInput，连接手柄。
+1. 从 [Releases](https://github.com/SHUxBUTTERFLY/FreeInput/releases/tag/v0.1-preview.2) 下载并安装 FreeInput，连接手柄。
 2. 按提示完成 **诊断 → 运行环境** 中所需组件的准备。
 3. 在工作台选择实体输入、输出目标和 Profile。
 4. 建立映射，通过输入监看确认控件。
@@ -223,7 +223,7 @@ FreeHid 负责协议翻译和标准 HID 数据表达；FreeInput 提供实际消
 
 ## 反馈与贡献
 
-欢迎[报告问题](https://github.com/butterfly9x9-gif/FreeInput/issues)、补充设备测试、改进文档和翻译，也欢迎对空间算法提出数学分析与使用反馈。
+欢迎[报告问题](https://github.com/SHUxBUTTERFLY/FreeInput/issues)、补充设备测试、改进文档和翻译，也欢迎对空间算法提出数学分析与使用反馈。
 
 报告问题时，请提供版本、设备型号、连接方式、工作模式、输出目标和复现步骤。可附上诊断导出，但请先检查并移除不希望公开的信息。
 

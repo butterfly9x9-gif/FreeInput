@@ -8,7 +8,7 @@ FreeHid is a controller input-protocol translation library written in C++20.
 
 It translates supported device protocols into **standard HID Report Descriptors and corresponding binary Input Reports**, giving consumers a consistent way to discover and read controls.
 
-The project originated in [FreeInput](https://github.com/butterfly9x9-gif/FreeInput). It is maintained by **SHUxBUTTERFLY** and contributors, with project-owned code licensed under **MIT**.
+The project originated in [FreeInput](https://github.com/SHUxBUTTERFLY/FreeInput). It is maintained by **SHUxBUTTERFLY** and contributors, with project-owned code licensed under **MIT**.
 
 ## Why FreeHid exists
 
@@ -238,7 +238,7 @@ Protocol replay, standard-HID encode/decode checks, and hardware tests are recor
 
 ## Contributing
 
-We welcome [device information, protocol fixes, platform integrations, tests, and documentation](https://github.com/butterfly9x9-gif/FreeHid/issues).
+We welcome [device information, protocol fixes, platform integrations, tests, and documentation](https://github.com/SHUxBUTTERFLY/FreeHid/issues).
 
 Particularly useful contributions help establish:
 
@@ -257,7 +257,7 @@ FreeHid-owned code is licensed under [MIT](../../LICENSE). Preserve the relevant
 Suggested acknowledgment in your project's credits or third-party component list:
 
 > Uses FreeHid by SHUxBUTTERFLY and FreeInput contributors.  
-> https://github.com/butterfly9x9-gif/FreeHid
+> https://github.com/SHUxBUTTERFLY/FreeHid
 
 This acknowledgment does not replace the full license. Third-party code retains its own license and source notices.
 

@@ -14,7 +14,7 @@ We want players to make fuller use of the hardware they own and decide how their
 
 Developed by **SHUxBUTTERFLY** and contributors.
 
-**[Download the 0.1 preview](https://github.com/butterfly9x9-gif/FreeInput/releases/tag/v0.1-preview.2)** · **[Report an issue](https://github.com/butterfly9x9-gif/FreeInput/issues)** · **[FreeHid](https://github.com/butterfly9x9-gif/FreeHid)**
+**[Download the 0.1 preview](https://github.com/SHUxBUTTERFLY/FreeInput/releases/tag/v0.1-preview.2)** · **[Report an issue](https://github.com/SHUxBUTTERFLY/FreeInput/issues)** · **[FreeHid](https://github.com/SHUxBUTTERFLY/FreeHid)**
 
 ## Project status
 
@@ -78,7 +78,7 @@ At the same time, the input side should accommodate more controls and sensors. P
 
 For FreeInput, openness means both free access to the software and modules that other projects can reuse.
 
-Controller protocol translation has been extracted into [FreeHid](https://github.com/butterfly9x9-gif/FreeHid). The [spatial projection algorithms](SPATIAL_AIM.md) also have independent function entry points and mathematical documentation.
+Controller protocol translation has been extracted into [FreeHid](https://github.com/SHUxBUTTERFLY/FreeHid). The [spatial projection algorithms](SPATIAL_AIM.md) also have independent function entry points and mathematical documentation.
 
 We want other projects to inspect, compare, modify, and use these implementations without adopting all of FreeInput.
 
@@ -188,7 +188,7 @@ The game or receiving application must support the selected output protocol and 
 
 ## Getting started
 
-1. Download and install FreeInput from [Releases](https://github.com/butterfly9x9-gif/FreeInput/releases/tag/v0.1-preview.2), then connect your controller.
+1. Download and install FreeInput from [Releases](https://github.com/SHUxBUTTERFLY/FreeInput/releases/tag/v0.1-preview.2), then connect your controller.
 2. Follow the component setup prompts in **Diagnostics → Runtime environment**.
 3. Select a physical input, output target, and profile in the workspace.
 4. Create mappings and check the controls in the input monitor.
@@ -223,7 +223,7 @@ Longer-term directions include more input devices, better validation of spatial 
 
 ## Feedback and contributions
 
-We welcome [bug reports](https://github.com/butterfly9x9-gif/FreeInput/issues), device testing, documentation, translations, and mathematical or practical feedback on spatial aiming.
+We welcome [bug reports](https://github.com/SHUxBUTTERFLY/FreeInput/issues), device testing, documentation, translations, and mathematical or practical feedback on spatial aiming.
 
 Please include the application version, controller model, connection method, operating mode, output target, and reproduction steps. Diagnostic exports can help; inspect them first and remove information you do not want to make public.
 

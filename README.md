@@ -6,11 +6,11 @@ English · [简体中文](README.zh-CN.md)
 
 FreeInput is a free, open-source controller mapper for Windows. Move with a stick, turn the controller to fine-tune your aim, or swipe the touchpad to switch weapons. Your game can receive keyboard, mouse or virtual controller input.
 
-**[Download installer](https://github.com/butterfly9x9-gif/FreeInput/releases/download/v0.2.1/FreeInput-0.2.1-Setup-x64.exe) · [Portable ZIP](https://github.com/butterfly9x9-gif/FreeInput/releases/download/v0.2.1/FreeInput-0.2.1-Portable-x64.zip)** Windows x64 · [0.2.1 preview and checksums](https://github.com/butterfly9x9-gif/FreeInput/releases/tag/v0.2.1)
+**[Download installer](https://github.com/SHUxBUTTERFLY/FreeInput/releases/download/v0.2.1/FreeInput-0.2.1-Setup-x64.exe) · [Portable ZIP](https://github.com/SHUxBUTTERFLY/FreeInput/releases/download/v0.2.1/FreeInput-0.2.1-Portable-x64.zip)** Windows x64 · [0.2.1 preview and checksums](https://github.com/SHUxBUTTERFLY/FreeInput/releases/tag/v0.2.1)
 
 **New in 0.2.1 · Action layers.** Press A to jump. Hold the left trigger in a shop and A buys an item. Release the trigger and the next press jumps again. You can also give gyro aiming different settings for hip fire and aiming down sights. [Try a layer](docs/START-HERE.md#use-a-to-buy-items-in-a-shop)
 
-[Quick start](docs/START-HERE.md) · [Four weeks of design](#four-weeks-four-takes-on-gyro-aiming) · [Install and upgrade](docs/INSTALLATION.md) · [Release notes](docs/RELEASE_02.md) · [Report an issue](https://github.com/butterfly9x9-gif/FreeInput/issues)
+[Quick start](docs/START-HERE.md) · [Four weeks of design](#four-weeks-four-takes-on-gyro-aiming) · [Install and upgrade](docs/INSTALLATION.md) · [Release notes](docs/RELEASE_02.md) · [Report an issue](https://github.com/SHUxBUTTERFLY/FreeInput/issues)
 
 **Left trigger → Right Mouse** works. Come back to that binding a month later, though. Was it for aiming down sights, blocking, or raising binoculars?
 
@@ -38,7 +38,7 @@ Just pairing two buttons? With Quick Mapping (快速映射) on, hold A and Space
 
 ## Four weeks, four takes on gyro aiming
 
-About four weeks separate the [first 0.1 preview](https://github.com/butterfly9x9-gif/FreeInput/releases/tag/v0.1-preview.1) and [0.2.0 Orbit](https://github.com/butterfly9x9-gif/FreeInput/releases/tag/v0.2.0). Here's how the same task looked along the way. The middle two designs were working prototypes. Click any image to see it at full size.
+About four weeks separate the [first 0.1 preview](https://github.com/SHUxBUTTERFLY/FreeInput/releases/tag/v0.1-preview.1) and [0.2.0 Orbit](https://github.com/SHUxBUTTERFLY/FreeInput/releases/tag/v0.2.0). Here's how the same task looked along the way. The middle two designs were working prototypes. Click any image to see it at full size.
 
 | ① 0.1 · Spatial aiming | ② The cassette futurism prototype |
 |:---:|:---:|
@@ -52,7 +52,7 @@ In the [original workspace](docs/screenshots/dashboard-en.png), you chose a cont
 
 One question kept us busy. **If you turn the controller to the left, should the crosshair travel the same way when you're holding the controller flat and when you're leaning it sideways?** You can still [compare the three projections](docs/SPATIAL_AIM.md) and [explore the original feature set](docs/V1-README.md).
 
-The next day's [second 0.1 preview](https://github.com/butterfly9x9-gif/FreeInput/releases/tag/v0.1-preview.2) connected the two ends as soon as you picked them. Another change was easiest to appreciate during a very slow turn. Some controllers send several motion samples in a single report. FreeInput processed those samples in order and carried fractions of a mouse count forward. Tiny adjustments in the same direction could add up to visible movement. [More on sample timing and chords](docs/RELEASE_01_PREVIEW_2.md)
+The next day's [second 0.1 preview](https://github.com/SHUxBUTTERFLY/FreeInput/releases/tag/v0.1-preview.2) connected the two ends as soon as you picked them. Another change was easiest to appreciate during a very slow turn. Some controllers send several motion samples in a single report. FreeInput processed those samples in order and carried fractions of a mouse count forward. Tiny adjustments in the same direction could add up to visible movement. [More on sample timing and chords](docs/RELEASE_01_PREVIEW_2.md)
 
 ### How the instrument found its way into the controller
 

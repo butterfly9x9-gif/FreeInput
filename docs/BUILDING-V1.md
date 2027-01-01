@@ -2,7 +2,7 @@
 
 [Orbit](../README.zh-CN.md) · **Legacy / 旧版存档**
 
-These instructions are for developers. Players can use the installer in [Releases](https://github.com/butterfly9x9-gif/FreeInput/releases).
+These instructions are for developers. Players can use the installer in [Releases](https://github.com/SHUxBUTTERFLY/FreeInput/releases).
 
 以下为开发者构建说明；普通玩家可直接使用 Releases 安装包。
 
@@ -55,7 +55,7 @@ Public source exports use `tools/export-source.ps1 -Destination <new-external-di
 
 ## Standalone modules / 独立模块
 
-- [FreeHid](https://github.com/butterfly9x9-gif/FreeHid): input-protocol translation / 输入协议翻译。
+- [FreeHid](https://github.com/SHUxBUTTERFLY/FreeHid): input-protocol translation / 输入协议翻译。
 - [Spatial aiming](SPATIAL_AIM.md): independent projection functions, mathematical contracts, and attribution / 独立空间投影、数学约定与署名。
 - [SDK overview](../sdk/README.md): export and integration details / 导出与接入细节。
 
