@@ -51,35 +51,36 @@ put('stages.space.peakLevel',0.5)
 assert.equal(m.correction,5.5)
 assert.equal(saves,7)
 
-// Per-profile edits stay sparse and use stable action IDs across reopens.
-// A disabled incomplete base action must remain off if the other end is added.
+// Layer rows keep stable identities and own both ends, parameters and drafts.
 {
   const layerModel=editor('layer-model.js','layerModel')
-  const base={profileId:'first',params:{'0|in|A':{hold:400}},
+  const base={profileId:'first',params:{'0|in|A':{hold:400}},stickDrafts:{LS:[1]},touchBoard:{zones:[1]},
     bindings:{0:{in:['A'],out:['键盘 / Q']},1:{in:['B'],out:[]}},
-    behaviorLayers:[{id:'aim',rows:{}},{id:'drive',rows:{}}]}
+    behaviorLayers:[{id:'aim',rows:{a:{in:['A']}}},{id:'drive',rows:{}}]}
   const db={profile:0,profiles:[base,{profileId:'second',bindings:{},params:{}}],actionIds:['a','b']}
   const layers=layerModel(db)
   layers.select('aim')
-  layers.effective().params['0|in|A'].hold=200
+  assert.deepEqual(layers.effective().bindings[0].out,[])
+  assert.deepEqual(layers.effective().params,{})
+  assert.equal(layers.effective().touchBoard,undefined)
+  assert.equal(layers.effective().stickDrafts,undefined)
+  layers.effective().params['0|in|A']={hold:200}
+  layers.effective().stickDrafts={LS:[1]}
+  layers.include('b')
   layers.collect()
-  layers.disable('b')
-  layers.select('aim')
-  layers.collect()
-  assert.deepEqual(base.behaviorLayers[0].rows,{a:{params:{'in|A':{hold:200}}},b:{in:[],out:[]}})
   layers.select('drive')
-  assert.equal(layers.effective().params['0|in|A'].hold,400)
+  assert.deepEqual(layers.effective().bindings,{})
+  assert.deepEqual(layers.effective().params,{})
   layers.select(null)
   base.bindings[0].out=['键盘 / E']
   base.bindings[1].out=['键盘 / W']
+  base.stickDrafts.LS=[2]
   const replay=layerModel(JSON.parse(JSON.stringify(db)))
   replay.select('aim')
-  assert.deepEqual(replay.effective().bindings[0].out,['键盘 / E'])
+  assert.deepEqual(replay.effective().bindings[0].out,[])
   assert.deepEqual(replay.effective().bindings[1],{in:[],out:[]})
   assert.equal(replay.effective().params['0|in|A'].hold,200)
-  replay.restore('a')
-  replay.select('aim')
-  assert.equal(replay.effective().params['0|in|A'].hold,400)
+  assert.deepEqual(replay.effective().stickDrafts.LS,[1])
   layers.select('aim')
   db.profile=1
   assert.equal(layers.effective(),db.profiles[1])

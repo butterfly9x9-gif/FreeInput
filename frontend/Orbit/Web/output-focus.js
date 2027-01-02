@@ -4,6 +4,10 @@ function isOutputKey(b){
   if(b.closest('.optical'))return b.matches('.mouse0,.mouse1,.mouse2,.mouse3,.mouse4,.mouse5,.mouse6')
   return !!b.closest('.pad')&&!b.matches('.stick,.travel,.gyro,.touch,.rail')
 }
+function isButtonPort(id){
+  return id.includes(' / ')&&!keyDirections.isGroup(id)&&!touchModel.isPad(id)&&
+    !analogOutput.portType(id)&&!id.startsWith('鼠标 / 滚轮')
+}
 function outputDescription(p){
   if(p.analogOutput)return analogOutput.describe(p.analogOutput)
   if(p.notches)return p.notches+' 格'+(p.repeat?' · '+p.hz+' Hz':'')

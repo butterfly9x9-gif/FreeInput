@@ -120,7 +120,8 @@ class Boundaries(unittest.TestCase):
         base["analogOutput"]["paths"]["xy"]["scale"]=100
         scoped=deepcopy(base)
         scoped["analogOutput"]["paths"]["xy"]["scale"]=50
-        self.p["behaviorLayers"]=[mixed.shop(**{action:{"params":{"out|"+w.MOVE:scoped}}})]
+        self.p["behaviorLayers"]=[mixed.shop(**{action:dict(execution.shared_row(self.p,0),params={
+            "in|"+w.GYRO:deepcopy(self.p["params"]["0|in|"+w.GYRO]),"out|"+w.MOVE:scoped})})]
         saved=w.confirm(w.start(d))
         def scales(result):
             h=result["document"]["history"]["0"]
@@ -234,22 +235,43 @@ class Boundaries(unittest.TestCase):
             self.assertEqual(w.active(r)["touchBoard"],p["touchBoard"])
             self.assertEqual(w.edit(r)["document"],r["document"])
 
-    def test_pose_peer_survives_destination_mute_and_incomplete_layer(self):
+    def test_suspended_pose_and_touch_release_even_in_incomplete_layer(self):
         ids=self.doc["actionIds"]
         data=[execution.gyro(i*10,z=-600 if i<7 else 0,keys=[int(10<=i<14)],axes=[18000,0],
               touch=[[.15,.4,4]],cursor="hidden" if i<9 or i>=25 else "visible") for i in range(40)]
         data.append(frame(400,stop=True))
         for change in [None,{"out":[]},{"out":["键盘 / B"]},{"in":[],"out":[]}]:
             with self.subTest(change=change):
-                rows={ids[6]:{"out":[mixed.F]}}
+                rows={ids[6]:dict(execution.shared_row(self.p,6),out=[mixed.F])}
                 if change: rows[ids[1]]=change
                 self.p["behaviorLayers"]=[mixed.shop(**rows)]
                 doc=w.start(self.doc)["document"]
                 trace=run(doc,data,issues=True)["frames"]
                 self.assertEqual(events(trace),events(stream(dict(document=doc),data)))
-                self.assertEqual(edges(trace,"keyboard/8"),[(40,True),(400,False)])
+                self.assertEqual(edges(trace,"keyboard/8"),[(40,True),(90,False)])
                 self.assertEqual(edges(trace,"keyboard/9"),[(140,True),(250,False)])
-                self.assertEqual(edges(trace,"keyboard/23"),[(300,True),(400,False)])
+                self.assertEqual(edges(trace,"keyboard/23"),[])
+
+    def test_parallel_layers_allow_separate_one_shot_swipe_thresholds(self):
+        action=self.doc["actionIds"][9]
+        layers=self.p["behaviorLayers"]=[]
+        for name,distance,key in [("short",15,mixed.F),("long",40,mixed.R)]:
+            board=deepcopy(self.p["touchBoard"])
+            op=deepcopy(self.p["params"][mixed.INPUT])
+            for item in (board["zones"][1]["input"],op["touchInput"][0]["op"]):
+                item.pop("once",None)
+                item.update(distance=distance,continuous=False)
+            layers.append(dict(mixed.shop(**{action:w.row([mixed.PAD],[key],params={"in|触摸板":op})}),
+                               id=name,name=name,touchBoard=board))
+        data=[execution.gyro(i*30,keys=[1],axes=[18000,0],touch=[[u,.5,7]],cursor="visible")
+              for i,u in enumerate([.55,.7,.81,.95,.55,.95])]+[frame(200,stop=True)]
+        for _ in range(2):
+            layers.reverse()
+            doc=w.start(self.doc)["document"]
+            trace=run(doc,data)
+            self.assertEqual(events(trace),events(stream(dict(document=doc),data)))
+            self.assertEqual([t for t,down in edges(trace,"keyboard/9") if down],[30])
+            self.assertEqual([t for t,down in edges(trace,"keyboard/21") if down],[60])
 
     def test_single_swipe_follows_finger_not_layer(self):
         zone=self.p["touchBoard"]["zones"][1]["input"]
@@ -261,7 +283,8 @@ class Boundaries(unittest.TestCase):
         up["touchInput"][0]["op"].update(zone["slots"][0])
         action=self.doc["actionIds"][9]
         self.p["behaviorLayers"]=[dict(id="shop",name="商店",conditions=[dict(port="A",event="hold")],
-             rows={action:{"out":[mixed.F],"params":{"in|触摸板":up}}})]
+             touchBoard=deepcopy(self.p["touchBoard"]),
+             rows={action:{"in":[mixed.PAD],"out":[mixed.F],"params":{"in|触摸板":up}}})]
         data=[execution.gyro(i*80,keys=[int(i>=3)],axes=[18000,0],touch=[[u,v,7]])
               for i,(u,v) in enumerate([(.70,.5),(.94,.5),(.70,.36),(.70,.36),(.70,.34),(.70,.34)])]
         for t,fingers in [(420,[[.7,.34,7],[.7,.6,8]]),(450,[[.7,.33,7],[.7,.4,8]]),

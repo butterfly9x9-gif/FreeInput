@@ -1,4 +1,5 @@
 #include "config/workspace/model.h"
+#include "config/orbit/parameters.h"
 #include <random>
 
 namespace mapper::config::workspace {
@@ -43,6 +44,7 @@ void load_history(Action& a, size_t index, View h) {
             size_t ordinal=0;
             auto add=[&](View params) {
                 Value data{fields(params)};
+                if(side==In)orbit::strip_binding_bias(object(data));
                 options.import({data,signature(side,data)},read_origins(sources.at(ordinal++)));
             };
             add(latest);

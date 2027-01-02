@@ -1,6 +1,7 @@
 #include "config/workspace/migration.h"
 #include "config/workspace/projection.h"
 #include "config/orbit/readers.h"
+#include "config/orbit/parameters.h"
 
 namespace mapper::config::workspace {
 namespace {
@@ -124,10 +125,27 @@ bool upgrade_analog(const string& port,Value& data){
     }
     return changed;
 }
-void convert(Object& params,const string& path,Array& changed){
-    for(auto& [key,value]:params)
-        if(auto i=key.find("|out|");i!=string::npos&&upgrade_analog(key.substr(i+5),value))
-            changed.push_back(Value{path+"/"+key});
+bool clean_input(Value& entry){
+    auto data=std::get_if<Object>(&entry.data);
+    return data&&orbit::strip_binding_bias(*data);
+}
+bool convert(Object& params,const string& path,Array& changed){
+    bool cleaned=false;
+    for(auto& [key,value]:params){
+        auto i=key.find("|out|");
+        if(i!=string::npos){
+            if(!upgrade_analog(key.substr(i+5),value))continue;
+        }else if((key.starts_with("in|")||key.find("|in|")!=string::npos)&&clean_input(value)){
+            cleaned=true;
+        }else continue;
+        changed.push_back(Value{path+"/"+key});
+    }
+    return cleaned;
+}
+void clean_auto(Object& row){
+    if(!row.contains("auto"))return;
+    auto& marker=row.at("auto");
+    if(View(marker)["in"].p&&View(marker)["settings"].p)clean_input(object(marker).at("settings"));
 }
 }
 void upgrade_output(const string& port,Value& data){
@@ -135,14 +153,19 @@ void upgrade_output(const string& port,Value& data){
 }
 void upgrade_choices(Array& pending){
     for(auto& item:pending){
-        if(View(item)["side"].str()!="out"||!View(item)["options"].get<Array>())continue;
+        if(!View(item)["options"].get<Array>())continue;
+        if(View(item)["side"].str()!="out"){
+            for(auto& choice:std::get<Array>(object(item).at("options").data))
+                for(const char* k:{"input","settings"})if(View(choice)[k].p)clean_input(object(choice).at(k));
+            continue;
+        }
         for(auto& choice:std::get<Array>(object(item).at("options").data))
             if(View(choice)["settings"].p)upgrade_output(View(choice)["port"].str(),object(choice).at("settings"));
     }
 }
 // Normalize every copy before comparing presets, including the snapshot
 // that distinguishes a previous automatic choice from a manual edit.
-Array upgrade_outputs(Value& draft){
+Array upgrade_parameters(Value& draft){
     Array changed;
     auto& doc=object(draft);
     size_t index=0;
@@ -150,20 +173,37 @@ Array upgrade_outputs(Value& draft){
         auto base="profiles/"+std::to_string(index++);
         auto& p=object(profile);
         if(p.contains("params"))convert(object(p.at("params")),base+"/params",changed);
+        if(p.contains("operationInstances"))
+            for(auto& [_,instance]:object(p.at("operationInstances")))
+                if(View(instance)["common"].p)clean_input(object(instance).at("common"));
+        if(View(profile)["behaviorLayers"].get<Array>())
+            for(auto& layer:std::get<Array>(p.at("behaviorLayers").data)){
+                if(!View(layer)["rows"].get<Object>())continue;
+                for(auto& [id,row]:object(object(layer).at("rows"))){
+                    if(View(row)["params"].get<Object>())convert(object(object(row).at("params")),base+"/layers/"+id,changed);
+                    if(View(row).get<Object>())clean_auto(object(row));
+                }
+            }
         if(!p.contains("bindings"))continue;
         for(auto& [idx,row]:object(p.at("bindings"))){
+            clean_auto(object(row));
             View marker=View(row)["auto"];
             if(marker["out"].p&&marker["settings"].p&&
                upgrade_analog(marker["out"].str(),object(object(row).at("auto")).at("settings")))
                 changed.push_back(Value{base+"/bindings/"+idx+"/auto/settings"});
         }
     }
+    bool merge=false;
     if(doc.contains("history"))for(auto& [idx,h]:object(doc.at("history"))){
         auto& row=object(h);
         auto base="history/"+idx;
-        if(row.contains("settings"))convert(object(row.at("settings")),base+"/settings",changed);
+        if(row.contains("settings")){
+            merge|=convert(object(row.at("settings")),base+"/settings",changed);
+        }
         if(!row.contains("variants"))continue;
         for(auto& [key,variants]:object(row.at("variants"))){
+            if(key.starts_with("in|")&&View(variants).get<Array>())
+                for(auto& option:std::get<Array>(variants.data))merge|=clean_input(option);
             if(!key.starts_with("out|"))continue;
             size_t n=0;
             for(auto& variant:std::get<Array>(variants.data)){
@@ -171,6 +211,12 @@ Array upgrade_outputs(Value& draft){
                 ++n;
             }
         }
+    }
+    // Collapse only equivalent variants, retaining the union of their
+    // layer origins through the same catalog codec used for recall.
+    if(merge){
+        auto canonical=encode(decode(draft));
+        doc["history"]=std::move(object(canonical).at("history"));
     }
     return changed;
 }
@@ -196,7 +242,7 @@ Value migrate(View envelope){
         auto& p=object(profile);
         p.try_emplace("profileId",previous.identities.at(base));
     }
-    current.conversions=upgrade_outputs(draft);
+    current.conversions=upgrade_parameters(draft);
     // Use the same codec as a commit. Don't run completion or repair missing
     // bindings here. Preserve the original editor draft until explicit save.
     auto canonical=encode(decode(draft));

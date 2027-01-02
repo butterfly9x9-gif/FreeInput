@@ -1,4 +1,5 @@
 #include "platform/windows/logical_stream.h"
+#include "platform/windows/preview_frame.h"
 #include "platform/windows/output/win32_desktop_api.h"
 #include "platform/windows/live/desktop.h"
 #include "platform/windows/live/lease.h"
@@ -170,7 +171,7 @@ void sensor_only_layer(){
             "controller":{"kind":"DSE","ports":["A","B","陀螺仪"],"gyro":true},
             "bindings":{"0":{"in":["A"],"out":["键盘 / Q"]}},
             "behaviorLayers":[{"id":"scope","name":"sensor","conditions":[{"port":")")+trigger+
-            R"(","event":"hold"}],"rows":{"jump":{"out":["键盘 / E"]}}}]}]})";
+            R"(","event":"hold"}],"rows":{"jump":{"in":["A"],"out":["键盘 / E"]}}}]}]})";
         return core::execution::lower(mapper::config::orbit::inspect(doc).compilation.graph);
     };
     Host h;
@@ -201,6 +202,19 @@ void sensor_only_layer(){
 
 int main(int argc,char** argv){
     if(argc==2&&std::string_view(argv[1])=="--read-sensors")return read_sensors();
+    {
+        fi_stream::Frame f;
+        f.capabilities.gyro=true;
+        f.gyro[1]=float(6*core::geometry::rad);
+        f.axes={0,0,0,0,-1,0}; // both display as 50%, only one reaches half
+        auto serialized=fi_stream::preview_json(f,{},true,false,
+            {Calibration::Ready,core::behavior::Triple{0,1,0},301});
+        auto obj=mapper::config::json::parse(serialized);
+        auto v=mapper::config::json::View(obj);
+        VERIFY(v["gyroActive"].flag()&&v["triggerActive"].at(0).integer()==0&&v["triggerActive"].at(1).integer()==1);
+        VERIFY(v["gyroBiasDps"].at(1).num()==1&&v["calibrationSamples"].integer()==301);
+        VERIFY(std::abs(v["angular"].at(1).num()-6*core::geometry::rad)<1e-6);
+    }
     sensor_only_layer();
     selection_scope();
     global_cursor();

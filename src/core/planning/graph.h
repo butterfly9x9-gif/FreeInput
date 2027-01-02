@@ -55,10 +55,6 @@ struct Layer {
         behavior::ConditionSource condition;
     };
     std::vector<Trigger> triggers;
-    // Only admitted actions may override. A deliberate mute has no action.
-    std::vector<string> overrides,disabled;
-    // Recompiled neighbours of a shared operation keep base priority.
-    std::vector<string> peers;
 };
 struct Graph {
     string profile;

@@ -1,6 +1,7 @@
 #include "config/workspace/migration.h"
 #include "config/workspace/surface_recall.h"
 #include "config/orbit/readers.h"
+#include "config/orbit/parameters.h"
 
 namespace mapper::config::workspace {
 namespace {
@@ -11,6 +12,7 @@ void edit_instance(Workspace& w,View cmd,Result& report) {
     auto slot=cmd["slot"].str();
     auto& target=slot.empty()?object(definition)["common"]:object(object(definition).at("slots")).at(slot);
     target=Value{fields(cmd["settings"])};
+    if(slot.empty())orbit::strip_device_bias(object(target));
     for (auto& a:w.actions) if (p.rows.contains(a.id)) {
         auto& row=p.rows.at(a.id);
         for (auto& [port,data]:row.links[In].settings) {
@@ -28,7 +30,8 @@ void attach(Workspace& w,Action& a,Side side,const string& port,const Value& dat
     auto& row=p.rows[a.id];
     auto& b=row.links[side];
     Value saved=data;
-    if (View(data)["operationTemplate"].p) saved=restore(p,{data,{}},Restore::Selected);
+    if(side==In)orbit::strip_binding_bias(object(saved));
+    if (View(saved)["operationTemplate"].p) saved=restore(p,{saved,{}},Restore::Selected);
     if(side==In)orbit::resolve_surface_references(View(p.metadata)["touchBoard"],saved,port);
     else upgrade_output(port,saved);
     if (!has(b.ports,port)) b.ports.push_back(port);
@@ -64,6 +67,8 @@ void command(Workspace& w,View cmd,Result& result) {
         auto definition=cmd["definition"];
         check(definition["slots"].get<Object>() && definition["kind"].p && definition["endpoint"].p &&
               w.current().instances.emplace(ref,*definition.p).second, "invalid or duplicate instance");
+        if(definition["common"].get<Object>())
+            orbit::strip_device_bias(object(object(w.current().instances.at(ref)).at("common")));
         return;
     }
     auto& a=w.find(required(cmd["action"]));

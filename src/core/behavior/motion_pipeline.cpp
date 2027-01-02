@@ -103,7 +103,7 @@ MotionSample MotionPipeline::process_enabled(const Motion& c,const Observation& 
         return result;
     }
     auto& rates=result.spatial;
-    const auto& bias=f.gyro_bias?*f.gyro_bias:c.bias;
+    const auto bias=f.gyro_bias.value_or(Triple{});
     for(int i=0;i<3;i++)rates[i]=result.body[i]-bias[i];
     if(c.space.on&&c.space.filter&&!depth)depth=std::make_unique<gyro_filter::Engine>();
     shape(c.space,rates,dt,space,spatial,f.accel,controls,depth.get());

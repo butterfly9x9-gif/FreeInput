@@ -30,6 +30,10 @@ async function check(browser){
         status.recovery={state:'pending',detail:'上次会话待恢复'}
         status.attention=['recovery','hidHide']
       }
+      if(outcome==='unreadable'){
+        status.hidHide={state:'error',detail:'无法读取 HidHide 驱动状态。'}
+        status.attention=['hidHide']
+      }
       emit({...reply,...(outcome==='error'?{error:'无法检测组件'}:{status})})
     }
     host.postMessage=req=>{
@@ -72,6 +76,14 @@ async function check(browser){
   await page.locator('#overlay [data-close]').click()
   await page.evaluate(()=>changeMode('in'))
   assert.deepEqual(await page.evaluate(()=>checks),['inspect','inspect'])
+  await boot()
+  await finish('unreadable')
+  await report.waitFor()
+  assert.match(await report.innerText(),/无法读取 HidHide 驱动状态/)
+  await page.locator('#overlay [data-close]').click()
+  await page.evaluate(()=>changeMode('in'))
+  assert.equal(await report.count(),0)
+  assert.deepEqual(await page.evaluate(()=>checks),['inspect'])
   await boot()
   await finish('error')
   assert.match(await report.innerText(),/无法检测组件/)

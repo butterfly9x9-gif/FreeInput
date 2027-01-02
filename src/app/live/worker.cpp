@@ -102,8 +102,8 @@ void Worker::run(Authorization auth){
         if(finished_)return;
         auto wake=[this]{return pending_||finished_;};
         if(published_.state==State::Paused){
-            // Only an explicit calibration reads the armed sensor while paused.
-            if(published_.sensors.calibration!=Calibration::Collecting&&
+            // While editing, only calibration reads input. No mapping is evaluated.
+            if(!published_.sensors.sampling()&&
                 changed_.wait_for(lock,std::chrono::milliseconds(100),wake))continue;
         }else if(published_.state==State::Waiting){
             if(changed_.wait_for(lock,std::chrono::milliseconds(16),wake))continue;

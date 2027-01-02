@@ -48,16 +48,11 @@ struct Program {
     };
     struct Selector {
         std::vector<Trigger> triggers;
-        std::vector<Slot> groups,peers;
     };
     bool watches_sensor{},watches_cursor{},needs_snapshot{};
     std::vector<Slot> watched_gates;
     std::vector<Selector> layers;
-    std::vector<Slot> action_groups,action_layers;
-    // Numeric domains and priorities only, computed once at lowering.
-    struct Claim { Slot domain,rank; bool spatial; };
-    std::vector<Claim> claims;
-    Slot domain_count{};
+    std::vector<Slot> action_layers;
 };
 Program lower(const planning::Graph&);
 }

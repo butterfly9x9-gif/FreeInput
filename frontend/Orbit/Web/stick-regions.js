@@ -147,27 +147,41 @@ function stickSample(spec,r,angle,domain,active=false){
   return {value:r/100,direction:spec.direction??Math.floor(stickTurn(angle+22.5)/45)%8}
 }
 
-// Direction keys and mouse turns read the same calibrated input and regions.
-function stickInput(id){
+function stickLayout(id){
+  if(sticks.includes(id))return {range:[-1,1,-1,1]}
   const bundle=id.startsWith('group-')&&savedGroup(id)
   const group=bundle?.group
-  if(!sticks.includes(id)&&!(group&&(axisSeats(group)||group.shape==='pair')))return
-  const kind=bundle?.kind||kindForPort(id)
-  const range=group?axisRange(group,id,kind):[-1,1,-1,1]
+  if(!group||axisLine(group)||!(axisSeats(group)||group.shape==='pair'))return
+  return {group,kind:bundle.kind,range:axisRange(group,id,bundle.kind)}
+}
+function directionRegions(kind,domain,reflected){
+  const frame=domain.span<360?{arcOrigin:domain.start,arcReflected:reflected}:{}
+  return stickPreset(kind,domain).map(spec=>({...spec,...frame}))
+}
+// Direction keys and mouse turns read the same calibrated input and regions.
+function stickInput(id,params){
+  const layout=stickLayout(id)
+  if(!layout)return
+  params??=settingsFor('in',id)
+  const {group,range,kind=kindForPort(id)}=layout
   const transform=stickTransform(range,stickCalibrationState(JSON.stringify([kind,id,range])))
-  const params=settingsFor('in',id),shape=stickShapeFor(params)
+  const shape=stickShapeFor(params)
   const domain=stickDomain(transform.bounds(true,shape.on))
   const specs=stickExpand(params.stickRanges?.length?params.stickRanges:[stickSpec('whole',domain)],domain)
   const offset=id==='RS'?2:0
-  return {range,domain,specs,
+  return {range,domain,specs,reflected:shape.on&&transform.mirrored(),
     point:(x,y)=>stickShapePoint(...transform.convert(x,y,shape.on),shape),
     read:(axes,read)=>group?groupSample(group,read):[axes[offset]||0,axes[offset+1]||0]}
 }
 
 // Keep spatial tests separate from continuous strength. A change in reduction
 // never moves a region's thresholds. Percentages here are physical percentages.
+function stickShape(on=false,dead=0){
+  return {on,form:'圆形',dead:[dead,0],end:[0,0]}
+}
 function stickShapeFor(p){
-  return p.stickShape||{on:true,form:'圆形',dead:[p.stickRanges?.length?0:p.threshold??0,0],end:[0,0]}
+  // Older bindings kept their dead zone in threshold without an explicit switch.
+  return p.stickShape||stickShape(true,p.stickRanges?.length?0:p.threshold??0)
 }
 function stickShapePoint(x,y,shape){
   const r=Math.min(100,Math.hypot(x,y)*100),a=stickTurn(Math.atan2(x,-y)*180/Math.PI)
@@ -507,7 +521,8 @@ function stickTransform(range,state){
     if(!enabled)return limitAxes(range,...value)
     return rotate(...limitAxes(bounds(false),...orient(...value)),angle())
   }
-  return {angle,step,rotate,bounds,convert}
+  const mirrored=()=>[state.swap,state.flipX,state.flipY].filter(Boolean).length%2===1
+  return {angle,step,rotate,bounds,convert,mirrored}
 }
 function stickCalibrationState(key){
   const defaults=()=>({center:[0,0],ends:[1,1,1,1],angle:0,swap:false,flipX:false,flipY:false})
@@ -519,7 +534,7 @@ function stickCalibration(q,button,key,range,changed){
   let recording=null
   axisPolarity.mount(q('.axisFlip'))
   const rotateField=q('.axisRotate input'),dial=q('.axisRotate canvas')
-  const {angle,step,rotate,bounds,convert}=stickTransform(range,state)
+  const {angle,step,rotate,bounds,convert,mirrored}=stickTransform(range,state)
   function turn(n){
     if(!Number.isFinite(n))return update()
     state.angle=stickClamp(Math.round(n/step)*step,-180,180)
@@ -598,7 +613,6 @@ function stickCalibration(q,button,key,range,changed){
     }
     return [x,y].map((v,i)=>state.center[i]+v*state.ends[2*i+(v>0?1:0)])
   }
-  const mirrored=()=>[state.swap,state.flipX,state.flipY].filter(Boolean).length%2===1
   return {bounds,convert,reverse,turn,angle,mirrored,record(x,y){
     if(!recording||button.dataset.manual||!connected)return
     ;[x,y].forEach((v,i)=>{

@@ -106,7 +106,12 @@ const bindingHint=(()=>{
       if(specs.length>2)return stickSummary(specs)
       return specs.map(s=>stickSummary([s])+' '+axisBandText([s.lo,s.hi])).join('、')
     }
-    if(side==='in'&&sticks.includes(id))return '整体 · 起点 '+p.threshold+'%'
+    if(side==='in'&&stickLayout(id)){
+      const shape=stickShapeFor(p)
+      if(!shape.on)return '整体 · 起点 0%'
+      if(shape.form&&shape.form!=='圆形')return '整体 · '+shape.form
+      return '整体 · 起点 '+(shape.dead?.[0]??p.threshold)+'%'
+    }
     if(side==='in'&&id==='触摸板'){
       return touchModel.describe(side,p)
     }

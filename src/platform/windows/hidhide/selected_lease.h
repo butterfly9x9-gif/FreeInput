@@ -57,6 +57,7 @@ private:
         const auto& approved=reviewed?*reviewed:matched_instances;
         if(!selection->permits(*original,approved))
             throw std::runtime_error("HIDHIDE_EXISTING_DEVICES_CHANGED: existing devices need explicit consent");
+        const auto existing_app=original->lists_application(mapper);
         if(journal_.empty())journal_=recovery_path();
         std::filesystem::create_directories(journal_.parent_path());
         HANDLE file=CreateFileW(journal_.c_str(),GENERIC_WRITE,0,nullptr,CREATE_NEW,FILE_ATTRIBUTE_NORMAL,nullptr);
@@ -74,7 +75,6 @@ private:
         std::string intent="Mapper selected-device HidHide session; review actual HidHide app/device/cloak lists before manual recovery.\r\n";
         try {
             const auto app_path=mapper.wstring();
-            const auto existing_app=std::ranges::any_of(original->applications,[&](const auto& item){return _wcsicmp(item.c_str(),app_path.c_str())==0;});
             intent+="mapper_executable="+utf8(app_path)+" preexisting="+(existing_app?"1":"0")+"\r\n";
             intent+=std::string("cloak_preexisting=")+(original->cloak_enabled?"1":"0")+"\r\n";
             for(std::size_t i=0;i<physical.size();++i) {

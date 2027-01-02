@@ -26,7 +26,6 @@ const instrumentPreview=(()=>{
       motion.gestures=gesturePanel.parameters()
       if(!Object.keys(motion.gestures).length)return
     }
-    if(kind!=='hardware')delete motion.bias
     const activation=motion.activation||{}
     const members=activation.members??(activation.key?[activation.key]:[])
     const controls=report?.controls??(live()?packet.controls:null)
@@ -49,7 +48,7 @@ const instrumentPreview=(()=>{
     const frame={atNs:Math.round(performance.now()*1e6),preview:true,gyroDps:angular,
       accel:acceleration?.map(v=>v*9.80665)??[0,0,0],keys:[...(controls?.keys||[]),...members.map(k=>Number(held.has(k)))],
       axes:controls?.axes,hats:controls?.hats,touch:controls?.touch,
-      measurementNs:report?.measurementNs,imuSegment:report?.segment}
+      gyroBiasDps:report?.gyroBiasDps,measurementNs:report?.measurementNs,imuSegment:report?.segment}
     send('observe',{action,seq:++seq,observe,frame})
   }
   function receive({seq:ticket,result,error}){

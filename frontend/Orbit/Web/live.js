@@ -169,6 +169,7 @@ function pose(el,x,y,press,contacts=[],roll=0){
   })
 }
 function setTravel(el,value){
+  el.rawTravel=value
   const v=Math.round(Math.max(0,Math.min(1,value))*100)
   if(el.dataset.depth===String(v))return
   el.dataset.depth=v
@@ -221,7 +222,7 @@ function conditionSources(exclude){
   }
   return channels
 }
-let monitorAxes=[]
+let monitorAxes=[],monitorConditions=null
 function axisSample(id,values){
   const sign=axisSign(id),root=sign?id.slice(0,-1):id
   const index=root.startsWith('HidAxis')?Number(root.slice(7))-1:stickAxes.indexOf(root)
@@ -240,7 +241,12 @@ function sourceActive(item){
     return Math.abs(axisSample(id,monitorAxes))>=.5
   }
   if(!el)return false
-  if(el.matches('.travel'))return Number(el.dataset.depth)>=50
+  if(id==='陀螺仪'&&monitorConditions?.gyro!=null)return monitorConditions.gyro
+  if(el.matches('.travel')){
+    const axis=triggerIds.indexOf(id)
+    if(axis>=0&&monitorConditions?.triggers)return !!monitorConditions.triggers[axis]
+    return (el.rawTravel??0)>=.5
+  }
   if(el.matches('.rail'))return Math.abs(el.railValue||0)>=.5
   if(el.matches('.stick'))return el.axisMagnitude>=.5
   return el.classList.contains('live')
@@ -253,7 +259,8 @@ function groupSample(g,read){
   if(g.shape==='pair')return [read(a),read(b)]
   return [diff(a,b),0]
 }
-function paintSample({keys,axes,touch,gyro,travel={}}){
+function paintSample({keys,axes,touch,gyro,travel={},conditions}){
+  monitorConditions=conditions
   monitorAxes=axes
   const read=k=>{
     if(!k)return 0

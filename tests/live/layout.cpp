@@ -90,7 +90,7 @@ void cursor_runtime(){
         "controller":{"ports":["A"]},"bindings":{"0":{"in":["A"],"out":["键盘 / Q"]}},
         "behaviorLayers":[{"id":"menu","name":"菜单","conditions":[
           {"system":"cursor","state":"visible","event":"hold"}],
-          "rows":{"jump":{"out":["键盘 / E"]}}}]}]})";
+          "rows":{"jump":{"in":["A"],"out":["键盘 / E"]}}}]}]})";
     auto plan=core::execution::lower(inspect(doc).compilation.graph);
     VERIFY(plan.watches_cursor&&plan.needs_snapshot);
     Host h;
@@ -138,14 +138,14 @@ int main(){
     core::behavior::MotionPipeline filter;
     core::behavior::Motion simple;
     simple.mode=core::behavior::Motion::Mode::Simple;
-    simple.bias={1,2,3};
     core::behavior::Observation f;
     const double factor=core::geometry::rad;
     f.gyro={10*factor,20*factor,0};
-    VERIFY(std::abs(filter.process(simple,f,.01).plane.x-18)<.001);
+    VERIFY(std::abs(filter.process(simple,f,.01).plane.x-20)<.001);
     f.gyro_bias=core::behavior::Triple{10,20,0};
     VERIFY(filter.process(simple,f,.01).plane.length()<.001);
-    VERIFY(simple.bias[1]==2);
+    f.gyro_bias.reset();
+    VERIFY(std::abs(filter.process(simple,f,.01).plane.x-20)<.001);
     check({"a","ps5-edge-usb",1356,3570,17,6,1,2,true},"FnL",13);
     check({"a","ps5-edge-usb",1356,3570,17,6,1,2,true},"BackR",16);
     check({"a","joycon-pair",0,0,22,4,0,0,true},"A",13);

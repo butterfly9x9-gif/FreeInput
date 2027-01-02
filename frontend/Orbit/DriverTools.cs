@@ -11,7 +11,19 @@ internal sealed class DriverTools(string folder,LiveOutput? live,SessionDiagnost
     const string Topic="freeinput-maintenance",Variable="FREEINPUT_HIDHIDE_CLI";
     readonly Window window=Application.Current.MainWindow;
     readonly string settings=Path.Combine(folder,"driver-tools.json");
-    readonly EnvironmentSetup setup=new(Path.Combine(folder,"driver-tools.json"));
+    readonly EnvironmentSetup setup=new(Path.Combine(folder,"driver-tools.json"),InspectHidHide);
+    static EnvironmentSetup.CliState InspectHidHide(string? application){
+        try{
+            var snapshot=FreeInput.Client.RuntimeClient.InspectHidHide(application);
+            var apps=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if(application!=null&&snapshot.Listed)apps.Add(application);
+            return new(apps,new(snapshot.Hidden,StringComparer.OrdinalIgnoreCase),snapshot.Cloak,snapshot.Inverse);
+        }catch(Exception ex) when(ex is EntryPointNotFoundException or DllNotFoundException or BadImageFormatException){
+            throw new InvalidDataException("运行组件版本不匹配，请重新解压完整的 FreeInput 程序包。",ex);
+        }catch(InvalidOperationException ex){
+            throw new IOException("无法读取 HidHide 驱动状态。请关闭 HidHide 配置工具后重新检测，已有隐藏设置保持不变。",ex);
+        }
+    }
     readonly string? inherited=Environment.GetEnvironmentVariable(Variable);
     internal EnvironmentRequirements Requirements {get;set;}=new(true,false,false);
     bool inspecting;

@@ -62,6 +62,7 @@ void effective_fields(Side side,Value& copy){
 string signature(Side side, View settings) {
     Value copy{fields(settings)};
     auto& p=object(copy);
+    if(side==In)orbit::strip_binding_bias(p);
     p.erase("bindingId");
     effective_fields(side,copy);
     omit_editor_view(p);
@@ -104,6 +105,7 @@ Preset snapshot(const Profile& profile, Side side, const Value& data) {
         instance=it->second;
     }
     auto copy=orbit::port_settings(data,instance);
+    if(side==In)orbit::strip_binding_bias(object(copy));
     return {copy,signature(side,copy)};
 }
 
@@ -202,7 +204,6 @@ void confirm_execution(Workspace& w,const orbit::Review& review,Object& basis,bo
         const auto* admitted=&review.admitted;
         if(accepted.layer){
             const auto& layer=graph.layers.at(accepted.layer-1);
-            if(!has(layer.overrides,accepted.id))continue;
             origin=library_key(find_layer(p,layer.id));
             admitted=&review.layer_ports.at(layer.id);
         }
@@ -214,6 +215,7 @@ void confirm_execution(Workspace& w,const orbit::Review& review,Object& basis,bo
             for(const auto& entry:side==In?ports.inputs:ports.outputs){
                 if(!usable(entry))continue;
                 Value settings=entry.settings;
+                if(side==In)orbit::strip_binding_bias(object(settings));
                 omit_editor_view(object(settings));
                 auto [slot,first]=admitted_ports.try_emplace(Identity{action.id,side,entry.name});
                 if(first)port_order.push_back(slot->first);
@@ -263,8 +265,9 @@ void confirm_execution(Workspace& w,const orbit::Review& review,Object& basis,bo
                     std::erase_if(origins,[&](const string& s){return !active.contains(s);});
                     if(origins.empty())continue;
                 }
-                auto value=old["preset"];
-                restored.import({*value.p,signature(side,value)},std::move(origins));
+                Value value=*old["preset"].p;
+                if(side==In)orbit::strip_binding_bias(object(value));
+                restored.import({value,signature(side,value)},std::move(origins));
             }
             for(auto& origin:active)options.forget(origin);
             for(auto& old:options.entries())restored.import(old.value,old.origins);

@@ -37,12 +37,13 @@ class Pump {
     void check_gravity();
     void collect();
     bool connected_{},hidden_{},feedback_{};
-    Time anchor_{},origin_{},previous_{},healthy_{};
+    Time anchor_{},origin_{},previous_{},healthy_{},resume_at_{};
     std::optional<Time> segment_;
     Reason stage_{};
     void connect(bool paused,bool review=false);
     void finish_connect(bool paused);
     void arm();
+    void enter_pause();
     bool silence(bool closing)noexcept;
     bool cleanup()noexcept;
     void fail(Reason)noexcept;
@@ -54,6 +55,11 @@ public:
     Pump(const Pump&)=delete;
     ~Pump(){if(status_.locked)stop();}
     const Status& status()const{return status_;}
+    bool use_calibration(const CalibrationRef& link){
+        if(!link||status_.state!=State::Prepared||link.use_count()!=1)return false;
+        sensors_.attach(link,device_,clock_.now());
+        return true;
+    }
     void start(Authorization);
     bool resolve_gravity(bool allow,bool paused);
     bool retune(core::execution::Program) noexcept;

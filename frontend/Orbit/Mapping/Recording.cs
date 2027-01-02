@@ -32,7 +32,10 @@ internal sealed class NativeRecording(MappingClient.Preview session) : IRecordin
             Copy("values","axes");
             Copy("directions","hats");
             Copy("touch","touch");
-            if(frame["motionSample"]?.GetValue<bool>()!=false)Copy("angular","gyroRadS");
+            if(frame["motionSample"]?.GetValue<bool>()!=false){
+                Copy("angular","gyroRadS");
+                if(frame["gyroBiasDps"]!=null)Copy("gyroBiasDps","gyroBiasDps");
+            }
             Copy("gravity","accel");
             // The monitor publishes IMU epochs, not device disconnects.
             // Zero is the first valid measurement in an epoch.

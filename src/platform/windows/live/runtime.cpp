@@ -1,4 +1,6 @@
 #include "freeinput/runtime.h"
+#include "platform/windows/live/calibration_link.h"
+#include "platform/windows/hidhide/driver_snapshot.h"
 #include "platform/windows/live/output.h"
 #include "app/live/worker.h"
 #include "app/filters/library.h"
@@ -29,10 +31,9 @@ Object diagnostics(const live::Status& s){
     constexpr const char* reasons[]{"none","permission","lease","missing","layout","temporary","overflow",
                                     "lost","output","input","environment","release"};
     constexpr const char* gravity[]{"unused","checking","verified","rejected","unconfirmed"};
-    constexpr const char* calibration[]{"unavailable","idle","collecting","ready","failed"};
     const auto& m=s.stats;
     return {{"state",string(states[int(s.state)])},{"reason",string(reasons[int(s.reason)])},
-        {"gravity",string(gravity[int(s.sensors.gravity)])},{"calibration",string(calibration[int(s.sensors.calibration)])},
+        {"gravity",string(gravity[int(s.sensors.gravity)])},{"calibration",string(live::calibration_name(s.sensors.calibration))},
         {"gravityBlocked",Value{s.sensors.gravity_blocked()}},{"calibrationSamples",number(s.sensors.samples)},{"sessionBias",Value{s.sensors.has_bias}},
         {"visibilityHeld",Value{s.visibilityHeld}},{"detail",string(m.detail.data())},{"locked",Value{s.locked}},{"generation",number(m.generation)},{"frames",number(m.frames)},
         {"desktopEvents",number(m.desktop_events)},{"reports",number(m.reports)},{"samples",number(m.samples)},
@@ -54,6 +55,13 @@ struct fi_runtime {
         pump(mapper::app::filters::prepare(exec::lower(review.compilation.graph)),std::move(device),input,input,services,output),
         plan(json::parse(orbit::explain(review))),layout(std::move(source)),profile(review.compilation.graph.profile){}
 };
+fi_calibration_v1* fi_calibration_create_v1(){
+    return guard<fi_calibration_v1*>(nullptr,[]{return new fi_calibration_v1;});
+}
+void fi_calibration_free_v1(fi_calibration_v1* c){delete c;}
+int fi_runtime_calibration_v1(fi_runtime* r,fi_calibration_v1* c){
+    return guard(0,[&]{return r&&c&&r->pump.use_calibration(c->link);});
+}
 const char* fi_runtime_error_v1(){return error.c_str();}
 const char* fi_runtime_filters_v1(const char* directory,int poll){
     return guard<const char*>(nullptr,[&]{
@@ -72,6 +80,19 @@ const char* fi_runtime_environment_v1(){
             {"recoveryJournal",Value{std::filesystem::exists(mapper::app::HidHideLease::recovery_path())}}}});
     });
 }
+const char* fi_runtime_hidhide_snapshot_v1(const char* executable){
+    return guard<const char*>(nullptr,[&]{
+        const auto state=windows_host::hidhide::read_driver_snapshot();
+        Array hidden;
+        for(const auto& item:state.hidden_device_instances){
+            auto bytes=std::filesystem::path(item).u8string();
+            hidden.push_back(Value{std::string(bytes.begin(),bytes.end())});
+        }
+        const bool listed=executable&&state.lists_application(std::filesystem::u8path(executable));
+        return publish(Value{Object{{"hidden",Value{std::move(hidden)}},{"allowListed",Value{listed}},
+            {"cloak",Value{state.cloak_enabled}},{"inverse",Value{state.inverse_app_list_enabled}}}});
+    });
+}
 const char* fi_runtime_visibility_v1(const char* key){
     return guard<const char*>(nullptr,[&]{
         using namespace windows_host::hidhide;
@@ -87,9 +108,7 @@ const char* fi_runtime_visibility_v1(const char* key){
         const auto app=HidHideHost::current_mapper_executable_path();
         info["cloak"]=Value{status->cloak_enabled};
         info["listed"]=number(status->hidden_device_instances.size());
-        info["allowListed"]=Value{std::ranges::any_of(status->applications,[&](const auto& path){
-            return !_wcsicmp(path.c_str(),app.c_str());
-        })};
+        info["allowListed"]=Value{status->lists_application(app)};
         if(status->inverse_app_list_enabled)return report("inverse");
         if(!key||!*key)return report("readable");
         fi_stream::Discovery scan;
@@ -131,7 +150,8 @@ const char* fi_runtime_status_v1(fi_runtime* r){
 const char* fi_runtime_preview_v1(fi_runtime* r){
     return guard<const char*>(nullptr,[&]()->const char*{
         if(!r)return nullptr;
-        result=r->input.preview();
+        const auto sensors=r->worker.status().sensors;
+        result=r->input.preview({sensors.calibration,sensors.offset,sensors.samples});
         return result.c_str();
     });
 }

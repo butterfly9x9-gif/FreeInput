@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 internal sealed record SensorReport(string State,string Gravity,string Calibration,bool HasBias,int Samples)
 {
     public bool GravityBlocked {get;init;}=Gravity is "rejected" or "unconfirmed";
-    public bool CanCalibrate=>State=="paused"&&Calibration is "idle" or "ready" or "failed";
+    public bool CanCalibrate=>State=="paused"&&Calibration is "idle" or "observing" or "ready" or "failed";
     public string GravityNotice=>Gravity switch{
         "rejected" when !GravityBlocked=>"加速度计异常，四元数结果可能有误，推荐简单模式",
         "unconfirmed" when !GravityBlocked=>"加速度计未通过验证，四元数结果可能有误，推荐简单模式",

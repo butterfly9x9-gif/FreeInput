@@ -20,6 +20,10 @@ void SwipeCycle::observe(std::span<const Finger> fingers){
 }
 
 Signal TouchState::read(const TouchInput& t,ContactReport f){
+    if(f.cycle){
+        if(!f.subscribed)subscribed_since.reset();
+        else if(!subscribed_since)subscribed_since=f.time;
+    }
     const bool click=f.click;
     using std::clamp;
     if(t.action==TouchInput::Action::Raw)return {{},0,false,click||!f.fingers.empty(),click};
@@ -73,7 +77,7 @@ Signal TouchState::read(const TouchInput& t,ContactReport f){
                 if(t.continuous){prev.start={x,y};prev.started=stamp;}
                 else{
                     prev.done=true;
-                    if(f.cycle&&(!(f.subscribed&mask)||!f.cycle->accept(p.id,stamp)))continue;
+                    if(f.cycle&&(!(f.subscribed&mask)||!f.cycle->accept(p.id,stamp,*subscribed_since)))continue;
                 }
                 result.directions|=mask;
             }

@@ -57,10 +57,10 @@ function paintGravity(){
   }
   rack.gravity(hint)
 }
-let packet=null,sampling=null,prevSource='',tilt=null,showingPose=false
+let packet=null,prevSource='',tilt=null,showingPose=false
 const live=()=>packet&&performance.now()-packet.at<300
 const userFields=['activation','stages','plane','algorithm','mode','gameSpace','selected','focus','camera',
-  'horizontalAxis18','verticalAxis18','verticalSign18','horizontalSign18','horizontalQuatSign46','verticalQuatSign46','bias']
+  'horizontalAxis18','verticalAxis18','verticalSign18','horizontalSign18','horizontalQuatSign46','verticalQuatSign46']
 function settings(){
   const r=rigState()
   return Object.fromEntries(userFields.filter(k=>r[k]!==undefined).map(k=>[k,r[k]]))
@@ -88,7 +88,7 @@ function loadParams(params){
   if(params)for(const k of userFields)if(Object.hasOwn(params,k))lab.rig[k]=params[k]
   if(!Object.hasOwn(pathNames,lab.rig.selected))lab.rig.selected='space'
   motionGate.reset()
-  sampling=tilt=null
+  tilt=null
   quat18=[1,0,0,0]
   rigFrame=null
   rigFilter3.fill(0);rigFilter2.fill(0)
@@ -109,20 +109,8 @@ function sample(data){
   if(!vector(data?.angular))return
   packet={...data,acceleration:vector(data.acceleration)?data.acceleration:null,at:performance.now()}
   if(!tilt&&!rigState().playing)instrumentPreview.observe(packet)
-  if(!sampling||rigState().mode==='穿透')return
-  if(Math.hypot(...packet.angular)>5){
-    sampling=null;toast('检测到移动，请放稳后重试');return
-  }
-  sampling.points.push(packet.angular)
-  if(packet.at-sampling.start>=1200&&sampling.points.length>=12){
-    checkpoint()
-    const points=sampling.points
-    lab.rig.bias=packet.angular.map((_,i)=>points.reduce((a,p)=>a+p[i],0)/points.length)
-    sampling=null
-    quat18=[1,0,0,0]
-    saveLab();toast('已保存此行为的静止零偏')
-  }
 }
+const calibrationText={idle:'等待静止',observing:'自动校准中',collecting:'静止采样中',ready:'已校准',failed:'校准未完成'}
 // Modes with no route editor show the actual axis readings in its place.
 let refreshChannels
 function mountChannels(body,r){
@@ -149,12 +137,12 @@ function readSignal(){
   const r=rigState()
   const hardware=live()
   const pass=r.mode==='穿透'
-  if(pass||!hardware||r.playing||tilt)sampling=null
+  const sampling=hardware&&packet.calibration==='collecting'
   if(tilt){
     r.raw=tilt
     r.manualAccel6=[0,0,1]
   }else if(!r.playing){
-    r.raw=hardware?packet.angular.map((v,i)=>(pass?v:v-(r.bias?.[i]||0))/180):[0,0,0]
+    r.raw=hardware?packet.angular.map((v,i)=>(pass?v:v-(packet.gyroBiasDps?.[i]||0))/180):[0,0,0]
     r.manualAccel6=hardware?(packet.acceleration??[0,0,0]):[0,0,1]
   }
   if(r.playing||showingPose){
@@ -173,9 +161,9 @@ function readSignal(){
   if(!label||!cal)return
   const noAccel=hardware&&!tilt&&!r.playing&&!packet.acceleration
   const state=noAccel&&r.mode==='四元数'?'缺少加速度计 · 四元数不可用':
-    source+(motionGate.enabled()?'':' · 已暂停')+(pass?(noAccel?' · 仅角速度':' · 原始六轴'):hardware&&!r.playing?(r.bias?' · 已校准':' · 未校准'):'')
+    source+(motionGate.enabled()?'':' · 已暂停')+(pass?(noAccel?' · 仅角速度':' · 原始六轴'):hardware&&!r.playing?(calibrationText[packet.calibration]?' · '+calibrationText[packet.calibration]:''):'')
   if(label.textContent!==state)label.textContent=state
-  cal.disabled=pass||!!tilt||!!sampling||!hardware||r.playing
+  cal.disabled=pass||!!tilt||!!sampling||!hardware||r.playing||!calibrationText[packet?.calibration]
   const title=sampling?'请保持静止…':'静止校准'
   if(cal.textContent!==title)cal.textContent=title
   refreshChannels?.()
@@ -221,7 +209,7 @@ renderGyro=function(){
     updatePlay()
   }
   scenario.onchange=()=>{r.scenario=scenario.value;r.playing=false;play.click()}
-  cal.onclick=()=>{if(r.mode!=='穿透'&&live()&&!r.playing)sampling={start:performance.now(),points:[]}}
+  cal.onclick=()=>{if(!cal.disabled)send('calibrate',{action})}
   $('.trace-header').innerHTML='<span><i></i>处理前 <output></output><i></i>处理后 <output></output></span><span class="unit">°/s</span><span>最近 4 秒</span>'
   for(const button of $$('.plate-tabs9 [data-focus]')){
     button.insertAdjacentHTML('afterbegin',instrumentGlyph(button.dataset.focus))

@@ -24,6 +24,8 @@ struct Frame {
     core::behavior::Observation data;
     Time arrival{},sequence{};
     std::uint8_t basis{};
+    // Receipt on Clock, independent of device time and paced delivery.
+    Time received{};
 };
 enum class Read { Idle,Sample,Lost,Overflow,Changed };
 enum class Attach { Connected,Missing,Changed };

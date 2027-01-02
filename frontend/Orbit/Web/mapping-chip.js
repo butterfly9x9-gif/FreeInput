@@ -30,11 +30,51 @@ function installMappingChip(board,result,link){
       else quickPair.resume()
     }
   }
+  // The runtime owns calibration. Only defer the normal start message,
+  // never the output receipt, autosave barrier or stop controls.
+  let sensor=null,deferred=null,reminder,overdue=false
+  function clearCalibration(){
+    clearTimeout(reminder)
+    reminder=null
+    overdue=false
+    deferred=null
+  }
+  function calibrationNotice(){
+    if(!deferred)return
+    const phase=sensor?.calibration
+    const automatic=phase==='idle'||phase==='observing'
+    let hint
+    if(automatic){
+      // Motion restarts the quiet window. Give guidance if it keeps
+      // restarting, without ever using a UI timer to declare success.
+      if(!reminder)reminder=setTimeout(()=>{
+        overdue=true
+        calibrationNotice()
+      },12000)
+      hint=overdue?'陀螺仪校准未完成 · 请放稳手柄或在设置中手动校准':
+        '陀螺仪自动校准 · 请将手柄静置约 10 秒'
+    }else if(phase==='collecting'){
+      hint='陀螺仪校准中 · 请将手柄静置约 3 秒'
+    }else if(phase==='failed'){
+      hint=sensor.hasBias?'陀螺仪校准失败 · 已保留上次校准':'陀螺仪校准失败 · 请放稳手柄重试'
+    }else{
+      return notice(deferred.text,deferred.report)
+    }
+    if(!automatic){
+      clearTimeout(reminder)
+      reminder=null
+      overdue=false
+    }
+    clearTimeout(timer)
+    if(result.textContent!==hint)result.textContent=hint
+    result.hidden=false
+  }
   function dismiss(){
     clearTimeout(timer)
     result.hidden=true
   }
   function notice(text,report=null){
+    clearCalibration()
     dismiss()
     result.replaceChildren(text)
     result.hidden=false
@@ -61,6 +101,13 @@ function installMappingChip(board,result,link){
   }
   let launchReport=null,closeReview=null
   bridge?.addEventListener('message',({data})=>{
+    if(data?.type==='freeinput-sensors'){
+      if(data.version&&data.version!==version)return
+      // The host sends this snapshot just before the matching live state.
+      sensor=data.report
+      if(sensor?.state===state)calibrationNotice()
+      return
+    }
     if(data?.type!=='freeinput-live')return
     // A previous plan can expire while its replacement is still in flight.
     if(state==='preparing'&&data.state==='idle')return
@@ -79,14 +126,22 @@ function installMappingChip(board,result,link){
     const report=launchReport
     if(data.state!=='starting')link.startingOutput(false)
     paint(data.state)
-    if(state==='starting'||state==='stopping'){if(data.text?.includes('加速度计'))notice(data.text);return}
+    if(state==='stopping'){clearCalibration();dismiss();return}
+    if(state==='starting'){if(data.text?.includes('加速度计'))notice(data.text);return}
     launchReport=null
-    notice(data.text,report)
+    if((state==='paused'||state==='active')&&!data.warning){
+      deferred={text:data.text,report:report||deferred?.report}
+      calibrationNotice()
+    }else{
+      notice(data.text,report)
+    }
   })
   function send(cmd){
     bridge.postMessage({type:'freeinput-live',cmd,version})
   }
   async function activate(){
+    clearCalibration()
+    sensor=null
     dismiss()
     if(stoppable()||state==='release'){
       paint('stopping')
@@ -159,5 +214,7 @@ function installMappingChip(board,result,link){
       notice('映射请求失败 · '+error.message)
     })
   }
-  return {dismiss,notice}
+  // Redrawing the editor normally dismisses transient messages. A pending
+  // calibration survives redraws until a result or a higher-priority notice.
+  return {dismiss:()=>{if(!deferred)dismiss()},notice}
 }

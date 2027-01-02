@@ -13,6 +13,9 @@ FI_LIVE fi_scan_v1* fi_sources_scan_v1(void);
 FI_LIVE const char* fi_sources_list_v1(const fi_scan_v1*);
 FI_LIVE void fi_sources_free_v1(fi_scan_v1*);
 FI_LIVE fi_source_v1* fi_sources_open_v1(const fi_scan_v1*,const char* key);
+/* Attach before reading. Recalibration uses the same estimator as mapping. */
+FI_LIVE int fi_sources_calibration_v1(fi_source_v1*,fi_calibration_v1*);
+FI_LIVE int fi_sources_recalibrate_v1(fi_source_v1*);
 FI_LIVE void fi_sources_close_v1(fi_source_v1*);
 /* Next ordered UTF-8 monitor sample. Drain to empty. Null on loss/error.
    {"discontinuity":true} means reset recorder state before the next sample.

@@ -15,27 +15,26 @@ class LayerSelection {
     };
     Time due_{};
     std::vector<Switch> states_;
-    std::vector<Slot> selected_;
-    std::vector<unsigned char> enabled_,processors_,previous_;
+    std::vector<unsigned char> enabled_,inputs_,processors_,previous_;
     void resolve(const Program& p){
-        std::fill(selected_.begin(),selected_.end(),0);
-        // An explicit edit always takes precedence over a projected sibling.
-        for(size_t n=states_.size();n;--n)
-            if(states_[n-1].active)
-                for(auto group:p.layers[n-1].peers)selected_[group]=Slot(n);
-        for(size_t n=states_.size();n;--n)
-            if(states_[n-1].active)
-                for(auto group:p.layers[n-1].groups)selected_[group]=Slot(n);
-        for(size_t i=0;i<enabled_.size();++i)
-            enabled_[i]=selected_[p.action_groups[i]]==p.action_layers[i];
+        // Layer zero has exactly one condition: no explicit layer is active.
+        // Every active layer keeps all of its own subscriptions, including
+        // simultaneous bindings to the same action or physical control.
+        const bool base=std::none_of(states_.begin(),states_.end(),[](const Switch& s){return s.active;});
+        for(size_t i=0;i<enabled_.size();++i){
+            const auto layer=p.action_layers[i];
+            enabled_[i]=layer?states_[layer-1].active:base;
+        }
         std::fill(processors_.begin(),processors_.end(),0);
-        for(size_t i=0;i<p.subscriptions.size();++i)
-            if(enabled_[p.timeline.inputs[i].action])processors_[p.subscriptions[i].processor]=1;
+        for(size_t i=0;i<inputs_.size();++i){
+            inputs_[i]=enabled_[p.timeline.inputs[i].action];
+            if(inputs_[i])processors_[p.subscriptions[i].processor]=1;
+        }
     }
 public:
     explicit LayerSelection(const Program& p):states_(p.layers.size()){
         if(states_.empty())return;
-        selected_.resize(p.timeline.actions);
+        inputs_.resize(p.subscriptions.size());
         enabled_.resize(p.timeline.actions);
         processors_.resize(p.processors.size());
         for(size_t i=0;i<states_.size();++i)states_[i].tests.resize(p.layers[i].triggers.size());
@@ -110,6 +109,7 @@ public:
         return changed;
     }
     std::span<const unsigned char> enabled()const{return enabled_;}
+    std::span<const unsigned char> inputs()const{return inputs_;}
     bool processing(Slot i)const{return states_.empty()||processors_[i];}
     bool running(size_t i)const{return states_.at(i).active;}
 };

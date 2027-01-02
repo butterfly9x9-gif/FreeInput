@@ -73,6 +73,8 @@ struct HidHideStatus {
     std::vector<std::wstring> applications;
     std::vector<std::wstring> hidden_device_instances;
     std::vector<GamingDevice> gaming_devices;
+    bool native_image_names = false;
+    bool lists_application(const std::filesystem::path& executable) const;
 };
 
 enum class ConfigurationReadiness { Unavailable, QueryFailed, UnsafeIdentity, Ready, NeedsConsent };
@@ -117,6 +119,7 @@ public:
     const std::vector<std::wstring>& mapper_owned_hidden_devices() const;
 
 private:
+    std::optional<HidHideStatus> query_settings(std::wstring* error) const;
     CommandResult execute(const std::vector<std::wstring>& arguments) const;
 
     std::filesystem::path cli_path_;

@@ -3,6 +3,19 @@ using System.Text.Json.Nodes;
 
 namespace FreeInput.Client;
 
+// Pass the same handle to successive readers of one physical connection.
+// A disconnect or device change ends its lifetime, independently of profiles.
+public sealed class CalibrationSession : Microsoft.Win32.SafeHandles.SafeHandleZeroOrMinusOneIsInvalid
+{
+    [DllImport("freeinput_runtime")] static extern nint fi_calibration_create_v1();
+    [DllImport("freeinput_runtime")] static extern void fi_calibration_free_v1(nint session);
+    public CalibrationSession():base(true){
+        SetHandle(fi_calibration_create_v1());
+        if(IsInvalid)throw new InvalidOperationException("无法创建校准会话");
+    }
+    protected override bool ReleaseHandle(){fi_calibration_free_v1(handle);return true;}
+}
+
 // Serialized by its caller. Native owns reconnects, timing, release and leases.
 // A failed close does not transfer ownership, so the caller can retry cleanup.
 public sealed class RuntimeClient
@@ -19,6 +32,15 @@ public sealed class RuntimeClient
         [MarshalAs(UnmanagedType.LPUTF8Str)] string? key);
     public static JsonObject Visibility(string? key=null)=>
         JsonNode.Parse(Marshal.PtrToStringUTF8(fi_runtime_visibility_v1(key))??throw Error())!.AsObject();
+    [DllImport(Library)] static extern nint fi_runtime_hidhide_snapshot_v1(
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string? executable);
+    // Private device IDs are for the local recovery check only.
+    public sealed record HidHideSnapshot(bool Listed,bool Cloak,bool Inverse,string[] Hidden);
+    public static HidHideSnapshot InspectHidHide(string? executable=null){
+        var data=JsonNode.Parse(Marshal.PtrToStringUTF8(fi_runtime_hidhide_snapshot_v1(executable))??throw Error())!.AsObject();
+        return new(data["allowListed"]!.GetValue<bool>(),data["cloak"]!.GetValue<bool>(),
+            data["inverse"]!.GetValue<bool>(),data["hidden"]!.AsArray().Select(item=>item!.GetValue<string>()).ToArray());
+    }
     [DllImport(Library)] static extern nint fi_runtime_status_v1(nint h);
     [DllImport(Library)] static extern nint fi_runtime_preview_v1(nint h);
     [DllImport(Library)] static extern nint fi_runtime_error_v1();
@@ -27,6 +49,8 @@ public sealed class RuntimeClient
     [DllImport(Library)] static extern int fi_runtime_retune_v1(nint h,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string document);
     [DllImport(Library)] static extern int fi_runtime_resolve_gravity_v1(nint h,int allow);
+    [DllImport(Library)] static extern int fi_runtime_calibration_v1(nint h,CalibrationSession calibration);
+    public bool AttachCalibration(CalibrationSession calibration)=>fi_runtime_calibration_v1(handle,calibration)!=0;
     [DllImport(Library)] static extern int fi_runtime_recalibrate_v1(nint h);
     [DllImport(Library)] static extern int fi_runtime_close_v1(ref nint h);
     nint handle;

@@ -17,7 +17,8 @@ async function check(browser){
   })
   await page.addInitScript(()=>{
     const host=window.chrome.webview=new EventTarget()
-    host.postMessage=()=>{}
+    window.calibrationRequests=[]
+    host.postMessage=msg=>{if(msg?.cmd==='calibrate')calibrationRequests.push(msg)}
     window.orbitSources=true
     const emit=data=>host.dispatchEvent(new MessageEvent('message',{data}))
     window.connectSensor=(key,accel,accelRejected)=>{
@@ -27,10 +28,54 @@ async function check(browser){
       emit({type:'orbit-batch',key,frames:[{...device,accelRejected,motionSample:true,
         angular:[0,0,0],gravity:[0,0,0],values:Array(6).fill(0),keys:[],directions:[0],touch:[]}]})
     }
+    window.publishCalibration=(calibration,gyroBiasDps)=>emit({type:'orbit-batch',key:'A',frames:[{
+      buttons:17,axes:6,hats:1,contacts:2,gyro:true,accel:true,motionSample:true,angular:[0,.12,0],gravity:[0,9.81,0],measurementNs:performance.now()*1e6,
+      values:[0,0,0,0,-1,0],keys:[],directions:[0],touch:[],calibration,gyroBiasDps,
+      gyroActive:true,triggerActive:[0,1],calibrationSamples:gyroBiasDps?301:0
+    }]})
     window.liveSensor=gravity=>emit({type:'freeinput-sensors',report:{state:'paused',gravity}})
   })
   await page.goto('https://appassets.local/index.html?v=gyro-instrument')
+  await page.evaluate(()=>connectSensor('A',true,false))
   const gyro=page.frameLocator('#detail iframe')
+  await gyro.locator('button:visible').filter({hasText:'原始六轴'}).first().click()
+  await page.evaluate(()=>{
+    connectSensor('A',true,false)
+    window.currentPhase='observing'
+    window.publish=setInterval(()=>publishCalibration(currentPhase,currentPhase==='ready'?[0,.1,0]:undefined),40)
+  })
+  const calibrate=gyro.locator('button.calibrate:visible')
+  await gyro.locator('.status:visible').filter({hasText:'自动校准中'}).first().waitFor()
+  if(!await calibrate.isVisible())await gyro.locator('button:visible').filter({hasText:'监看工具'}).first().click()
+  await calibrate.click()
+  await page.waitForFunction(()=>calibrationRequests.length===1)
+  assert.equal(await page.evaluate(()=>calibrationRequests[0].type),'freeinput-live')
+  await page.evaluate(()=>{window.currentPhase='collecting'})
+  await gyro.locator('button.calibrate:disabled:visible').waitFor()
+  await page.evaluate(()=>{window.currentPhase='ready'})
+  await gyro.locator('.status:visible').filter({hasText:'已校准'}).first().waitFor()
+  assert.equal(await calibrate.isEnabled(),true)
+  const active=await page.evaluate(()=>{
+    clearInterval(window.publish)
+    const m=sourceModel.sample({order:[],directions:[],kind:'DSE'},{
+      gyro:true,gyroActive:true,triggerActive:[0,1],angular:[0,.12,0],values:[0,0,0,0,-1,0],keys:[],directions:[],touch:[]})
+    paintSample(m)
+    return ['陀螺仪','LT','RT'].map(id=>{
+      const el=document.createElement('button')
+      el.className=id==='陀螺仪'?'gyro':'travel'
+      el.dataset.depth='50'
+      return sourceActive({id,el})
+    })
+  })
+  assert.deepEqual(active,[true,false,true])
+  await page.evaluate(()=>showOverlay('settings'))
+  const settings=page.locator('[data-session-gyro]:visible')
+  assert.match(await settings.innerText(),/已校准.*301/)
+  await settings.locator('[data-recalibrate]').click()
+  await page.waitForFunction(()=>calibrationRequests.length===2)
+  assert.deepEqual(await page.evaluate(()=>calibrationRequests[1]),{type:'freeinput-live',cmd:'calibrate'})
+  await page.evaluate(()=>overlay.close())
+  console.log('PASS: calibration handoff, both entry points and unrounded member conditions')
   await gyro.locator('button:visible').filter({hasText:'模式与投影'}).first().click()
   const option=gyro.locator('.mode-choices51 button').filter({hasText:'四元数'})
   const dial=gyro.locator('.mode-card49 .mode-handle52')
@@ -72,7 +117,19 @@ async function check(browser){
   await option.click()
   assert.equal(await mode(),'四元数')
   assert.equal(await dialog.count(),0)
+  const stage=id=>gyro.locator('[data-stage-toggle='+id+']')
+  const switches=()=>Promise.all(['space','flat'].map(id=>stage(id).getAttribute('aria-pressed')))
+  assert.deepEqual(await switches(),['false','false'])
+  await stage('space').evaluate(b=>b.click())
+  assert.deepEqual(await switches(),['true','false'])
+  await gyro.locator('.mode-choices51 button').filter({hasText:'穿透'}).click()
+  assert.deepEqual(await switches(),['false','false'])
+  assert.ok(await stage('space').isDisabled()&&await stage('flat').isDisabled())
+  await option.click()
+  assert.deepEqual(await switches(),['true','false'])
+  assert.ok(await stage('space').isEnabled()&&await stage('flat').isEnabled())
   assert.deepEqual(errors,[])
+  console.log('PASS: processing switches start off and preserve independent choices across passthrough')
   console.log('PASS: quaternion mode warning, cancellation, dial confirmation and device isolation')
 }
 ;(async()=>{

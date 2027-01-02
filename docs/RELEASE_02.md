@@ -1,8 +1,18 @@
-# FreeInput Orbit 0.2.2
+# FreeInput Orbit 0.2.3
 
 Windows x64 · [上手指南](START-HERE.zh-CN.md) · [Getting started](START-HERE.md) · [数据与权限](DATA-AND-PRIVACY.md) · [第三方声明](THIRD_PARTY.md)
 
-提供 Windows x64 安装版和便携版。安装包未签名，请从 [GitHub Releases](https://github.com/SHUxBUTTERFLY/FreeInput/releases/tag/v0.2.2) 下载，并与随附的 SHA256SUMS.txt 核对。
+提供 Windows x64 安装版和便携版。安装包未签名，请从 [GitHub Releases](https://github.com/SHUxBUTTERFLY/FreeInput/releases/tag/v0.2.3) 下载，并与随附的 SHA256SUMS.txt 核对。
+
+## 0.2.3 正式版
+
+**升级后请检查操作层。** 当任意其他操作层生效时，基础层会整体暂停。若开镜时也需要走路和射击，请把「移动」和「射击」共用到开镜层。旧配置中只保存了部分设置的行为，请检查两端绑定。
+
+- **多层同时生效。** 按住 L2 和 R1 可以同时启用两个层。假如两层分别把 A 绑定为空格和 E，按 A 时会同时输出两个键。列表顺序只决定显示位置。
+- **编辑时看清当前层。** 轮盘、控件详情与参数仅显示当前层的映射。点层名，打开「显示基础层」可以只读对照。共用后各层独立调参，自动补齐只用本层记忆。
+- **陀螺仪校准。** 使用陀螺仪的映射启动后，留意校准提示并把手柄放稳。新版加强了缓慢转动时的静止判断，校准失败时会提示重试。
+- **新映射的默认手感。** 摇杆与陀螺仪的整形默认关闭。直接绑定时会参考加速度计状态和已选输出，例如为方向键组合创建八向区域。
+- **启动检查。** 改进 HidHide 列表读取，修复部分环境中启动自检被阻断的问题。
 
 ## 0.2.2 正式版
 
@@ -38,11 +48,13 @@ Windows x64 · [上手指南](START-HERE.zh-CN.md) · [Getting started](START-HE
 
 ## English
 
+**New in 0.2.3.** The base layer pauses whenever another layer is active. Share actions you want to keep, such as walking while aiming. Check both ends of older layer bindings after upgrading. Multiple active layers can respond to the same button at once. This release also improves gyro calibration and HidHide startup checks. Shaping starts off for new stick and gyro mappings. Users on 0.2.2 can update from Settings → Software updates.
+
 **New in 0.2.2.** Move or share actions across layers and keep separate settings. Use multiple entry and exit conditions, including cursor visibility. Combine whole-stick and split-axis bindings, tune dynamic ranges and Flick Stick timing, and import custom shaping scripts. This release restores startup driver checks and fixes arrow keys, chord editing and repeated OCR captures. Upgrade manually once, then use Settings → Software updates to choose the stable or beta channel. The updater verifies signed metadata and backs up your workspace before installation.
 
 **New in 0.2.1.** Use hold or toggle conditions to change what a button does or tune the same action differently, for example when aiming down sights. Unchanged bindings stay active. Creating a layer selects a new action you can rename. Use arrows to filter the wheel. Quick Mapping follows the selected layer and captured key tables support per-row layers. Successful runs keep separate input and output settings and prefer eligible choices from matching layer names. [Try the shop example](START-HERE.md#use-a-to-buy-items-in-a-shop)
 
-Download the Windows x64 installer or portable ZIP from [GitHub Releases](https://github.com/SHUxBUTTERFLY/FreeInput/releases/tag/v0.2.2). The installer is unsigned. Check the file against SHA256SUMS.txt.
+Download the Windows x64 installer or portable ZIP from [GitHub Releases](https://github.com/SHUxBUTTERFLY/FreeInput/releases/tag/v0.2.3). The installer is unsigned. Check the file against SHA256SUMS.txt.
 
 - Start with the game action, its input or its output. The three views edit one profile. The actual bindings determine which outputs are needed.
 - Edits save automatically. The chip starts and stops live output. Successful sessions teach the action library which settings you used.

@@ -1,6 +1,5 @@
 #pragma once
 #include "core/execution/layers.h"
-#include "core/execution/ownership.h"
 #include "core/behavior/motion.h"
 #include "core/execution/stick_scripts.h"
 #include "core/touch/contact.h"
@@ -23,7 +22,6 @@ struct Value {
 };
 class Inputs {
     LayerSelection layers_;
-    InputOwnership ownership_;
     Time motion_until_{};
     Time sensor_until_{};
     std::vector<unsigned char> gates_,watched_;
@@ -72,8 +70,8 @@ class Inputs {
 public:
     explicit Inputs(const Program&);
     void disconnect(const Program&);
-    bool enabled(Slot i)const{return ownership_.enabled(i);}
-    bool accepted(Slot i)const{return ownership_.accepted(i);}
+    bool enabled(Slot i)const{return layers_.enabled().empty()||layers_.enabled()[i];}
+    bool accepted(Slot i)const{return layers_.inputs().empty()||layers_.inputs()[i];}
     bool running(size_t i)const{return layers_.running(i);}
     enum class MotionReset { Gap, NewSegment };
     void reset_motion(MotionReset);

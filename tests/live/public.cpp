@@ -8,6 +8,10 @@ int main(){
         fi_sources_poll_v1(nullptr,0,nullptr)!=-1)return 6;
     fi_sources_close_v1(nullptr);
     fi_sources_free_v1(nullptr);
+    auto cal=fi_calibration_create_v1();
+    if(!cal||fi_sources_calibration_v1(nullptr,cal)||fi_runtime_calibration_v1(nullptr,cal)
+       ||fi_sources_recalibrate_v1(nullptr))return 8;
+    fi_calibration_free_v1(cal);
     fi_runtime* r=nullptr;
     if(fi_runtime_preview_v1(r))return 5;
     if(fi_runtime_resolve_gravity_v1(r,1)||fi_runtime_recalibrate_v1(r)||fi_runtime_start_v1(r,0)||fi_runtime_pause_v1(r,1)||fi_runtime_stop_v1(r))return 1;

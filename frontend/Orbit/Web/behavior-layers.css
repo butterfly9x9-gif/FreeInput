@@ -81,8 +81,11 @@ dialog.fiLayers::backdrop{background:rgba(25,24,32,.09)}
 .fiLayers .layerList [data-current=true] i{background:var(--marker)}
 .fiLayers b,.fiLayers aside strong{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 .fiLayers aside{gap:7px;margin:0 18px;border-top:1px solid var(--fi-rule);padding:10px 0}
-.fiLayers aside button{font:var(--fi-label);white-space:nowrap;padding:7px 4px}
-.fiLayers aside small{margin-right:auto;white-space:nowrap}
+.fiLayers aside button.outputSwitch{display:flex;align-items:center;gap:10px;font:var(--fi-label);padding:7px 4px}
+.fiLayers aside small{margin-left:auto}
+.fiLayers .layerReference{margin:0 20px 12px;max-height:22vh;overflow:auto;opacity:.76}
+.fiLayers .layerReference div{display:grid;grid-template-columns:1fr 2fr;gap:10px;padding:7px 0;border-top:1px solid var(--fi-rule);overflow-wrap:anywhere}
+.fiLayers .layerReference b{white-space:normal}
 .fiLayers .layerList button:hover,.fiLayers aside button:hover{background:var(--paper);text-decoration:underline;text-underline-offset:4px}
 .fiLayers button:not(:disabled):active{transform:translate(2px,3px);box-shadow:none}
 dialog.fiLayers.editing{width:min(586px,94vw);overflow:hidden}

@@ -75,7 +75,7 @@ void Input::disconnect()noexcept{
     std::unique_ptr<fi_stream::Stream> old;
     {std::lock_guard lock(lifetime_); old=std::move(stream_);}
 }
-std::string Input::preview(){
+std::string Input::preview(const session::Estimate& calibration){
     fi_stream::Frame f;
     app::BehaviorDelivery::Step step{};
     bool ordered=false;
@@ -86,7 +86,7 @@ std::string Input::preview(){
         if(status==-2)return R"({"discontinuity":true})";
         if(status<=0)return {};
     }
-    return fi_stream::preview_json(f,step,ordered);
+    return fi_stream::preview_json(f,step,ordered,false,calibration);
 }
 std::vector<app::InputEndpoint> selected_endpoints(fi_stream::Discovery& scan,fi_stream::Choice choice){
     std::vector<app::InputEndpoint> result{scan.endpoint(choice.first)};
@@ -129,6 +129,7 @@ session::Read ReportReader::read(fi_stream::Stream& s,unsigned wait,session::Fra
     o.keys=s.buttons;o.axes=s.axes;o.hats=s.hats;o.fingers=fingers_;
     for(int i=0;i<3;++i){o.gyro[i]=f.gyro[i];o.accel[i]=f.accel[i];}
     result.arrival=f.timestamp_ns?f.timestamp_ns:fi_stream::Stream::now();
+    result.received=step.receipt;
     result.sequence=f.sequence;result.basis=std::uint8_t(step.basis);
     o.motion=step.fresh;
     if(step.fresh){

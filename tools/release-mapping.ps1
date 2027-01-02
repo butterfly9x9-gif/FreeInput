@@ -52,7 +52,7 @@ try{
  $replay="$work/sdk/mapping/Release/freeinput_replay.exe"
  Invoke-ReleaseTool node @('tests/Orbit/drafts.cjs')
  Invoke-ReleaseTool node @('tests/Orbit/preset-entry.cjs',"$package/Web",$dll)
- foreach($test in 'updates','startup-check','mapping-chip','touch-focus','operation-layers','layer-conditions','custom-shaping'){Invoke-ReleaseTool node @("tests/Orbit/$test.cjs","$package/Web")}
+ foreach($test in 'updates','startup-check','mapping-chip','touch-focus','operation-layers','layer-conditions','custom-shaping','gyro-gravity'){Invoke-ReleaseTool node @("tests/Orbit/$test.cjs","$package/Web")}
  $diagnostics=New-Item -ItemType Directory "$dest/tests"
  $startupFixture=$env:FREEINPUT_TEST_STARTUP
  try{

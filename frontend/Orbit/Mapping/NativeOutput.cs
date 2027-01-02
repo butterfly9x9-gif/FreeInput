@@ -41,7 +41,7 @@ internal sealed class NativeOutput
         }
         return status["reason"]+" · "+message;
     }
-    internal void Run(DesktopPlan plan,string key,Access flags,CancellationToken token,
+    internal void Run(DesktopPlan plan,string key,Access flags,CalibrationSession calibration,CancellationToken token,
         Func<bool> editing,Action<string,string,bool,bool> notify,Action<List<string>> frame,Action<SensorReport> sensors,
         Func<string,bool> reviewGravity)
     {
@@ -50,6 +50,8 @@ internal sealed class NativeOutput
         var session=new RuntimeClient(plan.Document!,key);
         release.Own(session.Close);
         try{
+            if(!session.AttachCalibration(calibration))
+                throw new InvalidOperationException("输入设备仍在使用校准会话");
             var prepared=session.Status();
             // Re-enumeration must not silently add a different target after consent.
             if(!JsonNode.DeepEquals(prepared["plan"],plan.Inspection))
@@ -73,7 +75,8 @@ internal sealed class NativeOutput
             while(!token.IsCancellationRequested){
                 Revision? change;
                 lock(gate)change=revision;
-                bool value=change!=null||editing();
+                bool calibrate=Interlocked.Exchange(ref calibrationRequest,0)!=0;
+                bool value=change!=null||calibrate||editing();
                 if(value!=paused){
                     if(!session.Pause(value))throw new InvalidOperationException(Problem(session.Status()));
                     paused=value;
@@ -92,8 +95,8 @@ internal sealed class NativeOutput
                     Complete(SensorReport.Read(current));
                     next=0;
                 }
-                if(Interlocked.Exchange(ref calibrationRequest,0)!=0){
-                    if(paused)session.Recalibrate();
+                if(calibrate){
+                    session.Recalibrate();
                     previous=null;
                     next=0;
                 }

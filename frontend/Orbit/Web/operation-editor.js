@@ -34,5 +34,35 @@ const operationEditor=(()=>{
     if(isDigital(id))return assign('gestures',id,p,index)
     return p
   }
-  return {input}
+  // Resolve only the first manual click. Never reinterpret a recalled preset,
+  // a detail edit or a completed binding when another endpoint changes.
+  function directInput(id,p,outputs){
+    if(id===gyroId){
+      if(outputs.length&&outputs.every(isButtonPort)){
+        const motion=nextPoseMotion(p.motion)
+        if(!motion){
+          layoutNotice('六个姿态方向均已绑定，请在陀螺仪详情中调整')
+          return null
+        }
+        if(motion!==p.motion)delete p.editOperation
+        return {...p,motion}
+      }
+      if(!p.motion||Object.keys(p.motion).every(key=>key==='mode'))
+        return {...p,motion:{mode:gyroSafety.defaultMode(activeInput)}}
+      return p
+    }
+    if(!p.stickRanges?.length&&outputs.some(keyDirections.isGroup)){
+      const stick=stickInput(id,p)
+      if(stick){
+        const stickRanges=directionRegions('eight',stick.domain,stick.reflected)
+        if(stickRanges.length){
+          const result={...p,stickRanges}
+          if(behaviorLink)result.editOperation={id:crypto.randomUUID(),kind:'regions'}
+          return result
+        }
+      }
+    }
+    return p
+  }
+  return {input,directInput}
 })()

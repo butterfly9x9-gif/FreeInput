@@ -217,7 +217,7 @@ class LayerWorkspace(unittest.TestCase):
         def hold(ms):
             return dict(trigger="长按",hold=ms,editOperation=dict(id="button",kind="gestures"))
         p["params"]["0|in|A"]=hold(500)
-        p["behaviorLayers"]=[self.shop(aim={"params":{"in|A":hold(250)}})]
+        p["behaviorLayers"]=[self.shop(aim=row(["A"],[Q],params={"in|A":hold(250)}))]
         logged=confirm(start(d,view="editor"),view="editor")
         other=edit(logged,dict(op="select",profile="other"))
         restored=edit(other,dict(op="table",layers=[self.shop()],rows=[self.line("瞄准",Q,"shop")]))
@@ -292,7 +292,7 @@ class LayerWorkspace(unittest.TestCase):
         p=d["profiles"][0]
         p["bindings"]["0"]=row(["A"],[Q])
         p["params"]["0|in|A"]=hold(500)
-        p["behaviorLayers"]=[self.shop(aim={"params":{"in|A":hold(250)}},use={"in":["B"]})]
+        p["behaviorLayers"]=[self.shop(aim=row(["A"],[Q],params={"in|A":hold(250)}),use={"in":["B"]})]
         def durations(result):
             hist=result["document"]["history"]
             self.assertNotIn("1",hist)
@@ -318,7 +318,7 @@ class LayerWorkspace(unittest.TestCase):
         variant=deepcopy(p["params"]["0|in|A"])
         variant["hold"]=250
         p["behaviorLayers"]=[dict(id="scope",name="开镜",mode="hold",port="LT",
-                               rows={"aim":{"params":{"in|A":variant}},
+                               rows={"aim":row(["A"],[Q],params={"in|A":variant}),
                                      "use":row(["B"],[E])})]
         result=start(d,view="editor")
         self.assertEqual(result["inspection"]["issues"],[])
@@ -427,7 +427,7 @@ class LayerMemory(unittest.TestCase):
         p["bindings"]["0"]=row(["A"],[Q])
         p["params"]["0|out|"+Q]=dict(repeat=True,hz=6)
         p["params"]["0|in|A"]=dict(trigger="长按",hold=500)
-        scope=LayerWorkspace.shop(aim={"params":{
+        scope=LayerWorkspace.shop(aim={"in":["A"],"out":[Q],"params":{
             "in|A":dict(trigger="长按",hold=200),"out|"+Q:dict(repeat=True,hz=12)}})
         p["behaviorLayers"]=[scope]
         d["profiles"][1]["behaviorLayers"]=[dict(scope,id="other-shop",rows={})]
@@ -517,6 +517,20 @@ class LayerAssignments(unittest.TestCase):
         p["params"]["0|out|"+Q]=dict(repeat=True,hz=12)
         return d
 
+    def test_parameter_draft_neither_imports_base_nor_blocks_explicit_share(self):
+        d=self.fixture()
+        shop=d["profiles"][0]["behaviorLayers"][0]
+        shop["rows"]["aim"]={"params":{"in|A":{"trigger":"长按","hold":180}}}
+        initial=start(d)
+        self.assertFalse(any(a.get("layer") for a in initial["inspection"]["actions"]))
+        shared=edit(initial,self.assign("share","",["shop"]))
+        target=active(shared)["behaviorLayers"][0]["rows"]["aim"]
+        self.assertEqual((target["in"],target["out"]),(["A"],[Q]))
+        self.assertEqual(target["params"]["in|A"]["hold"],540)
+        self.assertFalse(shared["document"]["history"])
+        with self.assertRaisesRegex(ValueError,"target already contains"):
+            edit(shared,self.assign("share","",["shop"]))
+
     def test_batch_share_move_and_atomic_rejection(self):
         d=self.fixture()
         r=start(d,bind("use","in","X"),bind("use","out",E))
@@ -537,10 +551,11 @@ class LayerAssignments(unittest.TestCase):
         self.assertEqual(moved["document"]["profiles"][1],r["document"]["profiles"][1])
         self.assertEqual(edit(moved,undo="2")["document"],r["document"])
 
-    def test_partial_override_survives_base_move_and_removal(self):
+    def test_independent_action_survives_base_move_and_removal(self):
         d=self.fixture()
         p=d["profiles"][0]
-        p["behaviorLayers"][1]["rows"]["aim"]={"params":{"in|A":dict(trigger="长按",hold=180)}}
+        p["behaviorLayers"][1]["rows"]["aim"]=row(["A"],[Q],params={
+            "in|A":dict(trigger="长按",hold=180),"out|"+Q:dict(repeat=True,hz=12)})
         m=edit(start(d),self.assign("move","",["shop"]))
         other=active(m)["behaviorLayers"][1]["rows"]["aim"]
         self.assertEqual(other["params"]["in|A"]["hold"],180)
@@ -666,6 +681,50 @@ class LayerAssignments(unittest.TestCase):
         exported=call(dict(state=r["state"],exportProfile="main"))
         self.assertTrue({"前进","拾取"}.issubset(exported["document"]["names"]))
 
+
+class CalibrationMemory(unittest.TestCase):
+    def test_sensor_offset_is_not_a_player_choice(self):
+        d=document()
+        d["profiles"][1]["controller"].update(key="second",signature="second")
+        output=bind("aim","out","DSE / RS")
+        def setting(value,dead=7):
+            return dict(motion=dict(mode="简单",bias=[0,value,0],stages=dict(space=dict(on=True,dead=dead))))
+        r=start(d,bind("aim","in",GYRO,**setting(4)),output)
+        self.assertEqual(r["document"]["history"],{})
+        r=confirm(r)
+        key="0|in|"+GYRO
+        first=r["document"]["history"]["0"]["settings"][key]["motion"]
+        self.assertNotIn("bias",first)
+        self.assertEqual(first["stages"]["space"]["dead"],7)
+        r=edit(r,dict(op="select",profile="other"),output)
+        self.assertFalse(r["pending"])
+        self.assertEqual(active(r)["bindings"]["0"]["auto"]["in"],GYRO)
+        self.assertEqual(active(r)["params"][key]["motion"],first)
+        # A real manual change is a distinct preset, unlike a new sensor.
+        r=edit(r,bind("aim","in",GYRO,**setting(-2,12)))
+        r=confirm(r,"two")
+        h=r["document"]["history"]["0"]
+        choices=[h["settings"][key],*h["variants"]["in|"+GYRO]]
+        self.assertEqual(sorted(v["motion"]["stages"]["space"]["dead"] for v in choices),[7,12])
+        self.assertFalse(any("bias" in v["motion"] for v in choices))
+
+    def test_legacy_offsets_merge_and_preserve_layer_sources(self):
+        d=document()
+        key="0|in|"+GYRO
+        local="in|"+GYRO
+        a=dict(motion=dict(mode="简单",bias=[0,1,0],custom=dict(params=dict(bias=3))))
+        b=deepcopy(a)
+        b["motion"]["bias"]=[0,-1,0]
+        d["history"]["0"]=row([GYRO],["DSE / RS"],settings={key:a},variants={local:[b]},
+                              layerSources={local:[[""],["开镜"]]})
+        r=start(d,bind("aim","out","DSE / RS"))
+        h=r["document"]["history"]["0"]
+        self.assertFalse(h.get("variants",{}).get(local))
+        self.assertEqual(set(h["layerSources"][local][0]),{"","开镜"})
+        self.assertFalse(r["pending"])
+        restored=active(r)["params"][key]["motion"]
+        self.assertNotIn("bias",restored)
+        self.assertEqual(restored["custom"]["params"]["bias"],3)
 
 class ExecutionMemory(unittest.TestCase):
     def test_only_accepted_start_learns_and_retune_replaces_session(self):

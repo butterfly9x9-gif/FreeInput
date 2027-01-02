@@ -1,5 +1,4 @@
 #include "core/execution/program.h"
-#include "core/planning/input_domain.h"
 #include <stdexcept>
 #include <set>
 
@@ -37,10 +36,6 @@ Program lower(const planning::Graph& graph){
         p.names.owners.push_back(owner);
         p.processors.push_back(node->channel);
     }
-    std::map<std::string,Slot> groups;
-    for(const auto& a:graph.actions)groups.try_emplace(a.id,Slot(groups.size()));
-    std::map<planning::InputDomain,Slot> domains;
-    std::set<std::pair<Slot,Slot>> inherited;
     for(const auto& r:graph.layers){
         p.names.layers.push_back(r.id);
         auto& selector=p.layers.emplace_back();
@@ -57,18 +52,11 @@ Program lower(const planning::Graph& graph){
                     p.watched_gates.push_back(slot);
             }
         }
-        for(const auto& id:r.overrides)if(groups.contains(id))selector.groups.push_back(groups.at(id));
-        for(const auto& id:r.disabled)if(groups.contains(id))selector.groups.push_back(groups.at(id));
-        for(const auto& id:r.peers)if(groups.contains(id)){
-            selector.peers.push_back(groups.at(id));
-            inherited.emplace(Slot(p.layers.size()),groups.at(id));
-        }
     }
     size_t links=0;
     for(const auto& action:graph.actions){
         const Slot id=plan.actions++,first=Slot(plan.inputs.size()),base=plan.targets;
         p.names.actions.push_back(action.id);
-        p.action_groups.push_back(groups.at(action.id));
         p.action_layers.push_back(action.layer);
         if(action.edges.size()!=action.inputs.size()*action.outputs.size()||
            (links+=action.edges.size())>65536)throw std::invalid_argument("invalid execution graph");
@@ -112,12 +100,6 @@ Program lower(const planning::Graph& graph){
                 item.regions.add(*in.region);
                 item.restrict_contact=!in.region->whole();
             }
-            if(!p.layers.empty()){
-                auto [domain,added]=domains.try_emplace(planning::input_domain(in),Slot(domains.size()));
-                const bool primary=action.layer&&!inherited.contains({action.layer,groups.at(action.id)});
-                const Slot rank=primary?Slot(p.layers.size()+1-action.layer):0;
-                p.claims.push_back({domain->second,rank,bool(in.region&&!in.region->whole())});
-            }
             p.names.bindings.push_back(in.binding);
             p.names.slots.push_back(in.slot);
             p.subscriptions.push_back(std::move(item));
@@ -143,7 +125,6 @@ Program lower(const planning::Graph& graph){
             p.destinations[base+edge.output].links.push_back({first+Slot(edge.input),edge.conversion});
         }
     }
-    p.domain_count=Slot(domains.size());
     return p;
 }
 }

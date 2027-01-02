@@ -122,7 +122,9 @@ internal static class WorkspaceChecks
         profile["bindings"]!["0"]!["in"]=new JsonArray("LS");
         profile["behaviorLayers"]=JsonNode.Parse("""
             [{"id":"scope","name":"开镜","mode":"hold","port":"LT",
-              "rows":{"aim":{"in":["LS","陀螺仪"]},"jump":{"out":[]}}}]
+              "rows":{"aim":{"in":["LS","陀螺仪"],"out":["鼠标 / 移动"],
+                       "params":{"in|陀螺仪":{"motion":{"mode":"四元数"}}}},
+                      "jump":{"in":["A"],"out":[]}}}]
             """);
         var scoped=DesktopPlan.Read(layered,new(){["finish"]=true});
         using var scopedRecording=scoped.Recording;

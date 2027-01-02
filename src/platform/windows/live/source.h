@@ -1,5 +1,5 @@
 #pragma once
-#include "app/live/ports.h"
+#include "app/live/calibration.h"
 #include "config/orbit/physical.h"
 #include "platform/windows/logical_stream.h"
 
@@ -40,7 +40,7 @@ public:
     session::Read read(unsigned,session::Frame&)override;
     void disconnect()noexcept override;
     void monitor(bool enabled){monitor_=enabled;}
-    std::string preview();
+    std::string preview(const session::Estimate&);
     std::vector<app::InputEndpoint> endpoints();
     bool rumble(std::uint64_t,const std::array<std::uint8_t,2>&);
     std::uint64_t instance();

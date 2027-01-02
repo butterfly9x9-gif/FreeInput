@@ -57,6 +57,20 @@ def one(src="A", dst="键盘 / Q", inp=None, out=None):
     return doc
 
 
+def shared_row(profile,index):
+    """An explicit independent copy of the selected action, including its local operations."""
+    key=str(index)
+    result=copy.deepcopy(profile["bindings"][key])
+    params=result["params"]={}
+    for path,value in profile["params"].items():
+        if path.startswith(key+"|"):
+            settings=copy.deepcopy(value)
+            if "instanceId" in settings:
+                settings["operationTemplate"]=copy.deepcopy(profile["operationInstances"][settings["instanceId"]])
+            params[path.split("|",1)[1]]=settings
+    return result
+
+
 class BehaviorLayers(unittest.TestCase):
     @staticmethod
     def make():
@@ -64,7 +78,7 @@ class BehaviorLayers(unittest.TestCase):
         p=doc["profiles"][0]
         p["controller"]["ports"]=["A","B","LT","RT"]
         p["behaviorLayers"]=[dict(id="scope",name="开镜",port="LT",mode="hold",threshold=20,
-                                  rows={"shoot":{"out":["键盘 / E"]}})]
+                                  rows={"shoot":{"in":["A"],"out":["键盘 / E"]}})]
         return doc,p
 
     @staticmethod
@@ -82,7 +96,7 @@ class BehaviorLayers(unittest.TestCase):
     def conditions(self,*conditions):
         doc,p=self.make()
         p["behaviorLayers"][0]=dict(id="scope",name="开镜",conditions=list(conditions),
-                                   rows={"shoot":{"out":["键盘 / E"]}})
+                                   rows={"shoot":{"in":["A"],"out":["键盘 / E"]}})
         return doc,p
 
     def check_layers(self,doc,data,expected):
@@ -100,10 +114,10 @@ class BehaviorLayers(unittest.TestCase):
             (40,40,1),(40,40,0),(0,0,0),(0,40,0),(0,0,0)])]
         self.check_layers(doc,frames,[1,1,1,0,0,0,0,0,0,1,0])
 
-    def test_menu_over_scope_returns_to_current_inputs_not_old_snapshot(self):
+    def test_cursor_and_hold_layers_both_run_regardless_of_order(self):
         doc,p=self.make()
         p["behaviorLayers"].insert(0,dict(id="menu",name="菜单",conditions=[
-            dict(system="cursor",state="visible",event="hold")],rows={"shoot":{"out":["键盘 / F"]}}))
+            dict(system="cursor",state="visible",event="hold")],rows={"shoot":{"in":["A"],"out":["键盘 / F"]}}))
         t=self.tick
         data=[t(0,lt=45,cursor="hidden"),t(1,1,45),frame(10,timer=True,cursor="visible"),
               t(11,1,45),t(12,0,45),t(13,1,45),t(14,0,45),frame(20,timer=True,cursor="hidden"),
@@ -112,22 +126,22 @@ class BehaviorLayers(unittest.TestCase):
         trace=run(doc,data)
         self.assertEqual([f["activeLayers"] for f in trace],
                          [["scope"]]*2+[["menu","scope"]]*5+[["scope"]]*3+[["menu","scope"],["menu"],[],[],[]])
-        self.assertEqual(edges(trace,"keyboard/8"),[(1,True),(10,False),(21,True),(22,False)])
+        self.assertEqual(edges(trace,"keyboard/8"),[(1,True),(12,False),(13,True),(14,False),(21,True),(22,False)])
         self.assertEqual(edges(trace,"keyboard/9"),[(13,True),(14,False)])
         self.assertEqual(edges(trace,"keyboard/20"),[(41,True),(45,False)])
-        self.assertEqual(edges(trace,"keyboard/26"),[(0,True),(45,False)])
+        self.assertEqual(edges(trace,"keyboard/26"),[])
         self.assertEqual(events(trace),events(stream(dict(document=doc),data)))
         p["behaviorLayers"].reverse()
         reverse=run(doc,data)
-        self.assertFalse(events(reverse,"keyboard/9"))
-        self.assertEqual(edges(reverse,"keyboard/8")[:4],[(1,True),(12,False),(13,True),(14,False)])
+        for key in ("keyboard/8","keyboard/9","keyboard/20","keyboard/26"):
+            self.assertEqual(edges(reverse,key),edges(trace,key))
 
     def test_global_cursor_edges_across_windows_keep_other_layers(self):
         doc,p=self.make()
         p["behaviorLayers"].insert(0,dict(id="menu",name="菜单",conditions=[
             dict(system="cursor",state="visible",event="press"),
             dict(system="cursor",state="hidden",event="press",exit=True),
-            dict(port="B",event="press",exit=True)],rows={"shoot":{"out":["键盘 / F"]}}))
+            dict(port="B",event="press",exit=True)],rows={"shoot":{"in":["A"],"out":["键盘 / F"]}}))
         # The host sends global levels, never window identities. Start in a
         # visible app, enter a game, then Alt+Tab to the desktop and back.
         t=self.tick
@@ -144,7 +158,7 @@ class BehaviorLayers(unittest.TestCase):
         self.assertEqual([f["activeLayers"] for f in trace],
                          [scope,scope,both,both,both,scope,scope,scope,scope,both,scope,scope,[],[],[],["menu"]])
         self.assertEqual(edges(trace,"keyboard/9"),[(110,True),(120,False)])
-        self.assertEqual(edges(trace,"keyboard/8"),[(360,True),(400,False)])
+        self.assertEqual(edges(trace,"keyboard/8"),[(110,True),(120,False),(360,True),(400,False)])
         self.assertEqual(events(trace),events(stream(dict(document=doc),data)))
 
     def test_cursor_edge_baseline_unavailable_and_physical_latch(self):
@@ -173,7 +187,7 @@ class BehaviorLayers(unittest.TestCase):
         doc,p=self.conditions(dict(system="cursor",state="visible",event="hold"))
         p["controller"]["ports"].append("LS")
         p["bindings"]["0"]={"in":["LS"],"out":["Xbox / LS"]}
-        p["behaviorLayers"][0]["rows"]["shoot"]={"out":["Xbox / RS"]}
+        p["behaviorLayers"][0]["rows"]["shoot"]={"in":["LS"],"out":["Xbox / RS"]}
         data=[frame(0,axes=[21000,0],cursor="hidden"),frame(50,timer=True,cursor="visible"),
               frame(100,timer=True,cursor="unavailable"),frame(150,stop=True)]
         trace=self.check_layers(doc,data,[0,1,0,0])
@@ -197,7 +211,7 @@ class BehaviorLayers(unittest.TestCase):
         doc,p=self.conditions(dict(port="B",event="hold",ms=300))
         p["controller"]["ports"].append("LS")
         p["bindings"]["0"]={"in":["LS"],"out":["Xbox / LS"]}
-        p["behaviorLayers"][0]["rows"]["shoot"]={"out":["Xbox / RS"]}
+        p["behaviorLayers"][0]["rows"]["shoot"]={"in":["LS"],"out":["Xbox / RS"]}
         frames=[frame(0,keys=[0,1],axes=[22222,0]),frame(300,timer=True),
                 frame(500,keys=[0,0],axes=[22222,0]),frame(550,stop=True)]
         trace=self.check_layers(doc,frames,[0,1,0,0])
@@ -229,7 +243,7 @@ class BehaviorLayers(unittest.TestCase):
         p=doc["profiles"][0]
         p["controller"].update(ports=["A","B","陀螺仪"],gyro=True)
         p["behaviorLayers"]=[dict(id="scope",name="开镜",conditions=[dict(port="陀螺仪",action="aim",event="hold")],
-                                rows={"shoot":{"out":["键盘 / E"]},"aim":{"in":[],"out":[]}})]
+                                rows={"shoot":{"in":["B"],"out":["键盘 / E"]},"aim":{"in":[],"out":[]}})]
         # Stationary but enabled. A duplicate sample does not renew the sensor.
         data=[gyro(t,keys=[a]) for t,a in enumerate([0,1,1,0,1,0,1])]
         data.extend([gyro(100,keys=[0],measurementNs=6000000),frame(256,timer=True),
@@ -258,15 +272,15 @@ class BehaviorLayers(unittest.TestCase):
             self.assertIn("layer-unavailable",[n["code"] for n in report["inspection"]["notes"]])
             self.assertEqual(edges(report["frames"],"keyboard/20"),[(0,True)])
 
-    def test_different_action_takes_only_same_input_and_waits_for_release(self):
+    def test_different_action_suspends_all_base_inputs_and_waits_for_release(self):
         doc,p,_=self.shop()
         p["bindings"]["0"]["in"].append("B")
         t=self.tick
         data=[t(0,1,b=0),t(10,1,30,b=0),t(20,0,30),t(30,1,30),t(40,1,b=0),
               t(50,b=0),t(60,1,b=0),frame(70,stop=True)]
         trace=run(doc,data)
-        self.assertEqual(edges(trace,"keyboard/20"),[(0,True),(10,False),(20,True),(40,False),(60,True),(70,False)])
-        self.assertEqual(edges(trace,"keyboard/26"),[(20,True),(40,False)])
+        self.assertEqual(edges(trace,"keyboard/20"),[(0,True),(10,False),(60,True),(70,False)])
+        self.assertEqual(edges(trace,"keyboard/26"),[])
         self.assertEqual(edges(trace,"keyboard/8"),[(30,True),(40,False)])
         self.assertEqual(events(trace),events(stream(dict(document=doc),data)))
 
@@ -297,7 +311,7 @@ class BehaviorLayers(unittest.TestCase):
         self.assertEqual(edges(trace,"keyboard/20"),[(0,True),(10,False),(60,True),(70,False)])
         self.assertEqual(edges(trace,"keyboard/8"),[(30,True),(40,False)])
 
-    def test_other_gesture_survives_shared_operation_rebuild(self):
+    def test_same_instance_id_keeps_layer_gestures_independent(self):
         saved,p,layer=self.shop()
         op=dict(common={},endpoint="A",kind="gestures")
         p["operationInstances"]={"key-a":dict(**op,slots={"shoot/0":dict(trigger="长按",hold=200)})}
@@ -306,13 +320,13 @@ class BehaviorLayers(unittest.TestCase):
             operationTemplate=dict(**op,slots={"buy/0":dict(trigger="按下")}))}
         t=self.tick
         trace=run(saved,[t(0,1,30),t(270,1,30),t(300,0,30),frame(350,stop=True)])
-        self.assertEqual(edges(trace,"keyboard/20"),[(200,True),(300,False)])
+        self.assertEqual(edges(trace,"keyboard/20"),[])
         self.assertEqual(edges(trace,"keyboard/8"),[(0,True),(300,False)])
 
-        # Switching to a different gesture must not interrupt an independent
-        # long press already in flight, or fabricate a fresh press on entry.
+        # A suspended long press is cancelled and the held key cannot
+        # fabricate a fresh press in the newly active layer.
         trace=run(saved,[t(0,1),t(50,1,30),t(320,1,30),t(400,0,30)])
-        self.assertEqual(edges(trace,"keyboard/20"),[(200,True),(400,False)])
+        self.assertEqual(edges(trace,"keyboard/20"),[])
         self.assertEqual(edges(trace,"keyboard/8"),[])
 
     def test_stick_and_axis_bindings_survive_board_changes_and_layer_switch(self):
@@ -341,16 +355,16 @@ class BehaviorLayers(unittest.TestCase):
         self.assertAlmostEqual(stick[0]["value"][0],21000/32767)
         self.assertAlmostEqual(stick[0]["value"][1],-18000/32768,places=4)
         self.assertFalse(stick[-1]["down"])
-        # Move only the half-axis binding behind the layer gate.
+        # The active layer owns only the half-axis. Other split and whole bindings stop.
         up=p["bindings"].pop("2")
         up["params"]={"in|LS Y−":p["params"].pop("2|in|LS Y−"),"out|键盘 / E":p["params"].pop("2|out|键盘 / E")}
         p["behaviorLayers"]=[dict(id="scope",name="开镜",port="LT",mode="hold",threshold=20,rows={"up":up})]
         layered=replay_all()
-        self.assertEqual(events(layered,"pad/xbox/LS"),stick)
-        self.assertEqual(edges(layered,"keyboard/20"),edges(same,"keyboard/20"))
+        self.assertEqual(edges(layered,"pad/xbox/LS"),[(1,True),(2,False),(3,True),(4,True),(5,False)])
+        self.assertEqual(edges(layered,"keyboard/20"),[(1,True),(2,False),(3,True),(4,False)])
         self.assertEqual(edges(layered,"keyboard/8"),[(2,True),(3,False)])
 
-    def test_stick_overlap_follows_processed_region(self):
+    def test_stick_outside_active_region_does_not_reactivate_base(self):
         doc,p,layer=self.shop()
         p["bindings"]["0"]["in"]=["LS"]
         p["controller"]["ports"].extend(["LS","LS X","LS Y"])
@@ -358,7 +372,7 @@ class BehaviorLayers(unittest.TestCase):
         layer["rows"]["buy"].update({"in":["LS"],"params":{"in|LS":{"stickRanges":[dict(kind="outer",lo=80)]}}})
         data=[frame(i,keys=[0,0],axes=[v,0,0,0,0,-32768]) for i,v in enumerate([0,18000,31000,17000,0])]
         trace=run(doc,data)
-        self.assertEqual(edges(trace,"keyboard/20"),[(1,True),(2,False),(3,True),(4,False)])
+        self.assertEqual(edges(trace,"keyboard/20"),[])
         self.assertEqual(edges(trace,"keyboard/8"),[(2,True),(3,False)])
 
     def test_dynamic_range_resets_when_layer_relinquishes_the_stick(self):
@@ -379,7 +393,7 @@ class BehaviorLayers(unittest.TestCase):
         self.assertEqual(edges(trace,"keyboard/20"),[(730,True),(775,False)])
         self.assertEqual(edges(trace,"keyboard/8"),[(400,True),(510,False)])
 
-    def test_two_layers_priority_and_same_layer_fanout(self):
+    def test_two_layers_parallel_and_same_layer_fanout(self):
         doc,p,layer=self.shop()
         doc["actionIds"].extend(["drive","talk"])
         doc["names"].extend(["开车","交谈"])
@@ -391,10 +405,52 @@ class BehaviorLayers(unittest.TestCase):
               t(40,0,0,40,0),t(50,1,b=0),frame(60,stop=True)]
         trace=run(doc,data)
         self.assertEqual(edges(trace,"keyboard/20"),[(50,True),(60,False)])
-        self.assertEqual(edges(trace,"keyboard/9"),[(0,True),(5,False),(30,True),(40,False)])
+        self.assertEqual(edges(trace,"keyboard/9"),[(0,True),(5,False),(10,True),(20,False),(30,True),(40,False)])
         for key in ["keyboard/8","keyboard/26"]:
             self.assertEqual(edges(trace,key),[(10,True),(20,False)])
         self.assertEqual(events(trace),events(stream(dict(document=doc),data)))
+
+    def test_two_holds_same_button_and_shared_target_release_only_last_owner(self):
+        doc,p,shop=self.shop()
+        doc["names"].append("跳跃")
+        doc["actionIds"].append("jump")
+        jump={"in":["A"],"out":["键盘 / Space"]}
+        p["behaviorLayers"].append(dict(id="jumping",name="跳跃层",port="RT",mode="hold",
+                                         threshold=20,rows={"jump":jump}))
+        t=self.tick
+        data=[t(0,0,40,40),t(10,1,40,40),t(20,1,0,40),t(30,0,0,40),
+              t(40,0),t(50,1),t(60,0,b=0),t(70,0),frame(80,stop=True)]
+        for same_target in (False,True):
+            jump["out"]=["键盘 / E" if same_target else "键盘 / Space"]
+            for reverse in (False,True):
+                with self.subTest(shared=same_target,reverse=reverse):
+                    if reverse:p["behaviorLayers"].reverse()
+                    trace=run(doc,data)
+                    self.assertCountEqual(trace[0]["activeLayers"],["scope","jumping"])
+                    self.assertEqual(trace[2]["activeLayers"],["jumping"])
+                    self.assertEqual(edges(trace,"keyboard/8"),[(10,True),(30 if same_target else 20,False)])
+                    self.assertEqual(edges(trace,"keyboard/44"),[] if same_target else [(10,True),(30,False)])
+                    self.assertEqual(edges(trace,"keyboard/20"),[(50,True),(60,False)])
+                    self.assertEqual(edges(trace,"keyboard/26"),[(70,True),(80,False)])
+                    self.assertEqual(events(trace),events(stream(dict(document=doc),data)))
+
+    def test_identical_conditions_empty_layer_and_overlapping_trigger_bands(self):
+        doc,p,shop=self.shop()
+        p["bindings"]["0"]={"in":["LT"],"out":["鼠标 / 左键"]}
+        p["params"]["0|in|LT"]={"axisBand":[20,100]}
+        shop["rows"]["buy"]={"in":["LT"],"out":["鼠标 / 右键"],"params":{"in|LT":{"axisBand":[20,72.7]}}}
+        empty=dict(shop,id="empty",name="空白层",rows={})
+        second=dict(shop,id="other",name="第二层",rows={"shoot":{
+            "in":["LT"],"out":["键盘 / E"],"params":{"in|LT":{"axisBand":[40,60]}}}})
+        data=[self.tick(i,lt=x,b=0) for i,x in enumerate([0,25,50,65,85,50,10,0])]
+        for layers in ([empty],[shop],[shop,empty,second]):
+            p["behaviorLayers"]=layers
+            trace=run(doc,data)
+            self.assertCountEqual(trace[4]["activeLayers"],[layer["id"] for layer in layers])
+            self.assertFalse(events(trace,"mouse/1"))
+            self.assertEqual(edges(trace,"mouse/2"),[(1,True),(4,False),(5,True),(6,False)] if shop in layers else [])
+            self.assertEqual(edges(trace,"keyboard/8"),[(2,True),(3,False),(5,True),(6,False)] if second in layers else [])
+            self.assertEqual(events(trace),events(stream(dict(document=doc),data)))
 
     def test_takeover_releases_latch_and_does_not_restore_it(self):
         doc,p,_=self.shop()
@@ -405,7 +461,7 @@ class BehaviorLayers(unittest.TestCase):
         self.assertEqual(edges(trace,"keyboard/20"),[(0,True),(10,False),(30,True),(40,False)])
         self.assertEqual(edges(trace,"keyboard/8"),[(15,True),(20,False)])
 
-    def test_trigger_owns_only_intersection_not_entire_axis(self):
+    def test_trigger_gaps_stay_empty_until_last_layer_exits(self):
         doc,p,layer=self.shop()
         p["bindings"]["0"]["in"]=["RT"]
         p["params"]["0|in|RT"]={"axisBand":[10,100]}
@@ -414,32 +470,32 @@ class BehaviorLayers(unittest.TestCase):
         data=[t(0,lt=30,rt=35),t(1,lt=30,rt=75),t(2,lt=30,rt=98),t(3,lt=30,rt=20),
               t(4,rt=80),frame(5,stop=True)]
         trace=run(doc,data)
-        self.assertEqual(edges(trace,"keyboard/20"),[(0,True),(1,False),(2,True),(5,False)])
+        self.assertEqual(edges(trace,"keyboard/20"),[(4,True),(5,False)])
         self.assertEqual(edges(trace,"keyboard/8"),[(1,True),(2,False)])
 
-    def test_draft_and_incomplete_new_action_do_not_occupy_key(self):
+    def test_draft_and_incomplete_layer_do_not_borrow_base(self):
         doc,p,layer=self.shop()
         layer["rows"]={"buy":{"member":True,"in":["A"]},"shoot":{"params":{"in|B":{"hold":300}}}}
         t=self.tick
         trace=run(doc,[t(0,1,30),t(1,0,30),frame(2,stop=True)])
-        self.assertEqual(edges(trace,"keyboard/20"),[(0,True),(1,False)])
+        self.assertEqual(edges(trace,"keyboard/20"),[])
 
     def test_press_cycle_release_and_other_owners(self):
         doc,p=self.make()
         t=self.tick
         data=[t(0),t(10,1),t(20,1,25),t(30,0,25),t(40,1,25),t(50,0),t(60,1),frame(70,stop=True)]
         trace=run(doc,data)
-        self.assertEqual(edges(trace,"keyboard/26"),[(0,True),(70,False)])
+        self.assertEqual(edges(trace,"keyboard/26"),[(0,True),(20,False)])
         self.assertEqual(edges(trace,"keyboard/20"),[(10,True),(20,False),(60,True),(70,False)])
         self.assertEqual(edges(trace,"keyboard/8"),[(40,True),(50,False)])
         self.assertEqual(events(trace),events(stream(dict(document=doc),data)))
         p["behaviorLayers"][0]["rows"]["shoot"]={"in":[],"out":[]}
         self.assertEqual(edges(run(doc,data),"keyboard/8"),[])
 
-    def test_toggle_priority_hysteresis_and_disconnect(self):
+    def test_toggle_concurrency_hysteresis_and_disconnect(self):
         doc,p=self.make()
         p["behaviorLayers"].append(dict(id="alt",name="载具",port="RT",mode="toggle",
-                                         rows={"shoot":{"out":["键盘 / F"]}}))
+                                         rows={"shoot":{"in":["A"],"out":["键盘 / F"]}}))
         t=self.tick
         data=[t(0,1,0,30),t(1,0,0,40),t(2,1,21),t(3,1,19),t(4,0,16),t(5,1),
               t(6,0,0,40),t(7,0),t(8,1,0,30),t(9,0,segment=2),t(10,1,segment=2),frame(11,stop=True)]
@@ -448,7 +504,7 @@ class BehaviorLayers(unittest.TestCase):
                          [["alt"],["alt"],["scope","alt"],["scope","alt"],["alt"],["alt"],
                           [],[],["alt"],[],[],[]])
         self.assertEqual(edges(trace,"keyboard/8"),[(2,True),(4,False)])
-        self.assertEqual(edges(trace,"keyboard/9"),[(0,True),(1,False),(5,True),(6,False),(8,True),(9,False)])
+        self.assertEqual(edges(trace,"keyboard/9"),[(0,True),(1,False),(2,True),(4,False),(5,True),(6,False),(8,True),(9,False)])
         self.assertEqual(edges(trace,"keyboard/20"),[(10,True),(11,False)])
 
     def test_signed_axis_and_button_gates_do_not_consume_inputs(self):
@@ -462,6 +518,7 @@ class BehaviorLayers(unittest.TestCase):
         self.assertEqual([f["activeLayers"] for f in trace],[[],["scope"],[],["scope"],[]])
         self.assertEqual(edges(trace,"keyboard/8"),[(10,True),(20,False),(30,True),(40,False)])
         rule.update(port="B")
+        rule["rows"]["walk"]=copy.deepcopy(p["bindings"]["1"])
         t=self.tick
         trace=run(doc,[t(0,b=0),t(10,b=1),t(20,a=1,b=1),t(30,b=0),frame(40,stop=True)])
         self.assertEqual(edges(trace,"keyboard/26"),[(10,True),(30,False)])
@@ -480,7 +537,8 @@ class BehaviorLayers(unittest.TestCase):
         p["params"]["0|in|RT"]={"axisBand":[60,100]}
         p["bindings"]["1"]["in"]=["LT"]
         p["params"]["1|in|LT"]={"axisBand":[20,100]}
-        p["behaviorLayers"][0]["rows"]["shoot"]={"params":{"in|RT":{"axisBand":[20,100]}}}
+        p["behaviorLayers"][0]["rows"]["shoot"]={"in":["RT"],"out":["键盘 / Q"],"params":{"in|RT":{"axisBand":[20,100]}}}
+        p["behaviorLayers"][0]["rows"]["walk"]={"in":["LT"],"out":["键盘 / W"],"params":{"in|LT":{"axisBand":[20,100]}}}
         t=self.tick
         data=[t(0,rt=40),t(1,lt=25,rt=40),t(2,lt=0,rt=40),t(3,rt=80),frame(4,stop=True)]
         trace=run(doc,data)
@@ -490,26 +548,26 @@ class BehaviorLayers(unittest.TestCase):
     def test_timing_does_not_cross_switch(self):
         doc,p=self.make()
         p["params"]["0|in|A"]={"trigger":"长按","hold":500}
-        p["behaviorLayers"][0]["rows"]["shoot"]={"params":{"in|A":{"trigger":"长按","hold":200}}}
+        p["behaviorLayers"][0]["rows"]["shoot"]={"in":["A"],"out":["键盘 / Q"],"params":{"in|A":{"trigger":"长按","hold":200}}}
         t=self.tick
         data=[t(0,1),t(130,1,40),t(700,0,40),t(720,1,40),frame(930,timer=True),t(970),t(980,1),t(1500)]
         self.assertEqual(edges(run(doc,data),"keyboard/20"),[(920,True),(970,False),(1480,True),(1500,False)])
 
-    def test_gyro_keep_samples_when_only_output_changes(self):
+    def test_independent_gyro_clocks_reset_at_each_layer_entry(self):
         doc=workspace(("view","陀螺仪",motion("简单",0),"鼠标 / 移动",mouse(counts=36000)),
                       ("walk","A",{},"键盘 / W",{}))
         p=doc["profiles"][0]
         p["controller"].update(ports=["A","LT","陀螺仪"],gyro=True)
         p["behaviorLayers"]=[dict(id="one",name="开镜",port="LT",mode="hold",threshold=20,
-            rows={"view":{"params":{"out|鼠标 / 移动":mouse(counts=18000)}}})]
+            rows={"view":{"in":["陀螺仪"],"out":["鼠标 / 移动"],"params":{"in|陀螺仪":motion("简单",0),"out|鼠标 / 移动":mouse(counts=18000)}}})]
         data=[gyro(i*10,y=100,keys=[1],axes=[0,0,0,0,t,-32768])
               for i,t in enumerate([-32768,-32768,32767,32767,32767,-32768,-32768])]+[frame(70,stop=True)]
         trace=run(doc,data)
-        self.assertEqual([e["value"][0] for e in events(trace,"mouse/move")],[100,50,50,50,100,100])
-        self.assertEqual(edges(trace,"keyboard/26"),[(0,True),(70,False)])
+        self.assertEqual([e["value"][0] for e in events(trace,"mouse/move")],[100,50,50,100])
+        self.assertEqual(edges(trace,"keyboard/26"),[(0,True),(20,False)])
         self.assertEqual(events(trace),events(stream(dict(document=doc),data)))
 
-    def test_menu_suspends_scoped_gyro_without_replaying_imu_or_releasing_walk(self):
+    def test_empty_menu_does_not_interrupt_scoped_gyro(self):
         doc=workspace(("view","陀螺仪",motion("简单",0),"鼠标 / 移动",mouse(counts=36000)),
                       ("walk","A",{},"键盘 / W",{}))
         p=doc["profiles"][0]
@@ -518,7 +576,7 @@ class BehaviorLayers(unittest.TestCase):
             dict(id="menu",name="菜单",conditions=[dict(system="cursor",state="visible",event="hold")],
                  rows={"view":{"in":[],"out":[]}}),
             dict(id="scope",name="开镜",port="LT",mode="hold",threshold=20,
-                 rows={"view":{"params":{"out|鼠标 / 移动":mouse(counts=18000)}}})]
+                 rows={"view":{"in":["陀螺仪"],"out":["鼠标 / 移动"],"params":{"in|陀螺仪":motion("简单",0),"out|鼠标 / 移动":mouse(counts=18000)}}})]
         def sample(ms,lt=32767):
             return gyro(ms,y=100,keys=[1],axes=[0,0,0,0,lt,-32768])
         data=[sample(0),sample(10),frame(15,timer=True,cursor="visible"),sample(20),
@@ -526,11 +584,11 @@ class BehaviorLayers(unittest.TestCase):
         trace=run(doc,data)
         self.assertEqual([f["activeLayers"] for f in trace],
                          [["scope"]]*2+[["menu","scope"]]*2+[["scope"]]*3+[[],[]])
-        # The first measurement after restarting gyro establishes its clock.
-        # Charging the 20-30 ms interval would include time spent in the menu.
+        # The concurrent menu leaves the scope clock untouched.
+
         self.assertEqual([(e["atNs"]//1000000,e["value"][0]) for e in events(trace,"mouse/move")],
-                         [(10,50),(40,50),(50,100)])
-        self.assertEqual(edges(trace,"keyboard/26"),[(0,True),(60,False)])
+                         [(10,50),(20,50),(30,50),(40,50)])
+        self.assertEqual(edges(trace,"keyboard/26"),[])
         self.assertEqual(events(trace),events(stream(dict(document=doc),data)))
 
     def test_gyro_layer_uses_its_own_input_deadzone(self):
@@ -538,7 +596,7 @@ class BehaviorLayers(unittest.TestCase):
         p=doc["profiles"][0]
         p["controller"].update(ports=["LT","陀螺仪"],gyro=True)
         p["behaviorLayers"]=[dict(id="one",name="开镜",port="LT",mode="hold",threshold=20,
-            rows={"view":{"params":{"in|陀螺仪":motion("简单",150)}}})]
+            rows={"view":{"in":["陀螺仪"],"out":["鼠标 / 移动"],"params":{"out|鼠标 / 移动":mouse(counts=36000),"in|陀螺仪":motion("简单",150)}}})]
         data=[gyro(i*10,y=v,axes=[0,0,0,0,t,-32768]) for i,(t,v) in enumerate(
             [(-32768,100),(-32768,100),(32767,100),(32767,100),(32767,500),(-32768,100),(-32768,100)])]
         trace=run(doc,data)
@@ -743,16 +801,42 @@ class Motion(unittest.TestCase):
         frames = [gyro(0), gyro(100, z=600, measurementNs=40_000_000), frame(200, timer=True)]
         self.assertEqual(edges(run(doc, frames)), [(100, True), (140, False)])
 
+    def test_stationary_pose_never_integrates_another_controllers_offset(self):
+        doc=profile(left,right)
+        op=doc["profiles"][0]["operationInstances"]["lean"]
+        op["common"]=dict(motion=dict(mode="姿态",bias=[0,0,4]))
+        for slot in op["slots"].values():
+            slot.update(threshold=10,release=5,window=3,hold=True)
+        self.assertFalse(edges(run(doc,[gyro(i*10) for i in range(401)],False)))
+        frames=[gyro(i*10,z=4,gyroBiasDps=[0,0,4]) for i in range(401)]
+        self.assertFalse(edges(run(doc,frames,False)))
+        self.assertTrue(edges(run(doc,[gyro(i*10,z=4) for i in range(401)],False)))
+
+    def test_sensor_chord_and_trigger_threshold(self):
+        for member,values in (("陀螺仪",[(5,False),(6,True),(10,True)]),("LT",[(-200,False),(-1,False),(0,True)])):
+            doc=one("A","键盘 / Q",dict(trigger="组合键",members=[member],order="held"))
+            doc["profiles"][0]["controller"].update(ports=["A","B",member],gyro=True,accel=True)
+            for value,expected in values:
+                with self.subTest(member=member,value=value):
+                    def sample(t,down):
+                        args=dict(keys=[down,0])
+                        if member=="LT":
+                            return frame(t,axes=[0,0,0,0,value,-32768],**args)
+                        return gyro(t,y=value,**args)
+                    result=run(doc,[sample(0,0),sample(20,1),sample(40,0)],False)
+                    self.assertEqual(edges(result),[(20,True),(40,False)] if expected else [])
+
     def test_bias_and_overrange(self):
         m = dict(mode="简单", bias=[0, 5, 0], stages=dict(space=dict(on=True, accel=True, gain=10)))
         doc = one("陀螺仪", "鼠标 / 移动", dict(motion=m), mouse(counts=36000))
-        result = run(doc, [gyro(0), gyro(10, y=2005)])
+        self.assertAlmostEqual(only(run(doc, [gyro(0, y=5)])[0], "processors")["planeDps"][0], 5)
+        result = run(doc, [gyro(0,gyroBiasDps=[0,5,0]), gyro(10, y=2005,gyroBiasDps=[0,5,0])])
         self.assertAlmostEqual(only(result[1], "processors")["planeDps"][0], 20000)
         self.assertEqual(events(result)[0]["value"], [20000, 0])
 
     def test_raw_and_matched(self):
         doc = one("陀螺仪", "DSE / 陀螺仪", dict(motion=dict(mode="穿透", bias=[1, 2, 3])))
-        raw = run(doc, [gyro(0, x=90, accel=[1, 2, 3]), frame(5, keys=[1]), frame(10, timer=True), frame(20, stop=True)])
+        raw = run(doc, [gyro(0, x=90, gyroBiasDps=[4, 0, 0], accel=[1, 2, 3]), frame(5, keys=[1]), frame(10, timer=True), frame(20, stop=True)])
         self.assertEqual(edges(raw), [(0, True), (20, False)])
         self.assertEqual(events(raw)[0]["accel"], [1, 2, 3])
         self.assertAlmostEqual(events(raw)[0]["gyroRadS"][0], math.pi/2)
@@ -1196,8 +1280,8 @@ class DirectionTurn(unittest.TestCase):
         p["controller"].update(ports=["RS","陀螺仪"],gyro=True)
         frames=[gyro(t,y=100,axes=[0,0,32767,0]) for t in (0,10)]+[frame(t,timer=True) for t in (50,100)]
         self.assertEqual(self.moves(run(doc,frames)),[(10,181,0),(50,504,0),(100,225,0)])
-        # The new layer takes only RS. The gyro remains active, with no
-        # horizontal tail from the previous layer on the same mouse output.
+        # Only RS is configured on the other layer. Both the old flick tail
+        # and the old gyro must stop at the switch.
         doc["actionIds"].append("walk")
         doc["names"].append("移动")
         p["controller"]["ports"].append("LT")
@@ -1205,7 +1289,7 @@ class DirectionTurn(unittest.TestCase):
             rows={"walk":{"in":["RS"],"out":["Xbox / LS"]}})]
         frames=[gyro(t,y=100,axes=[0,0,32767,0,32767 if t else -32768]) for t in (0,10,20)]
         trace=run(doc,frames+[frame(100,timer=True)])
-        self.assertEqual(self.moves(trace),[(10,10,0),(20,10,0)])
+        self.assertEqual(self.moves(trace),[])
         self.assertTrue(events(trace,"pad/xbox/LS"))
 
     def test_cancellation_and_invalid_duration(self):
@@ -1217,7 +1301,7 @@ class DirectionTurn(unittest.TestCase):
         p=doc["profiles"][0]
         p["controller"]["ports"]=["RS","LT"]
         p["behaviorLayers"]=[dict(id="scope",name="开镜",port="LT",mode="hold",threshold=20,
-            rows={"a":{"out":["Xbox / LS"]}})]
+            rows={"a":{"in":["RS"],"out":["Xbox / LS"]}})]
         trace=run(doc,[frame(0,axes=[0,0,32767,0,-32768]),frame(10,axes=[0,0,32767,0,32767]),frame(100,timer=True)])
         self.assertFalse(self.moves(trace))
         self.assertEqual(trace[1]["nextNs"],0)
@@ -1444,29 +1528,29 @@ class LayerBoundaries(unittest.TestCase):
         return dict(id=name, name=name, conditions=[dict(system="cursor",state="visible",event="hold")],
                     rows={action:patch})
 
-    def test_same_action_only_valid_overrides_and_explicit_disable_claim_priority(self):
+    def test_same_action_multiple_layers_only_admit_their_own_complete_bindings(self):
         for patch,expected,warning in [
-            ({"out":["键盘 / E"]},8,None),
+            ({"in":["A"],"out":["键盘 / E"]},8,None),
             ({"in":[],"out":[]},None,None),
-            ({"out":[]},9,"incomplete"),
-            ({"in":[]},9,"incomplete"),
-            ({"in":["陀螺仪"]},9,"incompatible"),
-            ({"in":["missing"]},9,"missing-field"),
+            ({"out":["键盘 / E"]},None,"incomplete"),
+            ({"in":["A"]},None,"incomplete"),
+            ({"in":["陀螺仪"],"out":["键盘 / E"]},None,"incompatible"),
+            ({"in":["missing"],"out":["键盘 / E"]},None,"missing-field"),
         ]:
             with self.subTest(patch=patch):
                 doc=workspace(("aim","A",{},"键盘 / Q",{}))
                 p=doc["profiles"][0]
                 p["controller"].update(gyro=True,ports=["A","陀螺仪"])
                 p["behaviorLayers"]=[self.layer("shop","aim",patch),
-                                     self.layer("scope","aim",{"out":["键盘 / F"]})]
+                                     self.layer("scope","aim",{"in":["A"],"out":["键盘 / F"]})]
                 frames=[frame(t,keys=[k],cursor="visible" if t<60 else "hidden")
                         for t,k in [(0,0),(20,1),(40,0),(60,0),(80,1),(100,0)]]
                 for count in [2,1]:
                     p["behaviorLayers"]=p["behaviorLayers"][:count]
                     result=run(doc,frames,issues=True)
                     events_at_press=[e["target"] for e in events(result["frames"]) if e["down"]]
-                    first=20 if warning and count==1 else expected
-                    self.assertEqual(events_at_press,([] if first is None else [f"keyboard/{first}"])+["keyboard/20"])
+                    targets=([] if expected is None else [f"keyboard/{expected}"])+(["keyboard/9"] if count==2 else [])
+                    self.assertCountEqual(events_at_press,targets+["keyboard/20"])
                     errors=[n for n in result["inspection"]["notes"] if n["code"]=="layer-invalid"]
                     self.assertEqual([(n["layer"],n["detail"]) for n in errors],
                                      [("shop",warning)] if warning else [])
@@ -1477,7 +1561,7 @@ class LayerBoundaries(unittest.TestCase):
         p=doc["profiles"][0]
         p["controller"].update(gyro=True,ports=["A","B","陀螺仪"])
         p["behaviorLayers"]=[dict(id="scope",name="sensor",conditions=[dict(port="陀螺仪",event="hold")],
-                                  rows={"jump":{"out":["键盘 / E"]}})]
+                                  rows={"jump":{"in":["A"],"out":["键盘 / E"]}})]
         data=[gyro(i*10,1,2,3,keys=[a]) for i,a in enumerate([0,1,0],1)]
         trace=run(doc,data)
         self.assertEqual([f["activeLayers"] for f in trace],[["scope"]]*3)
@@ -1487,8 +1571,8 @@ class LayerBoundaries(unittest.TestCase):
 
     def test_active_layer_drops_only_the_rejected_claim(self):
         doc,p=BehaviorLayers.make()
-        p["behaviorLayers"]=[self.layer("shop","shoot",{"out":[]}),self.layer("scope","shoot",{"out":["键盘 / F"]})]
-        p["behaviorLayers"][0]["rows"]["walk"]={"out":["键盘 / E"]}
+        p["behaviorLayers"]=[self.layer("shop","shoot",{"in":["A"],"out":[]}),self.layer("scope","shoot",{"in":["A"],"out":["键盘 / F"]})]
+        p["behaviorLayers"][0]["rows"]["walk"]={"in":["B"],"out":["键盘 / E"]}
         data=[frame(i*20,keys=[a,a],cursor="visible") for i,a in enumerate([0,1,0])]
         result=run(doc,data,issues=True)
         trace=result["frames"]
@@ -1507,8 +1591,9 @@ class LayerBoundaries(unittest.TestCase):
             p=doc["profiles"][0]
             p["controller"].update(gyro=True,accel=accel,ports=["LS","A","陀螺仪"])
             p["behaviorLayers"]=[self.layer("scope","aim",{
-                "in":["LS","陀螺仪"],"params":{"in|陀螺仪":{"motion":{"mode":"四元数"}}}})]
+                "in":["LS","陀螺仪"],"out":["鼠标 / 移动"],"params":{"out|鼠标 / 移动":mouse(counts=36000),"in|陀螺仪":{"motion":{"mode":"四元数"}}}})]
             p["behaviorLayers"][0]["name"]="开镜"
+            p["behaviorLayers"][0]["rows"]["use"]=shared_row(p,1)
             r=edit(dict(id="start",document=doc,expected=0,commands=[]))
             data=[gyro(t,axes=[v,0],keys=[int(v!=0)],cursor="visible") for t,v in [(0,0),(30,32767),(90,0)]]
             result=run(r["document"],data,issues=True)
@@ -1529,7 +1614,8 @@ class LayerBoundaries(unittest.TestCase):
                              input=dict(type="contact",gestures={"按下":op}))])
         p["controller"].update(ports=["触摸板","LT"],contacts=2)
         p["behaviorLayers"]=[dict(id="shop",name="商店",mode="hold",port="LT",threshold=20,
-                                  rows={"a":{"out":["键盘 / E"]}})]
+                                  touchBoard=copy.deepcopy(p["touchBoard"]),
+                                  rows={"a":dict(shared_row(p,0),out=["键盘 / E"])})]
         data=[frame(i*10,axes=[0,0,0,0,10000 if lt else -32768,-32768],
                     touch=[[.5,.5,3]] if down else []) for i,(down,lt) in enumerate(
                         [(0,0),(1,0),(1,1),(1,1),(1,0),(0,0),(1,0),(0,1),(1,1),(0,1)])]
@@ -1543,7 +1629,8 @@ class LayerBoundaries(unittest.TestCase):
     def test_desktop_mixed_contact_lifetime_survives_cursor_switch(self):
         doc=desktop_document()
         p=doc["profiles"][doc["profile"]]
-        p["behaviorLayers"]=[self.layer("shop",doc["actionIds"][9],{"out":["键盘 / F"]})]
+        p["behaviorLayers"]=[self.layer("shop",doc["actionIds"][9],dict(shared_row(p,9),out=["键盘 / F"]))]
+        p["behaviorLayers"][0]["touchBoard"]=copy.deepcopy(p["touchBoard"])
         for origin in [.35,.51]:
             for switch in [False,True]:
                 for timer in [False,True]:
@@ -1557,7 +1644,7 @@ class LayerBoundaries(unittest.TestCase):
                         down=[(e["target"],e["atNs"]//1000000) for e in events(trace)
                               if e["down"] and e["target"].startswith("keyboard/")]
                         self.assertEqual(down,([("keyboard/21",50)] if origin>.5 else [])+
-                                         [("keyboard/23",300),("keyboard/9" if switch else "keyboard/21",350)])
+                                         ([] if switch else [("keyboard/23",300)])+[("keyboard/9" if switch else "keyboard/21",350)])
 
 
 class DesktopReplay(unittest.TestCase):

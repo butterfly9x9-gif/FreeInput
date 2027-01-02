@@ -114,7 +114,7 @@ string report(const State& s,Result result,Array delta,bool memory,bool repeated
     // A load or undo can expose an earlier on-disk revision. Leave its
     // journal and preconditions intact, and return the same settings as edits.
     if(intent["load"].flag()||repeated||intent["undo"].p){
-        upgrade_outputs(out.at("document"));
+        upgrade_parameters(out.at("document"));
         upgrade_choices(std::get<Array>(out.at("pending").data));
     }
     if(intent["view"].str()=="editor"){
@@ -142,7 +142,7 @@ string transact(std::string_view request,policy::Lease* store) {
         check(!fresh && !intent["commands"].p && !intent["edits"].p && !intent["undo"].p,
               "export requires a saved workspace");
         if(intent["expected"].p)check(intent["expected"].integer(-1)==s.revision,"revision conflict");
-        upgrade_outputs(s.document);
+        upgrade_parameters(s.document);
         return json::write(export_profile(decode(s.document),required(id)));
     }
     const EditSource source(intent["physical"]);
@@ -169,7 +169,7 @@ string transact(std::string_view request,policy::Lease* store) {
     check(fresh==bool(intent["document"].p),"initial document required only once");
     check(!intent["commands"].p || intent["commands"].get<Array>(),"commands must be an array");
     Value draft=fresh?*intent["document"].p:s.document;
-    if(!intent["undo"].p)upgrade_outputs(draft);
+    if(!intent["undo"].p)upgrade_parameters(draft);
     if(fresh){
         draft=encode(decode(draft));
         s.document=draft;
@@ -210,7 +210,7 @@ string transact(std::string_view request,policy::Lease* store) {
         verify_order(View(*it)["profiles"],profile_ids(draft));
         revert(draft,View(*it)["changes"]);
         auto normalized=draft;
-        upgrade_outputs(normalized);
+        upgrade_parameters(normalized);
         auto after=decode(normalized);
         source.apply(after.current());
         complete_all(after,result);
@@ -224,7 +224,7 @@ string transact(std::string_view request,policy::Lease* store) {
             apply_draft(draft,edits);
             if(editor)collect_editor(draft);
             retain_history(draft,before);
-            upgrade_outputs(draft);
+            upgrade_parameters(draft);
         }else if(editor&&fresh)collect_editor(draft);
         auto w=decode(draft);
         source.apply(w.current());
@@ -241,7 +241,7 @@ string transact(std::string_view request,policy::Lease* store) {
         }
         bool unresolved=!result.pending.empty();
         if (unresolved && !preview) throw std::invalid_argument("review required before commit");
-        complete_all(w,result,before);
+        complete_all(w,result);
         validate_ownership(w.current());
         draft=encode(w);
     }

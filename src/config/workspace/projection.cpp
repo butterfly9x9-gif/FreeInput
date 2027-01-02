@@ -142,7 +142,7 @@ void layer_choices(Value& profile,bool unpack){
         if(!row.contains("params"))continue;
         for(auto& [key,entry]:object(row.at("params"))){
             if(!key.starts_with("in|"))continue;
-            if(unpack){expand(entry,View(profile)["operationInstances"]);continue;}
+            if(unpack){expand(entry,{});continue;}
             if(!View(entry)[tag].p)continue;
             auto d=split(entry,key.substr(3),action);
             d.fields["slots"]=Value{std::move(d.slots)};

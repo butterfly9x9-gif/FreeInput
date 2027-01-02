@@ -14,6 +14,10 @@ public sealed class SourceScan : IDisposable
     [DllImport(Library)] static extern nint fi_sources_open_v1(nint scan,[MarshalAs(UnmanagedType.LPUTF8Str)] string key);
     [DllImport(Library)] static extern nint fi_sources_read_v1(nint stream);
     [DllImport(Library)] static extern void fi_sources_close_v1(nint stream);
+    [DllImport(Library)] static extern int fi_sources_calibration_v1(nint stream,CalibrationSession session);
+    [DllImport(Library)] static extern int fi_sources_recalibrate_v1(nint stream);
+    public static bool AttachCalibration(nint stream,CalibrationSession session)=>fi_sources_calibration_v1(stream,session)!=0;
+    public static bool Recalibrate(nint stream)=>fi_sources_recalibrate_v1(stream)!=0;
     public static string? Preview(nint stream)=>Marshal.PtrToStringUTF8(fi_sources_read_v1(stream));
     public static void Close(nint stream)=>fi_sources_close_v1(stream);
     nint handle;

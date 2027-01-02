@@ -1,4 +1,5 @@
 #include "platform/windows/hidhide/hidhide_host.h"
+#include "platform/windows/hidhide/driver_snapshot.h"
 
 #ifdef _WIN32
 #define NOMINMAX
@@ -481,12 +482,49 @@ CommandResult HidHideHost::execute(const std::vector<std::wstring>& arguments) c
     return executor_(arguments);
 }
 
+bool HidHideStatus::lists_application(const std::filesystem::path& executable) const
+{
+#ifdef _WIN32
+    if(native_image_names){
+        const auto image=driver_image_name(executable);
+        return std::ranges::any_of(applications,[&](const auto& name){
+            return CompareStringOrdinal(name.c_str(),-1,image.c_str(),-1,TRUE)==CSTR_EQUAL;
+        });
+    }
+#endif
+    return contains_path(applications,executable.wstring());
+}
+
 std::optional<HidHideStatus> HidHideHost::query_status(std::wstring* error) const
 {
     if (!available()) {
         if (error) *error = L"HidHideCLI.exe is not installed";
         return std::nullopt;
     }
+    auto status=query_settings(error);
+    if(!status)return std::nullopt;
+    // The driver handle must be closed before starting the exclusive CLI.
+    const auto gaming=execute({L"--dev-gaming"});
+    if(gaming.exit_code!=0){
+        if(error)*error=command_detail(L"--dev-gaming",gaming);
+        return std::nullopt;
+    }
+    status->gaming_devices=parse_gaming_devices(gaming.stdout_text);
+    return status;
+}
+
+std::optional<HidHideStatus> HidHideHost::query_settings(std::wstring* error) const
+{
+#ifdef _WIN32
+    if(!executor_is_injected_){
+        try{return read_driver_snapshot();}
+        catch(const std::exception&){
+            if(error)*error=L"Cannot read HidHide settings. Close its configuration client and retry.";
+            return std::nullopt;
+        }
+    }
+#endif
+    // An explicitly supplied command transport owns all reads and writes.
     const auto checked=[&](const wchar_t* verb) -> std::optional<CommandResult> {
         auto result=execute({verb});
         if(result.exit_code!=0) {
@@ -499,7 +537,6 @@ std::optional<HidHideStatus> HidHideHost::query_status(std::wstring* error) cons
     const auto hidden=checked(L"--dev-list");if(!hidden)return std::nullopt;
     const auto cloak=checked(L"--cloak-state");if(!cloak)return std::nullopt;
     const auto inverse=checked(L"--inv-state");if(!inverse)return std::nullopt;
-    const auto gaming=checked(L"--dev-gaming");if(!gaming)return std::nullopt;
     HidHideStatus status;
     status.available = true;
     const auto applications = parse_cli_paths(apps->stdout_text, "app-reg");
@@ -523,7 +560,6 @@ std::optional<HidHideStatus> HidHideHost::query_status(std::wstring* error) cons
     }
     status.cloak_enabled = cloak_state=="--cloak-on";
     status.inverse_app_list_enabled = inverse_state=="--inv-on";
-    status.gaming_devices = parse_gaming_devices(gaming->stdout_text);
     return status;
 }
 
@@ -532,7 +568,7 @@ std::optional<bool> HidHideHost::mapper_is_allowed(const std::filesystem::path& 
 {
     const auto status = query_status(error);
     if (!status) return std::nullopt;
-    return contains_path(status->applications, mapper_executable.wstring());
+    return status->lists_application(mapper_executable);
 }
 
 ConfigurationAssessment HidHideHost::assess_configuration(const std::filesystem::path& mapper_executable,
@@ -553,7 +589,7 @@ ConfigurationAssessment HidHideHost::assess_configuration(const std::filesystem:
     }
 
     ConfigurationAssessment assessment;
-    assessment.mapper_allowed = contains_path(status->applications, mapper_executable.wstring());
+    assessment.mapper_allowed = status->lists_application(mapper_executable);
     assessment.physical_device_hidden = contains_path(status->hidden_device_instances, match.device_instance_path);
     assessment.cloak_enabled = status->cloak_enabled;
     assessment.readiness = assessment.mapper_allowed && assessment.physical_device_hidden && assessment.cloak_enabled
@@ -570,7 +606,7 @@ EnsureResult HidHideHost::ensure_mapper_allowed(const std::filesystem::path& map
     if (!status || mapper_path.empty()) return {.detail = error.empty() ? L"Mapper executable path is empty" : error};
     if (status->inverse_app_list_enabled)
         return {.detail = L"HidHide inverse application list is active; refusing to change the allow-list"};
-    if (contains_path(status->applications, mapper_path)) return {.success = true, .ownership = EntryOwnership::External};
+    if (status->lists_application(mapper_path)) return {.success = true, .ownership = EntryOwnership::External};
     // Record the exact attempted mutation before invoking the CLI. A command
     // may apply the change yet fail verification or return an error.
     mapper_owned_applications_.push_back(mapper_path);
@@ -581,7 +617,7 @@ EnsureResult HidHideHost::ensure_mapper_allowed(const std::filesystem::path& map
         return {.detail = L"HidHide allow-list could not be verified after --app-reg: " + error + L"; " +
                           command_detail(L"HidHide --app-reg", result)};
     }
-    if (!contains_path(verified->applications, mapper_path)) {
+    if (!verified->lists_application(mapper_path)) {
         return {.detail = L"HidHide --app-reg did not satisfy its fresh --app-list postcondition: exact Mapper path still missing: " +
                           mapper_path + L"; " + command_detail(L"HidHide --app-reg", result)};
     }
@@ -657,11 +693,11 @@ RestoreResult HidHideHost::restore_owned()
         it=decltype(it){mapper_owned_hidden_devices_.erase(std::next(it).base())};
     }
     for (auto it=mapper_owned_applications_.rbegin();it!=mapper_owned_applications_.rend();) {
-        if (contains_path(status->applications,*it)) {
+        if (status->lists_application(*it)) {
             const auto result=execute({L"--app-unreg",*it});
             if (result.exit_code!=0) return {.detail=command_detail(L"HidHide --app-unreg",result)};
             status=query_status(&error);
-            if (!status || contains_path(status->applications,*it))
+            if (!status || status->lists_application(*it))
                 return {.detail=L"HidHide application unregister could not be verified: " + error};
         }
         it=decltype(it){mapper_owned_applications_.erase(std::next(it).base())};

@@ -2,6 +2,7 @@
 #include <Windows.h>
 #include <cfgmgr32.h>
 #include "platform/windows/hidhide/hidhide_host.h"
+#include "platform/windows/hidhide/driver_snapshot.h"
 #include <iostream>
 #include <stdexcept>
 #include "hidhide_fixture.h"
@@ -29,8 +30,33 @@ void cloak_consent_tests(){
  check(same.restore_owned().success&&!selected.cloak&&selected.hidden.size()==1,"selected preexisting entry survives stop");
  std::cout<<"PASS explicit cloak consent, exact list, stale consent, original off/on restore, concurrent edits and preexisting selected device (fake executor)\n";
 }
+void snapshot_tests(){
+ const auto path=HidHideHost::current_mapper_executable_path().parent_path()/L"\u6d4b\u8bd5 \u73a9\u5bb6"/L"FreeInput.Orbit.exe";
+ const auto image=driver_image_name(path);
+ std::wstring list=L"\\Device\\OldVolume\\stale.exe";
+ list.push_back(0);
+ list+=image;
+ list.push_back(0);
+ list+=L"\\Device\\AnotherVolume\\later.exe";
+ list.append(3,0);
+ HidHideStatus status;
+ status.native_image_names=true;
+ status.applications=decode_driver_list(list);
+ check(status.applications.size()==3&&status.applications[1]==image,"preserve Unicode, unmounted volume and subsequent paths");
+ check(status.lists_application(path)&&status.lists_application(path.parent_path()/L"FREEINPUT.ORBIT.EXE"),"exact NT image match");
+ check(!status.lists_application(path.parent_path()/L"other.exe"),"different executable is not owned");
+ check(decode_driver_list(std::wstring(1,0)).empty(),"empty HidHide list");
+ for(const auto& bad:{std::wstring{},std::wstring(L"bad"),std::wstring(L"bad\0",4),
+                      std::wstring(L"a\0\0b\0\0",6),std::wstring(L"broken\npath\0\0",13)}){
+   bool rejected=false;
+   try{decode_driver_list(bad);}catch(const std::runtime_error&){rejected=true;}
+   check(rejected,"malformed list must not be treated as a valid baseline");
+ }
+ std::cout<<"PASS Unicode HidHide snapshot, padded/empty lists, exact image identity and malformed data\n";
+}
 int main(int argc,char** argv){
  try{
+  snapshot_tests();
   cloak_consent_tests();
   if(argc==2 && std::string(argv[1])=="--probe-readonly"){
    // Enumerate actual Windows paths; do not construct one from a VID/PID.

@@ -10,8 +10,8 @@ double Component::read(const Observation& f)const{
     case Field::Button:v=read_at(f.keys,index);break;
     case Field::Hat:v=(int(read_at(f.hats,index))>>bit)&1;break;
     case Field::Axis:v=read_at(f.axes,index);v/=v<0?32768:32767;break;
-    case Field::Trigger:if(size_t(index)<f.axes.size())v=(f.axes[index]+32768.)/65535.;break;
-    case Field::Motion:for(double a:f.gyro)if(std::abs(a)>.1)v=1;break;
+    case Field::Trigger:if(size_t(index)<f.axes.size())v=trigger_travel(f.axes[index]);break;
+    case Field::Motion:v=motion_engaged(f.gyro);break;
     default:break;
     }
     return half?std::max(0.,half*v):v;
@@ -32,7 +32,7 @@ double Source::scalar(const Observation& f)const{
     return kind==Kind::Combined&&parts[1].field==Field::None&&parts[2].field==Field::None?v.y:v.x;
 }
 bool Source::engaged(const Observation& f)const{
-    return (contact&&!f.fingers.empty())||pair(f).length()>=.5;
+    return (contact&&!f.fingers.empty())||level_engaged(pair(f).length());
 }
 // One normalized displacement is one turn. Overlapping subscriptions
 // describe the same movement, so only retain the strongest increment.

@@ -35,6 +35,7 @@ async function check(browser,method,folder){
   await page.goto(host+'index.html?v=mapping')
   await page.evaluate(async()=>{$('#start').click();current=0;showMode('in');await behaviorLink.flush()})
   if(method.startsWith('m08'))await checkFirstClick(page,method,operations,errors)
+  else if(method==='defaults')await checkDefaults(page)
   else if(method==='layer')await checkLayerPresets(page)
   else if(method.startsWith('surface-'))await checkSurfacePreset(page,method)
   else if(method==='axes'){
@@ -48,6 +49,92 @@ async function check(browser,method,folder){
   else await checkPreset(page,method,operations)
   assert.deepEqual(errors,[])
   await page.close()
+}
+async function checkDefaults(page){
+  const drain=async()=>assert.ok(await page.evaluate(()=>behaviorLink.drain()))
+  const gyro='陀螺仪'
+  const go=async i=>{await page.evaluate(i=>actionsView.go(i),i);await drain()}
+  const click=async(i,id=gyro)=>{
+    await go(i)
+    const key=page.locator('#equipment [data-id="'+id+'"]').first()
+    await key.click(id===gyro?{}:{position:{x:8,y:46}})
+    await drain()
+    return page.evaluate(id=>active().in.includes(id)?profile().params[paramKey('in',id)]:null,id)
+  }
+  const device=async(accel,rejected=false)=>{
+    await page.evaluate(({accel,rejected})=>{
+      const d=sourceModel.describe({key:'edge',vendor:1356,product:3570,driver:'ps5-wired-dualsense-edge',
+        buttons:17,axes:6,hats:1,contacts:2,gyro:true,accel})
+      deviceBar.syncSources([d],d)
+      gyroSafety.observe({gyro:true,accel,accelRejected:rejected})
+    },{accel,rejected})
+    await drain()
+  }
+  await device(true)
+  const aim=await click(0)
+  assert.equal(aim.motion.mode,'四元数')
+  await page.locator('#equipment [data-id="陀螺仪"]').first().click({button:'right'})
+  const panel=page.frameLocator('#detail iframe')
+  await panel.locator('button:visible').filter({hasText:'模式与投影'}).first().click()
+  assert.equal(await panel.locator('.mode-card49 .mode-handle52').getAttribute('aria-valuetext'),'四元数')
+  for(const stage of ['space','flat']){
+    const toggle=panel.locator('[data-stage-toggle='+stage+']')
+    assert.equal(await toggle.getAttribute('aria-pressed'),'false')
+    await toggle.evaluate(el=>el.click())
+  }
+  await page.keyboard.press('Escape')
+  await page.locator('#detail').waitFor({state:'hidden'})
+  await drain()
+  const stick=await click(1,'LS')
+  assert.equal(stick.stickShape.on,false)
+  assert.deepEqual(stick.stickShape.dead,[0,0])
+  assert.deepEqual(stick.stickShape.end,[0,0])
+  assert.deepEqual(stick.stickRanges.map(r=>r.direction),[0,2,4,6])
+  assert.ok(stick.stickRanges.every(r=>r.linked&&r.preset==='eight'&&r.width===135&&r.batch===stick.stickRanges[0].batch))
+  assert.equal(stick.editOperation.kind,'regions')
+  const ordinary=await click(9,'RS')
+  assert.equal(ordinary.stickShape.on,false)
+  assert.equal(ordinary.stickRanges,undefined)
+  await page.locator('#equipment .stick[data-id="RS"]').first().click({button:'right',position:{x:8,y:46}})
+  await page.locator('.stickFlow .shapeSwitch').click()
+  await drain()
+  await page.keyboard.press('Escape')
+  await page.locator('#detail').waitFor({state:'hidden'})
+  await drain()
+  const shape=await page.evaluate(()=>settingsFor('in','RS').stickShape)
+  assert.deepEqual(shape,{on:true,form:'圆形',dead:[0,0],end:[0,0]})
+  await device(true,true)
+  assert.equal((await click(10)).motion.mode,'简单')
+  await device(false)
+  assert.equal((await click(11)).motion.mode,'简单')
+  await device(true)
+  let owner
+  for(let i=0;i<6;i++){
+    const pose=await click(i+2)
+    assert.equal(pose.motion.mode,'姿态')
+    assert.deepEqual(Object.keys(pose.motion.gestures),[String(i)])
+    owner??=pose.editOperation.id
+    assert.equal(pose.editOperation.id,owner)
+  }
+  assert.equal(await click(8),null)
+  assert.equal(await click(4),null)
+  assert.deepEqual(Object.keys((await click(8)).motion.gestures),['2'])
+  assert.equal(await click(4),null) // stale draft cannot take the new owner's slot
+  assert.equal(await click(7),null)
+  assert.deepEqual(Object.keys((await click(4)).motion.gestures),['5'])
+  const currentAim=await page.evaluate(()=>gyroParams(0))
+  assert.equal(currentAim.mode,aim.motion.mode)
+  // Inspect what survived the native save and subsequent edits. Switching
+  // shape must not uncover a hidden per-axis dead zone or reduction.
+  for(const stage of [currentAim.stages.space,currentAim.stages.flat]){
+    assert.equal(stage.on,true)
+    for(const key of ['dead','y','z','end','endY','endZ','axis21_dead','axis21_end','overall21_dead','overall21_end'])
+      assert.equal(stage[key],0,key)
+    for(const key of ['filter','peak','accel'])assert.equal(stage[key],false,key)
+    assert.deepEqual([stage.startGain22,stage.gain],[1,1])
+    assert.ok(!stage.customFilters?.length)
+  }
+  assert.equal(await page.evaluate(()=>gyroMode(10)),'简单')
 }
 // Each native acknowledgement can repopulate the inspector. Wait for real
 // traffic between moves to catch both lost capture and intermediate saves.
@@ -484,10 +571,10 @@ async function checkChordEdits(page){
 ;(async()=>{
   const browser=await chromium.launch({channel:'msedge',headless:true})
   const folder=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'orbit-picker-'))
-  const cases=['surface-chip','surface-mark','m08-hold','m08-release','m08-hold-out','m08-release-out','choose','bind','stale','chord','layer','navigation','axes','travel']
+  const cases=['defaults','surface-chip','surface-mark','m08-hold','m08-release','m08-hold-out','m08-release-out','choose','bind','stale','chord','layer','navigation','axes','travel']
   try{
     for(const method of cases)await check(browser,method,folder)
-    console.log('PASS surface history chip and device preset, M08 first click X and J/K, preset choices across autosave, stale rejection, chord edits, layer-specific OCR / manual recall and new layer navigation, shared stick / axis layouts and range drag commits')
+    console.log('PASS gyro and stick defaults, pose slots and direction groups, surface history chip and device preset, M08 first click X and J/K, preset choices across autosave, stale rejection, chord edits, layer-specific OCR / manual recall and new layer navigation, shared stick / axis layouts and range drag commits')
   }finally{
     await browser.close()
     for(const name of cases)fs.rmSync(path.join(folder,name+'.json'),{force:true})

@@ -10,7 +10,7 @@ Pump::Pump(core::execution::Program p,Device device,Clock& clock,Source& s,Envir
 // Pausing has already released all held events. Swap only the signal
 // processor, keeping device ownership, calibration and the output ledger.
 bool Pump::retune(core::execution::Program program) noexcept{
-    if(status_.state!=State::Paused||status_.sensors.calibration==Calibration::Collecting)return false;
+    if(status_.state!=State::Paused)return false;
     const auto& names=session_->program().names;
     if(names.actions!=program.names.actions||names.ports!=program.names.ports||
        names.targets!=program.names.targets)return false;
@@ -71,28 +71,33 @@ void Pump::finish_connect(bool paused){
     if(auth_.hide){hidden_=true;env_.hide();status_.visibilityHeld=true;}
     stage_=Reason::Output;
     delivery_.open(auth_.maintenance);
+    sensors_.connected(status_.sensors,clock_.now());
     // Reconnect the monitor even while editing. No mapping reports may
     // enter the session until an explicit resume.
-    if(paused){
-        status_.state=State::Paused;
-        status_.reason=Reason::None;
-    }else arm();
+    if(paused)enter_pause();
+    else arm();
     status_.retry_at=0;
+}
+void Pump::enter_pause(){
+    stage_=Reason::Input;
+    if(status_.sensors.sampling()&&status_.state!=State::Active)source_.arm(true);
+    status_.state=State::Paused;
+    status_.reason=Reason::None;
 }
 void Pump::arm(){
     stage_=Reason::Input;
-    if(status_.sensors.calibration==Calibration::Collecting){
-        source_.disarm();
-        status_.sensors.calibration=Calibration::Failed;
-    }
-    source_.arm(sampling_.ordered);
+    // During calibration the ordered reader already owns the sensor clock.
+    // Resuming must not interrupt its candidate or restart the hardware.
+    const bool sampling=status_.state==State::Paused&&status_.sensors.sampling();
+    resume_at_=sampling?clock_.now():0;
+    if(!sampling)source_.arm(sampling_.ordered);
     if(sampling_.cursor)cursor_feed_=env_.watch_cursor();
     sensors_.resume(clock_.now());
     status_.state=State::Active;
     status_.reason=Reason::None;
 }
 bool Pump::silence(bool closing)noexcept{
-    if(connected_)source_.disarm();
+    if(connected_&&(closing||!status_.sensors.sampling()))source_.disarm();
     auto& stats=status_.stats;
     bool done=true;
     if(feedback_){
@@ -142,6 +147,7 @@ void Pump::fail(Reason r)noexcept{
     if(cleanup())status_.state=State::Failed;
 }
 void Pump::lost(Reason r){
+    sensors_.disconnect(status_.sensors);
     status_.reason=r;
     if(r==Reason::Overflow)++status_.stats.overflows;
     if(r==Reason::Lost)++status_.stats.disconnects;
@@ -156,7 +162,7 @@ bool Pump::recalibrate(){
     if(status_.state!=State::Paused||!sampling_.processed||status_.sensors.calibration==Calibration::Collecting)return false;
     try{
         stage_=Reason::Input;
-        source_.arm(true);
+        if(!status_.sensors.sampling())source_.arm(true);
         sensors_.begin(status_.sensors,clock_.now());
         return true;
     }catch(...){exception();return false;}
@@ -166,15 +172,15 @@ void Pump::collect(){
     const auto result=source_.read(16,f);
     if(result==Read::Changed){fail(Reason::Layout);return;}
     if(result==Read::Lost||result==Read::Overflow){lost(result==Read::Lost?Reason::Lost:Reason::Overflow);return;}
-    sensors_.collect(status_.sensors,result==Read::Sample?&f.data:nullptr,clock_.now());
+    sensors_.collect(status_.sensors,result==Read::Sample?&f.data:nullptr,clock_.now(),f.received);
     check_gravity();
-    if(status_.sensors.calibration!=Calibration::Collecting)source_.disarm();
+    if(!status_.sensors.sampling())source_.disarm();
 }
 void Pump::pause(bool value){
     if(value&&status_.state==State::Active){
         ++status_.stats.pauses;
         if(!silence(false)){fail(Reason::Release);return;}
-        status_.state=State::Paused;
+        try{enter_pause();}catch(...){exception();}
     }else if(!value&&status_.state==State::Paused){
         try{arm();}catch(...){exception();}
     }
@@ -221,7 +227,7 @@ void Pump::poll(const std::atomic_bool& cancel,const std::atomic_bool& paused){
     pause(paused);
     try{
         if(status_.state==State::Waiting&&clock_.now()>=status_.retry_at)connect(paused.load());
-        if(status_.state==State::Paused&&status_.sensors.calibration==Calibration::Collecting){collect();return;}
+        if(status_.state==State::Paused&&status_.sensors.sampling()){collect();return;}
         if(status_.state!=State::Active||cancel||paused)return;
         auto due=session_->deadline();
         auto hold=holds_.deadline();
@@ -240,9 +246,12 @@ void Pump::poll(const std::atomic_bool& cancel,const std::atomic_bool& paused){
         now=clock_.now();
         const auto before=status_.sensors.gravity;
         if(sampling_.gravity||sampling_.processed)
-            sensors_.feed(status_.sensors,result==Read::Sample?&frame.data:nullptr,now);
+            sensors_.feed(status_.sensors,result==Read::Sample?&frame.data:nullptr,now,frame.received);
         const bool changed=before!=status_.sensors.gravity;
         if(changed)check_gravity();
+        // Queued, paced IMU reports still count for calibration, but the
+        // buttons and motion in an editor report must never reach the game.
+        if(result==Read::Sample&&frame.received&&frame.received<resume_at_)return;
         const auto previous_cursor=cursor_;
         if(cursor_feed_)cursor_=cursor_feed_->latest();
         if(result==Read::Sample)consume(&frame,now);

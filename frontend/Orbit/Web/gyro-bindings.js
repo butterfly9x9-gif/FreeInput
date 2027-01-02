@@ -7,6 +7,17 @@ const usesGyro=i=>profile().bindings[i]?.in.includes(gyroId)
 const gyroParams=i=>settingsFor('in',gyroId,i).motion
 const gyroMode=i=>gyroParams(i)?.mode||'简单'
 const gyroUsers=()=>db.names.map((_,i)=>i).filter(usesGyro)
+const assignedPoses=i=>usesGyro(i)&&gyroMode(i)==='姿态'?gyroParams(i)?.gestures||{}:{}
+function nextPoseMotion(draft){
+  const occupied=gyroUsers().map(assignedPoses)
+  const free=k=>!occupied.some(slots=>slots[k])
+  // An unbound draft can outlive its slot. Another action may own it now.
+  const prior=Object.keys(draft?.gestures||{})
+  if(draft?.mode==='姿态'&&prior.length&&prior.every(free))return draft
+  const index=poseNames.findIndex((_,k)=>free(k))
+  if(index<0)return null
+  return {mode:'姿态',selected:'project',gestures:{[index]:defaultPose()}}
+}
 function gyroDescription(motion){
   if(!motion)return ''
   const assigned=Object.keys(motion.gestures||{})
@@ -20,7 +31,7 @@ function gestureSession(send,link){
     const entries=bindingHistory.records(i,'in',gyroId)
     return Object.assign({},layers.current()?null:db.history[i]?.poses,...entries.reverse().map(o=>o.settings.motion?.gestures))
   }
-  const assigned=i=>usesGyro(i)&&gyroMode(i)==='姿态'?gyroParams(i)?.gestures||{}:{}
+  const assigned=assignedPoses
   const owners=k=>gyroUsers().filter(i=>assigned(i)[k])
   const local=()=>{const key=JSON.stringify([layers.current()?.id,db.actionIds[current]]);if(!drafts.has(key))drafts.set(key,{});return drafts.get(key)}
   function editingParams(){

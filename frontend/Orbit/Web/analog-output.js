@@ -40,13 +40,16 @@ const analogOutput=(()=>{
     if(type==='imu')return {type,imuMode:'raw',space:'local_yaw',reverseH:false,reverseV:false}
     return {type,route:type==='trigger'||type==='axis'?'x':'xy',paths:{}}
   }
-  function defaultBinding(id){
+  function portType(id){
     if(!id.includes(' / '))return
     const [device,name]=id.split(' / ')
-    const type=device==='鼠标'&&name==='移动'?'mouse':
+    return device==='鼠标'&&name==='移动'?'mouse':
       device==='键盘'||device==='鼠标'?null:
       name==='陀螺仪'?'imu':['LS','RS'].includes(name)?'stick':
       ['LT','RT','L2','R2'].includes(name)?'trigger':null
+  }
+  function defaultBinding(id){
+    const type=portType(id)
     if(!type)return
     const a=defaults(type)
     if(type!=='imu')path(a)
@@ -846,5 +849,5 @@ const analogOutput=(()=>{
     detail.refreshAction()
     detail.focus({preventScroll:true})
   }
-  return {kind,setup,connect,describe,project,projectDirection,matchImu,defaultBinding}
+  return {kind,setup,connect,describe,project,projectDirection,matchImu,portType,defaultBinding}
 })()

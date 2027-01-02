@@ -10,6 +10,7 @@ class Session {
     behavior::DigitalRuntime timeline_;
     Outputs outputs_;
     std::optional<Time> segment_,report_,imu_,sensor_segment_;
+    std::optional<behavior::Triple> bias_;
     Time clock_{};
     bool gravity_available_{true};
     std::vector<behavior::Change> changes_;

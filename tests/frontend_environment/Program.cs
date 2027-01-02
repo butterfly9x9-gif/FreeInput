@@ -12,6 +12,20 @@ Reject(()=>EnvironmentChecks.ReadPaths("--dev-hide \"a\"","app-reg"),"Reject wro
 Reject(()=>EnvironmentChecks.ReadPaths("--app-reg \"a\" more \"b\"","app-reg"),"Reject malformed paths");
 Check(!EnvironmentChecks.ReadFlag("--cloak-off\r\n","cloak"),"Read false state");
 Reject(()=>EnvironmentChecks.ReadFlag("not enabled","cloak"),"Unknown flag must not become false");
+// A successful CLI process can stop halfway through a redirected Unicode path.
+// Startup must not accept its partial prefix or drop the next player's entries.
+Reject(()=>EnvironmentChecks.ReadPaths("--app-reg \"C:\\Old.exe\"\r\n--app-reg \"X:\\","app-reg"),"Incomplete redirected list");
+var appPath=@"X:\手柄 测试\FreeInput.Orbit.exe";
+var baseline=new EnvironmentSetup("unused",app=>{
+    var listed=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    if(app==appPath)listed.Add(app);
+    return new(listed,new(StringComparer.OrdinalIgnoreCase){@"HID\OTHER"},false,false);
+});
+var startup=baseline.Inspect("unused",default);
+Check(startup.Hidden.Contains(@"HID\OTHER")&&!startup.Cloak&&startup.Apps.Count==0,"Native read keeps hidden devices private at startup");
+var reviewed=baseline.Inspect("unused",default,appPath);
+Check(reviewed.Apps.SetEquals([appPath])&&reviewed.Hidden.SetEquals(startup.Hidden),"Exact Unicode recovery query");
+Reject(()=>new EnvironmentSetup("unused",_=>throw new InvalidDataException()).Inspect("unused",default),"Broken driver state cannot fall back to an empty list");
 var journal=EnvironmentChecks.JournalHeader+"\nmapper_executable=C:\\Tools\\mapper_pc_app.exe preexisting=1\ncloak_preexisting=1\nselected_hid_interface=\\\\?\\hid#new\nhidden_device_instance=HID\\NEW preexisting=0\nselected_hid_interface=\\\\?\\hid#old\nhidden_device_instance=HID\\OLD preexisting=1\n";
 var record=EnvironmentChecks.ReadRecovery(journal);
 var orbit=EnvironmentChecks.ReadRecovery(journal.Replace("mapper_pc_app.exe","FreeInput.Orbit.exe"));

@@ -84,7 +84,7 @@ struct Inputs {
 };
 Review observe(View request);
 Review inspect_base(View,const SourceLayout*);
-Value project_layer(View doc,View layer,plan::Layer& rule,bool local_only=false);
+Value project_layer(View doc,View layer);
 void append_layers(Review&,View,const SourceLayout*);
 Array unsupported_outputs(View catalog);
 bool migrate_mouse(Value& settings,std::vector<Issue>& notes,const string& binding);

@@ -75,7 +75,7 @@ const actionManager=(()=>{
     select.add(new Option('全部行为库','*'))
     const chosen=new Set()
     const source=()=>sources.find(l=>key(l)===select.value)
-    const available=i=>!member(target,i)&&!target?.rows[db.actionIds[i]]
+    const available=i=>!member(target,i)
     function update(){
       const local=select.value!=='*'&&[...chosen].every(i=>member(source(),i))
       q('.existing footer small').textContent='已选 '+chosen.size+' 项'
@@ -95,8 +95,8 @@ const actionManager=(()=>{
         b.type='button'
         b.dataset.item=db.actionIds[i]
         b.ariaPressed=chosen.has(i)
-        const row=layers.base().bindings[i],patch=from?.rows[db.actionIds[i]]
-        const pair=['in','out'].map(s=>(patch?.[s]??row?.[s]??[]).map(partLabel).join('、')||'—')
+        const row=from?from.rows[db.actionIds[i]]:layers.base().bindings[i]
+        const pair=['in','out'].map(s=>(row?.[s]??[]).map(partLabel).join('、')||'—')
         const detail=from===undefined?all().filter(l=>member(l,i)).map(title).join('、'):
           member(from,i)?pair.join(' → '):'行为库'
         b.innerHTML='<i></i><b>'+label(actionsView.title(i))+'</b><small>'+label(detail)+'</small>'
@@ -148,7 +148,7 @@ const actionManager=(()=>{
       const b=document.createElement('button')
       b.dataset.target=key(l)
       const here=key(l)===key(origin)
-      b.disabled=here||member(l,i)||!!l?.rows[id]
+      b.disabled=here||member(l,i)
       b.dataset.current=here
       b.ariaPressed=!here&&member(l,i)
       b.innerHTML='<i></i><b>'+label(title(l))+'</b><small>'+(here?'当前层':b.disabled?'已设置':'')+'</small>'

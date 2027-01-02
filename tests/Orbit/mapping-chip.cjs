@@ -24,9 +24,11 @@ async function check(browser){
     const queue=[]
     window.runtime={
       commands:[],writes:[],hold:false,valid:true,
-      sensor(calibration){emit({type:'freeinput-sensors',report:calibration?
-        {canCalibrate:calibration!=='collecting',state:'paused',calibration,samples:751}:null})},
-      event(state,text=state){emit({type:'freeinput-live',state,version,text})},
+      sensor(calibration,state='paused',hasBias=false,offset=0){
+        emit({type:'freeinput-sensors',version:version+offset,report:calibration?
+          {canCalibrate:calibration!=='collecting',state,calibration,samples:751,hasBias}:null})
+      },
+      event(state,text=state,warning=false){emit({type:'freeinput-live',state,version,text,warning})},
       reviewGravity(requestId,gravityReview){
         emit({type:'freeinput-live',state:'starting',version,requestId,gravityReview})
       },
@@ -317,10 +319,87 @@ async function check(browser){
   await panel.getByText('取消',{exact:true}).click()
   assert.equal((await last()).accepted,false)
   await page.evaluate(()=>runtime.event('idle'))
+  await calibrationChecks(page,begin,show)
   await wheelChecks(page,show)
   await actionEditorChecks(page)
   assert.deepEqual(errors,[])
   console.log('PASS: autosave, offline profile variants, versioned start, reconnect, drag to stop, release and cancel')
+}
+async function calibrationChecks(page,begin,show){
+  const result=page.locator('#finishResult')
+  const text=()=>result.innerText()
+  const board=page.locator('#finish')
+  const reset=()=>page.evaluate(()=>{runtime.sensor(null);runtime.event('idle')})
+  await begin()
+  await page.clock.install()
+  await page.evaluate(()=>{
+    runtime.event('starting')
+    runtime.sensor('idle')
+  })
+  assert.equal(await board.getAttribute('aria-label'),'启动中')
+  await page.evaluate(()=>runtime.event('paused','实体手柄已隐藏 · 切出 FreeInput 后生效'))
+  assert.match(await text(),/自动校准.*10 秒/)
+  assert.equal(await board.getAttribute('aria-label'),'停止映射')
+  assert.equal(await result.locator('button').count(),0)
+  await show('gyro-start')
+  await page.evaluate(()=>{
+    runtime.sensor('observing')
+    render()
+    runtime.sensor('ready','paused',true,-1)
+  })
+  assert.ok(await result.isVisible())
+  assert.match(await text(),/自动校准/)
+  await page.clock.fastForward(10500)
+  assert.ok(await result.isVisible())
+  await page.evaluate(()=>{
+    runtime.sensor('idle','active')
+    runtime.event('active','映射运行中 · 实体手柄已隐藏')
+  })
+  await page.clock.fastForward(2500)
+  assert.match(await text(),/校准未完成.*手动校准/)
+  await show('gyro-retry')
+  await page.evaluate(()=>runtime.sensor('ready','active',true))
+  assert.match(await text(),/^映射运行中 · 实体手柄已隐藏/)
+  assert.ok(await result.getByText('试运行 ↗').isVisible())
+  await page.clock.fastForward(10100)
+  assert.ok(await result.isHidden())
+  await reset()
+  for(const phase of ['ready','unavailable']){
+    await begin()
+    await page.evaluate(phase=>{
+      runtime.sensor(phase)
+      runtime.event('paused','切出 FreeInput 后生效')
+    },phase)
+    assert.match(await text(),/^切出 FreeInput 后生效/)
+    await reset()
+  }
+  await begin()
+  await page.evaluate(()=>{
+    runtime.sensor('collecting')
+    runtime.event('paused','切出后生效')
+  })
+  assert.match(await text(),/静置约 3 秒/)
+  await page.evaluate(()=>runtime.sensor('failed','paused',true))
+  assert.match(await text(),/校准失败.*保留上次/)
+  await page.evaluate(()=>runtime.sensor('failed'))
+  assert.match(await text(),/校准失败.*重试/)
+  await page.evaluate(()=>{runtime.sensor('observing');runtime.event('waiting','输入断开')})
+  assert.equal(await text(),'输入断开')
+  await page.evaluate(()=>{runtime.sensor('idle');runtime.event('paused','恢复映射')})
+  assert.match(await text(),/自动校准/)
+  await board.click()
+  assert.ok(await result.isHidden())
+  await page.evaluate(()=>{runtime.sensor('ready');runtime.event('error','输出释放失败')})
+  assert.match(await text(),/输出释放失败/)
+  await begin()
+  await page.evaluate(()=>{
+    runtime.sensor('observing')
+    runtime.event('paused','加速度计异常，已停用四元数',true)
+    runtime.sensor('ready')
+  })
+  assert.match(await text(),/^加速度计异常/)
+  await reset()
+  console.log('PASS: live gyro notices, retry, stale state, priority, deferred actions, resume and cancel')
 }
 async function actionEditorChecks(page){
   await page.emulateMedia({reducedMotion:'reduce'})

@@ -161,7 +161,6 @@ Motion Layout::motion(View p)const{
     c.any=gate["any"].flag();
     auto g=gate["mode"].str();
     c.gate=g=="toggle"?Motion::Gate::Toggle:g=="pause"?Motion::Gate::Pause:Motion::Gate::Hold;
-    for(int i=0;i<3;i++)c.bias[i]=p["bias"].at(i).num();
     auto mode=p["mode"].str("简单"),algorithm=p["algorithm"].str();
     using M=Motion::Mode;
     c.mode=mode=="穿透"?M::Raw:mode=="姿态"?M::Pose:mode=="简单"?M::Simple:

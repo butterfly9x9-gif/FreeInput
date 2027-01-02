@@ -1,5 +1,11 @@
 /* PLAY LAB 03 — functional interaction prototype, deterministic demonstration DSP. */
-const rigDefaults=()=>({mode:'简单',plane:'偏航 + 俯仰',algorithm:'Gravity-Ray',selected:'space',scenario:'环绕',playing:false,bypass:false,camera:[-.65,.45],raw:[.35,.2,.15],sample:0,postureThreshold:35,postureBindings:Array(6).fill('无'),stages:{space:{on:true,shape:'球形',dead:15,y:22,z:12,outer:95,filter:true,strength:28,peak:false,limit:70,accel:false,gain:1.8},flat:{on:true,shape:'圆形',dead:8,y:14,z:8,outer:98,filter:true,strength:16,peak:false,limit:70,accel:false,gain:1.4}},clutch:'始终开启',clutchKey:'LT',sensitivity:2.4,vertical:1,output:'鼠标移动',calibrated:false});
+// New stages are transparent even with the master switch on. Each axis
+// starts neutral as the editor retains separate radial and per-axis values.
+const newRigStage=shape=>({
+  shape,on:false,dead:0,y:0,z:0,end:0,endY:0,endZ:0,outer:100,
+  filter:false,peak:false,strength:0,limit:0,accel:false,startGain22:1,gain:1
+})
+const rigDefaults=()=>({mode:'简单',plane:'偏航 + 俯仰',algorithm:'Gravity-Ray',selected:'space',scenario:'环绕',playing:false,bypass:false,camera:[-.65,.45],raw:[.35,.2,.15],sample:0,postureThreshold:35,postureBindings:Array(6).fill('无'),stages:{space:newRigStage('球形'),flat:newRigStage('圆形')},clutch:'始终开启',clutchKey:'LT',sensitivity:2.4,vertical:1,output:'鼠标移动',calibrated:false});
 function rigState(){if(!lab.rig)lab.rig=rigDefaults();return lab.rig}rigState();
 const undoStack=[],redoStack=[];let rigClutch=false,rigMorph=0,rigFilter3=[0,0,0],rigFilter2=[0,0,0],rigSamples=[],rigFrame=null,rigLast=performance.now(),rigCalibration=null,rigScopeResize=null;
 const pathNames={raw:'原始三轴',space:'三维处理',project:'模式与投影',flat:'二维处理',};

@@ -6,9 +6,9 @@
 
 FreeInput 是一款免费开源的 Windows 手柄映射工具。你可以用摇杆走位、转动手柄微调准星、在触摸板上划一下换武器。游戏收到的可以是键盘、鼠标或虚拟手柄输入。
 
-**[下载安装版](https://github.com/SHUxBUTTERFLY/FreeInput/releases/download/v0.2.2/FreeInput-0.2.2-Setup-x64.exe) · [下载便携版](https://github.com/SHUxBUTTERFLY/FreeInput/releases/download/v0.2.2/FreeInput-v0.2.2-win-x64.zip)**　Windows x64 · [0.2.2 正式版与校验值](https://github.com/SHUxBUTTERFLY/FreeInput/releases/tag/v0.2.2)
+**[下载安装版](https://github.com/SHUxBUTTERFLY/FreeInput/releases/download/v0.2.3/FreeInput-0.2.3-Setup-x64.exe) · [下载便携版](https://github.com/SHUxBUTTERFLY/FreeInput/releases/download/v0.2.3/FreeInput-v0.2.3-win-x64.zip)**　Windows x64 · [0.2.3 正式版与校验值](https://github.com/SHUxBUTTERFLY/FreeInput/releases/tag/v0.2.3)
 
-**0.2.2 正式版。** 让光标出现时切到菜单层，回到游戏后继续瞄准。行为可以跨层移动或共用，各层分别记住手感。新版还支持摇杆动态范围、拨动转向时间和自定义整形。旧版请先手动升级一次，之后可在「设置 → 软件更新」获取新版本。
+**0.2.3 正式版。** 现在进入商店层后，基础层的射击键会停用。想在商店里继续走动，就把「移动」共用过去。多个操作层可同时生效。新版还改进了陀螺仪校准、摇杆默认手感和 HidHide 启动自检。0.2.2 用户可在「设置 → 软件更新」升级。
 
 **试试操作层。** 平时按 A 跳跃，按住左扳机后，A 可以在商店里购买物品。松开扳机，下次按 A 又能跳跃。也可以让开镜和腰射都用陀螺仪瞄准，分别调好手感。[试试操作层](docs/START-HERE.zh-CN.md#让-a-在商店里购买物品)
 

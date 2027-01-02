@@ -3,25 +3,40 @@ const deviceMaintenance=(()=>{
   let serial=0,last=null,sensor=null,busy=false,startup=false
   const labels={recovery:'手柄隐藏恢复记录',hidHide:'HidHide',virtualOutput:'虚拟手柄驱动',usbip:'USB/IP'}
   const panel=()=>overlay.querySelector('.driverReport')
+  let monitor=null
+  function monitorSensor(frame){
+    if(!frame){
+      if(!monitor)return
+      monitor=null
+    }else{
+      const calibration=frame.calibration
+      if(monitor?.calibration===calibration&&monitor.samples===frame.calibrationSamples)return
+      monitor={calibration,samples:frame.calibrationSamples,hasBias:!!frame.gyroBiasDps,
+        canCalibrate:calibration!=='collecting'&&calibration!=='unavailable'}
+    }
+    if(!sensor)displaySensor()
+  }
+  function calibrate(){
+    if((sensor||monitor)?.canCalibrate)host?.postMessage({type:'freeinput-live',cmd:'calibrate'})
+  }
   function displaySensor(){
+    const state=sensor||monitor
     const view=overlay.querySelector('[data-session-gyro]')
     if(!view)return
-    view.hidden=!sensor||sensor.calibration==='unavailable'||sensor.state==='waiting'
+    view.hidden=!state||state.calibration==='unavailable'||state.state==='waiting'
     if(view.hidden)return
     const text={
-      idle:'放稳手柄，保持静止约 3 秒。仅本次映射生效。',
-      collecting:'正在采样，请保持静止并停留在 FreeInput。',
-      ready:'已校准 · '+sensor.samples+' 个采样 · 仅本次映射有效',
-      failed:'校准未完成，已保留原有零偏。请放稳手柄重试。'
+      idle:'放稳手柄约 10 秒可自动校准。手动校准需静止约 3 秒。',
+      observing:'正在自动校准，请保持静止约 10 秒。',
+      collecting:'正在采样，请保持静止约 3 秒。',
+      ready:'已校准 · '+state.samples+' 个采样 · 本次连接有效',
+      failed:'校准未完成。'+(state.hasBias?'已保留原有零偏。':'')+'请放稳手柄重试。'
     }
-    view.querySelector('p').textContent=text[sensor.calibration]
+    view.querySelector('p').textContent=text[state.calibration]||''
     const button=view.querySelector('button')
-    button.disabled=!sensor.canCalibrate
-    button.textContent=sensor.calibration==='collecting'?'采样中':'重新校准'
-    button.onclick=()=>{
-      button.disabled=true
-      host.postMessage({type:'freeinput-live',cmd:'calibrate'})
-    }
+    button.disabled=!state.canCalibrate
+    button.textContent=state.calibration==='collecting'?'采样中':'重新校准'
+    button.onclick=calibrate
   }
   const cmd=(action,name)=>'<button data-maintenance="'+action+'">'+name+'</button>'
   function draw(){
@@ -86,7 +101,7 @@ const deviceMaintenance=(()=>{
     showResult(data)
   }
   host?.addEventListener('message',({data})=>{
-    if(data?.type==='freeinput-sensors'){sensor=data.report;displaySensor();return}
+    if(data?.type==='freeinput-sensors'){sensor=data.report;monitor=null;displaySensor();return}
     if(data?.type!==topic||data.id!==serial||!busy)return
     busy=false
     if(data.status)last=data.status
@@ -121,5 +136,5 @@ const deviceMaintenance=(()=>{
       panel().querySelector('[role=status]').textContent='正在检测…'
     }else ask('inspect')
   }
-  return {open,displaySensor}
+  return {open,displaySensor,monitorSensor,calibrate}
 })()

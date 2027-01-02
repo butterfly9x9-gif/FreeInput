@@ -46,7 +46,7 @@ struct Observation {
     bool controls_only{};
     // A device clock can restart without a new input connection.
     std::optional<Time> imu_segment;
-    // Manual calibration belongs to this sensor session only, in degrees/s.
+    // The effective zero-rate estimate belongs to this sensor session only, in degrees/s.
     std::optional<Triple> gyro_bias;
     Time report()const{return report_time.value_or(measurement);}
     Time sensor_segment()const{return imu_segment.value_or(segment);}

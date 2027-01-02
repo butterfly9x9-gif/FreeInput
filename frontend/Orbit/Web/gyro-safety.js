@@ -27,5 +27,8 @@ const gyroSafety=(()=>{
     if(value==='verified'||data.report?.state==='waiting')monitor=''
     publish()
   })
-  return {connect,observe,get warning(){return published}}
+  function defaultMode(device){
+    return device?.accel&&!published?'四元数':'简单'
+  }
+  return {connect,observe,defaultMode,get warning(){return published}}
 })()

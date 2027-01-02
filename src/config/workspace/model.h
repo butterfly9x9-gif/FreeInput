@@ -145,7 +145,7 @@ struct Result {
     std::map<string,Resources> seeds;
 };
 void complete(Workspace&, Result&);
-void complete_all(Workspace&, Result&, View previous={});
+void complete_all(Workspace&, Result&);
 void command(Workspace&, View, Result&);
 void device(Workspace&, View, Result&);
 void quick(Workspace&, View, Result&,const Resources& hold_gates={});

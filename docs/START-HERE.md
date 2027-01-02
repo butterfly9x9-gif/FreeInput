@@ -29,6 +29,8 @@ Ordinary editing leaves usage history unchanged. A successful session learns act
 3. Start mapping. Hold the trigger past its threshold and press A to send E. Release the trigger and press A again to send Space. You control when the layer activates. For a toggle, choose 按下切换.
 4. The arrows next to your profile change the layer you edit. 本配置 lists actions configured on that layer in this profile. 全部 includes its library across profiles. Use 添加行为 → 已有行为 to select several actions. Move transfers their bindings. Share keeps the originals and gives each destination its own settings. You can also click the yellow action name to manage layers.
 
+The base layer runs only when no other layer is active. Unassigned controls and ranges stay empty. Share Move with Shop if you want to keep moving there. Click the layer name and turn on 显示基础层 to compare bindings in a read-only view. Several layers can run at once. If two active layers bind A to Space and E respectively, pressing A sends both keys.
+
 Quick Mapping uses the selected layer. Each captured row can target a new or existing layer. Choose 共用到多层 to edit one row per layer. Input and output presets are recalled separately within each layer. If several compatible choices remain, pick one manually.
 
 ## Faster setup
@@ -37,6 +39,8 @@ Quick Mapping uses the selected layer. Each captured row can target a new or exi
 - **截取按键表** (capture bindings) opens a floating tool. In the game, use F8 by default or the toolbar to select action names and key bindings. Press F8 again to draw a new box or click 沿用选区 to capture the same area. Review names, aliases and keys. Choose **应用到本配置** to apply to this profile or **只存入当前层行为库** to save candidates. Game-side hold instructions stay with the game. Review missing inputs under **行为**.
 
 ## Tuning and troubleshooting
+
+For gyro calibration, leave the controller still on a stable surface for about 10 seconds after connecting it. Check **Settings → Gyroscope**. If the camera still drifts at rest, choose **Recalibrate** and keep the controller still for about 3 seconds. The gyro monitor uses the same calibration. Reconnecting starts a new measurement. Raw passthrough keeps the original sensor readings.
 
 Right-click for details, middle-click for control settings and press Esc to return. Mouse assignments are customizable. To aim with gyro, check the raw sensor and projection, then use **视角移动** in mouse output. For WASD, group direction keys on the output keyboard, check their directions and bind the group to the stick's movement action.
 

@@ -325,16 +325,17 @@ function connectStickFocus(button,press,exit,fitKey){
     const choice=e.target.closest('[data-add]')?.dataset.add
     if(!choice)return
     const kind=choice==='ring'&&!rows.some(isWhole)?'whole':choice
-    const frame=domain.span<360?{arcOrigin:domain.start,arcReflected:shape.on&&calibration.mirrored()}:{}
+    const reflected=shape.on&&calibration.mirrored()
     groupMode=false
     if(kind==='four'||kind==='eight'){
-      const added=stickPreset(kind,domain).map(spec=>({spec:{...spec,...frame}}))
+      const added=directionRegions(kind,domain,reflected).map(spec=>({spec}))
       if(!added.length)return
       rows.push(...added)
       selected=added[0];groupMode=true;openBatch=selected.spec.batch
       menu(false);saveDrafts();build()
       return
     }
+    const frame=domain.span<360?{arcOrigin:domain.start,arcReflected:reflected}:{}
     selected={spec:{...stickSpec(kind,domain),...frame}}
     if(kind==='sector'){
       const s=selected.spec

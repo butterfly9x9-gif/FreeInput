@@ -1,18 +1,22 @@
 #pragma once
 #include "app/live/ports.h"
-#include "core/gyro/calibration.h"
+#include "app/live/calibration.h"
 #include "app/live/gravity_probe.h"
 #include "core/geometry/vector.h"
 #include <stdexcept>
 
 namespace mapper::app::live {
-enum class Calibration { Unavailable,Idle,Collecting,Ready,Failed };
 struct SensorStatus {
     Gravity gravity{};
     Calibration calibration{};
     size_t samples{};
     bool has_bias{};
     bool allow_unverified{};
+    std::optional<core::behavior::Triple> offset;
+    bool sampling()const{
+        return calibration==Calibration::Collecting||calibration==Calibration::Observing||
+               calibration==Calibration::Idle||(calibration==Calibration::Failed&&!has_bias);
+    }
     bool gravity_blocked()const{return gravity_warning()&&!allow_unverified;}
     bool gravity_warning()const{
         return gravity==Gravity::Rejected||gravity==Gravity::Unconfirmed;
@@ -24,14 +28,33 @@ struct SensorStatus {
 class SensorSession {
     using Observation=core::behavior::Observation;
     GravityProbe evidence_;
-    core::gyro_calibration::ZeroRateBias zero_;
-    std::optional<core::behavior::Triple> bias_;
-    Time last_sample_{},started_{};
+    CalibrationRef connection_=std::make_shared<ConnectionCalibration>();
+    Time last_sample_{};
     static constexpr Time verification_limit=4000*ms;
+    void publish(SensorStatus& status)const{
+        if(status.calibration==Calibration::Unavailable)return;
+        const auto& state=connection_->zero.status();
+        status.calibration=state.phase;
+        status.offset=state.offset;
+        status.has_bias=state.offset.has_value();
+        status.samples=state.samples;
+    }
 public:
+    void attach(CalibrationRef shared,const Device& device,Time now){
+        shared->attach(device,now);
+        connection_=std::move(shared);
+    }
+    void disconnect(SensorStatus& status){
+        connection_->zero.disconnect();
+        publish(status);
+    }
+    void connected(SensorStatus& status,Time now){
+        if(status.calibration==Calibration::Collecting)begin(status,now);
+    }
     void reset(SensorStatus& status,bool gravity,bool processed){
-        evidence_={};zero_.clear();bias_.reset();
+        evidence_={};
         status={gravity?Gravity::Checking:Gravity::Unused,processed?Calibration::Idle:Calibration::Unavailable};
+        publish(status);
     }
     void observe(SensorStatus& status,const Observation& f,Time now){
         if(!f.motion||status.gravity==Gravity::Unused||status.gravity_warning())return;
@@ -61,9 +84,9 @@ public:
         return true;
     }
     void resume(Time now){last_sample_=now;}
-    void feed(SensorStatus& status,Observation* f,Time now){
+    void feed(SensorStatus& status,Observation* f,Time now,Time received=0){
+        collect(status,f,now,received);
         if(f){
-            observe(status,*f,now);
             if(status.allow_unverified&&f->motion){
                 using namespace core::quaternion_motion;
                 if(!finite(Vec3{f->gyro[0],f->gyro[1],f->gyro[2]}))
@@ -71,33 +94,23 @@ public:
                 // An invalid vector cannot enter the estimator or user filters.
                 if(!finite(Vec3{f->accel[0],f->accel[1],f->accel[2]}))f->accel={};
             }
-            f->gyro_bias=bias_;
+            f->gyro_bias=status.offset;
         }
         if(status.gravity==Gravity::Verified&&now-last_sample_>=verification_limit){
             status.gravity=Gravity::Rejected;
         }
     }
     void begin(SensorStatus& status,Time now){
-        zero_.clear();zero_.recalibrate();started_=now;
-        status.calibration=Calibration::Collecting;
+        connection_->zero.begin(now);
+        publish(status);
     }
-    void collect(SensorStatus& status,const Observation* f,Time now){
-        if(now-started_>=5000*ms){status.calibration=Calibration::Failed;return;}
-        if(!f||!f->motion)return;
-        observe(status,*f,now);
-        const auto& v=f->gyro;
-        zero_.consume({}, {float(v[0]),float(v[1]),float(v[2])},
-            input::SensorMeasurementTime{f->measurement,f->sensor_segment()},now,1,0);
-        for(const auto& event:zero_.take_events()){
-            using State=core::gyro_calibration::Status;
-            if(event.status==State::Ready){
-                bias_=event.bias;
-                for(auto& rate:*bias_)rate/=core::geometry::rad;
-                status.samples=event.samples;
-                status.has_bias=true;
-                status.calibration=Calibration::Ready;
-            }else if(event.status!=State::Recalibrating)status.calibration=Calibration::Failed;
-        }
+    void collect(SensorStatus& status,const Observation* f,Time now,Time received=0){
+        if(f)observe(status,*f,now);
+        if(status.calibration==Calibration::Unavailable)return;
+        auto& zero=connection_->zero;
+        if(f&&f->motion)zero.sample(f->gyro,f->accel,f->measurement,f->sensor_segment(),received?received:now);
+        else zero.advance(now);
+        publish(status);
     }
 };
 }

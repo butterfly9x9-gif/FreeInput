@@ -126,7 +126,7 @@ void import_profile(Workspace& w,View file) {
     auto doc=file["document"];
     check(doc["actionIds"].get<Array>()&&doc["history"].object().empty(),"invalid profile catalog");
     auto normalized=*doc.p;
-    upgrade_outputs(normalized);
+    upgrade_parameters(normalized);
     auto bundle=decode(normalized,true);
     auto title=required(View(bundle.current().metadata)["name"]);
     auto copy=available_name(w,title);

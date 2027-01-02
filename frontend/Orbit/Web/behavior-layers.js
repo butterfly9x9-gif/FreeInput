@@ -53,7 +53,7 @@ const layerUI=(()=>{
   }
   async function open(button,draft=null){
     const base=layers.base()
-    // Wait for the base's automatic binding choices before cloning its rows.
+    // Finish pending edits before changing layers.
     const saved=behaviorLink?await behaviorLink.drain():await detail.flushGyro?.()
     if(saved===false)return mappingChip.notice('参数尚未保存，请重试',{})
     if(base!==layers.base()||!button.isConnected)return
@@ -84,34 +84,45 @@ const layerUI=(()=>{
       if(update)save()
       render()
     }
-    const action=db.actionIds[current]
     function list(){
       const all=layers.list()
       let html=header('管理操作层')+'<section class="layerList">'
-      html+='<p>用左右箭头切换编辑层。游戏中按激活条件切层，同一输入的相同操作由上层接管，其他映射继续生效。</p>'
+      html+='<p>左右箭头切换编辑层。运行时，满足条件的操作层同时生效。没有其他层生效时，才使用基础层。</p>'
       for(const [i,l] of all.entries()){
         html+='<div><button data-edit="'+i+'" aria-label="编辑 '+escapeText(l.name)+'" data-current="'+(l===selected)+'"><i></i><b>'+escapeText(l.name)+'</b><small>'+escapeText(gateName(l))+'</small>编辑</button></div>'
       }
       html+='</section>'
-      if(selected&&actionsView.list().length){
-        const row=selected.rows[action],off=!row?.member&&row?.in?.length===0&&row?.out?.length===0
-        const state=active()
-        const status=off?'本层已禁用':!row?(state.in.length||state.out.length?'沿用基础层':'本层未设置'):!state.in.length?'待补输入':!state.out.length?'待补输出':'本层已调整'
-        html+='<aside><strong>'+escapeText(db.names[current])+'</strong><small>'+status+'</small>'+
-          (row?'<button data-reset>恢复沿用</button>':'')+(!off&&(state.in.length||state.out.length)?'<button data-off>本层禁用</button>':'')+'</aside>'
+      if(selected){
+        html+='<aside><button type="button" class="outputSwitch" role="switch" aria-checked="false" data-base><i></i>显示基础层</button><small>仅供对照</small></aside>'+
+          '<section class="layerReference" hidden aria-label="基础层映射"></section>'
       }
-      html+='<footer><small>'+(all.length>1?'相同操作，上方优先':'基础层始终可用')+'</small><button data-add '+(all.length>=16?'disabled':'')+'>＋ 新建操作层</button></footer>'
+      html+='<footer><button data-add '+(all.length>=16?'disabled':'')+'>＋ 新建操作层</button></footer>'
       show(html)
       dialog.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>form(all[+b.dataset.edit]))
-      if(get('[data-reset]'))click('[data-reset]',()=>apply(selected.id,()=>layers.restore(action)))
-      if(get('[data-off]'))click('[data-off]',()=>apply(selected.id,()=>layers.disable(action)))
+      if(selected)click('[data-base]',()=>{
+        const panel=get('.layerReference')
+        panel.hidden=!panel.hidden
+        get('[data-base]').setAttribute('aria-checked',String(!panel.hidden))
+        if(panel.hidden||panel.childElementCount)return
+        for(const [i,row] of Object.entries(base.bindings)){
+          if(!row.in?.length&&!row.out?.length)continue
+          const ports=side=>(row[side]||[]).map(id=>portText(side,id,+i,base.params[i+'|'+side+'|'+id]||{})).join('、')||'—'
+          const line=document.createElement('div')
+          const title=document.createElement('b'),pair=document.createElement('small')
+          title.textContent=db.names[i]
+          pair.textContent=ports('in')+' → '+ports('out')
+          line.append(title,pair)
+          panel.append(line)
+        }
+        if(!panel.childElementCount)panel.textContent='基础层暂无映射'
+      })
       click('[data-add]',()=>form())
     }
     function form(initial){
       const all=draft?[...layers.list(),...draft.layers]:layers.list()
       const fields=header(initial?'编辑操作层':'新建操作层')+
         '<form><div class="gateMeta"><label>名称<input maxlength="14" name="name" autocomplete="off" value="'+escapeText(initial?.name||'')+'"></label>'+
-        (initial&&all.length>1?'<label>优先顺序<select name="order">'+all.map((_,i)=>'<option value="'+i+'">第 '+(i+1)+' 位'+(!i?' · 最高':'')+'</option>').join('')+'</select></label>':'')+
+        (initial&&all.length>1?'<label>显示顺序<select name="order">'+all.map((_,i)=>'<option value="'+i+'">第 '+(i+1)+' 位'+'</option>').join('')+'</select></label>':'')+
         '</div><div class="gateEditor"></div>'+
         '<footer>'+(initial?'<button type="button" data-remove>删除</button>':'')+'<button type="button" data-back>取消</button><button type="submit">'+(initial?'完成':draft?'添加到按键表':'创建并编辑')+'</button></footer></form>'
       show(fields)

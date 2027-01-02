@@ -16,41 +16,8 @@ void prune_instances(Profile& profile){
     std::erase_if(profile.instances,[&](const auto& pair){return !refs.contains(pair.first);});
 }
 
-namespace {
-// Only a first explicit binding requests new completion. Opening a profile,
-// adjusting an existing knob or merely creating a layer keeps inheritance.
-void request_layer_defaults(Workspace& w,View patches,View prior){
-    auto& profile=w.current();
-    bool detached=false;
-    for(auto& [id,row]:profile.rows){
-        auto patch=patches[id],old=prior[id];
-        if(old["in"].p||old["out"].p||!old["params"].object().empty())continue;
-        for(auto side:sides){
-            if(patch[name(side)].p||patch[name(opposite(side))].list().empty())continue;
-            auto& link=row.links[side];
-            if(link.ports.size()!=1||link.cleared||row.defer)continue;
-            const auto& port=link.ports.front();
-            if(patch["params"][name(side)+"|"+port].p)continue;
-            const auto& history=w.find(id).history[side];
-            const auto ports=history.local_ports(profile.layer_name);
-            if(ports.empty())continue;
-            if(ports==Strings{port}){
-                auto& options=history.options.at(port);
-                auto matching=options.local(profile.layer_name);
-                if(matching.size()==1&&snapshot(profile,side,link.settings.at(port))==options.at(matching.front()))continue;
-            }
-            // Re-enter the same compatibility and reservation solver used for
-            // an empty end. Never directly attach a preferred candidate here.
-            link={};
-            detached=true;
-        }
-    }
-    if(detached)prune_instances(profile);
-}
-}
 Profile layer_profile(View document,View layer,const orbit::SourceLayout* source){
-    orbit::plan::Layer rule;
-    auto projection=orbit::project_layer(document,layer,rule,true);
+    auto projection=orbit::project_layer(document,layer);
     auto local=decode(projection);
     auto& profile=local.current();
     profile.connected=source;
@@ -66,8 +33,7 @@ Value& editable(Profile& p,const string& id){
 namespace {
 bool equal(const Value& a,const Value& b){return json::write(a)==json::write(b);}
 
-// Commit only changed ports. Unmodified ends remain live references to the
-// base. The template embedded in each preset is local to this branch.
+// Preserve unedited drafts while committing local bindings and templates.
 void commit_rows(Profile& base,const string& id,const Profile& old,const Profile& local){
     auto& layer=object(editable(base,id));
     auto board=View(local.metadata)["touchBoard"],prior=View(old.metadata)["touchBoard"];
@@ -78,7 +44,7 @@ void commit_rows(Profile& base,const string& id,const Profile& old,const Profile
         const auto& before=old.rows.contains(key)?old.rows.at(key):empty;
         auto patch=[&]()->Object& {return object(rows[key]);};
         // A new layer assignment owns both ends, even when only one has
-        // been chosen. Missing ends of existing sparse overrides stay live.
+        // been chosen. Missing ends remain empty.
         const bool joining=!old.rows.contains(key)&&
             (row.extra.contains("member")||!row.links[In].ports.empty()||!row.links[Out].ports.empty());
         if(joining)patch()["member"]=Value{true};
@@ -149,22 +115,13 @@ void scoped_command(Workspace& w,View cmd,Result& result){
         else command(w,cmd,result);
     });
 }
-void complete_all(Workspace& w,Result& result,View previous){
+void complete_all(Workspace& w,Result& result){
     complete(w,result);
-    std::map<string,View> prior;
-    View existing;
-    for(View p:previous["profiles"].list())if(p["profileId"].str()==w.current().id){existing=p;break;}
-    for(View layer:existing["behaviorLayers"].list())prior.emplace(layer["id"].str(),layer["rows"]);
     Resources ids,keys;
     for(View layer:View(w.current().metadata)["behaviorLayers"].list()){
         const auto id=required(layer["id"]);
         check(ids.insert(id).second&&keys.insert(library_key(layer)).second,"duplicate operation layer");
-        const auto patches=layer["rows"];
-        if(!patches.object().empty())
-            in_layer(w,id,result,[&]{
-                if(existing.p)request_layer_defaults(w,patches,prior[id]);
-                complete(w,result);
-            });
+        if(!layer["rows"].object().empty())in_layer(w,id,result,[&]{complete(w,result);});
     }
 }
 void defer_library_output(Profile& p,const string& action,const string& key){
@@ -176,10 +133,7 @@ void defer_library_output(Profile& p,const string& action,const string& key){
         if(library_key(layer)!=key)continue;
         const auto patch=layer["rows"][action];
         if(!patch.p||patch["clearedout"].flag())continue;
-        auto filled=[&](const string& side,bool inherited){
-            return patch[side].p?!patch[side].list().empty():inherited;
-        };
-        if(filled("in",in)&&!filled("out",out))
+        if(!patch["in"].list().empty()&&patch["out"].list().empty())
             object(object(object(editable(p,layer["id"].str())).at("rows")).at(action))["deferOut"]=Value{true};
     }
 }

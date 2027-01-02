@@ -6,9 +6,9 @@ English · [简体中文](README.zh-CN.md)
 
 FreeInput is a free, open-source controller mapper for Windows. Move with a stick, turn the controller to fine-tune your aim, or swipe the touchpad to switch weapons. Your game can receive keyboard, mouse or virtual controller input.
 
-**[Download installer](https://github.com/SHUxBUTTERFLY/FreeInput/releases/download/v0.2.2/FreeInput-0.2.2-Setup-x64.exe) · [Portable ZIP](https://github.com/SHUxBUTTERFLY/FreeInput/releases/download/v0.2.2/FreeInput-v0.2.2-win-x64.zip)** Windows x64 · [0.2.2 release and checksums](https://github.com/SHUxBUTTERFLY/FreeInput/releases/tag/v0.2.2)
+**[Download installer](https://github.com/SHUxBUTTERFLY/FreeInput/releases/download/v0.2.3/FreeInput-0.2.3-Setup-x64.exe) · [Portable ZIP](https://github.com/SHUxBUTTERFLY/FreeInput/releases/download/v0.2.3/FreeInput-v0.2.3-win-x64.zip)** Windows x64 · [0.2.3 release and checksums](https://github.com/SHUxBUTTERFLY/FreeInput/releases/tag/v0.2.3)
 
-**FreeInput 0.2.2 is here.** Switch to a menu layer when the cursor appears. Move or share actions across layers and tune each one independently. Try dynamic stick ranges, adjustable Flick Stick timing and custom shaping scripts. Upgrade manually once, then get future releases in Settings → Software updates.
+**FreeInput 0.2.3 is here.** Opening the shop layer now suspends your base-layer fire button. Share Move with the shop to keep walking. Multiple layers can run together. This update also improves gyro calibration, stick defaults and HidHide startup checks. On 0.2.2, open Settings → Software updates to upgrade.
 
 **Try action layers.** Press A to jump. Hold the left trigger in a shop and A buys an item. Release the trigger and the next press jumps again. You can also give gyro aiming different settings for hip fire and aiming down sights. [Try a layer](docs/START-HERE.md#use-a-to-buy-items-in-a-shop)
 

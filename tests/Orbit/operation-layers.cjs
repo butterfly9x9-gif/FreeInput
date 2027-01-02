@@ -24,9 +24,10 @@ const retained=await page.evaluate(()=>{
     const m=layerModel({profile:0,actionIds:['aim'],profiles:[profile]},bindingHistory.stable)
     const value=()=>m.effective().params['0|in|陀螺仪'].motion
     m.select('scope')
-    value().focus='filter'
+    if(Object.keys(m.effective().params).length)throw Error('base parameter leak')
     m.collect()
     if(Object.keys(m.current().rows).length)throw Error('view-only layer override')
+    m.effective().params['0|in|陀螺仪']={motion:structuredClone(motion)}
     value().stages.flat.customFilters[0].params[key]=2
     m.collect()
     m.select('scope')
@@ -146,8 +147,19 @@ await range(-1,'本配置')
 
 await click('#homeLayer')
 check.equal(await page.locator('[data-edit]').count(),1)
+check.ok(await page.locator('dialog.fiLayers [data-edit]').evaluate(b=>
+  b.offsetWidth===b.parentElement.clientWidth&&getComputedStyle(b).boxShadow==='none'))
+const reference=page.locator('dialog.fiLayers .layerReference')
+const beforePreview=await page.evaluate(()=>JSON.stringify([profile().bindings,profile().params,db.history]))
+check.equal(await reference.isVisible(),false)
+await click('dialog.fiLayers [data-base]')
+check.match(await reference.innerText(),/跳跃/)
+check.equal(await reference.locator('button,input,select').count(),0)
+check.equal(await page.evaluate(()=>JSON.stringify([profile().bindings,profile().params,db.history])),beforePreview)
+check.equal(await page.evaluate(()=>profile().bindings[0]?.in?.length||0),0)
 await click('dialog.fiLayers [data-close]')
 await click('#homeLayer')
+check.equal(await reference.isVisible(),false)
 await click('dialog.fiLayers [data-add]')
 await page.fill('dialog.fiLayers input[name=name]','载具')
 await click('dialog.fiLayers [type=submit]')

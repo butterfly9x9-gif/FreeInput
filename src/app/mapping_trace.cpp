@@ -77,6 +77,7 @@ struct Packet {
         f.motion=v["gyroDps"].p!=nullptr;
         if(f.motion)f.gyro=vector3(v["gyroDps"],behavior::rad);
         else if(v["gyroRadS"].p){f.gyro=vector3(v["gyroRadS"],1);f.motion=true;}
+        if(f.motion&&v["gyroBiasDps"].p)f.gyro_bias=vector3(v["gyroBiasDps"],1);
         f.accel=v["accel"].p?vector3(v["accel"],1):Triple{0,9.80665,0};
     }
 };
@@ -156,7 +157,7 @@ struct FrameFeed {
         }
         if(v["holdManual"].p&&(!manual||!v["holdManual"].get<bool>()))throw std::invalid_argument("invalid manual mode");
         if(int(timer)+int(stop)+int(manual)>1)throw std::invalid_argument("ambiguous frame");
-        if(timer||stop||manual)for(auto k:{"keys","axes","hats","gyroDps","gyroRadS","touch","accel","reportNs","measurementNs","segment","imuSegment"})
+        if(timer||stop||manual)for(auto k:{"keys","axes","hats","gyroDps","gyroRadS","gyroBiasDps","touch","accel","reportNs","measurementNs","segment","imuSegment"})
             if(v[k].p)throw std::invalid_argument("ambiguous frame");
         if(stop){
             auto result=session.stop(now);

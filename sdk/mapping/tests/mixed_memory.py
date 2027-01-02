@@ -18,12 +18,14 @@ def learned(export):
     profile = doc["profiles"][idx]
     doc["history"] = {}
     # The layer owns a board because it edited a different region. Its
-    # swipe only changes destination, inheriting the binding reference.
+    # swipe keeps its own input settings when the base is edited later.
     board = deepcopy(profile["touchBoard"])
     board["zones"][0]["input"]["gestures"]["长按"]["hold"] = 650
     hold = deepcopy(profile["params"]["8|in|触摸板"])
     hold["touchInput"][0]["op"]["hold"] = 650
-    layer = shop(**{ids[8]: dict(params={"in|触摸板": hold}), ids[9]: dict(out=[F])})
+    layer = shop(**{
+        ids[8]: w.row([PAD],profile["bindings"]["8"]["out"],params={"in|触摸板":hold}),
+        ids[9]: w.row([PAD],[F],params={"in|触摸板":deepcopy(profile["params"][INPUT])})})
     layer["touchBoard"] = board
     profile["behaviorLayers"] = [layer]
     root = ["profiles", str(idx)]
@@ -40,6 +42,8 @@ def fresh(confirmed, distance=40):
     if distance is not None:
         target["touchBoard"] = deepcopy(src["touchBoard"])
         target["touchBoard"]["zones"][1]["input"]["distance"] = distance
+        # Seed a separate board in both layers for the common-settings conflict case.
+        target["behaviorLayers"][0]["touchBoard"]=deepcopy(target["touchBoard"])
     doc["profiles"].append(target)
     doc["profile"] = len(doc["profiles"])-1
     return doc

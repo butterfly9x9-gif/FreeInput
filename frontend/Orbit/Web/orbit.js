@@ -22,7 +22,7 @@ const db=(behaviorLink?behaviorLink.open():JSON.parse(localStorage.getItem(store
   names:initial,history:{},
   profiles:[{...blank('默认配置'),bindings:{0:{in:['LT'],out:['鼠标 / 右键']},1:{in:['RT'],out:['鼠标 / 左键']},2:{in:['A'],out:['键盘 / Space']}}}],profile:0
 }
-const layers=layerModel(db,bindingHistory.stable)
+const layers=layerModel(db)
 function save(){
   layers.collect()
   if(behaviorLink)return behaviorLink.save()
@@ -160,8 +160,13 @@ function bind(side,id,confirmed=false,chosen=false){
       if(control&&!detail.open)inspect(control)
       return
     }
+    let settings=settingsFor(side,id)
+    if(side==='in'&&mode==='in'&&!chosen&&!detail.open){
+      settings=operationEditor.directInput(id,settings,set.out)
+      if(!settings)return
+    }
     set[side].push(id)
-    rememberSettings(side,id,settingsFor(side,id))
+    rememberSettings(side,id,settings)
     if(!behaviorLink&&!set[opposite].length&&history[opposite].length===1&&!set['cleared'+opposite]){
       const paired=history[opposite][0]
       if((opposite!=='in'||ensureGroup(paired))&&(!touchModel.isPad(paired)||touchModel.prepare(opposite,paired,true))){

@@ -3,7 +3,7 @@
 
 namespace mapper::core::execution {
 using S=planning::Signal;
-Inputs::Inputs(const Program& p):layers_(p),ownership_(p),filters_(p.processors.size()),scripts_(filters_.size()),detectors_(p.subscriptions.size()),
+Inputs::Inputs(const Program& p):layers_(p),filters_(p.processors.size()),scripts_(filters_.size()),detectors_(p.subscriptions.size()),
     channels_(p.timeline.channels),levels_(detectors_.size()),samples_(filters_.size()),values_(detectors_.size()){
     for(const auto& sub:p.subscriptions)ranges_.push_back(sub.regions.make_state());
     watched_.resize(filters_.size());
@@ -270,15 +270,14 @@ void Inputs::update(const Program& p,Time now,const behavior::Observation* f,dou
             }
         }
     }
-    ownership_.resolve(p,layers_.enabled(),channels_,timeline);
-    timeline.select(ownership_.actions(),ownership_.inputs());
+    timeline.select(layers_.enabled(),layers_.inputs());
     if(f||changed)timeline.sample(now,channels_,sink);
     else timeline.advance(now,sink);
     auto recognized=timeline.recognized();
     for(size_t i=0;i<values_.size();++i){
-        if(!ownership_.accepted(i))ranges_[i].reset();
+        if(!accepted(i))ranges_[i].reset();
         const bool was=values_[i].active,on=recognized[i]!=0;
-        values_[i]={on,on&&!was,was&&!on,(on||(ownership_.accepted(i)&&levels_[i].touching))?levels_[i]:behavior::Signal{}};
+        values_[i]={on,on&&!was,was&&!on,(on||(accepted(i)&&levels_[i].touching))?levels_[i]:behavior::Signal{}};
     }
 }
 }

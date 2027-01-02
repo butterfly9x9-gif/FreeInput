@@ -107,6 +107,7 @@ function connectGyro(button,press,exit){
         if(!gyroSafety.warning||gyroSafety.warning==='missing')reply(!gyroSafety.warning)
         else closeWarning=quaternionReview(gyroSafety.warning,false,reply)
       }
+      if(m.task==='calibrate')deviceMaintenance.calibrate()
       if(m.task==='observe'&&bridge)bridge.postMessage({type,session:probe,seq:m.seq,observe:m.observe,frame:m.frame})
       if(m.task==='state')gestures.sync(m.motion)
       if(m.task==='plotAdjust')gestures.plotEdit(m.k,m.key,m.value)

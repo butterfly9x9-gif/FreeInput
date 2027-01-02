@@ -32,7 +32,7 @@ FreeInput 编辑器回到前台时，桌面客户端通过暂停接口释放映�
 4. 由宿主取得用户授权，显式传入权限位并调用 `fi_runtime_start_v1`。权限不从文档读取。一次准备只允许启动一次。返回 1 表示已开始运行或在等待原设备，实际状态以诊断为准。
    如果需要行为记忆，按[配置事务协议](../mapping/README.md)确认实际启动和已生效的调参。宿主以运行状态为准，单纯获得启动权限或等待重连都不写入记忆。
 5. `fi_runtime_pause_v1(handle, 1)` 暂停并释放，参数 0 恢复。宿主决定前后台策略，运行库自行等待输入和计时。暂停期间仍会尝试恢复原设备的监看，重连后保持暂停，恢复运行前不会送出映射。监看帧的 `segment` 是传感器计时段，转交回放接口时写入 `imuSegment`，`timeNs` 写入 `reportNs`。断开设备时单独发送停止帧。
-   暂停且未在校准时，可调用 `fi_runtime_retune_v1(handle, document)` 重新编译同一配置。仅在动作、输出绑定与端口、传感器要求兼容时替换处理器，保留连接、校准和授权。调用期间由宿主串行访问句柄。返回 0 时不可确认新参数，若要更换输出，请先停止并重新启动。
+   暂停时（包括校准采样中），可调用 `fi_runtime_retune_v1(handle, document)` 重新编译同一配置。仅在动作、输出绑定与端口、传感器要求兼容时替换处理器，保留连接、校准和授权。调用期间由宿主串行访问句柄。返回 0 时不可确认新参数，若要更换输出，请先停止并重新启动。
 6. `fi_runtime_stop_v1(handle)` 需等后台线程完成清理。调用 `fi_runtime_close_v1(&handle)` 也会先停止，成功后清空指针。返回 0 时保留原句柄，读取状态并在问题处理后重试。禁止同时销毁或卸载仍在使用的库。
 
 | 权限位 | 授权范围 |
@@ -56,7 +56,12 @@ Windows 虚拟输出使用项目的 `tools/build-official-bridge.ps1` 生成的 
 
 需要让玩家选择时，在启动参数中加上 `FI_REVIEW_GRAVITY`。首次连接验证失败时，启动调用返回成功，`state=review`，此时尚未隐藏手柄、打开输出或运行映射。请提示玩家推荐使用简单模式，四元数可能产生错误结果。调用 `fi_runtime_resolve_gravity_v1(handle, 1)` 确认继续，传 0 执行默认跳过逻辑，或调用停止接口取消启动。仅在当前连接生效。确认后 `gravity` 保留检测结果，使用 `gravityBlocked` 判断是否实际跳过，确认前不要记录行为记忆。设备未声明加速度计时仍按缺少传感器处理。
 
-在已暂停且包含非穿透陀螺仪处理的会话中调用 `fi_runtime_recalibrate_v1(handle)`。返回 1 表示已受理。保持手柄静止约 3 秒，轮询 `fi_runtime_status_v1` 的 `calibration`、`calibrationSamples`、`sessionBias` 和 `gravity`。采样成功后对本连接的陀螺仪处理使用新零偏，失败保留之前的零偏。原始六轴穿透数据保持原样。停止或断线后清除临时校准，不改写行为参数。
+设备监看和处理陀螺仪的映射会话均可自动校准。连续静止约 10 秒后才会采用本次连接的零偏。映射无需等待校准完成。原始六轴穿透保留原值，零偏不写入配置或行为记忆。
+
+- 监看时通过 `fi_sources_read_v1` 持续读取，调用 `fi_sources_recalibrate_v1` 请求手动校准。经 `fi_sources_poll_v1` 读出的原始报告保持原样。
+- 已暂停且处理陀螺仪的映射会话可调用 `fi_runtime_recalibrate_v1`。返回 1 表示已受理。保持手柄静止约 3 秒，允许期间恢复映射或调整兼容参数。读取 `fi_runtime_status_v1` 的 `calibration`、`calibrationSamples`、`sessionBias` 和 `gravity`。`observing` 为自动观察，`collecting` 为手动采样，`ready` 为成功，`failed` 时仍保留上次有效零偏。
+- 同一物理连接需要在监看和运行间切换时，用 `fi_calibration_create_v1` 创建句柄。先用 `fi_sources_calibration_v1` 在首次读取前关联，关闭监看后用 `fi_runtime_calibration_v1` 在启动前关联。关闭运行会话后可交还监看。宿主须串行交接，同一时刻只允许一个读取者。仅已完成的结果可跨时钟沿用，采样窗口重新开始。拔出、切换设备或关闭宿主时调用 `fi_calibration_free_v1`。未关联句柄时，后端独立管理各自的校准生命周期。
+- 监看 JSON 另含 `gyroBiasDps`（有结果时）、`gyroActive` 和 `triggerActive`（有对应轴时）。组合键和启停条件采用这些状态，显示用的整数百分比只用于绘制。
 
 ## 实体手柄隐藏
 

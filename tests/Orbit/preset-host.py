@@ -56,7 +56,7 @@ def layered_history():
     p["bindings"]["0"]=workspace.row(["X"],[workspace.Q])
     p["params"]={"0|in|X":hold(500),"0|out|"+workspace.Q:dict(repeat=True,hz=6)}
     settings={"in|X":hold(250),"out|"+workspace.Q:dict(repeat=True,hz=12)}
-    layer=dict(id="original",name="开镜",mode="hold",port="LT",rows={"aim":dict(params=settings)})
+    layer=dict(id="original",name="开镜",mode="hold",port="LT",rows={"aim":workspace.row(["X"],[workspace.Q],params=settings)})
     p["behaviorLayers"]=[layer]
     target["behaviorLayers"]=[dict(layer,id="new-ads",rows={})]
     remembered=workspace.confirm(workspace.start(d,view="editor"))
@@ -70,6 +70,17 @@ if not state.exists():
         sample=json.loads((Path(workspace.__file__).parent/"fixtures/mixed-orbit.json").read_bytes())
         confirmed=workspace.confirm(mixed_memory.learned(sample))
         doc=mixed_memory.fresh(confirmed)
+        r=workspace.start(doc,view="editor")
+    elif state.stem=="defaults":
+        doc=workspace.document()
+        ports=["DSE / RS","键盘 / 方向组:W,D,S,A","鼠标 / 左键","键盘 / Q","DSE / R3",
+               "键盘 / E","键盘 / K","键盘 / L","键盘 / Z","DSE / LS","DSE / RS","DSE / RS"]
+        doc["names"]=["测试"+str(i) for i in range(len(ports))]
+        doc["actionIds"]=["action-"+str(i) for i in range(len(ports))]
+        p=doc["profiles"][0]
+        p.pop("controller")
+        p.pop("layout")
+        p["bindings"]={str(i):workspace.row(right=[port]) for i,port in enumerate(ports)}
         r=workspace.start(doc,view="editor")
     elif state.stem=="axes":
         r=axis_history()

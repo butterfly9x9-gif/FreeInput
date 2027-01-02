@@ -45,7 +45,7 @@ void Session::reset(Time now){
     timeline_.disconnect(now,outputs_);
     outputs_.stop(program_,now,changes_);
     inputs_.disconnect(program_);
-    segment_.reset();report_.reset();imu_.reset();sensor_segment_.reset();
+    segment_.reset();report_.reset();imu_.reset();sensor_segment_.reset();bias_.reset();
     clock_=now;
 }
 std::span<const behavior::Change> Session::stop(Time now){
@@ -76,9 +76,13 @@ std::span<const behavior::Change> Session::step(Time now,const behavior::Observa
     for(Time due=next_rule();due&&due<now;due=next_rule())tick(due,nullptr);
     if(f&&f->motion){
         const bool restart=sensor_segment_&&*sensor_segment_!=f->sensor_segment();
-        if(restart||(imu_&&f->measurement-*imu_>motion_gap)){
+        // A new zero must not integrate the previous interval or leave
+        // filter/pose history in old units. Never disconnect unrelated inputs.
+        const bool switched=imu_&&bias_!=f->gyro_bias;
+        bias_=f->gyro_bias;
+        if(restart||switched||(imu_&&f->measurement-*imu_>motion_gap)){
             imu_.reset();
-            inputs_.reset_motion(restart?Inputs::MotionReset::NewSegment:Inputs::MotionReset::Gap);
+            inputs_.reset_motion((restart||switched)?Inputs::MotionReset::NewSegment:Inputs::MotionReset::Gap);
         }
         sensor_segment_=f->sensor_segment();
     }

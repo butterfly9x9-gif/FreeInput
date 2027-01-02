@@ -13,6 +13,8 @@ internal sealed class LiveOutput(CoreWebView2 web,SessionDiagnostics diagnostics
     public Action<string,List<string>>? Frame;
     public Action<string>? Disconnected;
     readonly NativeOutput output=new();
+    CalibrationSession? calibration;
+    public bool AttachMonitor(nint handle)=>SourceScan.AttachCalibration(handle,calibration??=new());
     Task<bool>? retry;
     const string RetryMessage="输出或手柄可见性尚未恢复，请点击重试释放";
     public bool OwnsSource {get;private set;}
@@ -51,6 +53,7 @@ internal sealed class LiveOutput(CoreWebView2 web,SessionDiagnostics diagnostics
                 if(r.GetProperty("cmd").GetString()=="calibrate"){
                     if(OwnsSource&&cancel!=null&&editing&&diagnostics.Sensors?.CanCalibrate==true)
                         output.RequestCalibration();
+                    else if(!OwnsSource&&stream!=0&&editing&&SourceScan.Recalibrate(stream))return;
                     else SendSensors(diagnostics.Sensors);
                     return;
                 }
@@ -82,10 +85,10 @@ internal sealed class LiveOutput(CoreWebView2 web,SessionDiagnostics diagnostics
         diagnostics.Sensors=report;
         try{
             if(web.Source.StartsWith("https://appassets.local/index.html?",StringComparison.Ordinal))
-                web.PostWebMessageAsJson(JsonSerializer.Serialize(new{type="freeinput-sensors",report},Json));
+                web.PostWebMessageAsJson(JsonSerializer.Serialize(new{type="freeinput-sensors",version=prepared?.Version??0,report},Json));
         }catch(Exception e)when(e is InvalidOperationException or COMException){}
     }
-    void Status(string state,string text){
+    void Status(string state,string text,bool warning=false){
         if(state is "idle" or "error" or "release" or "stopping")SendSensors(null);
         if(OwnsSource&&cancel==null){state="release";text=RetryMessage;}
         if(state is "idle" or "error" or "waiting")diagnostics.VisibilityHeld=false;
@@ -93,7 +96,7 @@ internal sealed class LiveOutput(CoreWebView2 web,SessionDiagnostics diagnostics
         try{
             diagnostics.Log("映射 · "+text,state=="error");
             if(web.Source.StartsWith("https://appassets.local/index.html?",StringComparison.Ordinal))
-                web.PostWebMessageAsJson(JsonSerializer.Serialize(new{type=Message,state,text,version=prepared?.Version??0}));
+                web.PostWebMessageAsJson(JsonSerializer.Serialize(new{type=Message,state,text,warning,version=prepared?.Version??0}));
         }catch(Exception e)when(e is InvalidOperationException or COMException){}
     }
     public void Invalidate(){
@@ -109,6 +112,7 @@ internal sealed class LiveOutput(CoreWebView2 web,SessionDiagnostics diagnostics
         stream=0;device=null;
         Invalidate();
         await Stop();
+        calibration?.Dispose();calibration=null;
     }
     internal async Task<bool> Stop(){
         if(prompting)Invalidate();
@@ -193,7 +197,7 @@ internal sealed class LiveOutput(CoreWebView2 web,SessionDiagnostics diagnostics
                         diagnostics.Log("保存行为记忆失败 · "+warning,true);
                         text+=" · 行为记忆未保存";
                     }
-                    Status(state,text);
+                    Status(state,text,warning!=null||diagnostics.Sensors?.GravityNotice.Length>0);
                 });
             }
             void Sensors(SensorReport report)=>window.Dispatcher.InvokeAsync(()=>{
@@ -204,11 +208,12 @@ internal sealed class LiveOutput(CoreWebView2 web,SessionDiagnostics diagnostics
             });
             OwnsSource=true;
             stream=0;
+            var handoff=calibration??throw new InvalidOperationException("手柄校准会话不可用");
             await YieldReader!(source);
             await Task.Factory.StartNew(()=>{
                 bool Review(string reason)=>window.Dispatcher.InvokeAsync(()=>ReviewGravity(s,reason,token))
                     .Task.Unwrap().GetAwaiter().GetResult();
-                output.Run(s.Plan,s.Key,start.Permissions,token,()=>editing,Notify,Preview,Sensors,Review);
+                output.Run(s.Plan,s.Key,start.Permissions,handoff,token,()=>editing,Notify,Preview,Sensors,Review);
             },token,TaskCreationOptions.LongRunning,TaskScheduler.Default);
         }catch(OperationCanceledException)when(token.IsCancellationRequested){}
         catch(Exception e){error=e.Message;}

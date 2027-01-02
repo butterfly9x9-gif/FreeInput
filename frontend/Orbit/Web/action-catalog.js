@@ -172,10 +172,11 @@ const actionsView=(()=>{
 // Defaults belong to their editing domain. Returning a preset never
 // promotes it into successful mapping history.
 const bindingHistory=(()=>{
+  const threshold=20
   function defaults(p,side,id){
-    if(side==='out'||id==='陀螺仪'||id==='触摸板')return {...p}
+    if(side==='out'||id==='陀螺仪'||id==='触摸板'||p.stickShape)return {...p}
     if(isDigital(id))return {trigger:'按下',hold:400,...p}
-    return {threshold:20,gain:100,...p}
+    return {threshold,gain:100,...p}
   }
   // Native records already carry their backend variant identity. Compare
   // editor snapshots only at the paths where the gyro UI stores view state.
@@ -194,7 +195,7 @@ const bindingHistory=(()=>{
     // Operation identity is significant even when two settings look alike.
     if(q.editOperation)q.editOperation={id:q.editOperation.id,kind:q.editOperation.kind,slots:q.editOperation.slots}
     delete q.bindingId
-    if(q.threshold===20)delete q.threshold
+    if(q.threshold===threshold)delete q.threshold
     if(q.gain===100)delete q.gain
     if(q.trigger==='按下')delete q.trigger
     if(q.hold===400)delete q.hold
@@ -238,7 +239,13 @@ const bindingHistory=(()=>{
     return result
   }
   const preferred=entries=>entries
-  function initial(i,side,id){return records(i,side,id)[0]?.settings||{}}
+  function initial(i,side,id){
+    const prior=records(i,side,id)[0]
+    if(prior)return prior.settings
+    if(side==='in'&&!profile().bindings[i]?.in.includes(id)&&stickLayout(id))
+      return {stickShape:stickShape()}
+    return {}
+  }
   function options(i,side,id){return records(i,side,id).map(r=>r.settings)}
   function pick(side,id,p){
     profile().params[paramKey(side,id)]=structuredClone(p)

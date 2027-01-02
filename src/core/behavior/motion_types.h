@@ -31,7 +31,6 @@ struct Motion {
     enum class Gate {Hold,Pause,Toggle} gate{};
     std::vector<Source> members;
     bool any{};
-    Triple bias{};
     int horizontal{1},vertical{};
     Vec sign{1,1};
     Stage space,flat;

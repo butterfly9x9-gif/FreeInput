@@ -8,9 +8,7 @@ const diagnosticPanel=(()=>{
     const stream=nativePads.get(activeInput?.key)
     const fresh=stream?stream.at!==-Infinity&&(stream.driver||performance.now()-stream.at<250):connected
     const sample=fresh?stream?.sample:null
-    const params=profile().params?.[paramKey('in',gyroId)]?.motion
-    const calibration=params?.mode==='穿透'?'穿透模式 · 不使用校准':
-      params?.bias?.length===3?'已保存静止零偏':'未保存静止零偏'
+    const calibration=({ready:'已校准',observing:'自动校准中',collecting:'正在采样',failed:'校准未完成',idle:'等待静止'})[sample?.motion?.calibration]||'未使用'
     const vector=a=>a?.map(v=>Number(v.toFixed(4)))
     return {
       device:activeInput?.name||'未连接手柄',source:stream?.driver||(stream?'原生 HID':activeInput?'标准手柄接口':'无'),
@@ -31,14 +29,14 @@ const diagnosticPanel=(()=>{
       ['实体输入',v.device+(v.transport?' · '+v.transport:'')],
       ['输入快照',v.input+(online?' · '+v.source:'')],
       ['映射输出',rt?.running?'试运行记录中 · 不发送至游戏':s?.live||'未启动'],
-      ['静止校准',v.action+' · '+v.calibration],
+      ['静止校准',v.calibration],
       ['加速度计',v.accelerationG?'已收到数据 · '+Math.hypot(...v.accelerationG).toFixed(2)+' g':'暂无数据'],
       ['最近错误',s?s.lastError||'未记录错误':'未接入桌面服务']
     ]
     if(s?.sensors){
       const g=s.sensors
       if(g.gravity!=='unused')info.push(['重力检测',({checking:'检测中',verified:'已通过',rejected:'数据异常',unconfirmed:'尚未确认'})[g.gravity]])
-      if(g.calibration!=='unavailable')info.push(['会话零偏',g.hasBias?'已校准 · '+g.samples+' 个采样':'沿用配置'])
+      if(g.calibration!=='unavailable')info.push(['会话零偏',g.hasBias?'已校准 · '+g.samples+' 个采样':'暂无零偏'])
     }
     if(s?.validation)info.push(['映射检查',s.validation])
     if(s?.pending)info.push(['待确认配对',s.pending+' 项'])

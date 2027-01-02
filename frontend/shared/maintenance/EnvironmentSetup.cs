@@ -9,7 +9,7 @@ namespace Mapper.Frontend;
 
 // Windows-only environment preparation. Queries never deploy a driver or create
 // virtual devices. Persisted paths are validated again before every session.
-internal sealed class EnvironmentSetup(string settingsPath) {
+internal sealed class EnvironmentSetup(string settingsPath,Func<string?,EnvironmentSetup.CliState>? inspectDriver=null) {
     internal const string DownloadUrl="https://github.com/nefarius/HidHide/releases";
     internal const string HelpUrl="https://docs.nefarius.at/projects/HidHide/Simple-Setup-Guide/";
     internal static string JournalPath=>Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Mapper","hidhide-active.txt");
@@ -86,11 +86,15 @@ internal sealed class EnvironmentSetup(string settingsPath) {
         if(!signature.RootElement.GetProperty("valid").GetBoolean()||signature.RootElement.GetProperty("publisher").GetString()!="Nefarius Software Solutions e.U.")
             throw new InvalidDataException("HidHide 文件未通过官方发布者签名验证，请从官方发布页重新下载安装。不会运行这个文件。");
     }
-    internal static CliState ReadCli(string path,CancellationToken token) => new(
-        EnvironmentChecks.ReadPaths(Run(path,new[]{"--app-list"},token),"app-reg"),
-        EnvironmentChecks.ReadPaths(Run(path,new[]{"--dev-list"},token),"dev-hide"),
-        EnvironmentChecks.ReadFlag(Run(path,new[]{"--cloak-state"},token),"cloak"),
-        EnvironmentChecks.ReadFlag(Run(path,new[]{"--inv-state"},token),"inv"));
+    internal CliState Inspect(string path,CancellationToken token,string? application=null) {
+        token.ThrowIfCancellationRequested();
+        if(inspectDriver!=null)return inspectDriver(application);
+        // The legacy desktop client has no runtime DLL. Only it reads CLI text.
+        return new(EnvironmentChecks.ReadPaths(Run(path,new[]{"--app-list"},token),"app-reg"),
+            EnvironmentChecks.ReadPaths(Run(path,new[]{"--dev-list"},token),"dev-hide"),
+            EnvironmentChecks.ReadFlag(Run(path,new[]{"--cloak-state"},token),"cloak"),
+            EnvironmentChecks.ReadFlag(Run(path,new[]{"--inv-state"},token),"inv"));
+    }
     // Hold the same native-session mutex on a single worker thread throughout
     // inspection/archive. Never release a thread-affine mutex across await.
     internal static T Exclusive<T>(Func<T> action,string mutexName=@"Local\MapperSelectedHidHideSession") {
@@ -108,7 +112,7 @@ internal sealed class EnvironmentSetup(string settingsPath) {
         try{hid=Exclusive(()=>{
             var cli=SelectedCli();
             if(cli==null)return new Item("missing","没有找到 HidHide。可打开官方发布页安装，完成后重启 Windows 并重新检测。");
-            ValidateCli(cli,token);var state=ReadCli(cli,token);
+            ValidateCli(cli,token);var state=Inspect(cli,token);
             if(state.Inverse)return new Item("inverse","HidHide 使用了反向应用列表。当前映射流程不支持该模式；请先检查已有软件的配置。",cli);
             if(!state.Cloak)inactiveHiddenDevices=state.Hidden.Order(StringComparer.OrdinalIgnoreCase).ToArray();
             return new Item("ready",inactiveHiddenDevices.Length>0?"HidHide 全局隐藏已关闭，但列表中有原有设备。启动映射时会说明影响并请你确认，再开启隐藏。":"官方签名和驱动查询已通过。设备隐藏只会在你确认启动会话后执行。",cli,FileVersionInfo.GetVersionInfo(cli).FileVersion);
@@ -116,7 +120,7 @@ internal sealed class EnvironmentSetup(string settingsPath) {
         return new Report(admin&&hid.state=="ready"&&!pending&&recovery.state=="clear",admin,hid,output,recovery,pending,DateTimeOffset.UtcNow.ToString("O"),inactiveHiddenDevices);
     },token);
     internal Task SetCli(string path,CancellationToken token)=>Task.Run(()=>Exclusive(()=>{
-        ValidateCli(path,token);ReadCli(path,token); // validate before replacing saved setting
+        ValidateCli(path,token);Inspect(path,token); // validate before replacing saved setting
         var json=JsonSerializer.Serialize(new{version=1,hidHideCli=Path.GetFullPath(path)});
         Directory.CreateDirectory(Path.GetDirectoryName(settingsPath)!);
         File.WriteAllText(settingsPath+".tmp",json);File.Move(settingsPath+".tmp",settingsPath,true);return true;
@@ -128,7 +132,7 @@ internal sealed class EnvironmentSetup(string settingsPath) {
         var record=ReadJournal();
         var cli=SelectedCli()??throw new IOException("请先安装或选择 HidHide。");
         ValidateCli(cli,token);
-        var current=ReadCli(cli,token);
+        var current=Inspect(cli,token,record.App);
         return EnvironmentChecks.Differences(record,current.Apps,current.Hidden,current.Cloak,current.Inverse).Distinct().ToArray();
     }),token);
     static EnvironmentChecks.Recovery ReadJournal(){
@@ -139,7 +143,7 @@ internal sealed class EnvironmentSetup(string settingsPath) {
         if(!File.Exists(JournalPath))return new{archived=false};
         var record=ReadJournal();
         var cli=SelectedCli()??throw new IOException("未找到 HidHide，无法核对恢复状态。");
-        ValidateCli(cli,token);var state=ReadCli(cli,token);
+        ValidateCli(cli,token);var state=Inspect(cli,token,record.App);
         if(!EnvironmentChecks.IsRestored(record,state.Apps,state.Hidden,state.Cloak,state.Inverse))throw new InvalidOperationException("尚未恢复到记录中的原状态。请在 HidHide 配置工具中核对；FreeInput 不会清空其他软件的设置。恢复记录已保留。");
         var folder=Path.Combine(Path.GetDirectoryName(JournalPath)!,"recovered");Directory.CreateDirectory(folder);
         File.Move(JournalPath,Path.Combine(folder,"hidhide-"+DateTime.UtcNow.ToString("yyyyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N")+".txt"));

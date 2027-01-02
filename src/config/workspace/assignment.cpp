@@ -31,35 +31,16 @@ Transfer capture(const Profile& p,const string& id){
     }
     return value;
 }
-Object& overrides(Profile& p,const string& layer){
+Object& layer_rows(Profile& p,const string& layer){
     return object(object(editable(p,layer)).at("rows"));
-}
-void preserve_dependents(Workspace& w,const Strings& ids){
-    auto& p=w.current();
-    const auto document=active_projection(w);
-    for(View layer:View(p.metadata)["behaviorLayers"].list()){
-        auto& patches=overrides(p,required(layer["id"]));
-        const auto local=layer_profile(document,layer,p.connected);
-        for(auto& id:ids){
-            if(!present(local,id)||!patches.contains(id))continue;
-            auto& patch=object(patches.at(id));
-            auto transfer=capture(local,id);
-            for(auto side:sides){
-                patch[name(side)]=strings(local.rows.at(id).links[side].ports);
-                for(auto& [port,preset]:transfer.links[side])
-                    object(patch["params"])[name(side)+"|"+port]=std::move(preset.data);
-            }
-        }
-    }
 }
 void remove_rows(Workspace& w,const string& source,const Strings& ids){
     auto& p=w.current();
     if(!source.empty()){
-        auto& rows=overrides(p,source);
+        auto& rows=layer_rows(p,source);
         for(const auto& id:ids)rows.erase(id);
         return;
     }
-    preserve_dependents(w,ids);
     for(auto& id:ids){
         p.rows.erase(id);
         const string prefix=std::to_string(&w.find(id)-w.actions.data())+"|";
@@ -121,10 +102,8 @@ void assign_actions(Workspace& w,View cmd,Result& result){
     });
     if(move||remove)remove_rows(w,source,ids);
     for(auto& target:targets){
-        if(!target.empty()){
-            auto& rows=overrides(base,target);
-            for(auto& id:ids)check(!rows.contains(id),"target already contains action");
-        }
+        // place() checks actual local membership. A parameter draft alone
+        // does not assign the action or reserve an endpoint in this layer.
         in_layer(w,target,result,[&]{
             for(auto& value:values)
                 place(w,value,move,move||cmd["carry"].flag(source.empty()),result);

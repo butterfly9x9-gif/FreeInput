@@ -393,7 +393,8 @@ with tempfile.TemporaryDirectory() as root:
         p['params']={'0|in|陀螺仪':input_binding(1)['settings'],'0|out|鼠标 / 移动':output['settings']}
         def layer(id,rows):
             return dict(id=id,name='开镜',conditions=[dict(system='cursor',state='visible',event='hold')],rows=rows)
-        p['behaviorLayers']=[layer('ads',{'aim':{'params':{'in|陀螺仪':input_binding(2)['settings']}}})]
+        p['behaviorLayers']=[layer('ads',{'aim':{**p['bindings']['0'],'params':{
+            'in|陀螺仪':input_binding(2)['settings'],'out|鼠标 / 移动':output['settings']}}})]
         doc['profiles'].append(dict(profileId='fresh',bindings={},params={},behaviorLayers=[layer('new',{})]))
         r=edit(dict(id='setup',expected=0,document=doc,commands=[]))
         r=edit(dict(state=r['state'],id='start',expected=r['revision'],session='test',started='p'))

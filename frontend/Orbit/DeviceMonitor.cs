@@ -143,7 +143,10 @@ internal sealed class DeviceMonitor(CoreWebView2 web,SessionDiagnostics diagnost
                     stream=await Task.Run(()=>scan.Open(key));
                     if(closed||epoch!=generation)continue;
                     if(stream==0)Failed();
-                    else Publish("等待首帧");
+                    else if(!Live.AttachMonitor(stream)){
+                        await Close();
+                        Failed();
+                    }else Publish("等待首帧");
                 }
                 if(closed||epoch!=generation)continue;
                 if(stream!=0){

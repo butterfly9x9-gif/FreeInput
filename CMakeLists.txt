@@ -62,6 +62,7 @@ if(MAPPER_BUILD_WINDOWS_PLATFORM)
     target_link_libraries(mapper_platform_windows_output PUBLIC mapper_output_portable PRIVATE user32)
 
     add_library(mapper_platform_windows_hidhide STATIC
+        src/platform/windows/hidhide/driver_snapshot.cpp
         src/platform/windows/hidhide/hidhide_host.cpp)
     target_link_libraries(mapper_platform_windows_hidhide PUBLIC mapper_contracts PRIVATE advapi32 cfgmgr32)
 

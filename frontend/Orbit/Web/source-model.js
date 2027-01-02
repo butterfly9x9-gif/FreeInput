@@ -54,8 +54,10 @@ const sourceModel=(()=>{
       keys[id]=travel[id]>=.5
     })
     return {native:true,keys,travel,axes,touch:f.touch,transport:['未知','USB','蓝牙','其他'][d.bus],
+      conditions:{gyro:f.gyroActive,triggers:d.driver==="joycon-pair"||d.kind==="通用 HID"?null:f.triggerActive},
       gyro:f.angular.map(v=>clampUnit(v*180/(300*Math.PI))),
       motion:f.gyro&&f.motionSample!==false?{
+        calibration:f.calibration,gyroBiasDps:f.gyroBiasDps,
         measurementNs:f.measurementNs??f.timeNs,segment:f.segment,angular:f.angular.map(v=>v*180/Math.PI),
         acceleration:f.accel&&f.gravity?.length===3&&f.gravity.every(Number.isFinite)?f.gravity.map(v=>v/9.80665):null
       }:null}
@@ -84,6 +86,7 @@ const sourceSession=(()=>{
     if(p?.type==='orbit-list'){
       selected=p.key
       state=p.state
+      if(state!=='已连接')deviceMaintenance.monitorSensor(null)
       gyroSafety.connect(state==='已连接'?selected:null)
       list=p.items?.map(sourceModel.describe)||[]
       if(live&&(selected!==live.key||state!=='已连接')){
@@ -110,6 +113,7 @@ const sourceSession=(()=>{
     if(!d)return
     const f=p.frame
     gyroSafety.observe(f)
+    if(f.gyro&&f.calibration)deviceMaintenance.monitorSensor(f)
     if(!live||['buttons','axes','hats','gyro','contacts','accel'].some(k=>live[k]!==f[k])){
       const {buttons,axes,hats,gyro,contacts,accel}=f
       live=sourceModel.describe({...d,buttons,axes,hats,gyro,contacts,accel})

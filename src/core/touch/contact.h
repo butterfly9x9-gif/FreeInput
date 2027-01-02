@@ -4,14 +4,14 @@
 #include <map>
 
 namespace mapper::core::behavior {
-// One-shot consumption belongs to the landing, not a recognizer. Multiple
-// subscribers may receive the same hit in one report, never a later replay.
+// Track the first delivery for this landing. Concurrent recognizers each
+// have their own threshold. A later subscriber cannot replay a spent swipe.
 class SwipeCycle {
     std::map<int,Time> consumed_;
 public:
     void observe(std::span<const Finger> fingers);
-    bool accept(int id,Time report){
-        return consumed_.try_emplace(id,report).first->second==report;
+    bool accept(int id,Time report,Time subscribed_since){
+        return consumed_.try_emplace(id,report).first->second>=subscribed_since;
     }
 };
 // A processor only sees contacts, the physical click and the report clock.
@@ -31,6 +31,7 @@ struct TouchState {
         Vec point{};
     };
     std::map<int,Track> tracks;
+    std::optional<Time> subscribed_since;
     // Local to this continuous region, never shared by the whole surface.
     std::optional<int> owner;
     Signal read(const TouchInput&,ContactReport);
