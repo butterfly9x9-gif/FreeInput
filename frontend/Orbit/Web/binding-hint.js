@@ -122,6 +122,8 @@ const bindingHint=(()=>{
     if(b.ownerDocument!==document||!b.matches(control))return
     const d=b.dataset,side=d.end||d.memory||mode,id=d.id||d.port||d.recall
     if(side==='out'&&d.id&&document.querySelector('.directionBar.editing'))return
+    const pair=d.id&&padDefaults.hint(side,id)
+    if(pair)return {text:pair,delay:165}
     const stickZone=d.id&&b.matches('.stick,.stickPress')
     const record=memory()[side].includes(id)
     if(!stickZone&&!d.chordOwner&&!record)return

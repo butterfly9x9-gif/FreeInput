@@ -25,8 +25,10 @@ struct Review {
     // Copy the effective references while the exact branch that was
     // compiled still exists. Never reconstruct a receipt from editor rows.
     struct Port { std::string name; bool needs_gravity; json::Value settings; std::string owner; };
-    struct Ports { std::vector<Port> inputs,outputs; };
+    struct Ports { std::vector<Port> inputs,outputs; bool implicit{}; };
     using Admitted=std::map<std::string,Ports>;
+    // Resolved fallback routes are part of the same inspection as the execution graph.
+    json::Value::Object pad_routes;
     Admitted admitted;
     std::map<std::string,Admitted> layer_ports;
     // Display names never participate in resource identity or routing.

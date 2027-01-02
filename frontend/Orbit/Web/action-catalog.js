@@ -110,6 +110,7 @@ const actionsView=(()=>{
     render()
   }
   function move(n){
+    padDefaults.leave()
     const items=list(),pos=items.indexOf(current)
     if(!items.length)return
     if(filter!=='all'&&items.length===1&&retained)return scope(false)
@@ -124,6 +125,7 @@ const actionsView=(()=>{
     }
   }
   function go(i){
+    padDefaults.leave()
     if(!catalog().all.includes(i))return
     const items=list(),delta=items.indexOf(i)-items.indexOf(current)
     if(!items.includes(i)){current=i;scope(false)}
@@ -178,35 +180,23 @@ const bindingHistory=(()=>{
     if(isDigital(id))return {trigger:'按下',hold:400,...p}
     return {threshold,gain:100,...p}
   }
-  // Native records already carry their backend variant identity. Compare
-  // editor snapshots only at the paths where the gyro UI stores view state.
-  // Standalone browser previews have no SDK. They only write these three UI fields.
-  const motionView=globalThis.freeInputMapping?.motionView??['camera','selected','focus']
+  // Apply the SDK's display-only fields strictly to their owning records.
+  // Standalone previews lack the native contract.
+  const editorView=globalThis.freeInputMapping?.editorView??{
+    motion:globalThis.freeInputMapping?.motionView??['camera','expanded','panelOpen','viewport','selected','focus'],
+    analogOutput:['editAxis']
+  }
   function stable(p){
-    const motion=p?.motion,common=p?.operationTemplate?.common?.motion
+    const common=p?.operationTemplate?.common
+    const fields=new Map()
+    for(const [key,ignore] of Object.entries(editorView)){
+      for(const section of [p?.[key],common?.[key]])if(section)fields.set(section,ignore)
+    }
     return JSON.stringify(p,(_,v)=>{
       if(!v||typeof v!=='object'||Array.isArray(v))return v
-      const view=v===motion||v===common
-      return Object.fromEntries(Object.keys(v).sort().filter(k=>!view||!motionView.includes(k)).map(k=>[k,v[k]]))
+      const ignored=fields.get(v)
+      return Object.fromEntries(Object.keys(v).sort().filter(k=>!ignored?.includes(k)).map(k=>[k,v[k]]))
     })
-  }
-  function signature(side,p){
-    const q={...p}
-    // Operation identity is significant even when two settings look alike.
-    if(q.editOperation)q.editOperation={id:q.editOperation.id,kind:q.editOperation.kind,slots:q.editOperation.slots}
-    delete q.bindingId
-    if(q.threshold===threshold)delete q.threshold
-    if(q.gain===100)delete q.gain
-    if(q.trigger==='按下')delete q.trigger
-    if(q.hold===400)delete q.hold
-    if(side==='in'){
-      if(q.trigger!=='长按')delete q.hold
-      if(q.trigger!=='双击')delete q.doubleMs
-      if(q.trigger!=='松开')delete q.releaseMs
-      if(q.trigger!=='组合键')for(const k of ['members','order','any','chordMs'])delete q[k]
-      if(!q.exclusive)delete q.exclusive
-    }else if(!q.repeat)delete q.hz
-    return stable(q)
   }
   const context=()=>libraryKey(layers.current())
   // Keep native ordinals, including gaps left by other layers' presets.
@@ -303,5 +293,5 @@ const bindingHistory=(()=>{
     document.body.append(dlg);dlg.showModal()
     return true
   }
-  return {ports,stable,options,records,preferred,initial,choose,pick,signature,defaults,labels}
+  return {ports,stable,options,records,preferred,initial,choose,pick,defaults,labels}
 })()

@@ -98,7 +98,7 @@ void Session::process(Time now,const Observation* f,std::span<const int> manual,
                 sample.include_turns(s.v);
                 sample.control.v={};
             }
-            auto v=state.mouse(r,sample,now,{fresh,signals_.interval,signals_.report_interval});
+            auto v=state.mouse(r,sample,now,{fresh,signals_.interval});
             auto& total=r.is<MouseSpeed>()?velocity_:counts_;
             total.x+=v.x;total.y+=v.y;
             break;

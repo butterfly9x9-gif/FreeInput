@@ -71,6 +71,482 @@ def shared_row(profile,index):
     return result
 
 
+class PadDefaults(unittest.TestCase):
+    def make(self,*models):
+        doc=one()
+        p=doc["profiles"][0]
+        p.update(bindings={},params={},padDefaults={m:{} for m in models})
+        p["controller"]["ports"]=["A","B","BackL","R3","RS","LT","RT","陀螺仪","触摸板"]
+        return doc,p
+
+    def test_position_and_full_travel_at_the_virtual_device_boundary(self):
+        doc,p=self.make("Xbox","DS4","Switch 1","Switch 2","DSE")
+        data=[frame(i,keys=[int(i==1),0,0,0],axes=[0,0,1000,0,t,-32768])
+              for i,t in enumerate([-32768,-26000,15000,-32768])]
+        trace=run(doc,data)
+        for pad,button in [("xbox","a"),("ds4","a"),("switch1","b"),("switch2","b"),("dse","a")]:
+            self.assertEqual(edges(trace,f"pad/{pad}/{button}"),[(1,True),(2,False)])
+            self.assertAlmostEqual(events(trace,f"pad/{pad}/RS")[0]["value"][0],1000/32767)
+        self.assertAlmostEqual(events(trace,"pad/dse/LT")[0]["value"][0],6768/65535)
+        self.assertEqual(edges(trace,"pad/switch1/zl"),[(2,True),(3,False)])
+        self.assertEqual(events(trace),events(stream(dict(document=doc),data)))
+
+    def test_override_claims_physical_input_only_and_unbind_restores(self):
+        doc,p=self.make("Xbox")
+        p["bindings"]["0"]={"in":["A"],"out":["Xbox / B"]}
+        data=[frame(i,keys=keys) for i,keys in enumerate(([0,0],[1,0],[1,1],[0,1],[0,0]))]
+        trace=run(doc,data)
+        self.assertEqual(edges(trace,"pad/xbox/b"),[(1,True),(4,False)])
+        self.assertFalse(events(trace,"pad/xbox/a"))
+        p["bindings"]["0"]={"in":["BackL"],"out":["Xbox / A"]}
+        trace=run(doc,data)
+        self.assertEqual(edges(trace,"pad/xbox/a"),[(1,True),(3,False)])
+        p["padDefaults"]["Xbox"]["disabled"]=["A"]
+        self.assertFalse(events(run(doc,data),"pad/xbox/a"))
+
+    def test_raw_sensors_ignore_unbound_editor_drafts_and_yield_to_gyro_override(self):
+        doc,p=self.make("DSE")
+        p["touchBoard"]={"raw":False,"zones":[]}
+        data=[gyro(0,y=12,touch=[[.3,.6,1]],keys=[0,0,0,0,1]),gyro(3,y=97,touch=[[.1,.2,1]])]
+        trace=run(doc,data)
+        self.assertAlmostEqual(events(trace,"pad/dse/imu")[1]["gyroRadS"][1],math.radians(97))
+        first,last=events(trace,"pad/dse/touch")
+        self.assertTrue(first["touchClick"])
+        self.assertFalse(last["touchClick"])
+        self.assertEqual(last["touch"][0]["x"],.1)
+        p["bindings"]["0"]={"in":["陀螺仪"],"out":["DSE / RS"]}
+        p["params"]["0|in|陀螺仪"]={"motion":{"mode":"简单"}}
+        report=run(doc,data,issues=True)["inspection"]
+        self.assertFalse(report["issues"])
+        self.assertNotIn("pad/dse/imu",report["targets"])
+        self.assertTrue(any(a.get("implicit") and a["name"].endswith("RS") for a in report["actions"]))
+
+    def test_split_axis_claims_vector_without_claiming_press(self):
+        doc,p=self.make("DSE")
+        p["bindings"]["0"]={"in":["RS X+"],"out":["键盘 / Q"]}
+        trace=run(doc,[frame(0),frame(4,keys=[0,0,0,1],axes=[0,0,25000,0])])
+        self.assertFalse(events(trace,"pad/dse/RS"))
+        self.assertTrue(events(trace,"pad/dse/r3"))
+        self.assertTrue(any("key" in item["target"] for item in events(trace)))
+
+    def test_layer_switch_release_and_parallel_routes(self):
+        doc,p=self.make("Xbox")
+        p["behaviorLayers"]=[
+            dict(id="shop",name="商店",mode="hold",port="LT",rows={},padDefaults={"DS4":{}}),
+            dict(id="map",name="地图",mode="hold",port="RT",rows={"a":{"in":["A"],"out":["DSE / ○"]}})]
+        # Existing down buttons release on suspension. Only a fresh press
+        # belongs to the incoming layer(s), even when the control is the same.
+        data=[BehaviorLayers.tick(i,a=a,b=0,lt=lt,rt=rt)
+              for i,(a,lt,rt) in enumerate([(1,0,0),(1,90,0),(0,90,90),(1,90,90),
+                                            (1,0,90),(1,0,0),(0,0,0),(1,0,0)])]
+        data.append(frame(8,stop=True))
+        trace=run(doc,data)
+        self.assertEqual(edges(trace,"pad/xbox/a"),[(0,True),(1,False),(7,True),(8,False)])
+        self.assertEqual(edges(trace,"pad/ds4/a"),[(3,True),(4,False)])
+        self.assertEqual(edges(trace,"pad/dse/b"),[(3,True),(5,False)])
+        self.assertEqual(events(trace),events(stream(dict(document=doc),data)))
+
+
+class PadWorkspace(unittest.TestCase):
+    """Exercise the editor protocol, stored data and actual per-frame outputs together."""
+    def setUp(self):
+        from workspace_api import editor
+        self.send=editor(lib)
+        self.profile=dict(profileId="main",name="测试",bindings={},params={},controller=dict(
+            kind="DSE",key="a",signature="b",accel=True,gyro=True,
+            ports=["A","B","X","Y","FnL","LT","LS","RS","陀螺仪","触摸板"]))
+        self.doc=dict(profile=0,names=["瞄准","交互"],actionIds=["aim","use"],history={},profiles=[self.profile])
+
+    def start(self,*ops,**kw):
+        return self.send(dict(document=self.doc,commands=ops,view="editor",expected=0,id="start",**kw))
+
+    def follow(self,r,**kw):
+        return self.send(dict(state=r["state"],view="editor",expected=r["revision"],id=str(r["revision"]+1),**kw))
+
+    def remembered(self,r):
+        self.assertEqual(r["document"]["history"],{})
+        return self.follow(r,started="main",session="game")["document"]["history"]
+
+    @staticmethod
+    def travel(keys=None):
+        return [frame(i,axes=[0,0,0,0,int(v*65535/100)-32768,-32768],keys=keys or [])
+                for i,v in enumerate((0,1,10,19,21,50,100,0))]
+
+    def test_quick_and_completion_use_same_trigger_travel_but_keep_manual_band(self):
+        quick=dict(op="quick",input="LT",output="DSE / R2")
+        fresh=self.start(quick)
+        self.profile["bindings"]["0"]={"in":[],"out":["DSE / R2"]}
+        completed=self.start(quick)
+        traces=[]
+        for result,index in ((fresh,"2"),(completed,"0")):
+            h=self.remembered(result)[index]
+            self.assertEqual(h["settings"][index+"|in|LT"]["axisBand"],[0,100])
+            traces.append(events(run(result["document"],self.travel()),"pad/dse/RT"))
+        self.assertEqual(traces[0],traces[1])
+        self.assertAlmostEqual(traces[0][0]["value"][0],.01,places=4)
+        self.profile["bindings"]["0"]={"in":["LT"],"out":[]}
+        self.profile["params"]["0|in|LT"]=dict(axisBand=[40,100])
+        manual=self.start(quick)
+        saved=self.remembered(manual)["0"]["settings"]
+        self.assertEqual(saved["0|in|LT"]["axisBand"],[40,100])
+        analog=events(run(manual["document"],self.travel()),"pad/dse/RT")
+        self.assertEqual(analog[0]["atNs"],5_000_000)
+        self.assertAlmostEqual(analog[0]["value"][0],1/6,places=4)
+
+    def test_edit_one_default_keeps_other_device_threshold_and_layer_memory(self):
+        defaults={"DSE":{},"Switch 1":{}}
+        self.profile.update(padDefaults=defaults,behaviorLayers=[
+            dict(id="shop",name="商店",mode="hold",port="B",rows={},padDefaults=defaults)])
+        op=dict(op="promotePad",input="LT",output="DSE / L2",side="out")
+        initial=self.start(dict(op,settings={}))
+        self.assertFalse(initial["affected"])
+        settings=dict(analogOutput=dict(type="trigger",route="x",paths=dict(x=dict(mode="continuous",limit=90))))
+        for layer,name in [("",""),("shop","商店")]:
+            edited=self.follow(initial,commands=[dict(op,settings=settings,layer=layer)])
+            h,=self.remembered(edited).values()
+            self.assertEqual(h["out"],["DSE / L2"])
+            self.assertEqual(h["layerSources"]["in|LT"],[[name]])
+            self.assertEqual(h["settings"]["2|out|DSE / L2"],settings)
+            for shop in (0,1):
+                data=self.travel([0,shop])
+                result=run(edited["document"],data)
+                self.assertEqual(edges(result,"pad/switch1/zl"),[(4,True),(7,False)])
+                expected=.9 if bool(shop)==bool(layer) else 1
+                self.assertAlmostEqual(events(result,"pad/dse/LT")[-2]["value"][0],expected)
+                self.assertEqual(events(result),events(stream(dict(document=edited["document"]),data)))
+            undone=self.follow(edited,undo=str(initial["revision"]+1))
+            self.assertEqual(undone["document"]["names"],self.doc["names"])
+            self.assertEqual(undone["padRoutes"],initial["padRoutes"])
+
+    def test_quick_capture_gate_thresholds_duplicate_and_ambiguity(self):
+        self.profile["behaviorLayers"]=[dict(id="shop",name="商店",mode="hold",port="LT",
+                                            rows={},padDefaults={"DSE":{}})]
+        direct=dict(op="quick",layer="shop",input="A",output="DSE / ×")
+        same=self.start(direct)
+        self.assertFalse(same["affected"])
+        self.assertEqual(self.remembered(same),{})
+        with self.assertRaisesRegex(ValueError,"held layer"):
+            self.start(dict(direct,input="LT"))
+        sample=dict(down=["LT"],held=[],sticks={"RS":.7},travel={"LT":.9})
+        pick=dict(op="quick",layer="shop",output="DSE / LS",padSample=sample)
+        for value,held in ((.7,[]),(.39,["RS"])):
+            r=self.start(dict(pick,padSample=dict(sample,held=held,sticks={"RS":value})))
+            h,=self.remembered(r).values()
+            self.assertEqual(h["in"],["RS"])
+            self.assertEqual(h["layerSources"]["in|RS"],[["商店"]])
+        for override in (dict(down=["LT","A"]),dict(sticks={"RS":.39}),dict(held=["RS"],sticks={"RS":.37})):
+            with self.assertRaisesRegex(ValueError,"ambiguous"):
+                self.start(dict(pick,padSample=dict(sample,**override)))
+        with self.assertRaisesRegex(ValueError,"quick input changed"):
+            self.start(dict(pick,input="A"))
+
+    def test_only_executable_bindings_claim_inputs_and_disabled_stays_disabled(self):
+        data=[frame(0),frame(5,axes=[0,0,26000,0])]
+        self.profile["padDefaults"]={"DSE":{}}
+        for outputs,reason in [([],"incomplete"),(["DSE / 陀螺仪"],"incompatible")]:
+            self.profile["bindings"]={"0":{"in":["RS"],"out":outputs}}
+            self.profile["params"]={"0|out|DSE / 陀螺仪":dict(analogOutput=dict(type="imu",imuMode="raw"))} if outputs else {}
+            for muted in (False,True):
+                self.profile["padDefaults"]["DSE"]["disabled"]=["RS"] if muted else []
+                result=self.start()
+                route,=[p for p in result["padRoutes"][""] if p["input"]=="RS"]
+                self.assertFalse(route["occupied"])
+                self.assertEqual(route["disabled"],muted)
+                trace=run(result["document"],data,issues=True)
+                self.assertIn(reason,[i["code"] for i in trace["inspection"]["issues"]])
+                self.assertEqual(bool(events(trace["frames"],"pad/dse/RS")),not muted)
+
+    def test_explicit_motion_wins_even_with_a_parallel_layer_and_returns_on_exit(self):
+        dst="DSE / 陀螺仪"
+        settings=dict(analogOutput=dict(type="imu",imuMode="match",space="world"))
+        self.profile["padDefaults"]={"DSE":{}}
+        row={"in":["RS"],"out":[dst]}
+        self.profile.update(bindings={"0":row},params={"0|out|"+dst:settings})
+        for multi in (False,True):
+            if multi:
+                self.profile.update(bindings={},params={},behaviorLayers=[
+                    dict(id="shop",name="商店",mode="hold",port="A",rows={},padDefaults={"DSE":{}}),
+                    dict(id="map",name="地图",mode="hold",port="B",
+                         rows={"aim":dict(row,params={"out|"+dst:settings})})])
+            session=self.start()
+            if not multi:
+                route,=[p for p in session["padRoutes"][""] if p["output"]==dst]
+                self.assertTrue(route["targetOccupied"])
+            data=[gyro(i,y=12,keys=[int(i>0),int(0<i<64)],axes=[0,0,26000,0,-32768,-32768])
+                  for i in range(0,84,4)]
+            out=run(session["document"],data)
+            imu=events(out,"pad/dse/imu")
+            self.assertAlmostEqual(next(e for e in imu if e["atNs"]==60_000_000)["gyroRadS"][1],
+                                   math.pi*26000/32767,places=4)
+            if multi:
+                self.assertAlmostEqual(imu[-1]["gyroRadS"][1],math.radians(12),places=4)
+            self.assertEqual(events(out),events(stream(dict(document=session["document"]),data)))
+
+    def test_every_pad_pair_can_become_explicit_without_claiming_other_models(self):
+        self.profile["padDefaults"]={m:{} for m in ("DSE","DS4","Xbox","Switch 1","Switch 2")}
+        ports="A B X Y LB RB LT RT LS RS L3 R3 View Menu ↑ ↓ ← → M1 Capture BackL BackR FnL FnR Mute 陀螺仪 触摸板"
+        self.profile["controller"].update(contacts=2,ports=ports.split())
+        routes=self.start()["padRoutes"][""]
+        self.assertGreaterEqual(len(routes),109)
+        for route in routes:
+            i,o=route["input"],route["output"]
+            with self.subTest(source=i,target=o):
+                self.profile["bindings"]={"0":{"in":[i],"out":[o]}}
+                self.profile["params"]={"0|in|"+i:route["source"],"0|out|"+o:route["target"]}
+                result=self.start()
+                self.assertFalse(result["inspection"]["issues"])
+                self.assertEqual([x["output"] for x in result["padRoutes"][""] if x["occupied"]],[o])
+
+    def test_manual_raw_touch_and_second_pad_default_have_distinct_owners(self):
+        self.profile.update(padDefaults={"DS4":{},"DSE":{}},
+            bindings={"0":{"in":["触摸板"],"out":["DSE / 触摸板"]}},
+            params={"0|in|触摸板":dict(passTouch=True,touchMode="raw"),
+                    "0|out|DSE / 触摸板":dict(touchOutput=dict(mode="raw"))})
+        result=self.start()
+        data=[frame(0,touch=[[.3,.6,1]]),frame(4,touch=[[.2,.7,1]]),frame(8,touch=[])]
+        trace=run(result["document"],data)
+        for model in ("dse","ds4"):
+            contact=events(trace,"pad/"+model+"/touch")
+            self.assertEqual([e["touch"][0]["x"] for e in contact[:-1]],[.3,.2])
+            self.assertEqual(contact[-1]["touch"],[])
+        self.assertEqual(events(trace),events(stream(dict(document=result["document"]),data)))
+        h,=self.remembered(result).values()
+        self.assertEqual(h["out"],["DSE / 触摸板"])
+
+    def test_touch_quick_position_does_not_inherit_raw_sensor(self):
+        self.profile["padDefaults"]={"DSE":{}}
+        dst="DSE / 触摸板"
+        result=self.start(dict(op="quick",input="A",output=dst))
+        h,=self.remembered(result).values()
+        self.assertEqual(h["settings"]["2|out|"+dst],{})
+        trace=run(result["document"],[frame(i,keys=[int(i==1)],touch=[[.1,.7,1]]) for i in range(3)])
+        touch=events(trace,"pad/dse/touch")
+        self.assertEqual([(p["x"],p["y"]) for p in touch[0]["touch"]],[(.5,.5)])
+        self.assertEqual(touch[-1]["touch"],[])
+
+    def test_axis_focus_does_not_retune_duplicate_history_or_block_completion(self):
+        dst="DSE / RS"
+        key="0|out|"+dst
+        self.profile["bindings"]={"0":{"in":["RS"],"out":[dst]}}
+        axes=dict(type="stick",route="split",editAxis="x",
+                  paths={k:dict(mode="continuous",limit=85,full=360) for k in "xy"})
+        self.profile["params"]={key:dict(analogOutput=axes)}
+        first=self.follow(self.start(),started="main",session="first")
+        path=["profiles","0","params",key,"analogOutput"]
+        viewed=self.follow(first,edits=[dict(path=path+["editAxis"],value="y")])
+        self.assertFalse(viewed["executionChanged"])
+        again=self.follow(viewed,started="main",session="second")
+        data=[frame(i,axes=[0,0,10000*i,3000*i]) for i in range(4)]
+        out=events(run(first["document"],data))
+        self.assertTrue(out)
+        self.assertEqual(out,events(run(again["document"],data)))
+        h=again["document"]["history"]["0"]
+        self.assertNotIn("editAxis",h["settings"][key]["analogOutput"])
+        self.assertFalse(h.get("variants",{}).get("out|"+dst))
+        self.doc["history"]=histo=copy.deepcopy(again["document"]["history"])
+        # A document saved by a previous editor can already contain both views.
+        old=copy.deepcopy(h["settings"][key])
+        old["analogOutput"]["editAxis"]="x"
+        histo["0"]["variants"]={"out|"+dst:[old]}
+        histo["0"]["layerSources"]["out|"+dst]=[[""],["商店"]]
+        self.profile.update(bindings={},params={})
+        auto=self.start(dict(op="bind",action="aim",side="in",port="RS"))
+        self.assertEqual(auto["document"]["profiles"][0]["bindings"]["0"]["out"],[dst])
+        self.assertEqual(set(auto["document"]["history"]["0"]["layerSources"]["out|"+dst][0]),{"","商店"})
+        self.assertEqual(events(run(auto["document"],data)),out)
+        changed=self.follow(again,edits=[dict(path=path+["paths","y","limit"],value=35)])
+        self.assertTrue(changed["executionChanged"])
+        third=self.follow(changed,started="main",session="third")
+        self.assertEqual(len(third["document"]["history"]["0"]["variants"]["out|"+dst]),1)
+        self.assertNotEqual(out,events(run(third["document"],data)))
+
+    def test_quick_ranks_only_compatible_presets_and_matches_automatic_output(self):
+        dst="DSE / 触摸板"
+        key="0|out|"+dst
+        fixed=dict(touchOutput=dict(mode="fixed",x=29,y=40))
+        for source,settings in [("A",{key:fixed}),("触摸板",{
+                "0|in|触摸板":dict(passTouch=True,touchMode="raw"),key:dict(touchOutput=dict(mode="raw"))})]:
+            self.profile.update(bindings={"0":{"in":[source],"out":[dst]}},params=settings)
+            self.doc["history"]=self.follow(self.start(),started="main",session=source)["document"]["history"]
+        self.assertEqual(len(self.doc["history"]["0"]["variants"]["out|"+dst]),1)
+        self.profile.update(bindings={},params={})
+        cmd=dict(op="quick",input="A",output=dst)
+        sample=[frame(i,keys=[int(i==1)]) for i in range(3)]
+        for result in (self.start(cmd,preview=True),self.start(cmd),
+                       self.start(dict(op="bind",action="aim",side="in",port="A"))):
+            self.assertFalse(result["pending"])
+            self.assertEqual(result["document"]["profiles"][0]["params"][key],fixed)
+            self.assertEqual(result["document"]["history"],self.doc["history"])
+            touch=events(run(result["document"],sample),"pad/dse/touch")
+            self.assertEqual([(p["x"],p["y"]) for p in touch[0]["touch"]],[(.29,.4)])
+            self.assertEqual(touch[-1]["touch"],[])
+
+        # An incompatible higher-ranked, one-ended action must not mask
+        # the viable historical pair at the next priority.
+        self.profile["bindings"]["1"]={"in":["A"],"out":[]}
+        self.doc["history"]["1"]={"in":[],"out":[dst],
+            "settings":{"1|out|"+dst:dict(touchOutput=dict(mode="raw"))}}
+        self.assertEqual(self.start(cmd,preview=True)["affected"],["aim"])
+
+    def test_replacement_reservations_are_local_and_apply_to_actual_output(self):
+        self.profile["bindings"]={"0":{"in":["X"],"out":["键盘 / Q"]}}
+        layer=dict(id="shop",name="商店",mode="hold",port="B",
+                   rows={"use":{"in":["FnL"],"out":["键盘 / E"]}})
+        self.profile["behaviorLayers"]=[layer]
+        cmd=dict(op="device",controller=dict(kind="DS4",key="new",signature="ds4",ports=["A","B","X","Y"]),
+                 map={"FnL":"X"})
+        plan,=self.start(dict(cmd,review=True),preview=True)["pending"]
+        self.assertFalse(plan["missing"])
+        doc=self.start(cmd)["document"]
+        frames=[frame(i*20,keys=[0,b,x]) for i,(b,x) in enumerate(
+            [(0,0),(0,1),(0,0),(1,0),(1,1),(1,0),(0,0)])]
+        trace=run(doc,frames)
+        self.assertEqual(edges(trace,"keyboard/20"),[(20,True),(40,False)])
+        self.assertEqual(edges(trace,"keyboard/8"),[(80,True),(100,False)])
+        self.assertEqual(events(trace),events(stream(dict(document=doc),frames)))
+        layer["rows"]["aim"]={"in":["X"],"out":["键盘 / Q"]}
+        plan,=self.start(dict(cmd,review=True),preview=True)["pending"]
+        self.assertEqual(plan["missing"][0]["reason"],"duplicate replacement")
+        with self.assertRaises(ValueError):self.start(cmd)
+
+    def test_device_review_copy_and_remove_broken_local_drafts_without_inheritance(self):
+        move="鼠标 / 移动"
+        settings=dict(analogOutput=dict(type="mouse",route="xy",paths={"xy":dict(mode="angle",counts=6000)}))
+        broken=dict(touchInput=[dict(area=dict(id="gone"),op=dict(id="press",type="contact"))])
+        rows={"use":{"in":["RS","LT"],"out":[move],"params":{"out|"+move:settings}},
+              "aim":{"in":["触摸板"],"out":["键盘 / Q"],"params":{"in|触摸板":broken}}}
+        self.profile.update(bindings={"0":{"in":["A"],"out":["键盘 / E"]}},
+                            behaviorLayers=[dict(id="s",name="菜单",mode="hold",port="B",rows=rows)])
+        cmd=dict(op="device",controller=dict(kind="DS4",key="new",signature="ds4",ports=["A","B","RS","LT","触摸板"]))
+        plan,=self.start(dict(cmd,review=True),preview=True)["pending"]
+        self.assertEqual({(i["layer"],i["action"],i["code"]) for i in plan["drafts"]},
+                         {("s","aim","unresolved-region"),("s","use","incompatible")})
+        result=self.start(cmd)
+        self.assertEqual(result["inspection"]["layers"],[dict(id="s",name="菜单",available=True,actions=0)])
+        self.assertEqual(result["document"]["history"],{})
+        for p in result["document"]["profiles"]:
+            self.assertEqual(p["behaviorLayers"][0]["rows"],rows)
+        data=[frame(i*20,keys=[a,b]) for i,(a,b) in enumerate([(0,0),(1,0),(0,0),(0,1),(1,1),(0,0)])]
+        self.assertEqual(edges(run(result["document"],data),"keyboard/8"),[(20,True),(40,False)])
+        removed=self.follow(result,commands=[{"op":"assign","mode":"remove","from":"s","actions":["aim"]}])
+        old,new=removed["document"]["profiles"]
+        self.assertIn("aim",old["behaviorLayers"][0]["rows"])
+        self.assertNotIn("aim",new["behaviorLayers"][0]["rows"])
+        self.assertEqual(new["bindings"]["0"]["in"],["A"])
+
+        # Share membership only, or consult the recipient's own receipts.
+        # A broken source endpoint is required only for an actual transfer.
+        self.profile["behaviorLayers"].append(dict(id="target",name="背包",mode="hold",port="A",rows={}))
+        share={"op":"assign","mode":"share","from":"s","targets":["target"],"actions":["aim"]}
+        def target(carry):
+            r=self.start(dict(share,carry=carry))
+            return r["document"]["profiles"][0]["behaviorLayers"][1]["rows"]["aim"]
+        self.assertEqual(target(False)["in"],[])
+        with self.assertRaisesRegex(ValueError,"unresolved-region"):target(True)
+        self.doc["history"]["0"]={"in":["X"],"out":["键盘 / Q"],"settings":{"0|in|X":{},"0|out|键盘 / Q":{}},
+            "layerSources":{"in|X":[["背包"]],"out|键盘 / Q":[["背包"]]}}
+        self.assertEqual(target(True)["in"],["X"])
+
+    def test_gyro_output_edit_converts_the_source_and_records_one_matching_pair(self):
+        self.profile["padDefaults"]={"DSE":{}}
+        output="DSE / 陀螺仪"
+        settings=dict(analogOutput=dict(type="imu",imuMode="match",space="world"))
+        r=self.start(dict(op="promotePad",side="out",input="陀螺仪",output=output,settings=settings))
+        h,=self.remembered(r).values()
+        self.assertEqual(h["settings"]["2|in|陀螺仪"]["motion"]["mode"],"简单")
+        self.assertEqual(h["settings"]["2|out|"+output],settings)
+        self.assertTrue(events(run(r["document"],[gyro(i,y=65) for i in range(0,20,4)]),"pad/dse/imu"))
+
+    def test_device_copy_remaps_layer_gate_chord_activation_and_base_atomically(self):
+        self.profile["bindings"]={"0":{"in":["FnL"],"out":["键盘 / Q"]}}
+        motion=dict(mode="四元数",activation=dict(key="FnL",members=["FnL"]))
+        rows={"aim":{"in":["B"],"out":["键盘 / Q"],"params":{"in|B":dict(trigger="组合键",members=["FnL"])}},
+              "use":{"in":["陀螺仪"],"out":["DSE / RS"],"params":{"in|陀螺仪":dict(motion=motion)}}}
+        self.profile["behaviorLayers"]=[dict(id="shop",name="商店",mode="hold",port="FnL",rows=rows)]
+        controller=dict(kind="DS4",key="second",signature="ds4",gyro=True,accel=True,
+                        ports=["A","B","X","Y","LT","LS","RS","陀螺仪","触摸板"])
+        cmd=dict(op="device",controller=controller)
+        preview=self.start(dict(cmd,controller=dict(controller,accel=False),review=True),preview=True)
+        review,=preview["pending"]
+        missing,=review["missing"]
+        self.assertEqual(missing["port"],"FnL")
+        self.assertIn("X",missing["options"])
+        self.assertEqual(missing["scopes"],["","商店"])
+        self.assertEqual(missing["gates"],["商店"])
+        self.assertEqual(review["withoutGravity"],["商店 · 交互"])
+        doc=self.start(dict(cmd,map={"FnL":"X"}))["document"]
+        before,after=doc["profiles"]
+        self.assertEqual(before["behaviorLayers"][0]["port"],"FnL")
+        self.assertEqual(after["bindings"]["0"]["in"],["X"])
+        layer,=after["behaviorLayers"]
+        self.assertEqual(layer["port"],"X")
+        self.assertEqual(layer["rows"]["aim"]["params"]["in|B"]["members"],["X"])
+        actual=layer["rows"]["use"]["params"]["in|陀螺仪"]["motion"]
+        self.assertEqual(actual["activation"],dict(key="X",members=["X"]))
+        self.assertEqual(doc["history"],{})
+        run(doc,[gyro(0),gyro(4,keys=[0,1,1])])
+        omitted=self.start(dict(cmd,map={"FnL":""}))["document"]
+        notes=run(omitted,[frame(0)],issues=True)["inspection"]["notes"]
+        self.assertIn(("shop","layer-unavailable"),[(n.get("layer"),n["code"]) for n in notes])
+
+    def test_recall_same_pair_by_layer_reuses_only_the_accepted_local_settings(self):
+        dst="DSE / R2"
+        pair={"in":["LT"],"out":[dst]}
+        shop=dict(id="shop",name="商店",mode="hold",port="B",
+                  rows={"aim":dict(pair,params={"in|LT":dict(axisBand=[55,100])})})
+        self.profile.update(bindings={"0":pair},params={"0|in|LT":dict(axisBand=[40,100])},behaviorLayers=[shop])
+        history=self.remembered(self.start())
+        self.doc["history"]=history
+        self.profile.update(bindings={},params={})
+        shop["rows"]={}
+        for op in (dict(op="quick",input="LT",output=dst),dict(op="bind",action="aim",side="out",port=dst,settings={})):
+            for layer,start in [("",40),("shop",55)]:
+                r=self.start(dict(op,layer=layer))
+                self.assertFalse(r["pending"])
+                self.assertEqual(r["document"]["history"],history)
+                trace=run(r["document"],self.travel([0,int(bool(layer))]))
+                first=events(trace,"pad/dse/RT")[0]
+                self.assertEqual(first["atNs"],(5 if start==40 else 6)*1_000_000)
+                self.assertAlmostEqual(first["value"][0],1/6 if start==40 else 1,places=4)
+
+    def test_input_edit_groups_only_identical_sources_and_revalidates_on_save(self):
+        self.profile["padDefaults"]={"DSE":{},"Xbox":{},"Switch 1":{}}
+        edit=dict(op="promotePad",side="in",input="LT",output="DSE / L2",settings=dict(axisBand=[40,100]))
+        r=self.start(edit)
+        h,=self.remembered(r).values()
+        self.assertCountEqual(h["out"],["Xbox / LT","DSE / L2"])
+        self.assertEqual(h["settings"]["2|in|LT"]["axisBand"],[40,100])
+        trace=run(r["document"],self.travel())
+        for target in ("pad/dse/LT","pad/xbox/LT"):
+            self.assertEqual(events(trace,target)[0]["atNs"],5_000_000)
+        self.assertEqual(edges(trace,"pad/switch1/zl"),[(4,True),(7,False)])
+        with self.assertRaisesRegex(ValueError,"default mapping changed"):
+            self.follow(r,commands=[edit])
+
+    def test_device_copy_rewrites_surface_chord_and_separate_exit_condition(self):
+        chord=dict(id="chord",type="contact",trigger="组合键",members=["FnL"])
+        board=dict(version=6,zones=[dict(id="left",input=dict(type="contact",gestures={"组合键":chord}))])
+        contact=dict(touchInput=[dict(area=dict(id="left"),op=chord)])
+        row={"in":["触摸板"],"out":["键盘 / Q"],"params":{"in|触摸板":contact}}
+        self.profile["behaviorLayers"]=[dict(id="shop",name="商店",touchBoard=board,rows={"aim":row},
+            conditions=[dict(port="LT",event="hold"),dict(port="FnL",event="press",exit=True)])]
+        target=dict(kind="DS4",key="second",signature="ds4",ports=["LT","触摸板","X"])
+        cmd=dict(op="device",controller=target)
+        doc=self.start(dict(cmd,map={"FnL":"X"}))["document"]
+        layer=doc["profiles"][1]["behaviorLayers"][0]
+        self.assertEqual(layer["conditions"][1],dict(port="X",event="press",exit=True))
+        surface=layer["touchBoard"]["zones"][0]["input"]["gestures"]["组合键"]
+        self.assertEqual(surface["members"],["X"])
+        assigned=layer["rows"]["aim"]["params"]["in|触摸板"]["touchInput"][0]
+        self.assertEqual(assigned["op"]["members"],["X"])
+        data=[frame(0,axes=[0,0,0,0,-32768,-32768]),frame(1,axes=[0,0,0,0,32000,-32768])]
+        self.assertEqual(run(doc,data)[-1]["activeLayers"],["shop"])
+        removed=self.start(dict(cmd,map={"FnL":""}))["document"]
+        trace=run(removed,data,issues=True)
+        self.assertNotIn("shop",trace["frames"][-1].get("activeLayers",[]))
+        self.assertIn("layer-unavailable",[n["code"] for n in trace["inspection"]["notes"]])
+
+
 class BehaviorLayers(unittest.TestCase):
     @staticmethod
     def make():
@@ -1096,27 +1572,31 @@ class DirectionTurn(unittest.TestCase):
 
     outer=dict(kind="ring",lo=90,hi=100,holdBand=[82.5,100])
 
-    def test_return_removes_drift_before_both_fast_and_smoothed_sweep(self):
+    def test_inward_and_outward_follow_do_not_wait_for_confirmation(self):
         doc=self.doc(self.outer,turnMs=0)
         for ms in (1,4,8,16):
-            for angle in (5,-5,1,-1):
+            for angle in (5,-5):
                 with self.subTest(ms=ms,angle=angle):
-                    data=[self.stick(0),self.polar(4,1,0),self.polar(4+ms,.85,angle),
-                          frame(40,timer=True),frame(84,timer=True),self.stick(90)]
-                    trace=run(doc,data,preview=False)
-                    self.assertEqual(self.moves(trace),[(4,900,0)])
-                    self.assertEqual(trace[2]["nextNs"],0)
+                    path=[self.polar(0,1,0),self.polar(ms,.85,angle),self.polar(ms*2,1,0)]
+                    trace=run(doc,path+[self.polar(ms*3,.8,angle),frame(120,timer=True)],preview=False)
+                    moves=self.moves(trace)
+                    self.assertEqual([t for t,_,_ in moves],[0,ms,ms*2])
+                    self.assertAlmostEqual(moves[1][1],10*angle,delta=1)
+                    self.assertEqual(sum(dx for _,dx,_ in moves),900)
+                    self.assertEqual(trace[1]["nextNs"],0)
+                    self.assertEqual(trace[3]["nextNs"],0)
 
-    def test_follow_resumes_immediately_without_paying_back_a_return(self):
+    def test_follow_at_each_report_without_rearming(self):
         doc=self.doc(self.outer,turnMs=0)
         data=[self.polar(0,1,0),self.polar(4,.85,5),self.polar(5,.85,10),
               self.polar(9,.8,20),self.polar(10,.85,20),self.polar(14,1,0)]
         trace=run(doc,data)
         self.assertEqual(events(trace),events(stream(dict(document=doc),data)))
         moves=self.moves(trace)
-        self.assertEqual([t for t,_,_ in moves],[0,5,14])
-        self.assertAlmostEqual(moves[1][1],50,delta=1)
-        self.assertEqual(moves[2][1],900)
+        self.assertEqual([t for t,_,_ in moves],[0,4,5,14])
+        for _,dx,_ in moves[1:3]:
+            self.assertAlmostEqual(dx,50,delta=1)
+        self.assertEqual(moves[-1][1],900)
 
     def test_deliberate_follow_preserves_unwrapped_angle_and_output_time(self):
         doc=self.doc(self.outer,turnMs=0)
@@ -1133,22 +1613,84 @@ class DirectionTurn(unittest.TestCase):
 
     def test_return_does_not_cancel_in_flight_flick_or_rearm_inside_hold_band(self):
         doc=self.doc(self.outer,turnMs=100)
-        # Exact same bearing on the outward leg, even after integer sampling.
-        trace=run(doc,[self.polar(0,1,0),self.stick(4,27800,-2780),self.stick(8,31100,-3110),
+        trace=run(doc,[self.polar(0,1,0),self.stick(4,27800,0),
                        self.stick(9),frame(100,timer=True)])
         self.assertEqual(sum(x for _,x,_ in self.moves(trace)),900)
         self.assertEqual(trace[-1]["nextNs"],0)
 
-    def test_same_return_at_different_report_rates(self):
+    def test_follow_conserves_angles_and_stops_on_release_at_different_report_rates(self):
         doc=self.doc(self.outer,turnMs=0)
         for step_us in (125,250,500,1000,2000,4000,8000,16000):
             with self.subTest(step_us=step_us):
                 # The same 16 ms path from full deflection to 85%, drifting 5°.
                 path=[dict(self.polar(0,1-.15*t/16000,5*t/16000),atNs=t*1000)
                       for t in range(0,16001,step_us)]
-                self.assertEqual(self.moves(run(doc,path+[frame(100,timer=True)])),[(0,900,0)])
+                # A real exit drops only the remaining smoothing tail.
+                exit_frame=dict(self.stick(0),atNs=(16000+step_us)*1000)
+                released=run(doc,path+[exit_frame,frame(100,timer=True)])
+                self.assertEqual(released[-2]["nextNs"],0)
+                self.assertEqual(only(released[-1])["counts"][0],0)
+                self.assertTrue(all(e["atNs"]<=exit_frame["atNs"] for e in events(released,"mouse/move")))
+                held=run(doc,path+[frame(100,timer=True)])
+                self.assertAlmostEqual(sum(x for _,x,_ in self.moves(held)),950,delta=1)
 
-    def test_return_uses_control_report_time_and_keeps_every_imu_sample(self):
+    def test_signed_noise_does_not_integrate_while_active(self):
+        # One step of a Cartesian stick at an oblique bearing. Vary the
+        # control-report clock, not the number of IMU samples or timer wakes.
+        for x,y,lo,step,us in [(109,31,89,1,1000),(109,-31,89,1,1000),(74,20,60,1,1000),
+                               (109,31,82.5,3,4000),(109,31,82.5,1,125),(109,31,82.5,1,2000)]:
+            with self.subTest(x=x,y=y,interval=us):
+                doc=self.doc(dict(self.outer,holdBand=[lo,100]))
+                def read(t,k):
+                    return dict(self.stick(0,round(k*32767/127),round(y*32767/127)),atNs=t*1000)
+                path=[read(0,120),read(110000,x),read(190000,x)]
+                for i in range(30):
+                    t=200000+i*25000
+                    path.extend([read(t,x),read(t+us,x+step),read(t+2*us,x+step),read(t+3*us,x)])
+                path.extend([read(960000,x),frame(1050,timer=True)])
+                trace=run(doc,path)
+                self.assertTrue(all(only(q,"inputs")["active"] for q in trace))
+                self.assertAlmostEqual(sum(only(q)["counts"][0] for q in trace[3:]),0,delta=.0001)
+                self.assertLessEqual(abs(sum(dx for t,dx,_ in self.moves(trace) if t>=200)),1)
+                self.assertEqual(trace[-1]["nextNs"],0)
+
+    def test_small_follow_has_no_extra_delay_or_tail_after_release(self):
+        doc=self.doc(self.outer,turnMs=0)
+        for deg in (1,-1):
+            path=[self.polar(0,1,0),self.polar(4,.85,deg)]
+            dense=run(doc,path+[frame(t,timer=True) for t in range(5,101)])
+            sparse=run(doc,path+[frame(100,timer=True)])
+            value=lambda tr:sum(only(q)["counts"][0] for q in tr[1:])
+            self.assertAlmostEqual(only(dense[2])["counts"][0],10*deg/64,delta=.001)
+            self.assertAlmostEqual(value(dense),10*deg,delta=.05)
+            self.assertAlmostEqual(value(sparse),value(dense),delta=.0001)
+            self.assertEqual(dense[65]["nextNs"],0)
+            for stop in (self.stick(6),frame(6,stop=True),self.stick(6,segment=2)):
+                tr=run(doc,path+[stop,frame(100,timer=True)])
+                self.assertEqual(self.moves(tr),[(0,900,0)])
+                self.assertEqual(tr[-1]["nextNs"],0)
+
+    def test_hold_band_does_not_repeat_a_flick_and_quick_reentry_still_works(self):
+        doc=self.doc(self.outer)
+        data=[self.polar(0,.95,0),frame(100,timer=True)]
+        data+=[self.polar(t,r,0) for t,r in enumerate((.889,.901,.824,.826,.824,.899,.91,.81),101)]
+        trace=run(doc,data+[frame(240,timer=True)])
+        self.assertEqual([q["atNs"]//1_000_000 for q in trace if only(q,"inputs")["rise"]],[0,107])
+        self.assertEqual(sum(dx for _,dx,_ in self.moves(trace)),1800)
+
+    def test_smoothing_cannot_cross_layers(self):
+        doc=self.doc(self.outer,turnMs=0)
+        p=doc["profiles"][0]
+        p["controller"]["ports"]=["RS","LT"]
+        p["behaviorLayers"]=[dict(id="scope",name="开镜",port="LT",mode="hold",threshold=20,
+            rows={"a":{"in":["RS"],"out":["Xbox / LS"]}})]
+        data=[frame(t,axes=[0,0,x,y,lt]) for t,x,y,lt in
+              [(0,32767,0,-32768),(4,27800,300,-32768),(6,27800,300,32767)]]
+        trace=run(doc,data+[frame(150,timer=True)])
+        self.assertEqual(self.moves(trace),[(0,900,0)])
+        self.assertTrue(events(trace,"pad/xbox/LS"))
+
+    def test_direction_changes_once_per_report_and_keeps_every_imu_sample(self):
         doc=self.doc(self.outer,turnMs=0)
         p=doc["profiles"][0]
         p["bindings"]["0"]["in"].append("陀螺仪")
@@ -1156,15 +1698,15 @@ class DirectionTurn(unittest.TestCase):
         p["controller"].update(ports=["RS","陀螺仪"],gyro=True)
         # Two gyro samples per report. Host timing deliberately contradicts
         # the two hardware clocks, and a timer is inserted between reports.
-        for arrival,gap,dx in ((100,4,2),(4,100,51)):
+        for arrival,gap in ((100,4),(4,100)):
             samples=[(0,1,0,0),(1,1,0,0),(arrival,.85,5,gap),(arrival+1,.85,5,gap)]
             data=[self.polar(t,r,a,reportNs=(125+report)*1_000_000,
                              measurementNs=(200+2*i)*1_000_000,gyroDps=[100,100,0])
                   for i,(t,r,a,report) in enumerate(samples)]
             data.insert(2,frame(2,timer=True))
-            self.assertEqual(self.moves(run(doc,data)),[(0,900,0),(1,2,2),(arrival,dx,2),(arrival+1,2,2)])
+            self.assertEqual(self.moves(run(doc,data)),[(0,900,0),(1,2,2),(arrival,51,2),(arrival+1,2,2)])
 
-    def test_return_is_local_to_one_direction_source(self):
+    def test_switching_direction_source_preserves_one_angular_path(self):
         doc=self.doc(turnMs=0)
         p=doc["profiles"][0]
         p["bindings"]["0"]["in"].append("LS")
@@ -1172,14 +1714,30 @@ class DirectionTurn(unittest.TestCase):
         data=[frame(0,axes=[20000,0,32767,0]),frame(4,axes=[27800,2500,19000,0])]
         self.assertEqual(self.moves(run(doc,data)),[(0,900,0),(4,51,0)])
 
-    def test_touch_stick_shares_follow_guard_and_can_turn_again_next_report(self):
+        # Switching the dominant input at the same angle cannot double-count it.
+        switch=[frame(0,axes=[0,0,32767,0]),frame(4,axes=[0,0,27800,2780]),
+                frame(5,axes=[30000,3000,0,0]),frame(100,timer=True)]
+        self.assertEqual(self.moves(run(doc,switch)),[(0,900,0),(4,57,0)])
+
+    def test_long_inward_path_wraps_smoothing_window_without_lost_angles(self):
+        doc=self.doc(dict(self.outer,holdBand=[40,100]),turnMs=0)
+        # Four control reports per ms for 80 ms, then let the timer catch up.
+        path=[dict(self.polar(0,1-i*.0015,i*.025),atNs=i*250000) for i in range(321)]
+        trace=run(doc,path+[frame(200,timer=True)])
+        self.assertGreater(sum(x for t,x,_ in self.moves(trace) if 0<t<=80),0)
+        self.assertAlmostEqual(sum(only(f)["counts"][0] for f in trace),980,delta=.1)
+        self.assertEqual(trace[-1]["nextNs"],0)
+
+    def test_touch_stick_follows_immediately_and_stops_on_lift(self):
         doc=one("触摸板","鼠标 / 移动",dict(touchInput=[dict(area=dict(id="x"),op=dict(type="stick",id="s"))]),
                 mouse(counts=3600,angleFlags=dict(turnMs=0)))
         slot=dict(id="s",range=self.outer)
         doc["profiles"][0]["touchBoard"]=dict(version=6,zones=[dict(id="x",input=dict(
             type="stick",slots=[slot],origin="fixed",reach="edge",dead=0))])
         data=[frame(i*4,touch=[[x,y,1]]) for i,(x,y) in enumerate([(.99,.5),(.925,.54),(.925,.615)])]
-        self.assertEqual(self.moves(run(doc,data+[frame(90,timer=True)])),[(0,900,0),(8,56,0)])
+        self.assertEqual(self.moves(run(doc,data+[frame(90,timer=True)])),[(0,900,0),(4,30,0),(8,56,0)])
+        release=data[:2]+[frame(8,touch=[]),frame(90,timer=True)]
+        self.assertEqual(self.moves(run(doc,release)),[(0,900,0),(4,30,0)])
 
     def test_range_owns_both_edges_and_reentry(self):
         t=self.stick
@@ -1256,12 +1814,57 @@ class DirectionTurn(unittest.TestCase):
         self.assertEqual(self.moves(run(self.doc(),frames)),[(50,1575,0),(100,225,0)])
         self.assertEqual(self.moves(run(self.doc(followTurn=False),frames)),[(50,675,0),(100,225,0)])
         frames=[t(0,32767),t(25),t(50,-32768),frame(150,timer=True)]
-        self.assertEqual(self.moves(run(self.doc(),frames)),[(25,393,0),(50,282,0),(150,-900,0)])
+        # The earlier 0.75 count remains in the shared mouse accumulator.
+        self.assertEqual(self.moves(run(self.doc(),frames)),[(25,393,0),(150,-899,0)])
         frames=[t(0,-5000,-30000),t(8,5000,-30000)]
         initial,sweep=self.moves(run(self.doc(turnMs=0),frames))
         self.assertAlmostEqual(initial[1],-94.62,delta=1)
         # Whole counts retain a signed remainder from the first movement.
         self.assertEqual(initial[1]+sweep[1],94)
+
+    def test_reentry_replaces_unfinished_turn_before_advancing_it(self):
+        # Only the previous report's position is visible when the next
+        # flick starts. Do not complete another interval in the old direction.
+        for period in (1,2,3,4,8):
+            for sign in (1,-1):
+                with self.subTest(period=period,sign=sign):
+                    doc=self.doc(self.outer,turnMs=100)
+                    frames=[self.stick(t,sign*32767 if t<30 else 0) for t in range(0,48,period)]
+                    frames.extend([self.stick(48,-sign*32767),frame(148,timer=True)])
+                    trace=run(doc,frames)
+                    self.assertEqual(events(trace),events(run(doc,frames,preview=False)))
+                    self.assertEqual(events(trace),events(stream(dict(document=doc),frames)))
+                    dx=[only(q)["counts"][0] for q in trace]
+                    self.assertAlmostEqual(sum(dx[:-2]),sign*900*(1-((52+period)/100)**2))
+                    self.assertEqual(dx[-2],0)
+                    self.assertEqual(dx[-1],-sign*900)
+                    self.assertEqual(trace[-1]["nextNs"],0)
+
+    def test_reentry_keeps_emitted_timer_ticks_but_not_the_unsent_tail(self):
+        # With exponent 1 a 90 degree flick lasts 50 ms. A second flick
+        # can arrive exactly at that deadline, including a zero-degree one.
+        doc=self.doc(self.outer,followTurn=False,timeExponent=1)
+        for x,y,expected in [(32767,0,900),(0,-32768,0),(-32768,0,-900)]:
+            path=[self.stick(0,32767),self.stick(20),frame(40,timer=True),
+                  self.stick(50,x,y),frame(100,timer=True)]
+            trace=run(doc,path)
+            dx=[only(q)["counts"][0] for q in trace]
+            self.assertAlmostEqual(sum(dx[:3]),864)
+            self.assertEqual(dx[3],0)
+            self.assertEqual(dx[4],expected)
+            self.assertEqual(trace[-1]["nextNs"],0)
+
+    def test_reentry_preserves_gyro_on_the_same_mouse_route(self):
+        doc=self.doc(self.outer)
+        p=doc["profiles"][0]
+        p["bindings"]["0"]["in"].append("陀螺仪")
+        p["params"]["0|in|陀螺仪"]=motion("简单",0)
+        p["controller"].update(ports=["RS","陀螺仪"],gyro=True)
+        data=[gyro(t,y=100,axes=[0,0,x,0]) for t,x in
+              [(0,32767),(30,0),(45,0),(48,-32768)]]
+        tr=run(doc,data+[frame(148,timer=True)])
+        self.assertAlmostEqual(only(tr[3])["counts"][0],3)
+        self.assertAlmostEqual(only(tr[4])["counts"][0],-900)
 
     def test_small_sweeps_use_elapsed_time_even_with_extra_samples(self):
         t=self.stick

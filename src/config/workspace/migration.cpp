@@ -193,21 +193,29 @@ Array upgrade_parameters(Value& draft){
                 changed.push_back(Value{base+"/bindings/"+idx+"/auto/settings"});
         }
     }
+    // Old receipts may differ only in which editor was visible. Normalize
+    // before publishing ordinals so a displayed choice and recall() agree.
     bool merge=false;
+    auto clean_receipt=[&](Value& value){
+        if(auto data=std::get_if<Object>(&value.data))merge|=orbit::omit_editor_view(*data);
+    };
     if(doc.contains("history"))for(auto& [idx,h]:object(doc.at("history"))){
         auto& row=object(h);
         auto base="history/"+idx;
         if(row.contains("settings")){
-            merge|=convert(object(row.at("settings")),base+"/settings",changed);
+            auto& settings=object(row.at("settings"));
+            merge|=convert(settings,base+"/settings",changed);
+            for(auto& [_,entry]:settings)clean_receipt(entry);
         }
         if(!row.contains("variants"))continue;
         for(auto& [key,variants]:object(row.at("variants"))){
-            if(key.starts_with("in|")&&View(variants).get<Array>())
-                for(auto& option:std::get<Array>(variants.data))merge|=clean_input(option);
-            if(!key.starts_with("out|"))continue;
+            if(!View(variants).get<Array>())continue;
             size_t n=0;
             for(auto& variant:std::get<Array>(variants.data)){
-                if(upgrade_analog(key.substr(4),variant))changed.push_back(Value{base+"/variants/"+std::to_string(n)+"/"+idx+"|"+key});
+                clean_receipt(variant);
+                if(key.starts_with("in|"))merge|=clean_input(variant);
+                if(key.starts_with("out|")&&upgrade_analog(key.substr(4),variant))
+                    changed.push_back(Value{base+"/variants/"+std::to_string(n)+"/"+idx+"|"+key});
                 ++n;
             }
         }

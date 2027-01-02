@@ -206,7 +206,7 @@ function connectButtonFocus(button,press,exit,fitKey){
     paintMembers(params.members)
     for(const [k,lane] of lanes.entries()){
       const label=lane.querySelector('.laneName')
-      const text=owners[k].map(i=>db.names[i]).join('、')
+      const text=owners[k].map(i=>padDefaults.label(i)).join('、')
       const caption=text||'未绑定'
       put(label.querySelector('span'),caption)
       label.title=rowNames[k]+' · '+caption
@@ -240,6 +240,7 @@ function connectButtonFocus(button,press,exit,fitKey){
     link.disabled=row===4&&!same&&!eligible()
     link.textContent=link.disabled?'请添加组合成员':rowNames[row]+' · '+(same?'解除':selected<0?'绑定':'改绑')+'「'+db.names[current]+'」'
     link.title=link.textContent
+    padDefaults.link(link)
     draw()
   }
   function pick(k){
@@ -321,7 +322,7 @@ function connectButtonFocus(button,press,exit,fitKey){
           events=keyPreview(edges,members,{...timing,...local,exclusive:params.exclusive},now,enabled)[k+1]
         }
         if(!events.length)continue
-        actions.push({name:db.names[i],count:events.length})
+        actions.push({name:padDefaults.label(i),count:events.length})
         recent||=events.some(([from,to])=>to===null||now-(to??from)<180)
       }
       const preview=k===row?selected:outputs[k+1]

@@ -128,9 +128,20 @@ internal static class WorkspaceChecks
             """);
         var scoped=DesktopPlan.Read(layered,new(){["finish"]=true});
         using var scopedRecording=scoped.Recording;
-        var notices=MappingStart.Prepare(scoped,null).Prompt?.Partial;
-        Check(notices?.Length==2&&notices.Any(s=>s.Contains("操作层「开镜」「瞄准」缺少加速度计"))
-            &&notices.Any(s=>s.Contains("操作层「开镜」「跳跃」映射未完成")),"操作层警告显示来源并保留有效输入");
+        var notices=MappingStart.Prepare(scoped,null).Prompt;
+        Check(notices is {Partial.Length:1,Layers.Length:0}&&notices.Partial[0].Contains("操作层「开镜」「瞄准」缺少加速度计")
+            &&notices.Skipped.Any(s=>s.Contains("操作层「开镜」「跳跃」缺少输出"))
+            &&scoped.LayerIssues["scope"].Actions["jump"]=="缺少输出"&&!scoped.Issues.ContainsKey(2),
+            "跨层同名行为的未完成、可用和部分可用状态分开显示");
+        profile["behaviorLayers"]!.AsArray()[0]!["rows"]!.AsObject().Remove("aim");
+        var empty=DesktopPlan.Read(layered,new());
+        var warnings=MappingStart.Prepare(empty,null).Prompt;
+        Check(warnings is {Layers.Length:1,Partial.Length:0}&&warnings.Layers[0].Contains("基础层暂停")
+            &&empty.LayerIssues["scope"].Status!.Contains("暂无可运行映射"),"可进入的空操作层明确提示暂停基础层");
+        profile["behaviorLayers"]!.AsArray()[0]!["port"]="unknown-gate";
+        var absent=DesktopPlan.Read(layered,new());
+        Check(absent.LayerWarnings.Count==0&&absent.LayerIssues["scope"].Status!.Contains("无法进入"),
+            "失效条件不会提示暂停基础层");
         // The same row now has an available angular input and a speed output.
         // This is one invalid action, not a partial sensor or a separate warning.
         mixed["document"]!["profiles"]![0]!["controller"]!["accel"]=true;
@@ -165,7 +176,7 @@ internal static class WorkspaceChecks
         File.WriteAllText(file,previous);
         var store=new WorkspaceClient(folder);
         var seed=store.Load();
-        Check(seed.MotionView?.Contains("focus")==true,"空工作区提供后端定义的编辑器字段");
+        Check(seed.MotionView?.Contains("focus")==true&&seed.EditorView?["analogOutput"]?[0]?.ToString()=="editAxis","空工作区提供后端定义的编辑器字段");
         Check(seed.Revision==0&&seed.Document!["names"]![0]!.ToString()=="跳跃","旧配置只读导入");
         Check(JsonNode.DeepEquals(seed.Document,store.Load().Document),"旧配置导入 ID 稳定");
         Check(store.Migration?["before"]?["bindings"]?.GetValue<int>()==1,"导入绑定统计");

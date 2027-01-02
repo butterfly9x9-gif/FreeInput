@@ -257,7 +257,7 @@ void apply_lines(Workspace& w,std::vector<Line>& lines,bool library,Result& resu
             if (a.history[Out].offers(r.port,p.layer_name)) {
                 settings=recall(history.at(r.port),p.layer_name,r.variant).data;
             }
-            attach(w,a,Out,r.port,settings);
+            attach(p,a,Out,r.port,settings);
             check_binding(p,a,row);
         }
         auto group=View(p.metadata)["libraryId"].str();

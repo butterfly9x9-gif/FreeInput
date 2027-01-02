@@ -25,8 +25,7 @@ void edit_instance(Workspace& w,View cmd,Result& report) {
     }
 }
 }
-void attach(Workspace& w,Action& a,Side side,const string& port,const Value& data) {
-    auto& p=w.current();
+void attach(Profile& p,const Action& a,Side side,const string& port,const Value& data) {
     auto& row=p.rows[a.id];
     auto& b=row.links[side];
     Value saved=data;
@@ -116,7 +115,7 @@ void command(Workspace& w,View cmd,Result& result) {
         }
         object(p.metadata)["touchBoard"]=std::move(plan.board);
     }
-    attach(w,a,side,port,data);
+    attach(p,a,side,port,data);
     Row manual=row;
     if (View(row.automatic)[name(opposite(side))].p) manual.links[opposite(side)]={};
     check_binding(p,a,manual);

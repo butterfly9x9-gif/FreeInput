@@ -50,6 +50,7 @@ add_library(mapper_orbit_import STATIC EXCLUDE_FROM_ALL
     "${CMAKE_CURRENT_LIST_DIR}/config/orbit/outputs.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/config/orbit/layers.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/config/orbit/import.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/config/orbit/pad_defaults.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/config/orbit/explain.cpp")
 target_link_libraries(mapper_orbit_import PUBLIC mapper_planning mapper_behavior_config)
 set_target_properties(mapper_planning mapper_execution mapper_orbit_import PROPERTIES
@@ -73,6 +74,7 @@ add_library(mapper_workspace STATIC EXCLUDE_FROM_ALL
     "${CMAKE_CURRENT_LIST_DIR}/config/workspace/completion.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/config/workspace/layer_edit.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/config/workspace/commands.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/config/workspace/pad_edit.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/config/workspace/quick.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/config/workspace/table.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/config/workspace/pages.cpp"

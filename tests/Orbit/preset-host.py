@@ -64,6 +64,7 @@ def layered_history():
 
 
 state = Path(sys.argv[1])
+preview=False
 if not state.exists():
     if state.stem.startswith("surface-"):
         import mixed_memory
@@ -82,6 +83,14 @@ if not state.exists():
         p.pop("layout")
         p["bindings"]={str(i):workspace.row(right=[port]) for i,port in enumerate(ports)}
         r=workspace.start(doc,view="editor")
+    elif state.stem=="pad":
+        doc=workspace.document()
+        p=doc["profiles"][0]
+        p.pop("layout")
+        p["name"]="手柄方案"
+        p["controller"]["ports"]+=["LS X","LS Y","RS X","RS Y","L3","R3","RB","RT","LB"]
+        p["behaviorLayers"]=[dict(id="shop",name="商店",mode="hold",port="X",rows={"aim":{"member":True}})]
+        r=workspace.start(doc,view="editor")
     elif state.stem=="axes":
         r=axis_history()
     elif state.stem=="layer":
@@ -91,6 +100,7 @@ if not state.exists():
     reply = dict(revision=r["revision"],document=r["editor"])
 else:
     req = json.load(sys.stdin)
+    preview=req.get('preview',False)
     cmd = {k:req[k] for k in ('edits','commands','undo','preview','physical') if k in req}
     try:
         r = workspace.call(dict(**cmd,state=json.loads(state.read_bytes()),expected=req['revision'],
@@ -99,7 +109,7 @@ else:
         print(json.dumps(dict(id=req['id'],type=req['type'],error=str(error))))
         sys.exit(0)
     reply = dict(id=req['id'],type=req['type'],revision=r["revision"],document=r["editor"],
-                 pending=r["pending"],issues={})
-if 'state' in r:
+                 pending=r["pending"],issues={},quickRules=r["quickRules"],padRoutes=r["padRoutes"],affected=r["affected"])
+if 'state' in r and not preview:
     state.write_text(json.dumps(r["state"]),encoding='utf8')
 print(json.dumps(reply))

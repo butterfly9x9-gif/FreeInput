@@ -41,7 +41,7 @@ Vec RouteState::mouse(const Route& r,const ActionSignal& a,Time now,MouseTick ti
         const auto v=a.control.v;
         if(!turn&&tick.fresh&&(v.x||v.y))turn=std::make_unique<DirectionTurn>(view->counts_per_degree.x);
         double sweep=0;
-        if(turn)sweep=tick.fresh?turn->sample(v,now,tick.direction_seconds,view->timing,view->follow)
+        if(turn)sweep=tick.fresh?turn->sample(v,now,view->timing,view->follow)
                                 :turn->advance(now);
         if(!tick.fresh)return {sweep,0};
         // Only the rate needs integration. Direction and distance produce

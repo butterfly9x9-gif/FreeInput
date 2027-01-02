@@ -32,6 +32,7 @@ struct Route {
     double radius{.4},limitDps{};
     enum class Projection {Vector,Split,X,Y} projection{};
     bool raw{};
+    bool fallback{}; // A default sensor route yields to explicit output ownership.
     Vec point{},sign{1,1};
     Vec project(const Signal&) const;
     Vec project(const ActionSignal&) const;

@@ -138,6 +138,13 @@ const quickPair=(()=>{
   const toggle=document.getElementById('quickPair'),notice=document.getElementById('pairNotice')
   const undo=notice.querySelector('button')
   let owner,device,down=null,outputs=new Set(),group,timer,clearNotice,picker,busy=false,waiting=false,paused=false
+  const pushed=new Set()
+  // Standalone preview has no native seed. The desktop publishes the
+  // workspace capture policy and rechecks the original sample on submission.
+  let rules={triggerOn:55,triggerOff:35,stickOn:65,stickOff:38,windowMs:65}
+  const configure=next=>{if(next)rules=next}
+  configure(window.freeInputMapping?.quickRules)
+  let latest=null
   const enabled=()=>db.quickMapping!==false&&!toggle.parentElement.hasAttribute('data-live')
   function paint(){
     if(owner!==profile()||device!==activeInput?.key){
@@ -147,7 +154,7 @@ const quickPair=(()=>{
     toggle.setAttribute('aria-checked',String(enabled()))
     const layer=layers.current()
     const held=layerConditions.held(layer)
-    const help=(layer?'映射到「'+layer.name+'」'+(held.length?'，不计入激活键 '+held.map(id=>partLabel(id)).join('、'):'')+'。\n':'')+'按住手柄键或扳机，再按键盘键或在空白处按鼠标键。\n例如 RT + 鼠标左键。两边松开后可继续映射。'
+    const help=(layer?'映射到「'+layer.name+'」'+(held.length?'，不计入激活键 '+held.map(id=>partLabel(id)).join('、'):'')+'。\n':'')+'按住手柄键或扳机，再按键盘键或在空白处按鼠标键。\n映射到手柄时，按住按键、扣住扳机或推住摇杆，点选输出手柄上的目标。'
     toggle.setAttribute('aria-description',(enabled()?'':'点击开启快速映射。\n')+help)
   }
   function message(text,canUndo=false){
@@ -162,7 +169,7 @@ const quickPair=(()=>{
     group=null;waiting=false
   }
   function suspend(){
-    reset();outputs.clear();down=null
+    reset();outputs.clear();pushed.clear();down=null;latest=null
     picker?.close()
     notice.hidden=true
   }
@@ -183,7 +190,7 @@ const quickPair=(()=>{
   toggle.onclick=()=>{
     db.quickMapping=!enabled()
     suspend();paint();resume();save()
-    message(enabled()?'快速映射已开启 · 同时按手柄键和键鼠键':'快速映射已关闭')
+    message(enabled()?'快速映射已开启 · 按住手柄控件，再点输出或按键鼠键':'快速映射已关闭')
   }
   undo.onclick=async()=>{
     if(!busy&&owner===profile())message(await mappingBatch.undo()?'已撤销':'配置已变化，无法撤销')
@@ -204,7 +211,7 @@ const quickPair=(()=>{
     const rank=Math.min(...hits.map(x=>x.rank))
     return hits.filter(x=>x.rank===rank)
   }
-  async function apply(input,output,choice){
+  async function apply(input,output,choice,sample){
     if(busy||!sync())return
     const target=owner
     busy=true
@@ -213,9 +220,10 @@ const quickPair=(()=>{
         current=choice.i
         message('已有映射 · '+actionsView.title(current))
       }else if(behaviorLink){
-        const ack=await mappingBatch.execute({op:'quick',layer:layers.id(),input,output,
+        const ack=await mappingBatch.execute({op:'quick',layer:layers.id(),input,output,padSample:sample,
           ...(choice?.index!=null?{choice:choice.index,choiceAction:choice.action}:choice?.create?{create:true}:{})})
         if(!ack){message('保存失败，请检查配置');return}
+        if(!ack.affected.length){message('已由整套映射连接 · '+partLabel(output));return}
         current=db.actionIds.indexOf(ack.affected[0])
         if(current<0){current=0;return}
         if(profile()===target&&enabled())message(partLabel(input)+' → '+actionsView.title(current)+' → '+partLabel(output),true)
@@ -234,7 +242,7 @@ const quickPair=(()=>{
       if(!down?.size&&!outputs.size)reset()
     }
   }
-  function choose(input,output,hits){
+  function choose(input,output,hits,sample){
     const dlg=picker=document.createElement('dialog')
     dlg.className='studioDialog quickDialog'
     dlg.id='fastMapping'
@@ -246,7 +254,7 @@ const quickPair=(()=>{
       btn.onclick=()=>{
         if(owner!==profile()||device!==activeInput?.key){suspend();return}
         dlg.close()
-        apply(input,output,choice)
+        apply(input,output,choice,sample)
       }
       dlg.querySelector('section').append(btn)
     }
@@ -262,7 +270,7 @@ const quickPair=(()=>{
     dlg.querySelector('footer button').onclick=()=>dlg.close()
     dlg.onclose=()=>{dlg.remove();if(picker===dlg)picker=null}
     document.body.append(dlg)
-    outputs.clear();down=null;reset()
+    outputs.clear();pushed.clear();down=null;reset()
     dlg.showModal()
   }
   async function resolve(){
@@ -276,21 +284,22 @@ const quickPair=(()=>{
       const input=[...group.inputs][0],output=[...group.outputs][0]
       if(behaviorLink){
         const attempt=group
-        const proposal=await behaviorLink.execute({op:'quick',layer:layers.id(),input,output},true)
+        const proposal=await behaviorLink.execute({op:'quick',layer:layers.id(),input,output,padSample:attempt.sample},true)
         if(!proposal||group!==attempt||!sync())return
         const pending=proposal.pending.find(p=>p.kind==='quick')
         if(!pending){
+          if(!proposal.affected.length){message('已由整套映射连接 · '+partLabel(output));return}
           const i=db.actionIds.indexOf(proposal.affected[0])
           const row=profile().bindings[i]
           const existing=row?.in.includes(input)&&row.out.includes(output)&&
             (!layers.current()||layers.current().rows[db.actionIds[i]])
-          return apply(input,output,existing?{rank:0,i}:undefined)
+          return apply(input,output,existing?{rank:0,i}:undefined,attempt.sample)
         }
         const hits=pending.options.map((o,index)=>{
           const i=db.actionIds.indexOf(o.action),row=profile().bindings[i]
           return {index,i,action:o.action,p:o.input,q:o.output,extra:row&&(row.in.length&&!row.in.includes(input)||row.out.length&&!row.out.includes(output))}
         })
-        return choose(input,output,hits)
+        return choose(input,output,hits,attempt.sample)
       }
       const hits=match(input,output),hit=hits[0]
       const prior=hit&&memory(hit.i)
@@ -301,14 +310,26 @@ const quickPair=(()=>{
     }
     if(!down?.size&&!outputs.size)reset()
   }
+  // A click closes the capture window immediately. A release while the
+  // backend is resolving a unique match must not cancel this observation.
+  function padClick(output){
+    if(!families.slice(2).includes(output.split(' / ')[0])||!sync())return false
+    if(busy||group||waiting)return true
+    if(!down?.size&&!pushed.size)return false
+    const inputs=new Set([...(down||[]),...pushed])
+    const attempt=group={inputs,outputs:new Set([output]),pad:true,sample:latest}
+    resolve().finally(()=>{if(group===attempt)reset()})
+    return true
+  }
   function update(){
+    if(group?.pad)return
     if(busy||waiting){
       if(!busy&&!down?.size&&!outputs.size)reset()
       return
     }
     if(!group&&down?.size&&outputs.size){
       group={inputs:new Set(down),outputs:new Set(outputs)}
-      timer=setTimeout(resolve,65)
+      timer=setTimeout(resolve,rules.windowMs)
     }
     if(group){
       for(const k of down)group.inputs.add(k)
@@ -321,15 +342,26 @@ const quickPair=(()=>{
     if(!enabled()||paused||mode==='intro')return
     const next=new Set()
     const layer=layers.current()
+    const sample={down:[],held:[...(down||[]),...pushed],sticks:{},travel:{}}
     for(const [id,on] of Object.entries(s.keys)){
       if(layerConditions.isHeld(layer,id))continue
       if(touchModel.isPad(id))continue
       if(!s.native&&id.startsWith('HidButton')&&s.keys.A!=null)continue
       const t=s.travel?.[id]
-      if(t!=null?t>=(down?.has(id) ? .35 : .55):on)next.add(id)
+      if(t!=null)sample.travel[id]=t
+      else if(on)sample.down.push(id)
+      if(t!=null?t>=(down?.has(id)?rules.triggerOff:rules.triggerOn)/100:on)next.add(id)
     }
+    for(const [i,id] of sticks.entries()){
+      const xy=s.axes?.slice(2*i,2*i+2)
+      if(xy?.length===2&&activeInput?.kind!=='通用 HID'&&!layerConditions.isHeld(layer,id))
+        sample.sticks[id]=Math.min(1,Math.hypot(...xy))
+      if(sample.sticks[id]>=(pushed.has(id)?rules.stickOff:rules.stickOn)/100)pushed.add(id)
+      else pushed.delete(id)
+    }
+    latest=sample
     if(down&&next.size===down.size&&[...next].every(id=>down.has(id)))return
-    if(!available()||!down&&next.size){down=null;outputs.clear();reset();return}
+    if(!available()||!down&&(next.size||pushed.size)){down=null;pushed.clear();outputs.clear();reset();return}
     down=next;update()
   }
   const controls='button,input,textarea,select,label,a,[contenteditable],[role=button],.control,.inlineName,dialog,#profiles,#wheel,#mappingTools,#pairNotice'
@@ -357,5 +389,5 @@ const quickPair=(()=>{
   document.addEventListener('beforetoggle',e=>{
     if(e.target.matches('dialog')&&e.newState==='open'&&e.target!==picker)suspend()
   },true)
-  return {paint,observe,suspend,resume}
+  return {paint,observe,suspend,resume,padClick,configure}
 })()

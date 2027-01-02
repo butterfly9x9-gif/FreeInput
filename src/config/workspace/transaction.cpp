@@ -1,4 +1,5 @@
 #include "config/workspace/layer_edit.h"
+#include "core/workspace/quick.h"
 #include "config/workspace/transaction.h"
 #include "config/workspace/journal.h"
 #include "config/workspace/projection.h"
@@ -105,11 +106,17 @@ string report(const State& s,Result result,Array delta,bool memory,bool repeated
         {"recovered",Value{s.recovered}},{"repeated",Value{repeated}}};
     out["executionChanged"]=Value{execution_changed};
     out["requiresSurface"]=Value{false};
-    if(intent["inspect"].flag(true)){
-        View doc=s.document;
-        auto active=doc["profiles"].at(doc["profile"].integer());
-        out["inspection"]=json::parse(orbit::explain(orbit::inspect(json::write(s.document),source.for_profile(active))));
-    }
+    const bool inspect=intent["inspect"].flag(true),editor=intent["view"].str()=="editor";
+    View original=s.document;
+    auto active=original["profiles"].at(original["profile"].integer());
+    const auto& branches=active["behaviorLayers"].list();
+    const bool pads=active["padDefaults"].p||std::any_of(branches.begin(),branches.end(),
+        [](View layer){return layer["padDefaults"].p!=nullptr;});
+    if(inspect||(editor&&pads)){
+        auto review=orbit::inspect(json::write(s.document),source.for_profile(active));
+        if(inspect)out["inspection"]=json::parse(orbit::explain(review));
+        if(editor)out["padRoutes"]=Value{std::move(review.pad_routes)};
+    }else if(editor)out["padRoutes"]=Value{Object{}};
     if(intent["catalog"].get<Array>())out["unsupported"]=Value{orbit::unsupported_outputs(intent["catalog"])};
     // A load or undo can expose an earlier on-disk revision. Leave its
     // journal and preconditions intact, and return the same settings as edits.
@@ -118,7 +125,10 @@ string report(const State& s,Result result,Array delta,bool memory,bool repeated
         upgrade_choices(std::get<Array>(out.at("pending").data));
     }
     if(intent["view"].str()=="editor"){
-        if(intent["load"].flag())out["motionView"]=strings(motion_view_fields);
+        using Levels=policy::QuickLevels;
+        out["quickRules"]=Value{Object{{"triggerOn",number(Levels::trigger_on)},{"triggerOff",number(Levels::trigger_off)},
+            {"stickOn",number(Levels::stick_on)},{"stickOff",number(Levels::stick_off)},{"windowMs",number(Levels::window_ms)}}};
+        if(intent["load"].flag())describe_editor(out);
         out["editor"]=project_editor(out.at("document"));
         project_choices(std::get<Array>(out.at("pending").data));
     }
@@ -149,7 +159,7 @@ string transact(std::string_view request,policy::Lease* store) {
     if (intent["load"].flag()) {
         if(fresh&&intent["optional"].flag()){
             Object empty{{"revision",number(0)},{"document",Value{nullptr}}};
-            if(editor)empty["motionView"]=strings(motion_view_fields);
+            if(editor)describe_editor(empty);
             return json::write(Value{std::move(empty)});
         }
         check(!fresh,"workspace not initialized");

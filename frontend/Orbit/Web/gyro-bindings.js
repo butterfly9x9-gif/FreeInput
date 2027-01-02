@@ -50,6 +50,7 @@ function gestureSession(send,link){
     const bound=pose?!!assigned(current)[selected]:usesGyro(current)&&gyroMode(current)===mode
     const label=pose?poseNames[selected]+' · ':''
     link.textContent=label+(pose?(bound?'解除':'绑定'):(bound?'解除绑定':'绑定到'))+'「'+db.names[current]+'」'
+    padDefaults.link(link)
     link.title=link.textContent
     link.classList.toggle('linked',!!bound)
     link.classList.toggle('remembered',!pose&&!bound&&memory().in.includes(gyroId)&&gyroMode(current)===mode)
@@ -59,7 +60,7 @@ function gestureSession(send,link){
       const ids=owners(k),mine=assigned(current)[k],candidate=saved(current)[k]
       const example=assigned(ids[0])[k]
       const params=mine||local()[k]||candidate||example||defaultPose()
-      return {name,params,owners:ids.map(i=>db.names[i])}
+      return {name,params,owners:ids.map(i=>padDefaults.label(i))}
     })
     send('directions',{routes,selected})
   }

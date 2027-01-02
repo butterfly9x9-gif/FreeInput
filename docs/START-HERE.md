@@ -35,6 +35,9 @@ Quick Mapping uses the selected layer. Each captured row can target a new or exi
 
 ## Faster setup
 
+- **整套映射** (whole-controller mapping) pairs available controls by position. In Output First, select a virtual controller and enable it for the current layer. Middle-click to disable or restore an individual route. Right-click to inspect the default. Editing its parameters creates a separate action. Existing explicit bindings take priority.
+- **Controller to controller.** Turn on Quick Mapping, hold a button, squeeze a trigger or push a stick, then click the target on the virtual controller. Use one input at a time. Review the options if multiple actions match.
+
 - **快速映射** (quick mapping) pairs a controller key with a keyboard or mouse button. Hold both, then release them. Click on empty space for mouse input. Review ambiguous matches. Set stick directions, touch and motion in their respective details.
 - **截取按键表** (capture bindings) opens a floating tool. In the game, use F8 by default or the toolbar to select action names and key bindings. Press F8 again to draw a new box or click 沿用选区 to capture the same area. Review names, aliases and keys. Choose **应用到本配置** to apply to this profile or **只存入当前层行为库** to save candidates. Game-side hold instructions stay with the game. Review missing inputs under **行为**.
 

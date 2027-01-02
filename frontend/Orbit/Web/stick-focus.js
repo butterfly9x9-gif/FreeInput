@@ -423,7 +423,7 @@ function connectStickFocus(button,press,exit,fitKey){
     lane.className='keyLane groupHeader'+(chosen?' editing':'')+(owner?' assigned':'')
     lane.innerHTML='<button class="laneName" aria-current="'+chosen+'"><b>'+stickIcon(s.preset)+stickNames[s.preset]+'</b><span></span></button>'
     if(!expanded&&chosen&&!groupMode)lane.querySelector('b').append(' · '+stickDirections[selected.spec.direction]+'区')
-    lane.querySelector('span').textContent=owner?db.names[indexOf(item)]:count?count+' / '+items.length+' 已绑定':'未绑定'
+    lane.querySelector('span').textContent=owner?padDefaults.label(indexOf(item)):count?count+' / '+items.length+' 已绑定':'未绑定'
     lane.firstChild.onclick=()=>{
       // Reopen a collapsed selection at its last direction. In the group
       // itself, pressing the title selects the common controls.
@@ -509,11 +509,11 @@ function connectStickFocus(button,press,exit,fitKey){
       const deletable=!spec.linked&&(!row.owner||!spec.width)
       lane.innerHTML='<button class="laneName" aria-current="'+(!groupMode&&row===selected)+'"><b>'+stickIcon(spec.kind)+'<em></em></b><span></span></button>'+
         (deletable?'<button class="removeBand" aria-label="删除区域">×</button>':'')
-      lane.querySelector('span').textContent=row.owner?db.names[indexOf(row)]:'未绑定'
+      lane.querySelector('span').textContent=row.owner?padDefaults.label(indexOf(row)):'未绑定'
       lane.querySelector('.laneName').onclick=()=>{selected=row;groupMode=false;build()}
       if(deletable){
         const remove=lane.lastChild
-        remove.title=row.owner?'删除范围并解除该区域与「'+db.names[indexOf(row)]+'」的绑定':'删除区域'
+        remove.title=row.owner?'删除范围并解除该区域与「'+padDefaults.label(indexOf(row))+'」的绑定':'删除区域'
         remove.setAttribute('aria-label',remove.title)
         remove.onclick=()=>removeRegion(row)
       }
@@ -556,7 +556,7 @@ function connectStickFocus(button,press,exit,fitKey){
     const s=row.spec
     const angle=s.batch?stickDirections[s.direction]:stickNames[s.kind]
     row.el.querySelector('em').textContent=s.width?angle+'  '+regionStart(s)+'° → '+regionEnd(s)+'°':s.lo+'–'+s.hi+'%'
-    row.el.title=stickNames[s.kind]+' · '+axisBandText([s.lo,s.hi])+(s.width?' · '+regionStart(s)+'° → '+regionEnd(s)+'°':'')+(row.owner?' · '+db.names[indexOf(row)]:'')
+    row.el.title=stickNames[s.kind]+' · '+axisBandText([s.lo,s.hi])+(s.width?' · '+regionStart(s)+'° → '+regionEnd(s)+'°':'')+(row.owner?' · '+padDefaults.label(indexOf(row)):'')
   }
   const directionsOf=()=>selected.spec.kind==='whole'&&selected.owner?rows.filter(r=>r.owner===selected.owner&&r.spec.direction!=null):[]
   const ranges=rangeEditor.mount(controls,()=>previewRows().map(r=>r.spec),{
@@ -585,6 +585,7 @@ function connectStickFocus(button,press,exit,fitKey){
     const same=items.every(r=>indexOf(r)===current)
     const replace=!same&&isWhole(selected)&&rows.some(r=>indexOf(r)===current&&isWhole(r))
     link.textContent=(same?'解除绑定':replace?'替换范围':s.linked&&selected.owner&&!groupMode?'改绑到':groupMode&&items.some(r=>r.owner)?'其余绑定到':'绑定到')+'「'+db.names[current]+'」'
+    padDefaults.link(link)
     if(s.linked)for(const row of siblings())label(row)
     else label(selected)
     const others=rows.filter(r=>!items.includes(r)&&!isWhole(r))
@@ -896,7 +897,7 @@ function connectStickFocus(button,press,exit,fitKey){
       if(result)matched.push(row)
       row.el?.classList.toggle('hit',!!result&&(!!row.owner||row===selected||groupMode&&row.spec.batch===s.batch))
       if(row===selected)sample=result
-      if(result&&row.owner)hits.add(db.names[indexOf(row)])
+      if(result&&row.owner)hits.add(padDefaults.label(indexOf(row)))
     }
     for(const row of rows)if(row.header)row.header.classList.toggle('hit',matched.some(v=>v.header===row.header&&(v.owner||v===selected||groupMode&&v.header===selected?.header)))
     meters[0].previousSibling.textContent=preview?'行程':'有效行程'

@@ -4,7 +4,7 @@
 namespace mapper::core::execution {
 using Kind=behavior::Route::Kind;
 Outputs::Outputs(const Program& p,behavior::GestureVisibility* sink):states_(p.destinations.size()),pads_(p.names.ports.size()),
-    held_(pads_.size()),wanted_(pads_.size()),visibility_(sink){
+    held_(pads_.size()),wanted_(pads_.size()),claimed_(pads_.size()),visibility_(sink){
     for(size_t i=0;i<states_.size();++i){
         const auto& r=p.destinations[i].route;
         if(r.kind==Kind::Touch)surfaces_.try_emplace(r.port);
@@ -47,12 +47,21 @@ void Outputs::compose(const Program& p,const Inputs& inputs,Time now,const behav
     std::fill(pads_.begin(),pads_.end(),behavior::PortMix{});
     if(f)fingers_.assign(f->fingers.begin(),f->fingers.end());
     for(auto& [_,surface]:surfaces_)surface.begin();
+    // Independent layers can become active together. Reserve an explicitly
+    // owned sensor even when its synthesized value is zero or between reports.
+    std::fill(claimed_.begin(),claimed_.end(),0);
+    for(const auto& dest:p.destinations){
+        const auto& r=dest.route;
+        if(!r.fallback&&inputs.enabled(r.action)&&(r.kind==Kind::Motion||
+           (r.kind==Kind::Touch&&r.surface!=behavior::Route::Surface::Click)))
+            claimed_[r.port]=1;
+    }
     std::optional<Slot> pointer;
     for(size_t i=0;i<states_.size();++i){
         const auto& d=p.destinations[i];
         const auto& r=d.route;
         const bool held=inputs.enabled(r.action)&&visibility_&&visibility_->retained(static_cast<Slot>(i));
-        transform(states_[i],d,inputs,p,now,f,held);
+        transform(states_[i],d,inputs,p,now,f,held,r.fallback&&claimed_[r.port]);
         const auto& v=states_[i].value;
         switch(r.kind){
         case Kind::Touch:break; // Composed per physical panel after all routes.

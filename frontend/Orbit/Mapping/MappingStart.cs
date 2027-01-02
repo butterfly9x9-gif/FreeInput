@@ -32,9 +32,9 @@ internal sealed record MappingStart(Access Permissions,StartReview? Prompt)
             flags|=Access.Virtual|Access.Maintenance;
             devices="将创建 "+string.Join("、",pads)+" 虚拟手柄。官方组件可能安装或更新驱动、配置 GameInput。";
         }
-        if(hiding==null&&devices==null&&plan.Checks.Count==0&&plan.PartialInputs.Count==0)
+        if(hiding==null&&devices==null&&plan.Checks.Count==0&&plan.PartialInputs.Count==0&&plan.LayerWarnings.Count==0)
             return new(flags,null);
-        return new(flags,new(plan.Actions,[..plan.Checks],[..plan.PartialInputs],hiding,devices));
+        return new(flags,new(plan.Actions,[..plan.Checks],[..plan.PartialInputs],hiding,devices,[..plan.LayerWarnings]));
     }
 
     internal static string VisibilityLabel(JsonObject status){
@@ -45,4 +45,4 @@ internal sealed record MappingStart(Access Permissions,StartReview? Prompt)
 
 // Only presentation data crosses to the view. Permission bits and the
 // executable plan stay on the host for the lifetime of the decision.
-internal sealed record StartReview(int Actions,string[] Skipped,string[] Partial,string? Hiding,string? Devices);
+internal sealed record StartReview(int Actions,string[] Skipped,string[] Partial,string? Hiding,string? Devices,string[] Layers);

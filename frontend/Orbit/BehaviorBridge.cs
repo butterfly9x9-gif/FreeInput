@@ -137,14 +137,15 @@ internal static class BehaviorBridge
                         });
                     }
                     liveReady=plan.Recording!=null&&key!=null&&live?.Prepare(version,plan,key,session,Confirm)==true;
-                    diagnostics.Validation=plan.Checks.FirstOrDefault()??plan.PartialInputs.FirstOrDefault();
-                    int count=plan.Checks.Count+plan.PartialInputs.Count;
+                    diagnostics.Validation=plan.Checks.FirstOrDefault()??plan.PartialInputs.FirstOrDefault()??plan.LayerWarnings.FirstOrDefault();
+                    int count=plan.Checks.Count+plan.PartialInputs.Count+plan.LayerWarnings.Count;
                     if(count>0)diagnostics.Log($"映射检查有 {count} 项待处理");
                 }
                 reply=new {type=Message,id,revision=diagnostics.Revision,document=editor,affected=result["affected"],
                     pending=result["pending"],notices=result["issues"],inspection=plan.Inspection,
-                    plan.Issues,unsupported=result["unsupported"],validated=finish&&plan.Recording!=null,
+                    plan.Issues,plan.LayerIssues,quickRules=result["quickRules"],padRoutes=result["padRoutes"],unsupported=result["unsupported"],validated=finish&&plan.Recording!=null,
                     checks=finish?plan.Checks.ToArray():[],partialInputs=finish?plan.PartialInputs.ToArray():[],
+                    layerWarnings=finish?plan.LayerWarnings.ToArray():[],
                     channels=finish?plan.Channels:[],version,liveReady};
             }
             catch(Exception ex) {

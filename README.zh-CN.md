@@ -6,9 +6,11 @@
 
 FreeInput 是一款免费开源的 Windows 手柄映射工具。你可以用摇杆走位、转动手柄微调准星、在触摸板上划一下换武器。游戏收到的可以是键盘、鼠标或虚拟手柄输入。
 
-**[下载安装版](https://github.com/SHUxBUTTERFLY/FreeInput/releases/download/v0.2.3/FreeInput-0.2.3-Setup-x64.exe) · [下载便携版](https://github.com/SHUxBUTTERFLY/FreeInput/releases/download/v0.2.3/FreeInput-v0.2.3-win-x64.zip)**　Windows x64 · [0.2.3 正式版与校验值](https://github.com/SHUxBUTTERFLY/FreeInput/releases/tag/v0.2.3)
+**[下载安装版](https://github.com/SHUxBUTTERFLY/FreeInput/releases/download/v0.2.4/FreeInput-0.2.4-Setup-x64.exe) · [下载便携版](https://github.com/SHUxBUTTERFLY/FreeInput/releases/download/v0.2.4/FreeInput-v0.2.4-win-x64.zip)**　Windows x64 · [0.2.4 正式版与校验值](https://github.com/SHUxBUTTERFLY/FreeInput/releases/tag/v0.2.4)
 
-**0.2.3 正式版。** 现在进入商店层后，基础层的射击键会停用。想在商店里继续走动，就把「移动」共用过去。多个操作层可同时生效。新版还改进了陀螺仪校准、摇杆默认手感和 HidHide 启动自检。0.2.2 用户可在「设置 → 软件更新」升级。
+**0.2.4 新增整套映射。** 想把手柄当另一款手柄用，只改一两个键？在「输出优先」选好虚拟手柄，打开「整套映射」。可用控件按位置配对，轮盘上只需要管理你单独设置的行为。[查看更新说明](docs/RELEASE_02.md)
+
+**试试把 A 换到另一个位置。** 打开「快速映射」，按住实体手柄的 A，点画面上想让游戏收到的键。想改成长按或连发，可以右键打开详情。只查看参数不会新建行为。整套映射按操作层分别开启，原有配置默认保持关闭。
 
 **试试操作层。** 平时按 A 跳跃，按住左扳机后，A 可以在商店里购买物品。松开扳机，下次按 A 又能跳跃。也可以让开镜和腰射都用陀螺仪瞄准，分别调好手感。[试试操作层](docs/START-HERE.zh-CN.md#让-a-在商店里购买物品)
 

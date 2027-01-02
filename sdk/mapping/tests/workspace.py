@@ -176,10 +176,43 @@ class LayerWorkspace(unittest.TestCase):
     def line(name,port,layer=""):
         return dict(name=name,port=port,layer=layer,checked=True)
 
+    def test_pad_defaults_never_become_a_history_or_reservation(self):
+        d=document()
+        p=d["profiles"][0]
+        p["padDefaults"]={"DSE":{}}
+        p["behaviorLayers"]=[dict(self.shop(),padDefaults={"Xbox":{}})]
+        r=start(d,view="editor")
+        self.assertTrue(all(a["implicit"] for a in r["inspection"]["actions"]))
+        self.assertEqual(confirm(r)["document"]["history"],{})
+        q=edit(r,dict(op="quick",input="B",output="Xbox / A",layer="shop"),view="editor")
+        self.assertFalse(q["document"]["history"])
+        for layer,claimed in [("",False),("shop",True)]:
+            state={i["input"]:i["occupied"] for i in q["padRoutes"][layer]}
+            self.assertEqual(state["B"],claimed)
+            self.assertFalse(state["A"])
+        logged=confirm(q)["document"]["history"]
+        self.assertEqual(len(logged),1)
+        self.assertEqual(logged["3"]["layerSources"],{"in|B":[["商店"]],"out|Xbox / A":[["商店"]]})
+        undone=edit(q,undo=str(r["revision"]+1),view="editor")
+        self.assertFalse(any(i["occupied"] for i in undone["padRoutes"]["shop"]))
+        self.assertEqual(undone["document"]["names"],d["names"])
+
+    def test_quick_pad_axis_settings_and_history(self):
+        d=document()
+        d["profiles"][0]["padDefaults"]={"Xbox":{}}
+        q=start(d,dict(op="quick",input="LT",output="Xbox / RT"),
+                dict(op="quick",input="RS",output="Xbox / LS"),view="editor")
+        self.assertEqual(active(q)["params"]["3|in|LT"]["axisBand"],[0,100])
+        self.assertFalse(active(q)["params"]["4|in|RS"]["stickShape"]["on"])
+        receipt=confirm(q)["document"]["history"]
+        self.assertEqual(set(receipt),{"3","4"})
+        self.assertEqual(receipt["3"]["settings"]["3|in|LT"]["axisBand"],[0,100])
+
     def test_scope_reservations_and_completion_work_in_both_directions(self):
         for side,ports in (("in",["A","B"]),("out",[Q,K])):
             with self.subTest(side=side):
                 d=document()
+                d["profiles"][0]["padDefaults"]={"Xbox":{}}
                 d["history"]={"0":row(["A"],[Q]),"1":row(["A"],[Q]),
                               "2":row(["A","B"],[K]) if side=="in" else row(["B"],[Q,K])}
                 for item in d["history"].values():
@@ -1133,6 +1166,34 @@ class Editor(unittest.TestCase):
         self.assertEqual(first["motionView"],loaded["motionView"])
         self.assertEqual(set(first["motionView"]),{"camera","expanded","panelOpen","viewport","selected","focus"})
         self.assertNotIn("motionView",loaded["document"])
+        self.assertEqual(first["editorView"],loaded["editorView"])
+        self.assertEqual(loaded["editorView"]["motion"],loaded["motionView"])
+        self.assertEqual(loaded["editorView"]["analogOutput"],["editAxis"])
+        self.assertNotIn("editorView",loaded["document"])
+
+    def test_loading_original_receipts_preserves_variant_choice_ordinals(self):
+        dst="DSE / RS"
+        key="0|out|"+dst
+        def preset(axis,limit):
+            return dict(analogOutput=dict(type="stick",route="split",editAxis=axis,
+                paths={k:dict(mode="continuous",limit=limit,full=360) for k in "xy"}))
+        d=document()
+        p=d["profiles"][0]
+        p["bindings"]={"0":row(["RS"],[dst])}
+        p["params"]={key:preset("x",85)}
+        saved=confirm(start(d,view="editor"))
+        h=saved["state"]["document"]["history"]["0"]
+        h["settings"][key]=preset("x",85)
+        h["variants"]={"out|"+dst:[preset("y",85),preset("x",45)]}
+        h["layerSources"]["out|"+dst]=[[""],["商店"],[""]]
+        loaded=call(dict(load=True,state=saved["state"],view="editor"))
+        shown=loaded["editor"]["history"]["0"]
+        option,=shown["variants"]["out|"+dst]
+        self.assertEqual(set(shown["layerSources"]["out|"+dst][0]),{"","商店"})
+        self.assertEqual(option["analogOutput"]["paths"]["x"]["limit"],45)
+        chosen=edit(saved,dict(op="bind",action="aim",side="out",port=dst,variant=1),view="editor")
+        self.assertEqual(active(chosen)["params"][key],option)
+        self.assertEqual(loaded["revision"],saved["revision"])
 
     def test_gyro_view_is_not_a_binding_variant(self):
         d = document()

@@ -19,10 +19,11 @@ Value project_layer(View doc,View layer){
     auto ids=doc["actionIds"];
     Object profile;
     for(const auto& [key,value]:base.object()){
-        if(key=="behaviorLayers"||key=="touchBoard"||key=="bindings"||key=="params"||
+        if(key=="behaviorLayers"||key=="padDefaults"||key=="touchBoard"||key=="bindings"||key=="params"||
            key=="operationInstances"||key=="stickDrafts"||key=="axisDrafts")continue;
         profile.emplace(key,value);
     }
+    if(auto defaults=layer["padDefaults"];defaults.p)profile["padDefaults"]=*defaults.p;
     if(auto board=layer["touchBoard"];board.p)profile["touchBoard"]=*board.p;
     auto& rows=fields(profile["bindings"]);
     auto& params=fields(profile["params"]);
@@ -101,6 +102,9 @@ void merge(Review& result,Review branch,unsigned layer){
         graph.actions.push_back(std::move(row));
     }
     result.layer_ports.emplace(graph.layers.at(layer-1).id,std::move(branch.admitted));
+    if(auto it=branch.pad_routes.find("");it!=branch.pad_routes.end())
+        result.pad_routes.emplace(graph.layers.at(layer-1).id,std::move(it->second));
+    result.names.merge(branch.names);
     result.labels.merge(branch.labels);
 }
 }
@@ -134,13 +138,6 @@ void append_layers(Review& result,View doc,const SourceLayout* source){
         diagnostics(result,rule,branch);
         // A valid condition must still suspend the base when the player
         // has not assigned any complete actions to this layer yet.
-        if(!branch.compilation.rejected.empty()&&!branch.compilation.graph.actions.empty()){
-            Value accepted=*layer.p;
-            auto& rows=fields(fields(accepted).at("rows"));
-            for(const auto& [action,_]:branch.compilation.rejected)rows.erase(action);
-            draft=project_layer(doc,accepted);
-            branch=inspect_base(draft,source);
-        }
         require(graph.actions.size()+branch.compilation.graph.actions.size()<=8192,
                 "too-many-layer-actions",key);
         graph.layers.push_back(std::move(rule));

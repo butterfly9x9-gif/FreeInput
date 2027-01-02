@@ -157,7 +157,11 @@ string explain(const Review& review){
     for(auto& [key,value]:review.fields)fields[key]=Value{value};
     for(auto& [_,p]:graph.processors)nodes.push_back(describe(*p));
     std::set<string> targets;
+    // Count compiled actions, including implicit routes. A valid, empty
+    // layer still participates in activation. An unavailable layer cannot.
+    std::vector<size_t> counts(graph.layers.size()+1);
     for(auto& action:graph.actions){
+        ++counts.at(action.layer);
         Array inputs,outputs,routes;
         for(auto& input:action.inputs)inputs.push_back(describe(input));
         for(auto& output:action.outputs){
@@ -173,15 +177,28 @@ string explain(const Review& review){
         }});
         actions.push_back(Value{Object{{"id",Value{action.id}},{"name",Value{review.names.at(action.id)}},
             {"inputs",Value{std::move(inputs)}},{"outputs",Value{std::move(outputs)}},{"routes",Value{std::move(routes)}}}});
+        const auto& admitted=action.layer?review.layer_ports.at(graph.layers.at(action.layer-1).id):review.admitted;
+        if(auto it=admitted.find(action.id);it!=admitted.end()&&it->second.implicit)
+            std::get<Object>(actions.back().data)["implicit"]=Value{true};
         if(action.layer)std::get<Object>(actions.back().data)["layer"]=Value{graph.layers.at(action.layer-1).id};
     }
     for(auto& [key,issue]:review.compilation.rejected)issues.push_back(problem(key,issue));
     for(auto& [key,items]:review.notes)for(auto& issue:items)notes.push_back(problem(key,issue));
-    for(const auto& d:review.layer_diagnostics)notes.push_back(layer_problem(d));
+    Array layers;
+    auto summary=[&](const string& id,const string& label,bool available,size_t count){
+        layers.push_back(Value{Object{{"id",Value{id}},{"name",Value{label}},
+            {"available",Value{available}},{"actions",number(int(count))}}});
+    };
+    for(size_t i=0;i<graph.layers.size();++i)
+        summary(graph.layers[i].id,graph.layers[i].label,true,counts[i+1]);
+    for(const auto& d:review.layer_diagnostics){
+        notes.push_back(layer_problem(d));
+        if(d.kind==Review::LayerDiagnostic::Kind::Unavailable)summary(d.layer,d.label,false,0);
+    }
     return json::write(Value{Object{{"version",number(1)},{"readOnly",Value{true}},
         {"profile",Value{graph.profile}},{"device",Value{review.device}},{"fields",Value{std::move(fields)}},
         {"processors",Value{std::move(nodes)}},{"actions",Value{std::move(actions)}},
-        {"targets",ids({targets.begin(),targets.end()})},
+        {"layers",Value{std::move(layers)}},{"targets",ids({targets.begin(),targets.end()})},
         {"issues",Value{std::move(issues)}},{"notes",Value{std::move(notes)}}}});
 }
 }

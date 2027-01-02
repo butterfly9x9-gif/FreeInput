@@ -12,8 +12,7 @@ struct Contribution {
     std::optional<behavior::Change> pad;
 };
 class Outputs final:public behavior::Sink {
-    // Direction turns and synthesized motion both need the interval between
-    // control reports, independent of IMU samples and host wake-ups.
+    // Synthesized motion needs control-report time independent of the IMU clock.
     struct ControlClock {
         std::optional<Time> report,arrival;
         Vec vector{};
@@ -29,7 +28,7 @@ class Outputs final:public behavior::Sink {
     };
     std::vector<State> states_;
     std::vector<behavior::PortMix> pads_;
-    std::vector<unsigned char> held_,wanted_;
+    std::vector<unsigned char> held_,wanted_,claimed_;
     std::map<Slot,behavior::Surface> surfaces_;
     std::vector<behavior::Finger> fingers_;
     Vec residual_;
@@ -37,7 +36,7 @@ class Outputs final:public behavior::Sink {
     void completed(Time,Slot) override;
     void emit(behavior::Event) override;
     void transform(State&,const Destination&,const Inputs&,const Program&,Time,
-                   const behavior::Observation*,bool);
+                   const behavior::Observation*,bool,bool);
 public:
     explicit Outputs(const Program&,behavior::GestureVisibility*);
     Time pointer_delay(Time now)const;

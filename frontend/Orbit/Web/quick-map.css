@@ -17,9 +17,9 @@
 #mappingTools button:active{translate:0 2px}
 #mappingTools[data-live] #quickPair{display:none}
 #captureTable svg{width:18px;height:18px}
-#mappingTools #quickPair i{display:block;width:26px;height:16px;background:var(--ink);padding:2px;box-sizing:border-box}
-#mappingTools #quickPair i:after{content:"";display:block;width:11px;height:12px;background:var(--face)}
-#mappingTools #quickPair[aria-checked=true] i:after{background:var(--signal);margin-left:auto}
+#mappingTools #quickPair i,.padDefaultSwitch i{display:block;width:26px;height:16px;background:var(--ink);padding:2px;box-sizing:border-box}
+#mappingTools #quickPair i:after,.padDefaultSwitch i:after{content:"";display:block;width:11px;height:12px;background:var(--face)}
+#mappingTools #quickPair[aria-checked=true] i:after,.padDefaultSwitch[aria-checked=true] i:after{background:var(--signal);margin-left:auto}
 #studio #pairNotice:not([hidden]){
   position:absolute;z-index:6;left:50%;translate:-50%;bottom:calc(24px - var(--spread)*.52);
   max-width:45%;background:var(--face);font:var(--fi-label);font-weight:700;
@@ -104,3 +104,12 @@ dialog.tableDialog input[type=checkbox]{width:17px;height:17px;accent-color:var(
 .proof canvas{max-width:75%;max-height:56px;cursor:col-resize}
 .tableDialog .line .pickKey:focus{background:var(--marker)}
 dialog.studioDialog:is(.quickDialog,.tableDialog) button:not(:disabled):active{box-shadow:none;transform:translate(2px,2px)}
+
+#scene .devices.deviceBar button.padDefaultSwitch{
+  margin-left:5px;padding:0 7px;gap:8px;border:0;background:none;box-shadow:none;font:var(--fi-label);font-weight:700
+}
+#scene .devices.deviceBar button.padDefaultSwitch:hover:not(:active){background:var(--marker);box-shadow:none;translate:none}
+#scene .devices.deviceBar button.padDefaultSwitch:active{box-shadow:none;translate:0 2px}
+#scene .devices.deviceBar #deviceOptions.picker [data-defaults=true] span::after{
+  content:"";display:inline-block;vertical-align:middle;width:6px;height:6px;background:var(--signal);margin-left:5px
+}

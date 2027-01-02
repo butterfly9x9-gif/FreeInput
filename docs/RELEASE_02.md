@@ -1,8 +1,19 @@
-# FreeInput Orbit 0.2.3
+# FreeInput Orbit 0.2.4
 
 Windows x64 · [上手指南](START-HERE.zh-CN.md) · [Getting started](START-HERE.md) · [数据与权限](DATA-AND-PRIVACY.md) · [第三方声明](THIRD_PARTY.md)
 
-提供 Windows x64 安装版和便携版。安装包未签名，请从 [GitHub Releases](https://github.com/SHUxBUTTERFLY/FreeInput/releases/tag/v0.2.3) 下载，并与随附的 SHA256SUMS.txt 核对。
+提供 Windows x64 安装版和便携版。安装包未签名，请从 [GitHub Releases](https://github.com/SHUxBUTTERFLY/FreeInput/releases/tag/v0.2.4) 下载，并与随附的 SHA256SUMS.txt 核对。
+
+## 0.2.4 正式版
+
+**手柄映射到手柄，只改你需要的几处。** 在「输出优先」选中虚拟手柄，打开「整套映射」。可用控件按位置配对。已经单独绑定的输入优先。中键点控件可停用或恢复单项，右键查看详情，实际修改参数才会独立成行为。
+
+- **手柄快速映射。** 开启「快速映射」，按住实体按键、扣下扳机或推住摇杆，再点击虚拟手柄上的目标。只在可用的方案中匹配行为。
+- **Flick Stick。** 改善摇杆在退出边界附近的漂移和回位跳动。连续反拨时从当前视角转向新方向，取消上次尚未完成的转动。
+- **行为记忆。** 分轴时切换查看 X、Y 不会新增记忆。旧记录中只差查看位置的方案会合并，保留原操作层归属。不同的实际参数仍分别保存。
+- **操作层与换手柄。** 启动前区分条件不可用、进入后没有有效映射、个别行为不兼容。适配手柄时不同操作层可以各自使用同一控件，原有失效绑定可以保留并单独修正。
+
+**从 0.2.3 升级。** 停止映射，在「设置 → 软件更新」选择正式版并检查更新。安装版和便携版都能在程序内更新。升级沿用已有配置和行为记忆，整套映射默认关闭。每个操作层需分别开启。进入其他操作层时，基础层仍会暂停。
 
 ## 0.2.3 正式版
 
@@ -48,13 +59,19 @@ Windows x64 · [上手指南](START-HERE.zh-CN.md) · [Getting started](START-HE
 
 ## English
 
+**New in 0.2.4.** Choose a virtual pad in Output First and turn on 整套映射 to pair supported controls by position in the current layer. Keep explicit bindings, disable individual defaults with a middle click, or edit one to create a separate action. Quick Mapping can also pair a held button, trigger or stick with a target you click on the virtual pad.
+
+Flick Stick handles release near the threshold and rapid changes of direction more predictably. Switching the visible axis no longer creates another preset. Equivalent old views merge while retaining their layer memberships. Startup checks distinguish empty layers from unavailable triggers. When adapting a profile to another controller, separate layers can reuse the same control.
+
+**Upgrading from 0.2.3.** Stop mapping, open Settings → Software updates and check the stable channel. Installed and portable copies keep existing profiles and action history. Whole-controller mapping stays off until enabled per layer.
+
 **New in 0.2.3.** The base layer pauses whenever another layer is active. Share actions you want to keep, such as walking while aiming. Check both ends of older layer bindings after upgrading. Multiple active layers can respond to the same button at once. This release also improves gyro calibration and HidHide startup checks. Shaping starts off for new stick and gyro mappings. Users on 0.2.2 can update from Settings → Software updates.
 
 **New in 0.2.2.** Move or share actions across layers and keep separate settings. Use multiple entry and exit conditions, including cursor visibility. Combine whole-stick and split-axis bindings, tune dynamic ranges and Flick Stick timing, and import custom shaping scripts. This release restores startup driver checks and fixes arrow keys, chord editing and repeated OCR captures. Upgrade manually once, then use Settings → Software updates to choose the stable or beta channel. The updater verifies signed metadata and backs up your workspace before installation.
 
 **New in 0.2.1.** Use hold or toggle conditions to change what a button does or tune the same action differently, for example when aiming down sights. Unchanged bindings stay active. Creating a layer selects a new action you can rename. Use arrows to filter the wheel. Quick Mapping follows the selected layer and captured key tables support per-row layers. Successful runs keep separate input and output settings and prefer eligible choices from matching layer names. [Try the shop example](START-HERE.md#use-a-to-buy-items-in-a-shop)
 
-Download the Windows x64 installer or portable ZIP from [GitHub Releases](https://github.com/SHUxBUTTERFLY/FreeInput/releases/tag/v0.2.3). The installer is unsigned. Check the file against SHA256SUMS.txt.
+Download the Windows x64 installer or portable ZIP from [GitHub Releases](https://github.com/SHUxBUTTERFLY/FreeInput/releases/tag/v0.2.4). The installer is unsigned. Check the file against SHA256SUMS.txt.
 
 - Start with the game action, its input or its output. The three views edit one profile. The actual bindings determine which outputs are needed.
 - Edits save automatically. The chip starts and stops live output. Successful sessions teach the action library which settings you used.

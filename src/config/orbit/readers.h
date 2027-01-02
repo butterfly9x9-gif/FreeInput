@@ -11,6 +11,9 @@ using json::View;
 using json::Value;
 using Object=Value::Object;
 using Array=Value::Array;
+// A direct subscription owns its binding. Multiple subscriptions may
+// independently consume the same physical endpoint.
+inline string direct_owner(const string& binding){ return "direct/"+binding; }
 Value port_settings(View params,View instance);
 void resolve_surface_references(View board,Value& params,const string& key);
 using plan::Issue;
@@ -78,11 +81,15 @@ struct Inputs {
     std::map<string,string> member_labels;
     SensorCheck sensors{SensorCheck::Required};
     void subscribe(plan::Input&,const string&,View);
+    void raw_surface(plan::Action&,const string& port,const string& binding);
     void surface(plan::Action&,const string&,View,const string&,Value*);
     void read(plan::Action&,const string& port,View settings,const string& key,
               std::vector<Issue>& warnings,Value* effective=nullptr);
 };
 Review observe(View request);
+struct PadPair {Value source,target;};
+PadPair pad_pair(const Catalog&,const string& input,const string& output);
+void append_pad_defaults(Review&,Inputs&,View profile);
 Review inspect_base(View,const SourceLayout*);
 Value project_layer(View doc,View layer);
 void append_layers(Review&,View,const SourceLayout*);

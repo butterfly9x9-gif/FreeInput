@@ -24,7 +24,7 @@ std::optional<double> Outputs::ControlClock::sample(const behavior::Observation&
 // Compare only after converting to the target's units. Overlapping sectors
 // do not multiply a displacement. A direction group unions the actual hits.
 void Outputs::transform(State& state,const Destination& dest,const Inputs& inputs,const Program& p,
-                        Time now,const behavior::Observation* f,bool retained){
+                        Time now,const behavior::Observation* f,bool retained,bool suppressed){
     auto& s=state.route;
     auto& out=state.value;
     const auto& r=dest.route;
@@ -33,7 +33,7 @@ void Outputs::transform(State& state,const Destination& dest,const Inputs& input
     const bool relative=r.kind==Route::Kind::Touch&&r.surface==Route::Surface::Relative;
     const bool contactHeld=relative&&std::any_of(dest.links.begin(),dest.links.end(),
         [&](auto link){return inputs.values()[link.input].level.touching;});
-    out.active=s.active||retained||contactHeld;
+    out.active=!suppressed&&(s.active||retained||contactHeld);
     out.rising=s.edge;
     // A layer can take just the direction away while another lane (such
     // as angular rate) keeps the same destination active.
@@ -52,7 +52,6 @@ void Outputs::transform(State& state,const Destination& dest,const Inputs& input
         return;
     }
     s.was_active=true;
-    const auto previous_source=state.direction_source;
     ActionSignal turn,match,contact;
     double interval=0;
     for(auto link:dest.links){
@@ -120,13 +119,7 @@ void Outputs::transform(State& state,const Destination& dest,const Inputs& input
     if(r.kind==Route::Kind::Touch){
         s.touch(Slot(&state-states_.data()),r,surfaces_.at(r.port),contact.control,fingers_,f!=nullptr);
     }else if(r.kind==Route::Kind::Mouse&&!r.is<behavior::MouseSpeed>()){
-        behavior::MouseTick tick{f!=nullptr,interval};
-        if(f&&state.direction_source){
-            const auto dt=state.clock.sample(*f,now,turn.control.v);
-            // A different winning direction is not a radial movement.
-            if(previous_source==state.direction_source)tick.direction_seconds=dt.value_or(0.);
-        }
-        const auto delta=s.mouse(r,turn,now,tick);
+        const auto delta=s.mouse(r,turn,now,{f!=nullptr,interval});
         out.counts.x+=delta.x;
         out.counts.y+=delta.y;
     }else if(r.kind==Route::Kind::Analog&&r.is<behavior::FixedTravel>()){

@@ -1,6 +1,19 @@
 #include "config/workspace/layer_edit.h"
 
 namespace mapper::config::workspace {
+Action& numbered_action(Workspace& w){
+    Resources taken;
+    for(const auto& a:w.actions){
+        taken.insert(normalize(a.title));
+        for(auto& alias:a.aliases)taken.insert(normalize(alias));
+    }
+    size_t n=1;
+    auto next=[&]{return "新行为 "+std::to_string(n);};
+    while(taken.contains(normalize(next())))++n;
+    auto& a=w.actions.emplace_back();
+    a.id=uuid();a.title=next();
+    return a;
+}
 // Only the legacy adapter uses ordinal parameter addresses. Unknown extension
 // fields remain untouched. The editing model itself is keyed by action ID.
 void reindex(Object& params,const std::map<string,string>& indices) {

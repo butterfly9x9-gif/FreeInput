@@ -604,7 +604,7 @@ const analogOutput=(()=>{
         paint();return
       }else if(name==='edit'){
         editAxis(value)
-        saveParams();paint();return
+        paint();return
       }else if(name==='route'){
         if(mouse&&p.mode==='angle'){
           if(viewRoute(p)===value)return

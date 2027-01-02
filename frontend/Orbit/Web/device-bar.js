@@ -173,7 +173,7 @@ const deviceBar=(()=>{
     return devices.map(a=>tab(a.name,chosen===a.key,'pad','data-pad="'+a.key+'"'+(single?' disabled':''))).join('')
   }
   let recent
-  const modelChoices=()=>models.map((k,i)=>'<button data-family="'+k+'" aria-pressed="'+(k===recent)+'" aria-label="'+k+'">'+tinyControllers[i]+'<span>'+k+'</span></button>').join('')
+  const modelChoices=()=>models.map((k,i)=>'<button data-family="'+k+'" aria-pressed="'+(k===recent)+'" aria-label="'+k+(padDefaults.enabled(k)?' · 已开启整套映射':'')+'" data-defaults="'+padDefaults.enabled(k)+'">'+tinyControllers[i]+'<span>'+k+'</span></button>').join('')
   function outputKeys(){
     const virtual=models.includes(family)
     if(virtual)recent=family
@@ -183,6 +183,7 @@ const deviceBar=(()=>{
     keys+='<div class="padChoice" data-active="'+virtual+'"><button class="deviceName" '+attrs+
       ' aria-label="'+(virtual?'选择虚拟手柄，当前 ':'返回虚拟手柄 ')+recent+'">'+tinyControllers[models.indexOf(recent)]+'<span>'+recent+'</span></button>'+
       '<button class="choosePad" data-menu="model" aria-label="展开虚拟手柄型号" aria-haspopup="true" aria-expanded="false">'+caret+'</button></div>'
+    if(virtual)keys+=padDefaults.switchMarkup(family)
     return '<div class="units">'+keys+'</div>'
   }
   function mount(host){

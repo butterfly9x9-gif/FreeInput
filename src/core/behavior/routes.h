@@ -27,10 +27,10 @@ struct Change {
 };
 
 class Surface;
-// Timer wakes, motion samples and direction reports have independent clocks.
+// A timer can advance a turn, but only a fresh rate sample has an integration interval.
 struct MouseTick {
     bool fresh{};
-    double rate_seconds{},direction_seconds{};
+    double rate_seconds{};
 };
 struct RouteState {
     bool active{},edge{},was_active{};

@@ -207,8 +207,9 @@ void confirm_execution(Workspace& w,const orbit::Review& review,Object& basis,bo
             origin=library_key(find_layer(p,layer.id));
             admitted=&review.layer_ports.at(layer.id);
         }
+        const auto& ports=admitted->at(accepted.id);
+        if(ports.implicit)continue;
         auto& action=w.find(accepted.id);
-        const auto& ports=admitted->at(action.id);
         auto usable=[&](const auto& input){return !gravity_blocked||!input.needs_gravity;};
         if(std::none_of(ports.inputs.begin(),ports.inputs.end(),usable))continue;
         for(auto side:sides){

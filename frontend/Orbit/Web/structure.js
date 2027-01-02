@@ -246,6 +246,7 @@ function responseOption(tools,pack,id,done){
 function componentMenu(tools,b,action,done){
   const id=b.dataset.id,unit=componentState(id)
   const {role,group,raw,source}=unit
+  padDefaults.options('in',id,action)
   if(role==='cluster'){
     const label=sticks.includes(group)?'拆为 X、Y 轴和 '+stickSwitch[group]+' 按键':group==='dpad'?'拆为四个方向键':'拆为四个按键'
     action(label,()=>{
@@ -748,11 +749,16 @@ window.addEventListener('mouseup',e=>{
     menu.innerHTML='<b></b>'
     menuTitle(menu.firstChild,id,id.split(' / ')[0],true)
     if(layout().outputLabels?.[id])menu.insertAdjacentHTML('beforeend','<button data-command="reset">恢复名称</button>')
+    const reset=menu.querySelector('[data-command=reset]')
+    if(reset)reset.onclick=()=>{delete layout().outputLabels?.[id];clearBuild();rebuildBoard()}
+    padDefaults.options('out',id,(text,click)=>{
+      const item=document.createElement('button')
+      item.textContent=text;item.onclick=click;menu.append(item)
+    })
     equipment.append(menu);positionMenu(menu,b)
-    if(!menu.querySelector('button'))return
-    menu.lastChild.onclick=()=>{delete layout().outputLabels?.[id];clearBuild();rebuildBoard()}
     return
   }
+  if(role==='bind'&&!e.shiftKey&&mode==='out'&&quickPair.padClick(b.dataset.id))return
   if(role==='bind'&&!e.shiftKey)bind(mode,b.dataset.id)
   else inspect(b)
 })

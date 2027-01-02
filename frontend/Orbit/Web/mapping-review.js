@@ -5,6 +5,7 @@ function mappingStartReview(review,answer){
     summary.textContent='将启动 '+review.actions+' 个行为'
     if(review.hiding)group('实体手柄',[review.hiding])
     if(review.devices)group('虚拟输出',[review.devices])
+    group('操作层切换',review.layers||[])
     group('仅使用可用输入 · '+review.partial.length,review.partial)
     group('本次跳过 · '+review.skipped.length,review.skipped)
   })

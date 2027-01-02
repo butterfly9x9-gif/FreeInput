@@ -4,6 +4,12 @@ using FreeInput.Client;
 
 internal sealed record DesktopChannel(string Id,int Type);
 
+internal sealed class LayerFeedback
+{
+    public string? Status {get;set;}
+    public Dictionary<string,string> Actions {get;}=[];
+}
+
 // An immutable execution request plus its presentation. Only the native
 // compiler can decide which action and target IDs can be executed.
 internal sealed class DesktopPlan
@@ -13,6 +19,8 @@ internal sealed class DesktopPlan
     public DesktopChannel[] Channels {get;init;}=[];
     public List<string> Checks {get;init;}=[];
     public List<string> PartialInputs {get;init;}=[];
+    public Dictionary<string,LayerFeedback> LayerIssues {get;}=[];
+    public List<string> LayerWarnings {get;}=[];
     public Dictionary<int,string> Issues {get;init;}=[];
     public bool HideController {get;init;}
     public string[] VirtualPads {get;init;}=[];
@@ -58,8 +66,10 @@ internal sealed class DesktopPlan
     {
         string code=issue["code"]!.ToString();
         return code switch{
-            "incomplete" when row==null=>"映射未完成",
-            "incomplete"=>row!["in"]!.AsArray().Count==0?"缺少输入":"缺少输出",
+            "incomplete" when row?["in"] is JsonArray {Count:>0}=>"缺少输出",
+            "incomplete" when row?["out"] is JsonArray {Count:>0}=>"缺少输入",
+            "incomplete"=>"映射未完成",
+            "unresolved-region"=>"找不到本层绑定的触摸区域，请重新选择区域",
             "incompatible" when issue["reason"]?.ToString()=="angle-required"=>
                 "陀螺仪角速度与鼠标「速度」不兼容，请改用「视角移动」",
             "incompatible"=>"当前输入与输出模式不兼容",
@@ -75,7 +85,21 @@ internal sealed class DesktopPlan
     void Describe(JsonObject doc,JsonObject profile,JsonObject report)
     {
         var ids=doc["actionIds"]!.Deserialize<string[]>()!;
-        // A surviving base action does not imply its layer override survived.
+        // Scope diagnostics by stable layer/action IDs, even for a shared action.
+        var rows=profile["behaviorLayers"]?.AsArray().ToDictionary(
+            layer=>layer!["id"]!.ToString(),layer=>layer!["rows"]);
+        LayerFeedback Feedback(string key){
+            if(!LayerIssues.TryGetValue(key,out var entry))LayerIssues[key]=entry=new();
+            return entry;
+        }
+        var empty=new List<string>();
+        foreach(var entry in report["layers"]!.AsArray()){
+            if(entry!["available"]!.GetValue<bool>()&&entry["actions"]!.GetValue<int>()==0){
+                Feedback(entry["id"]!.ToString()).Status="本层暂无可运行映射，进入后基础层暂停";
+                empty.Add("「"+entry["name"]+"」");
+            }
+        }
+        if(empty.Count>0)LayerWarnings.Add(string.Join("、",empty)+"暂无可运行映射。进入其中任一层时，基础层暂停，其他已激活的操作层仍可用。");
         var running=report["actions"]!.AsArray()
             .Select(a=>(a!["id"]!.ToString(),a["layer"]?.ToString())).ToHashSet();
         foreach(var note in report["notes"]!.AsArray()){
@@ -86,8 +110,16 @@ internal sealed class DesktopPlan
             var scope=note["layerName"] is JsonNode layer?"操作层「"+layer+"」":"";
             if(code is "layer-unavailable" or "layer-invalid"){
                 if(scope=="")scope="操作层「"+note["field"]+"」";
-                string cause=note["cause"] is JsonNode issue?Explanation(issue):note["detail"]!.ToString();
-                PartialInputs.Add(scope+label+cause+(code=="layer-invalid"?"，跳过本层设置，有其他有效映射时沿用":"，本层不可用"));
+                var key=note["layer"]!.ToString();
+                var row=rows?.GetValueOrDefault(key)?[action];
+                string cause=note["cause"] is JsonNode issue?Explanation(issue,row):note["detail"]!.ToString();
+                if(code=="layer-unavailable"){
+                    Feedback(key).Status="本层无法进入 · "+cause;
+                    Checks.Add(scope+"无法进入，"+cause);
+                }else{
+                    Feedback(key).Actions[action]=cause;
+                    Checks.Add(scope+label+cause);
+                }
             }else if(code=="input-skipped"&&note["field"]?.ToString()=="controller.accel"&&
                      index>=0&&running.Contains((action,note["layer"]?.ToString()))){
                 PartialInputs.Add(scope+label+"缺少加速度计，跳过四元数输入，其他输入仍可用");
@@ -98,7 +130,7 @@ internal sealed class DesktopPlan
             if(index<0)continue;
             var row=profile["bindings"]![index.ToString()]!;
             var message=Explanation(issue,row);
-            Checks.Add("「"+doc["names"]![index]+"」"+message);
+            Checks.Add((rows?.Count>0?"基础层":"")+"「"+doc["names"]![index]+"」"+message);
             if(row["in"]!.AsArray().Count!=0&&row["out"]!.AsArray().Count!=0)Issues[index]=message;
         }
     }

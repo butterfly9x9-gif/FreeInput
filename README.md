@@ -6,9 +6,11 @@ English · [简体中文](README.zh-CN.md)
 
 FreeInput is a free, open-source controller mapper for Windows. Move with a stick, turn the controller to fine-tune your aim, or swipe the touchpad to switch weapons. Your game can receive keyboard, mouse or virtual controller input.
 
-**[Download installer](https://github.com/SHUxBUTTERFLY/FreeInput/releases/download/v0.2.3/FreeInput-0.2.3-Setup-x64.exe) · [Portable ZIP](https://github.com/SHUxBUTTERFLY/FreeInput/releases/download/v0.2.3/FreeInput-v0.2.3-win-x64.zip)** Windows x64 · [0.2.3 release and checksums](https://github.com/SHUxBUTTERFLY/FreeInput/releases/tag/v0.2.3)
+**[Download installer](https://github.com/SHUxBUTTERFLY/FreeInput/releases/download/v0.2.4/FreeInput-0.2.4-Setup-x64.exe) · [Portable ZIP](https://github.com/SHUxBUTTERFLY/FreeInput/releases/download/v0.2.4/FreeInput-v0.2.4-win-x64.zip)** Windows x64 · [0.2.4 release and checksums](https://github.com/SHUxBUTTERFLY/FreeInput/releases/tag/v0.2.4)
 
-**FreeInput 0.2.3 is here.** Opening the shop layer now suspends your base-layer fire button. Share Move with the shop to keep walking. Multiple layers can run together. This update also improves gyro calibration, stick defaults and HidHide startup checks. On 0.2.2, open Settings → Software updates to upgrade.
+**New in 0.2.4 · Whole-controller mapping.** Want to play with a different controller layout and change just two buttons? Choose a virtual controller in Output First (输出优先) and turn on 整套映射. FreeInput pairs supported controls by position. The action wheel stays clear for the actions you customize. [Release notes](docs/RELEASE_02.md#english)
+
+**Try remapping A.** With Quick Mapping (快速映射) enabled, hold A on your physical controller and click the button you want the game to receive. Right-click a control to tune it. Simply opening its settings leaves the default mapping intact. Whole-controller mapping is opt-in for each layer and stays off in existing profiles.
 
 **Try action layers.** Press A to jump. Hold the left trigger in a shop and A buys an item. Release the trigger and the next press jumps again. You can also give gyro aiming different settings for hip fire and aiming down sights. [Try a layer](docs/START-HERE.md#use-a-to-buy-items-in-a-shop)
 

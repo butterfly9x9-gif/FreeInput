@@ -12,6 +12,7 @@ const layerUI=(()=>{
       const saved=behaviorLink?await behaviorLink.drain():await detail.flushGyro?.()
       if(saved===false)return mappingChip.notice('参数尚未保存，请重试',{})
       if(base!==layers.base()||was!==layers.id()||!button.isConnected)return
+      padDefaults.leave()
       layers.collect()
       const ids=['',...layers.list().map(l=>l.id)]
       layers.select(ids[(ids.indexOf(was)+step+ids.length)%ids.length])
@@ -77,6 +78,7 @@ const layerUI=(()=>{
     function apply(id,update){
       if(base!==layers.base())return dialog.close()
       const creating=id&&!layers.list().some(l=>l.id===id)
+      padDefaults.leave()
       update?.()
       layers.select(id)
       dialog.close()

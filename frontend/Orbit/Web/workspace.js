@@ -41,6 +41,7 @@ function drawGhost(){
 }
 function drawStrip(){
   const track=$('#strip div'),items=actionsView.list(),count=items.length
+  if(padDefaults.strip(track))return
   if(track.children.length!==count)track.innerHTML=items.map(i=>'<button data-index="'+i+'"></button>').join('')
   for(const [j,button] of [...track.children].entries()){
     const i=items[j]

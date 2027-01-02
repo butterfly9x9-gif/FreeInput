@@ -6,6 +6,19 @@
 
 namespace mapper::core::workspace {
 struct Pair { Id input, output; };
+// Both instantaneous pad picks and time-window captures use the same
+// hysteresis and can be driven without an editor.
+struct QuickLevels {
+    static constexpr int trigger_on=55,trigger_off=35,stick_on=65,stick_off=38,window_ms=65;
+    static void apply(Resources& down,const Resources& held,const std::map<Id,double>& levels,bool stick){
+        for(const auto& [id,value]:levels){
+            if(!(value>=0&&value<=1))throw std::invalid_argument("invalid travel");
+            int threshold=held.contains(id)?(stick?stick_off:trigger_off):(stick?stick_on:trigger_on);
+            if(value>=threshold/100.)down.insert(id);
+            else down.erase(id);
+        }
+    }
+};
 struct QuickWindow {
     Resources held, inputs, outputs;
     std::optional<uint64_t> start;
@@ -17,13 +30,9 @@ struct QuickWindow {
                                const std::map<Id, double>& travel) {
         if (now < last) throw std::invalid_argument("nonmonotonic quick sample");
         last = now;
-        for (auto& [id, value] : travel) {
-            if (!(value >= 0 && value <= 1)) throw std::invalid_argument("invalid travel");
-            if (value >= (held.contains(id) ? .35 : .55)) down.insert(id);
-            else down.erase(id);
-        }
+        QuickLevels::apply(down,held,travel,false);
         held = std::move(down);
-        if (start && now - *start >= 65) {
+        if (start && now - *start >= QuickLevels::window_ms) {
             start.reset();
             wait_release = !held.empty() || !keys.empty();
             if (inputs.size() != 1 || outputs.size() != 1) throw std::invalid_argument("ambiguous quick pair");

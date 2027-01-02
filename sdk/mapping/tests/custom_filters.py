@@ -408,7 +408,7 @@ with tempfile.TemporaryDirectory() as root:
         b=profile['behaviorLayers'][0]['rows']['aim']['params']['in|陀螺仪']
         assert [v['motion']['stages']['flat']['customFilters'][0]['params'][name] for v in (a,b)]==[1,2]
 
-    for name in ['amount','focus','camera','expanded','panelOpen','viewport','selected']:
+    for name in ['amount','focus','camera','expanded','panelOpen','viewport','selected','editAxis']:
         meta=dict(id='test'+name,name='Scale',version='1',dimensions=[2],apiVersion=1,
                   parameters=[dict(key=name,label='Scale',min=1,max=3,default=1)])
         source='--[['+json.dumps(meta)+']]\nfunction process(input,state,params) input.x=input.x*params.'+name+';return input end'

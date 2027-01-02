@@ -63,6 +63,7 @@ function connectGyro(button,press,exit){
     link.classList.toggle('linked',bound)
     link.setAttribute('aria-pressed',String(bound))
     link.title=link.textContent
+    padDefaults.link(link)
     button.classList.toggle('bound',bound)
     button.classList.toggle('known',!bound&&memory().in.includes(id))
     if(!ready)return

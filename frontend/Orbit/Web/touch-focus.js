@@ -204,6 +204,7 @@ const touchFocus=(()=>{
         link.textContent=label+' · '+link.textContent
       }
       link.title=input&&selected&&!link.disabled?link.textContent:(input?title(selected):M.outputs[stage])+' · '+link.textContent
+      padDefaults.link(link)
       refreshKeys($('#equipment'),mode)
     }
     function regionHint(text){
@@ -249,7 +250,7 @@ const touchFocus=(()=>{
       }
       for(const a of surface.zones){
         const items=M.ports(a).filter(o=>bySlot.has(o.id)).map(o=>({
-          owner:bySlot.get(o.id),name:db.names[bySlot.get(o.id)],label:touchRegionView.label(o),id:o.id
+          owner:bySlot.get(o.id),name:padDefaults.label(bySlot.get(o.id)),label:touchRegionView.label(o),id:o.id
         }))
         summaries.set(a,items)
       }
@@ -420,7 +421,7 @@ const touchFocus=(()=>{
     function footer(){
       if(passing()){
         const owner=owners(null)[0]
-        foot.textContent='区域映射已暂停 · '+(owner==null?'在左侧绑定原生穿透':'穿透已绑定「'+db.names[owner]+'」')
+        foot.textContent='区域映射已暂停 · '+(owner==null?'在左侧绑定原生穿透':'穿透已绑定「'+padDefaults.label(owner)+'」')
         return
       }
       if(!message&&input&&stage==='zones'&&op&&M.isButton(op)){

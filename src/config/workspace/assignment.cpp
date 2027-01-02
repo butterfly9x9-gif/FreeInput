@@ -17,10 +17,11 @@ bool present(const Profile& p,const string& id){
     const auto& row=it->second;
     return row.extra.contains("member")||!row.links[In].ports.empty()||!row.links[Out].ports.empty();
 }
-Transfer capture(const Profile& p,const string& id){
+Transfer capture(const Profile& p,const string& id,const std::array<bool,2>& needed){
     Transfer value{id};
     if(!p.rows.contains(id))return value;
     for(auto side:sides){
+        if(!needed[side])continue;
         const auto& link=p.rows.at(id).links[side];
         for(auto& port:link.ports){
             auto preset=snapshot(p,side,link.settings.at(port));
@@ -85,19 +86,26 @@ void assign_actions(Workspace& w,View cmd,Result& result){
     const auto ids=list(cmd["actions"]);
     check(!ids.empty(),"missing actions");
     auto& base=w.current();
-    Resources targets;
+    Resources targets,libraries;
     for(View dest:cmd["targets"].list()){
         check(dest.get<string>()&&(dest.str()!=source||cmd["library"].flag())&&targets.insert(dest.str()).second,"invalid target");
-        if(!dest.str().empty())find_layer(base,dest.str());
+        libraries.insert(dest.str().empty()?string{}:library_key(find_layer(base,dest.str())));
     }
     check(remove?targets.empty():move?targets.size()==1:!targets.empty(),"invalid target count");
     if(cmd["library"].flag())check(mode=="share"&&!cmd["carry"].flag()&&source.empty(),"invalid library import");
+    const bool carry=move||cmd["carry"].flag(source.empty());
     std::vector<Transfer> values;
     in_layer(w,source,result,[&]{
         for(auto& id:ids){
-            w.find(id);
+            const auto& action=w.find(id);
             if(move||remove)check(present(base,id),"action is not in source layer");
-            values.push_back(capture(base,id));
+            if(remove)continue;
+            // Read a source endpoint only if a destination will consume it.
+            // Local memory takes precedence on each side independently.
+            std::array<bool,2> needed{};
+            if(carry)for(auto side:sides)for(const auto& key:libraries)
+                if(move||action.history[side].local_ports(key).empty())needed[side]=true;
+            values.push_back(capture(base,id,needed));
         }
     });
     if(move||remove)remove_rows(w,source,ids);
@@ -106,7 +114,7 @@ void assign_actions(Workspace& w,View cmd,Result& result){
         // does not assign the action or reserve an endpoint in this layer.
         in_layer(w,target,result,[&]{
             for(auto& value:values)
-                place(w,value,move,move||cmd["carry"].flag(source.empty()),result);
+                place(w,value,move,carry,result);
         });
     }
     for(auto& id:ids)result.affected.push_back(Value{id});

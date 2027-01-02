@@ -5,7 +5,7 @@ function layerModel(document){
   const base=()=>document.profiles[document.profile]
   const list=()=>base().behaviorLayers||[]
   const same=(a,b)=>a===b||JSON.stringify(a)===JSON.stringify(b)
-  const extras=['touchBoard','axisDrafts','stickDrafts']
+  const extras=['padDefaults','touchBoard','axisDrafts','stickDrafts']
   const current=()=>editor?.base===base()?list().find(l=>l.id===editor.id):null
   const effective=()=>current()?editor.view:base()
   const id=()=>current()?.id||''

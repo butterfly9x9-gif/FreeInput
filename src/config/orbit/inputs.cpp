@@ -227,7 +227,7 @@ void Inputs::read(plan::Action& action,const string& port,View p,const string& k
     const auto kind=operation(field,common,declared);
     const bool direct=kind==Operation::Direct;
     const auto base=p["bindingId"].p?id(p["bindingId"],key):identity({action.id,"in",field.endpoint});
-    const auto owner=direct?"direct/"+base:ref.empty()?"snapshot/"+base:"instance/"+ref;
+    const auto owner=direct?direct_owner(base):ref.empty()?"snapshot/"+base:"instance/"+ref;
     std::vector<std::pair<string,View>> slots;
     if(!ref.empty()){
         require(!direct&&declared==tag(kind),"invalid-instance-kind",key,declared);

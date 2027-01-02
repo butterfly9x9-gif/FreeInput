@@ -85,7 +85,8 @@ function installMappingChip(board,result,link){
       result.append(button)
     }
     if(report?.validated)action('试运行 ↗',()=>mappingTrace.open(report))
-    if(report?.checks?.length||report?.partialInputs?.length)action('查看详情',()=>link.details(report.checks,report.partialInputs))
+    if(report?.checks?.length||report?.partialInputs?.length||report?.layerWarnings?.length)
+      action('查看详情',()=>link.details(report.checks,report.partialInputs,report.layerWarnings))
     if(report){
       const pending=db.names.flatMap((_,i)=>{
         const binding=profile().bindings[i]

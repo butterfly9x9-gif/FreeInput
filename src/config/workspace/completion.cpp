@@ -55,7 +55,10 @@ Resources read(const orbit::Catalog& catalog, const Profile& profile, Side side,
 void valid(plan::Action action) {
     if (action.inputs.empty() || action.outputs.empty()) return;
     auto compiled=plan::compile("candidate",{std::move(action)});
-    if (!compiled.rejected.empty()) throw std::invalid_argument(compiled.rejected.begin()->second.code);
+    if (!compiled.rejected.empty()) {
+        const auto& issue=compiled.rejected.begin()->second;
+        throw orbit::Failure(issue.code,issue.field,issue.detail);
+    }
 }
 struct Candidate {
     string port;

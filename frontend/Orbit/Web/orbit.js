@@ -25,6 +25,7 @@ const db=(behaviorLink?behaviorLink.open():JSON.parse(localStorage.getItem(store
 const layers=layerModel(db)
 function save(){
   layers.collect()
+  if(padDefaults.commit())return
   if(behaviorLink)return behaviorLink.save()
   localStorage.setItem(storeKey,JSON.stringify(db))
 }
@@ -47,7 +48,7 @@ if(turnDemo&&!localStorage.getItem(storeKey)){
   demo.params[i+'|out|'+mouse]={analogOutput:mapping}
   save()
 }
-const profile=layers.effective
+const profile=()=>padDefaults.view()||layers.effective()
 const scene=$('#scene'), wheel=$('#wheel'), detail=$('#detail')
 const escapeText=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
 
@@ -283,6 +284,7 @@ function render(){
       if(el.innerHTML!==markup)el.innerHTML=markup
     }
     if(rebuild)deviceBar.mount(panel.querySelector('.devices'))
+    padDefaults.paint(panel)
     panel.classList.toggle('has-map',state[mode].length>0)
     update('.recall',suggestions.length?'<b>常用</b><div>'+suggestions.map(id=>bindingChip(mode,id)).join('')+'</div>':'')
     update('.gesture',behaviorLink?.hint()||'<span>'+mouseHint()+'</span>')
@@ -302,6 +304,7 @@ scene.onclick=e=>{
   const b=e.target.closest('button')
   if(!b)return
   const d=b.dataset
+  if(d.padDefaults)return padDefaults.toggle(d.padDefaults)
   if(d.resolve!=null){behaviorLink.choose();return}
   if(b.id==='start'){$('#equipment').dataset.type='';changeMode('in')}
   if(b.id==='logo')changeMode('intro')
@@ -399,6 +402,7 @@ function inspect(b,cluster=null){
   const tx=(innerWidth/2-frame.left-frame.width/2)/unit-zoom*x
   const ty=(innerHeight/2-frame.top-frame.height/2)/unit-zoom*y
   const name=escapeText(partLabel(id))
+  if(!cluster)padDefaults.inspect(mode,id)
   if(touch)touchFocus.setup(b)
   else if(gyro){detail.setAttribute('aria-label',partLabel(id));setupGyroFocus(b)}
   else if(digital) setupButtonFocus(b)
@@ -486,6 +490,7 @@ function inspect(b,cluster=null){
     if(cluster)for(const cap of cluster.caps)cap.classList.remove('focused','live')
     b.classList.remove('pressing')
     scene.classList.remove('focusing')
+    padDefaults.leave()
     detail.close()
   }
   let closing=false
@@ -500,7 +505,7 @@ function inspect(b,cluster=null){
       return
     }
     detail.classList.add('leaving')
-    const saved=gyro?detail.flushGyro():true
+    const saved=Promise.resolve(gyro?detail.flushGyro():true).then(ok=>ok&&padDefaults.pending())
     if(focusedKey||gyro)scene.classList.add('returning')
     for(const animation of animations){
       animation.reverse()
@@ -512,7 +517,7 @@ function inspect(b,cluster=null){
         detail.classList.remove('leaving')
         scene.classList.remove('returning')
         for(const animation of animations)animation.reverse()
-        alert('陀螺仪参数尚未保存，请重试。')
+        mappingChip.notice('参数尚未保存，请检查绑定后重试')
         return
       }
       clearFocus()

@@ -136,7 +136,7 @@ function connectAxisFocus(button,press,exit,fitKey){
       r.hit=hit
       r.el.classList.toggle('hit',hit)
       r.lane.classList.toggle('inBand',hit)
-      if(hit&&r.binding)(r.binding.out?.length?hits:pending).push(db.names[indexOf(r)])
+      if(hit&&r.binding)(r.binding.out?.length?hits:pending).push(padDefaults.label(indexOf(r)))
       if(hit&&!r.binding)enteredDraft=true
     }
     if(hits.length){
@@ -151,7 +151,7 @@ function connectAxisFocus(button,press,exit,fitKey){
       const other=rows.filter(r=>r!==selected&&r.binding?.out?.length&&Math.max(a,r.range[0])<Math.min(b,r.range[1]))
       if(pending.length)foot.textContent='「'+pending.join('、')+'」尚未绑定输出'
       else if(value)foot.textContent=enteredDraft?'已进入未绑定范围':'当前行程未触发行为'
-      else if(other.length&&(!selected.binding||selected.binding.out?.length))foot.textContent='与「'+other.map(r=>db.names[indexOf(r)]).join('、')+'」重叠，'+(selected.binding?'':'绑定后')+'重叠部分会同时触发。'
+      else if(other.length&&(!selected.binding||selected.binding.out?.length))foot.textContent='与「'+other.map(r=>padDefaults.label(indexOf(r))).join('、')+'」重叠，'+(selected.binding?'':'绑定后')+'重叠部分会同时触发。'
       else foot.textContent=rangeHint||'拖动两端调整范围，拖动色块整体移动。'
     }
     foot.title=foot.textContent
@@ -194,12 +194,13 @@ function connectAxisFocus(button,press,exit,fitKey){
     link.setAttribute('aria-pressed',String(same))
     link.classList.toggle('linked',same)
     link.title=link.textContent
+    padDefaults.link(link)
     draw()
   }
   function rebuild(){
     list.replaceChildren();plot.replaceChildren()
     rows.forEach((r,i)=>{
-      const name=db.names[indexOf(r)]
+      const name=padDefaults.label(indexOf(r))
       r.label=name||'范围 '+String(i+1).padStart(2,'0')
       const el=r.el=document.createElement('div')
       el.className='keyLane'+(name?' assigned':'')

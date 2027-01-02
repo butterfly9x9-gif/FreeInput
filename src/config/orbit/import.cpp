@@ -119,6 +119,7 @@ Review inspect_base(View doc,const SourceLayout* source){
     review.labels.merge(reader.member_labels);
     review.compilation=plan::compile(profile_id,std::move(candidates));
     review.compilation.rejected.merge(rejected);
+    if(profile["padDefaults"].p)append_pad_defaults(review,reader,profile);
     return review;
 }
 }

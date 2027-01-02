@@ -89,26 +89,32 @@ void resolve_surface_references(View board,Value& params,const string& key){
     orientation(board,params);
 }
 
+void Inputs::raw_surface(plan::Action& action,const string& port,const string& binding){
+    runtime::Channel channel{};
+    channel.type=runtime::Channel::Type::Signal;
+    channel.source=catalog.layout.source(port);
+    channel.touch.emplace();
+    plan::Input in{};
+    in.binding=binding;
+    in.signal=Signal::Contacts;
+    in.processor=std::make_shared<const plan::Processor>(plan::Processor{
+        direct_owner(binding),"surface/0",Operation::Direct,channel,{}});
+    action.inputs.push_back(std::move(in));
+}
+
 void Inputs::surface(plan::Action& action,const string& port,View p,const string& key,Value* effective){
     if(effective)*effective=port_settings(p,{});
     auto board=catalog.layout.surface;
     const auto rows=p["touchInput"].list();
     const bool raw=p["passTouch"].flag()&&(rows.empty()||board["raw"].flag(p["touchMode"].str()=="raw"));
     const string base=p["bindingId"].p?id(p["bindingId"],key):identity({action.id,"in","surface/0"});
+    if(raw){
+        require(board["raw"].flag(true),"inactive-surface",key);
+        return raw_surface(action,port,base);
+    }
     runtime::Channel channel{};
     channel.type=runtime::Channel::Type::Signal;
     channel.source=catalog.layout.source(port);
-    if(raw){
-        require(board["raw"].flag(true),"inactive-surface",key);
-        plan::Input in{};
-        channel.touch.emplace();
-        in.binding=base;
-        in.signal=Signal::Contacts;
-        in.processor=std::make_shared<const plan::Processor>(plan::Processor{
-            "surface/raw","surface/0",Operation::Direct,channel,{}});
-        action.inputs.push_back(std::move(in));
-        return;
-    }
     require(!board["raw"].flag(),"inactive-surface",key);
     require(!rows.empty()&&rows.size()<=256,"missing-region",key);
     if(effective)orientation(board,*effective);

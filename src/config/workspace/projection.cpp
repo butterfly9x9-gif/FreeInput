@@ -1,6 +1,12 @@
 #include "config/workspace/projection.h"
 
 namespace mapper::config::workspace {
+void describe_editor(Object& response){
+    Object view;
+    for(const auto& [section,keys]:orbit::editor_fields)view[section]=strings(keys);
+    response["motionView"]=view.at("motion"); // Existing SDK clients.
+    response["editorView"]=Value{std::move(view)};
+}
 bool editor_change(View path){
     if(path.at(0).str()!="profiles")return false;
     size_t i=2;
@@ -22,7 +28,8 @@ bool editor_change(View path){
         else if(!take("auto")||!take("settings"))return false;
         if(take("operationTemplate")&&!take("common"))return false;
     }
-    return take("motion")&&has(motion_view_fields,path.at(i).str());
+    const auto section=orbit::editor_fields.find(path.at(i).str());
+    return section!=orbit::editor_fields.end()&&has(section->second,path.at(i+1).str());
 }
 namespace {
 constexpr auto tag="editOperation";
@@ -144,9 +151,7 @@ void layer_choices(Value& profile,bool unpack){
             if(!key.starts_with("in|"))continue;
             if(unpack){expand(entry,{});continue;}
             if(!View(entry)[tag].p)continue;
-            auto d=split(entry,key.substr(3),action);
-            d.fields["slots"]=Value{std::move(d.slots)};
-            object(entry)["operationTemplate"]=Value{std::move(d.fields)};
+            collect_input(entry,key.substr(3),action);
         }
     }
 }
@@ -160,6 +165,12 @@ template<class F> void inputs(Value& profile,F visit){
         if(it!=params.end())visit(idx,port,it->second);
     }
 }
+}
+void collect_input(Value& entry,const string& port,const string& action){
+    if(!View(entry)[tag].p)return;
+    auto d=split(entry,port,action);
+    d.fields["slots"]=Value{std::move(d.slots)};
+    object(entry)["operationTemplate"]=Value{std::move(d.fields)};
 }
 void project_choices(Array& items){
     for(auto& item:items){

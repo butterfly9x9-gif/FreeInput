@@ -5,7 +5,7 @@ const behaviorLink=window.freeInputMapping&&(()=>{
   let starting=false
   let revision=window.freeInputMapping.revision,sequence=0,flight=null,queued=false,finish=false,refreshPending=false
   let pending=[],owner=null,waiters=[],error=''
-  let issues={},unsupported=null
+  let issues={},layerIssues={},unsupported=null
   const blocked=id=>unsupported?.has(id)??false
   const here=()=>owner===layers.base()&&pending.find(item=>item.index===current&&(item.layer||'')===layers.id())
   const sideName=side=>side==='in'?'输入':'输出'
@@ -119,13 +119,18 @@ const behaviorLink=window.freeInputMapping&&(()=>{
     if(updated)layers.refresh()
     data.pending=workspace.pending(data.document,data.pending)
     let changed=updated||!!error||owner!==sent.profile||JSON.stringify(pending)!==JSON.stringify(data.pending)
+    quickPair.configure(data.quickRules)
+    if(padDefaults.accept(sent.profile,data.padRoutes))changed=true
     if(data.unsupported){
       unsupported=new Set(data.unsupported)
       changed=true
     }
     const nextIssues=data.issues||{}
     changed||=JSON.stringify(issues)!==JSON.stringify(nextIssues)
+    const nextLayers=data.layerIssues||{}
+    changed||=JSON.stringify(layerIssues)!==JSON.stringify(nextLayers)
     issues=nextIssues
+    layerIssues=nextLayers
     error=''
     owner=sent.profile
     pending=data.pending
@@ -138,10 +143,13 @@ const behaviorLink=window.freeInputMapping&&(()=>{
   })
   function hint(side){
     if(error&&!side)return '<span>未保存 · '+escapeText(error)+'</span>'
-    if(owner===profile()&&issues[current]&&!side)
-      return '<span role="status">'+escapeText(issues[current])+'</span>'
     const item=here()
-    if(!item||side&&side!==item.side)return ''
+    if(!item||side&&side!==item.side){
+      if(side||owner!==layers.base())return ''
+      const layer=layers.id(),feedback=layerIssues[layer]
+      const message=layer?feedback?.actions?.[db.actionIds[current]]||feedback?.status:issues[current]
+      return message?'<span role="status">'+escapeText(message)+'</span>':''
+    }
     const label=sideName(item.side)
     const title=item.kind==='conflict'?label+'冲突':item.kind==='review'?'确认'+label:'选择'+label
     return '<button data-resolve'+(side?' data-end="'+side+'"':'')+'>'+title+'　↗</button>'
@@ -202,13 +210,15 @@ const behaviorLink=window.freeInputMapping&&(()=>{
     dlg.querySelector('footer').append(more)
     return true
   }
-  function details(checks=[],partial=[]){
-    const dlg=panel('映射检查',checks.length?'以下行为暂不运行，其余完整映射可以正常启动。':'以下行为仍可运行，仅跳过不可用的输入。')
+  function details(checks=[],partial=[],warnings=[]){
+    const dlg=panel('映射检查',checks.length?'以下映射暂不运行，其余完整映射仍可使用。':
+      partial.length?'以下行为仍可运行，仅跳过不可用的输入。':'切换操作层时，基础层会暂停。')
     const section=dlg.querySelector('section')
-    for(const reasons of [checks,partial]){
-      if(reasons===partial&&checks.length&&partial.length){
+    for(const [title,reasons] of [['操作层切换',warnings],['本次跳过',checks],['仅使用可用输入',partial]]){
+      if(!reasons.length)continue
+      if(warnings.length||checks.length&&partial.length){
         const heading=document.createElement('h4')
-        heading.textContent='仍在运行的行为 · 部分输入不可用'
+        heading.textContent=title
         section.append(heading)
       }
       for(const reason of reasons){

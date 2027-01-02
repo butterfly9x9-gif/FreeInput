@@ -50,6 +50,11 @@
       !!dialog.querySelector('h4')===!!checks.length,'partial input must not read as a stopped behavior')
     dialog.close()
   }
+  behaviorLink.details(['操作层「菜单」「购买」缺少输出'],[],['进入「菜单」时基础层暂停'])
+  const scopedReview=document.querySelector('.mappingReview[open]')
+  check(scopedReview.textContent.includes('基础层暂停')&&scopedReview.textContent.includes('购买')&&
+    !scopedReview.textContent.includes('仅使用可用输入'),'inactive layer action must not be partial')
+  scopedReview.close()
   let result=await behaviorLink.prepare()
   check(result?.validated,JSON.stringify(result?.checks)||'no reply')
   check(behaviorLink.blocked('Xbox / 主页')&&behaviorLink.blocked('Xbox / 分享')&&
@@ -235,9 +240,16 @@
     const i=current,id=db.actionIds[i]
     check(!add.open&&actionsView.primary(i)==='购买物品'&&actionsView.list().length===1&&layers.current().rows[id].member,
       'new action inside layer '+add.innerText)
+    const emptyLayer=await behaviorLink.flush()
+    check(emptyLayer.layerIssues[layers.id()].status.includes('基础层暂停'),'empty shop keeps its own activation rule')
     bind('in','A',true,true)
+    const pendingLayer=await behaviorLink.flush()
+    check(pendingLayer.layerIssues[layers.id()].actions[id]==='缺少输出'&&behaviorLink.hint().includes('缺少输出'),
+      'scoped editor reports only its own missing output')
     bind('out','键盘 / E',true,true)
     check(await behaviorLink.drain(),'save shop binding')
+    check(!behaviorLink.hint().includes('缺少输出')&&!behaviorLink.hint().includes('基础层暂停'),
+      'shop warning disappears when the row is runnable')
     const loaded=behaviorLink.open(),p=loaded.profiles[loaded.profile]
     const patch=p.behaviorLayers[0].rows[id]
     check(patch?.member&&patch.in[0]==='A'&&patch.out[0]==='键盘 / E'&&!p.bindings[i]?.in?.length,

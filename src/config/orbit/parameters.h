@@ -20,23 +20,30 @@ inline bool strip_binding_bias(json::Value::Object& data){
     }
     return changed;
 }
-// Only these direct children of a motion editor are presentation data.
-// Nested parameters (especially user scripts) can use the same names.
-inline const std::vector<std::string> motion_view_fields{"camera","expanded","panelOpen","viewport","selected","focus"};
-inline void omit_editor_view(json::Value::Object& settings){
-    auto clear=[](json::Value::Object& data){
-        auto it=data.find("motion");
-        if(it!=data.end())
-            if(auto motion=std::get_if<json::Value::Object>(&it->second.data))
-                for(const auto& key:motion_view_fields)motion->erase(key);
+// Only direct children of a known editor record are display state.
+// Script parameters with the same spelling remain part of the signal.
+inline const std::map<std::string,std::vector<std::string>> editor_fields{
+    {"motion",{"camera","expanded","panelOpen","viewport","selected","focus"}},
+    {"analogOutput",{"editAxis"}}
+};
+inline bool omit_editor_view(json::Value::Object& settings){
+    bool removed=false;
+    auto clear=[&](json::Value::Object& data){
+        for(const auto& [section,keys]:editor_fields){
+            auto it=data.find(section);
+            if(it==data.end())continue;
+            if(auto view=std::get_if<json::Value::Object>(&it->second.data))
+                for(const auto& key:keys)removed|=view->erase(key)!=0;
+        }
     };
     clear(settings);
     auto op=settings.find("operationTemplate");
-    if(op==settings.end())return;
+    if(op==settings.end())return removed;
     if(auto def=std::get_if<json::Value::Object>(&op->second.data)){
         auto it=def->find("common");
         if(it!=def->end())if(auto common=std::get_if<json::Value::Object>(&it->second.data))clear(*common);
     }
+    return removed;
 }
 
 inline bool same_settings(json::View a,json::View b){
